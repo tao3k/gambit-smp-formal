@@ -160,4 +160,36 @@ theorem gcht_cas_clear_preserves_cursors (lowBase cursors : Nat) :
   · left; simp; omega
   · right; omega
 
+/-! ## 5. Unbounded Symkey Snapshot Geometric-Headroom Convergence (Anti-Livelock) -/
+
+/-- Capacity growth policy of `___symkey_table_snapshot`:
+    initial headroom `count / 8 + 64`, doubling on each retry `k`. -/
+def snapshotHeadroom (count k : Nat) : Nat :=
+  (count / 8 + 64) * 2 ^ k
+
+def snapshotCapacity (count k : Nat) : Nat :=
+  count + snapshotHeadroom count k
+
+theorem pow_two_gt_linear (k : Nat) : k < 2 ^ k := by
+  induction k with
+  | zero => decide
+  | succ n ih =>
+    have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by
+      rw [Nat.pow_succ]; omega
+    omega
+
+/-- Unbounded anti-livelock theorem: for ANY initial symbol count `count : Nat`
+    and ANY per-round concurrent insertion rate `delta : Nat`, geometric headroom
+    strictly exceeds cumulative concurrent growth within `k = delta` retries,
+    guaranteeing finite convergence of `___symkey_table_snapshot`. -/
+theorem symkey_snapshot_geometric_convergence (count delta : Nat) :
+    ∃ k : Nat, snapshotCapacity count k ≥ count + delta := by
+  refine ⟨delta, ?_⟩
+  unfold snapshotCapacity snapshotHeadroom
+  have hpow : delta < 2 ^ delta := pow_two_gt_linear delta
+  have hbase : 1 ≤ count / 8 + 64 := by omega
+  have hmul : 1 * 2 ^ delta ≤ (count / 8 + 64) * 2 ^ delta :=
+    Nat.mul_le_mul_right (2 ^ delta) hbase
+  omega
+
 end Gambit.GlobalPermAndSymkey

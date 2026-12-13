@@ -92,15 +92,64 @@ int main(void) {
   }
   assert(got_status == 1);
 
-  /* 6. select_abort fd bitmap sizing for inherited high fds */
+  /* 6. select_abort fd bitmap sizing for inherited high fds across FDBITS alignments
+   *    (32 / 64 / 128), matching lib/os_io.c ___setup_io_pstate exactly including
+   *    allocation failure cleanup. */
   int reading_fd = (int)(nondet_uint() % 2048u);
+  unsigned int fdbits_sel = nondet_uint() % 3u;
+  int fdbits = (fdbits_sel == 0u) ? 32 : ((fdbits_sel == 1u) ? 64 : 128);
   int fdset_size = 1024;
+  int realloc_ok = nondet_int() != 0;
+  int pipe_open = 1;
+  int setup_err = 0;
 #ifndef MUTANT_NO_ABORT_FD_RESIZE
   if (reading_fd >= fdset_size) {
-    fdset_size = ((reading_fd + 1) + 63) & ~63;
+    int newsize = (reading_fd + fdbits) & ~(fdbits - 1);
+    if (realloc_ok) {
+      fdset_size = newsize;
+    } else {
+      pipe_open = 0;
+      setup_err = 1;
+    }
   }
 #endif
-  assert(reading_fd >= 0 && reading_fd < fdset_size);
+  if (setup_err == 0) {
+    assert(pipe_open == 1);
+    assert(reading_fd >= 0 && reading_fd < fdset_size);
+    assert((fdset_size & (fdbits - 1)) == 0);
+  } else {
+    assert(pipe_open == 0);
+  }
+
+  /* 7. Win32 socket io_event HANDLE lifetime across concurrent select/close:
+   *    close_raw_virt signals io_event (SetEvent) instead of calling CloseHandle
+   *    while ___os_condvar_select holds a borrowed refcount; CloseHandle runs
+   *    strictly in release_virt when refcount reaches 0. */
+  int refcount = 1;
+  int io_event_valid = 1;
+  int io_event_signaled = 0;
+  int select_borrowed = nondet_int() != 0;
+  if (select_borrowed)
+    refcount++;
+  /* Concurrent close-port on another processor */
+  io_event_signaled = 1;
+#ifdef MUTANT_WIN32_CLOSE_IO_EVENT_EARLY
+  io_event_valid = 0;
+#endif
+  /* Owner releases its reference (close + cleanup) */
+  refcount--;
+  if (refcount == 0)
+    io_event_valid = 0;
+  if (select_borrowed) {
+    /* MsgWaitForMultipleObjects must observe a valid, signaled HANDLE */
+    assert(io_event_valid == 1);
+    assert(io_event_signaled == 1);
+    refcount--;
+    if (refcount == 0)
+      io_event_valid = 0;
+  }
+  assert(refcount == 0);
+  assert(io_event_valid == 0);
 
   return 0;
 }

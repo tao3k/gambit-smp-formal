@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   lean4-unbounded:
-    name: "Lean 4 Unbounded Proofs (common + official-gambit)"
+    name: "Lean 4 Unbounded Proofs (common + official-gambit + modern-design)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,6 +34,17 @@ jobs:
           lean --version
           make verify-lean-common
           make verify-lean-official
+          make verify-lean-modern-design
+
+  coverage-gate:
+    name: "Entry-Point Coverage Manifest & Bypass Self-Test"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run bidirectional manifest-to-formal & red-team bypass gate
+        run: make verify-coverage
 
   cbmc-symbolic:
     name: "CBMC Symbolic C Verification & Mutants"
@@ -74,11 +85,14 @@ jobs:
           check_mut MUTANT_FD_OOB       -DMUTANT_FD_OOB       --bounds-check --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
           check_mut MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
           check_mut MUTANT_WIN32_PROC_NO_WAKEUP  -DMUTANT_WIN32_PROC_NO_WAKEUP  --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_NO_ABORT_FD_RESIZE    -DMUTANT_NO_ABORT_FD_RESIZE    --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 official-gambit/cbmc/smp_global_mem_cbmc.c
+          check_mut MUTANT_NO_ABORT_FD_RESIZE       -DMUTANT_NO_ABORT_FD_RESIZE       --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
+          check_mut MUTANT_WIN32_CLOSE_IO_EVENT_EARLY -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
+          check_mut MUTANT_GCHT_ALLOW_REHASH_PIN    -DMUTANT_GCHT_ALLOW_REHASH_PIN    --unwind 20 official-gambit/cbmc/smp_global_mem_cbmc.c
+          check_mut MUTANT_NO_VISITED_ABORT      -DMUTANT_NO_VISITED_ABORT      --bounds-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c
+          check_mut MUTANT_REMSET_CAP_OVERFLOW   -DMUTANT_REMSET_CAP_OVERFLOW   --signed-overflow-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c
 
   quint-tlc-and-mutants:
-    name: "Quint (TLC Exhaustive + Apalache BMC + 45 Mutants)"
+    name: "Quint (TLC Exhaustive + Apalache BMC + 53 Mutants)"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

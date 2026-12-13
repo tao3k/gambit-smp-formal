@@ -28,8 +28,10 @@ import GlobalPermAndSymkey
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
+#print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
 #print axioms Gambit.GlobalPermAndSymkey.perm_bump_alloc_pairwise_disjoint
 #print axioms Gambit.GlobalPermAndSymkey.symkey_interning_canonical_uniqueness
 #print axioms Gambit.GlobalPermAndSymkey.still_refcount_exact_and_live
 #print axioms Gambit.GlobalPermAndSymkey.gcht_masked_cas_pin_exact
 #print axioms Gambit.GlobalPermAndSymkey.gcht_cas_clear_preserves_cursors
+#print axioms Gambit.GlobalPermAndSymkey.symkey_snapshot_geometric_convergence

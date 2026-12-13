@@ -1,27 +1,42 @@
 QUINT ?= quint
 CBMC ?= cbmc
 LEAN ?= lean
+PYTHON ?= python3
 TMPDIR ?= /tmp
 CBMC_FLAGS := --signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20
 
 .PHONY: verify verify-common verify-official verify-modern-design \
-        verify-lean verify-lean-common verify-lean-official \
-        verify-quint verify-quint-tlc verify-quint-tlc-common verify-quint-tlc-official \
-        verify-quint-apalache verify-quint-apalache-common verify-quint-apalache-official \
-        verify-cbmc verify-cbmc-common verify-cbmc-official \
-        verify-mutants verify-mutants-common verify-mutants-official
+        verify-coverage verify-source-bound \
+        verify-lean verify-lean-common verify-lean-official verify-lean-modern-design \
+        verify-quint verify-quint-tlc verify-quint-tlc-common verify-quint-tlc-official verify-quint-tlc-modern-design \
+        verify-quint-apalache verify-quint-apalache-common verify-quint-apalache-official verify-quint-apalache-modern-design \
+        verify-cbmc verify-cbmc-common verify-cbmc-official verify-cbmc-modern-design \
+        verify-mutants verify-mutants-common verify-mutants-official verify-mutants-modern-design
 
-verify: verify-official verify-modern-design
+verify: verify-official verify-modern-design verify-coverage
 	@echo "[ALL-PASS] Unified Gambit SMP formal verification gate succeeded."
 
 verify-common: verify-lean-common verify-quint-tlc-common verify-quint-apalache-common verify-cbmc-common verify-mutants-common
 	@echo "[COMMON-PASS] GC-agnostic common SMP formal verification gate succeeded."
 
-verify-official: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-	@echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + 45 mutants) succeeded."
+verify-official: verify-lean-official verify-quint-tlc-official verify-quint-apalache-official verify-cbmc-official verify-mutants-official
+	@echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + 47 mutants) succeeded."
 
-verify-modern-design: verify-common
-	@echo "[MODERN-DESIGN-PASS] Modern Design formal gate (common shared protocols verified; modern-design modules ready)."
+verify-modern-design: verify-lean-modern-design verify-quint-tlc-modern-design verify-quint-apalache-modern-design verify-cbmc-modern-design verify-mutants-modern-design
+	@echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + modern-design: Lean 4 + Quint TLC/Apalache + CBMC + mutants) succeeded."
+
+verify-coverage:
+	@echo "=== [GATE] Code-to-Model Entry-Point Completeness & Bypass Self-Test ==="
+	$(PYTHON) scripts/audit_entry_points.py --self-test --manifest official-gambit/coverage_manifest.json $(if $(OFFICIAL_GAMBIT_SRC),--gambit-src $(OFFICIAL_GAMBIT_SRC),)
+	$(PYTHON) scripts/audit_entry_points.py --manifest modern-design/coverage_manifest.json $(if $(MODERN_GAMBIT_SRC),--gambit-src $(MODERN_GAMBIT_SRC),)
+
+verify-source-bound:
+	@if [ -z "$(OFFICIAL_GAMBIT_SRC)" ]; then \
+	  echo "Usage: make verify-source-bound OFFICIAL_GAMBIT_SRC=/path/to/gambit"; exit 1; \
+	fi
+	@echo "=== [GATE] Source-Bound Verbatim C CBMC Verification & Entry-Point Scan ==="
+	$(PYTHON) scripts/audit_entry_points.py --manifest official-gambit/coverage_manifest.json --gambit-src $(OFFICIAL_GAMBIT_SRC)
+	$(PYTHON) scripts/verify_cbmc_source_bound.py --gambit-src $(OFFICIAL_GAMBIT_SRC) --cbmc $(CBMC)
 
 verify-lean-common:
 	@echo "=== [POS] Lean 4 Unbounded Proofs (common) ==="
@@ -57,7 +72,26 @@ verify-lean-official:
 	  fi
 	@rm -rf .lean-build
 
-verify-lean: verify-lean-official
+verify-lean-modern-design:
+	@echo "=== [POS] Lean 4 Unbounded Proofs (common + modern-design) ==="
+	@mkdir -p .lean-build
+	@for m in SmpFoundation ThreadLockOrderAndScheduler InterruptDelivery; do \
+	  echo "--- Lean 4 (common): $$m ---"; \
+	  LEAN_PATH=.lean-build $(LEAN) -o .lean-build/$$m.olean common/lean/$$m.lean || exit 1; \
+	done
+	@for m in GenerationalNurseryAndBarrier; do \
+	  echo "--- Lean 4 (modern-design): $$m ---"; \
+	  LEAN_PATH=.lean-build $(LEAN) -o .lean-build/$$m.olean modern-design/lean/$$m.lean || exit 1; \
+	done
+	@echo "--- Lean 4: VerifyModernDesign (axiom purity gate) ---"
+	@OUT=$$(LEAN_PATH=.lean-build $(LEAN) modern-design/lean/VerifyModernDesign.lean); \
+	  echo "$$OUT"; \
+	  if echo "$$OUT" | grep -q "sorryAx"; then \
+	    echo "FAIL: sorryAx detected in modern-design Lean 4 proofs!"; rm -rf .lean-build; exit 1; \
+	  fi
+	@rm -rf .lean-build
+
+verify-lean: verify-lean-official verify-lean-modern-design
 
 verify-quint: verify-quint-tlc verify-quint-apalache
 
@@ -79,7 +113,11 @@ verify-quint-tlc-official: verify-quint-tlc-common
 	@echo "=== [POS] Quint TLC Exhaustive (official-gambit): global_perm_symkey_contracts ==="
 	$(QUINT) verify --backend=tlc --invariant=inv_all official-gambit/quint/global_perm_symkey_contracts.qnt
 
-verify-quint-tlc: verify-quint-tlc-official
+verify-quint-tlc-modern-design: verify-quint-tlc-common
+	@echo "=== [POS] Quint TLC Exhaustive (modern-design): generational_nursery_contracts ==="
+	$(QUINT) verify --backend=tlc --invariant=inv_all modern-design/quint/generational_nursery_contracts.qnt
+
+verify-quint-tlc: verify-quint-tlc-official verify-quint-tlc-modern-design
 
 verify-quint-apalache-common:
 	@echo "=== [POS] Quint Apalache BMC (common): smp_foundation_contract (max-steps=10) ==="
@@ -99,7 +137,11 @@ verify-quint-apalache-official: verify-quint-apalache-common
 	@echo "=== [POS] Quint Apalache BMC (official-gambit): global_perm_symkey_contracts (max-steps=10) ==="
 	$(QUINT) verify --invariant=inv_all --max-steps=10 official-gambit/quint/global_perm_symkey_contracts.qnt
 
-verify-quint-apalache: verify-quint-apalache-official
+verify-quint-apalache-modern-design: verify-quint-apalache-common
+	@echo "=== [POS] Quint Apalache BMC (modern-design): generational_nursery_contracts (max-steps=10) ==="
+	$(QUINT) verify --invariant=inv_all --max-steps=10 modern-design/quint/generational_nursery_contracts.qnt
+
+verify-quint-apalache: verify-quint-apalache-official verify-quint-apalache-modern-design
 
 verify-cbmc-common:
 	@echo "=== [POS] CBMC Symbolic (common): smp_foundation_cbmc ==="
@@ -113,7 +155,11 @@ verify-cbmc-official: verify-cbmc-common
 	@echo "=== [POS] CBMC Symbolic (official-gambit): smp_global_mem_cbmc ==="
 	$(CBMC) $(CBMC_FLAGS) official-gambit/cbmc/smp_global_mem_cbmc.c
 
-verify-cbmc: verify-cbmc-official
+verify-cbmc-modern-design: verify-cbmc-common
+	@echo "=== [POS] CBMC Symbolic (modern-design): generational_nursery_cbmc ==="
+	$(CBMC) $(CBMC_FLAGS) modern-design/cbmc/generational_nursery_cbmc.c
+
+verify-cbmc: verify-cbmc-official verify-cbmc-modern-design
 
 verify-mutants-common:
 	@echo "=== [NEG 1] CBMC mutant: signed FAA overflow UB ==="
@@ -362,5 +408,49 @@ verify-mutants-official: verify-mutants-common
 	@if $(CBMC) -DMUTANT_NO_ABORT_FD_RESIZE --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c >/dev/null 2>&1; then \
 	  echo "FAIL: MUTANT_NO_ABORT_FD_RESIZE escaped!"; exit 1; \
 	else echo "PASS [NEG-CAUGHT]: MUTANT_NO_ABORT_FD_RESIZE"; fi
+	@echo "=== [NEG 46] Quint mutant: exact-fit symkey snapshot livelocks under continuous growth ==="
+	@sed 's/val use_geometric_headroom = true/val use_geometric_headroom = false/' \
+	  official-gambit/quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_snap_livelock.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_snap_livelock.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_snap_livelock.qnt; echo "FAIL: exact-fit symkey snapshot livelock mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_snap_livelock.qnt; echo "PASS [NEG-CAUGHT]: exact-fit symkey snapshot livelock"; fi
+	@echo "=== [NEG 47] CBMC mutant: Win32 socket close calls CloseHandle(io_event) while select holds ref ==="
+	@if $(CBMC) -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_WIN32_CLOSE_IO_EVENT_EARLY escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_WIN32_CLOSE_IO_EVENT_EARLY"; fi
 
-verify-mutants: verify-mutants-official
+verify-mutants-modern-design: verify-mutants-common
+	@echo "=== [NEG M1] Quint mutant: mature->young store omits write barrier ==="
+	@sed 's/val run_write_barrier = true/val run_write_barrier = false/' \
+	  modern-design/quint/generational_nursery_contracts.qnt > $(TMPDIR)/mut_md_wb.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_md_wb.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_md_wb.qnt; echo "FAIL: missing write-barrier mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_md_wb.qnt; echo "PASS [NEG-CAUGHT]: missing generational write barrier"; fi
+	@echo "=== [NEG M2] Quint mutant: cross-core escape omits local_young_escaped_ flag ==="
+	@sed 's/val set_escape_flag = true/val set_escape_flag = false/' \
+	  modern-design/quint/generational_nursery_contracts.qnt > $(TMPDIR)/mut_md_esc.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_md_esc.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_md_esc.qnt; echo "FAIL: missing escape-flag mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_md_esc.qnt; echo "PASS [NEG-CAUGHT]: missing local_young_escaped_ cross-core UAF"; fi
+	@echo "=== [NEG M3] Quint mutant: local nursery sweeps unmarked children after tracer abort ==="
+	@sed 's/val skip_sweep_on_abort = true/val skip_sweep_on_abort = false/' \
+	  modern-design/quint/generational_nursery_contracts.qnt > $(TMPDIR)/mut_md_abort.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_md_abort.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_md_abort.qnt; echo "FAIL: sweep-on-abort mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_md_abort.qnt; echo "PASS [NEG-CAUGHT]: local nursery sweep after conservative abort"; fi
+	@echo "=== [NEG M4] Quint mutant: local nursery runs during active concurrent major GC ==="
+	@sed 's/val check_major_guard = true/val check_major_guard = false/' \
+	  modern-design/quint/generational_nursery_contracts.qnt > $(TMPDIR)/mut_md_major.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_md_major.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_md_major.qnt; echo "FAIL: local-gc-during-major mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_md_major.qnt; echo "PASS [NEG-CAUGHT]: local nursery executed during concurrent major GC"; fi
+	@echo "=== [NEG M5] CBMC mutant: local_tracer_visit_body omits VISITED_MAX conservative abort ==="
+	@if $(CBMC) -DMUTANT_NO_VISITED_ABORT --bounds-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_NO_VISITED_ABORT escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_NO_VISITED_ABORT"; fi
+	@echo "=== [NEG M6] CBMC mutant: remset capacity doubling omits signed-overflow guard ==="
+	@if $(CBMC) -DMUTANT_REMSET_CAP_OVERFLOW --signed-overflow-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_REMSET_CAP_OVERFLOW escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_REMSET_CAP_OVERFLOW"; fi
+
+verify-mutants: verify-mutants-official verify-mutants-modern-design

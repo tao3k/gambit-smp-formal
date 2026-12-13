@@ -18,3 +18,4 @@ import InterruptDelivery
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
+#print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock

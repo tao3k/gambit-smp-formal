@@ -1,0 +1,26 @@
+-- Master verification entrypoint for modern-design unbounded Lean 4 proofs
+-- (common SMP protocols + modern-design generational/nursery GC contracts).
+
+import SmpFoundation
+import ThreadLockOrderAndScheduler
+import InterruptDelivery
+import GenerationalNurseryAndBarrier
+
+#print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
+#print axioms Gambit.SmpFoundation.unsigned_faa_reversible
+#print axioms Gambit.SmpFoundation.multi_vm_cell_isolation
+#print axioms Gambit.SmpFoundation.cas_set_bit_all_preserved
+#print axioms Gambit.SmpFoundation.checked_vector_inc_preserves_fixnum_tag
+#print axioms Gambit.ThreadLockOrderAndScheduler.strict_rank_deadlock_free
+#print axioms Gambit.ThreadLockOrderAndScheduler.single_publication_agreement
+#print axioms Gambit.ThreadLockOrderAndScheduler.migration_affinity_and_r1_preserved
+#print axioms Gambit.ThreadLockOrderAndScheduler.promise_chain_shared_root_uniqueness
+#print axioms Gambit.ThreadLockOrderAndScheduler.three_stage_exit_join_visibility
+#print axioms Gambit.InterruptDelivery.unbounded_detached_queue_safety
+#print axioms Gambit.InterruptDelivery.intr_other_never_stranded
+#print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
+#print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
+#print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
+#print axioms Gambit.GenerationalNurseryAndBarrier.write_barrier_records_mature_to_young_edge
+#print axioms Gambit.GenerationalNurseryAndBarrier.local_nursery_reclamation_sound
+#print axioms Gambit.GenerationalNurseryAndBarrier.remset_buffer_geometric_capacity_bounds

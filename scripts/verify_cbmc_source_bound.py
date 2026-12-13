@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+"""Source-Bound Code-Level CBMC Verifier.
+
+Extracts VERBATIM production C function bodies from a live Gambit source tree
+and symbolically verifies them with CBMC under instrumented Gambit runtime
+macros, eliminating model-to-code drift:
+  1. lib/setup.c :: service_procedural_interrupts_pstate
+     - Verifies single-unlock on callback error, node next-link detachment,
+       clean empty-queue termination, and red-team double-unlock mutant detection.
+  2. lib/mem.c :: gc_hash_table_rehash_exclusive
+     - Verifies exclusive REHASHING CAS acquisition, early exit when clean,
+       zero concurrent double-rehash, and red-team CAS-bypass mutant detection.
+  3. lib/os_io.c :: ___device_select_add_fd (USE_select)
+     - Verifies fdset bounds protection over symbolic negative/in-range/OOB fds,
+       and red-team unguarded-write mutant detection.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+
+def extract_c_function(source: str, signature_regex: str) -> str:
+    """Extract a complete C function definition starting at signature_regex."""
+    m = re.search(signature_regex, source, re.MULTILINE)
+    if not m:
+        raise ValueError(f"Could not locate C function matching: {signature_regex}")
+    start = m.start()
+    brace_start = source.find("{", m.end())
+    if brace_start == -1:
+        raise ValueError(f"Could not find opening brace for: {signature_regex}")
+
+    depth = 0
+    i = brace_start
+    n = len(source)
+    in_str = False
+    in_char = False
+    in_line_comment = False
+    in_block_comment = False
+    esc = False
+
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+        elif in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 1
+        elif in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif in_char:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == "'":
+                in_char = False
+        else:
+            if ch == "/" and nxt == "/":
+                in_line_comment = True
+                i += 1
+            elif ch == "/" and nxt == "*":
+                in_block_comment = True
+                i += 1
+            elif ch == '"':
+                in_str = True
+            elif ch == "'":
+                in_char = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return source[start : i + 1]
+        i += 1
+
+    raise ValueError(f"Unbalanced braces while extracting: {signature_regex}")
+
+
+def run_cbmc(cbmc_bin: str, c_code: str, extra_flags: list[str], tmp_dir: Path, name: str) -> subprocess.CompletedProcess:
+    c_path = tmp_dir / f"{name}.c"
+    c_path.write_text(c_code, encoding="utf-8")
+    cmd = [cbmc_bin] + extra_flags + [str(c_path)]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def build_proc_intr_harness(fn_code: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+extern int nondet_int(void);
+extern unsigned int nondet_uint(void);
+
+typedef int ___SCMOBJ;
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___CAST(t, x) ((t)(x))
+#define ___FIX(x) (x)
+#define ___NO_ERR 0
+#define ___TRU 1
+#define ___FAL 0
+
+typedef struct ___procedural_interrupt_header_struct {{
+  struct ___procedural_interrupt_header_struct *next;
+  ___SCMOBJ (*execute_fn)(void *intr, ___SCMOBJ exec);
+}} ___procedural_interrupt_header;
+
+typedef struct {{
+  int lock_depth;
+  int min_lock_depth;
+  ___procedural_interrupt_header *procedural_interrupts_head;
+  ___procedural_interrupt_header *procedural_interrupts_tail;
+  int procedural_interrupts_mut;
+}} mock_pstate;
+
+typedef mock_pstate *___processor_state;
+static mock_pstate *g_ps = NULL;
+
+#define ___MUTEX_LOCK(m) do {{ \\
+  assert(g_ps->lock_depth == 0); \\
+  g_ps->lock_depth++; \\
+}} while (0)
+
+#define ___MUTEX_UNLOCK(m) do {{ \\
+  g_ps->lock_depth--; \\
+  if (g_ps->lock_depth < g_ps->min_lock_depth) g_ps->min_lock_depth = g_ps->lock_depth; \\
+  assert(g_ps->lock_depth >= 0); \\
+}} while (0)
+
+static int g_exec_count = 0;
+
+static ___SCMOBJ mock_exec(void *intr, ___SCMOBJ exec) {{
+  ___procedural_interrupt_header *h = (___procedural_interrupt_header *)intr;
+  assert(exec == ___TRU);
+  assert(g_ps->lock_depth == 0);
+  assert(h->next == NULL);
+  g_exec_count++;
+  return nondet_int() ? 1 : ___NO_ERR;
+}}
+
+/* === VERBATIM FROM lib/setup.c === */
+{fn_code}
+
+int main(void) {{
+  mock_pstate ps;
+  ps.lock_depth = 0;
+  ps.min_lock_depth = 0;
+  ps.procedural_interrupts_head = NULL;
+  ps.procedural_interrupts_tail = NULL;
+  ps.procedural_interrupts_mut = 0;
+  g_ps = &ps;
+
+  ___procedural_interrupt_header nodes[3];
+  unsigned int n = nondet_uint() % 4u;
+  for (unsigned int i = 0; i < n; i++) {{
+    nodes[i].execute_fn = mock_exec;
+    nodes[i].next = (i + 1 < n) ? &nodes[i + 1] : NULL;
+  }}
+  if (n > 0) {{
+    ps.procedural_interrupts_head = &nodes[0];
+    ps.procedural_interrupts_tail = &nodes[n - 1];
+  }}
+
+  ___SCMOBJ err = service_procedural_interrupts_pstate(&ps);
+  assert(ps.lock_depth == 0);
+  assert(ps.min_lock_depth == 0);
+  if (err == ___FIX(___NO_ERR)) {{
+    assert(ps.procedural_interrupts_head == NULL);
+    assert(ps.procedural_interrupts_tail == NULL);
+    assert(g_exec_count == (int)n);
+  }} else {{
+    assert(g_exec_count >= 1 && g_exec_count <= (int)n);
+  }}
+  return 0;
+}}
+"""
+
+
+def build_gcht_rehash_harness(fn_code: str, mutate_cas: bool = False) -> str:
+    cas_impl = (
+        "1 /* MUTANT: bypass CAS */"
+        if mutate_cas
+        else "(*(ptr) == (oldv) ? (*(ptr) = (newv), 1) : 0)"
+    )
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+
+extern int nondet_int(void);
+extern unsigned int nondet_uint(void);
+
+typedef intptr_t ___WORD;
+typedef ___WORD ___SCMOBJ;
+
+#define ___HIDDEN static
+#define ___VOLATILE volatile
+#define ___P(ansi, kr) ansi
+#define ___CAST(t, x) ((t)(x))
+#define ___FIX(x) ((___WORD)(x) << 2)
+#define ___FIXAND(a, b) ((a) & (b))
+#define ___FIXIOR(a, b) ((a) | (b))
+#define ___FIXZEROP(x) ((x) == 0)
+
+#define ___GCHASHTABLE_FLAG_KEY_MOVED 1
+#define ___GCHASHTABLE_FLAG_REHASHING 256
+
+static ___WORD g_flags_slot = 0;
+static int g_other_rehashing = 0;
+static int g_rehash_calls = 0;
+static int g_spin_steps = 0;
+
+#define ___GCHASHTABLE_FLAGS_FIELD(ht) g_flags_slot
+
+static ___WORD mock_load_acquire(___VOLATILE ___WORD *p) {{
+  return *p;
+}}
+
+static void mock_cpu_relax(void) {{
+  g_spin_steps++;
+  /* Concurrent rehasher completes and clears KEY_MOVED | REHASHING. */
+  if (g_other_rehashing) {{
+    g_other_rehashing = 0;
+    g_flags_slot &= ~___FIX(___GCHASHTABLE_FLAG_KEY_MOVED | ___GCHASHTABLE_FLAG_REHASHING);
+  }}
+}}
+
+#define ___WORD_LOAD_ACQUIRE(p) mock_load_acquire(p)
+#define ___CPU_RELAX() mock_cpu_relax()
+
+static int mock_cas_acquire(___VOLATILE ___WORD *ptr, ___WORD oldv, ___WORD newv) {{
+  /* Adversary may steal REHASHING right before CAS. */
+  if (!g_other_rehashing && nondet_int()) {{
+    g_other_rehashing = 1;
+    *ptr |= ___FIX(___GCHASHTABLE_FLAG_REHASHING);
+  }}
+  return {cas_impl};
+}}
+
+#define ___WORD_CAS_ACQUIRE(p, o, n) mock_cas_acquire((p), (o), (n))
+
+static void gc_hash_table_rehash_in_situ(___SCMOBJ ht) {{
+  (void)ht;
+  assert(g_other_rehashing == 0);
+  assert(!___FIXZEROP(___FIXAND(g_flags_slot, ___FIX(___GCHASHTABLE_FLAG_REHASHING))));
+  g_rehash_calls++;
+  g_flags_slot &= ~___FIX(___GCHASHTABLE_FLAG_KEY_MOVED | ___GCHASHTABLE_FLAG_REHASHING);
+}}
+
+/* === VERBATIM FROM lib/mem.c === */
+{fn_code}
+
+int main(void) {{
+  int key_moved = nondet_int() != 0;
+  int other_reh = nondet_int() != 0;
+  unsigned int cursors = nondet_uint() % 4u;
+  g_other_rehashing = other_reh;
+  g_flags_slot = ___FIX((key_moved ? ___GCHASHTABLE_FLAG_KEY_MOVED : 0) |
+                        (other_reh ? ___GCHASHTABLE_FLAG_REHASHING : 0) |
+                        ((int)cursors * 512));
+
+  gc_hash_table_rehash_exclusive(0);
+
+  /* Must never leave KEY_MOVED or REHASHING set, and must preserve cursor bits. */
+  assert(___FIXZEROP(___FIXAND(g_flags_slot, ___FIX(___GCHASHTABLE_FLAG_KEY_MOVED | ___GCHASHTABLE_FLAG_REHASHING))));
+  assert(((g_flags_slot >> 2) / 512) == (___WORD)cursors);
+  if (!key_moved && !other_reh) {{
+    assert(g_rehash_calls == 0);
+  }}
+  assert(g_rehash_calls <= 1);
+  return 0;
+}}
+"""
+
+
+def build_select_add_fd_harness(fn_code: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+
+extern int nondet_int(void);
+
+#define ___P(ansi, kr) ansi
+#define FOR_READING 0
+#define FOR_WRITING 1
+
+typedef struct {{
+  struct {{
+    struct {{
+      int size;
+    }} fdset;
+  }} os;
+}} mock_pstate_io;
+
+static mock_pstate_io g_pstate_io;
+#define ___PSTATE (&g_pstate_io)
+
+typedef struct {{
+  uint8_t *readfds;
+  uint8_t *writefds;
+  int highest_fd_plus_1;
+}} ___device_select_state;
+
+#define ___FD_SET(fd, bits) ((bits)[(fd) >> 3] |= (uint8_t)(1u << ((fd) & 7)))
+
+/* === VERBATIM FROM lib/os_io.c === */
+{fn_code}
+
+int main(void) {{
+  uint8_t rbits[16];
+  uint8_t wbits[16];
+  memset(rbits, 0, sizeof(rbits));
+  memset(wbits, 0, sizeof(wbits));
+  g_pstate_io.os.fdset.size = 128;
+
+  ___device_select_state st;
+  st.readfds = rbits;
+  st.writefds = wbits;
+  st.highest_fd_plus_1 = 0;
+
+  int fd = nondet_int();
+  int op = nondet_int() ? FOR_READING : FOR_WRITING;
+  ___device_select_add_fd(&st, fd, op);
+
+  if (fd >= 0 && fd < 128) {{
+    uint8_t *target = (op == FOR_READING) ? rbits : wbits;
+    assert((target[fd >> 3] & (uint8_t)(1u << (fd & 7))) != 0);
+    assert(st.highest_fd_plus_1 == fd + 1);
+  }} else {{
+    assert(st.highest_fd_plus_1 == 0);
+  }}
+  return 0;
+}}
+"""
+
+
+def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
+    setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
+    mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
+    os_io_c = (gambit_src / "lib" / "os_io.c").read_text(encoding="utf-8", errors="replace")
+
+    proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
+    gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
+    select_add_fn = extract_c_function(os_io_c, r"^void\s+___device_select_add_fd\b")
+
+    # Also statically verify ack-before-drain order in ___service_interrupts_pstate
+    svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
+    pos_clear = svc_intr_fn.find("___INTR_OTHER")
+    pos_barrier = svc_intr_fn.find("___SHARED_MEMORY_BARRIER()", pos_clear if pos_clear >= 0 else 0)
+    pos_drain = svc_intr_fn.find("service_procedural_interrupts_pstate", pos_barrier if pos_barrier >= 0 else 0)
+    if not (0 <= pos_clear < pos_barrier < pos_drain):
+        print("FAIL: ___service_interrupts_pstate does not clear INTR_OTHER + barrier before drain!", file=sys.stderr)
+        return 1
+
+    base_flags = [
+        "--signed-overflow-check",
+        "--pointer-check",
+        "--bounds-check",
+        "--pointer-overflow-check",
+        "--unwinding-assertions",
+        "--unwind",
+        "10",
+    ]
+
+    with tempfile.TemporaryDirectory(prefix="cbmc_src_bound_") as tmp:
+        tmp_dir = Path(tmp)
+
+        checks = [
+            ("service_procedural_interrupts_pstate", build_proc_intr_harness(proc_intr_fn), base_flags),
+            ("gc_hash_table_rehash_exclusive", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=False), base_flags),
+            ("___device_select_add_fd", build_select_add_fd_harness(select_add_fn), base_flags),
+        ]
+
+        for label, harness, flags in checks:
+            res = run_cbmc(cbmc_bin, harness, flags, tmp_dir, f"pos_{label}")
+            if res.returncode != 0:
+                print(f"FAIL [POS]: source-bound CBMC failed for {label}:\n{res.stdout}\n{res.stderr}", file=sys.stderr)
+                return 1
+            print(f"PASS [POS]: source-bound CBMC verified verbatim {label}")
+
+        # Red-team mutants directly against the verbatim extracted production C code
+        mut_proc = proc_intr_fn.replace("return err;", "break;", 1)
+        if mut_proc == proc_intr_fn:
+            print("FAIL: could not construct double-unlock mutant on service_procedural_interrupts_pstate", file=sys.stderr)
+            return 1
+
+        mut_select = re.sub(
+            r"if\s*\(fd\s*<\s*0\s*\|\|\s*fd\s*>=\s*___PSTATE->os\.fdset\.size\)\s*return;",
+            "/* MUTANT: bounds guard removed */",
+            select_add_fn,
+            count=1,
+        )
+        if mut_select == select_add_fn:
+            print("FAIL: could not construct OOB mutant on ___device_select_add_fd", file=sys.stderr)
+            return 1
+
+        mutants = [
+            ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
+            ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
+            ("src_select_add_fd_oob", build_select_add_fd_harness(mut_select), base_flags),
+        ]
+
+        for label, harness, flags in mutants:
+            res = run_cbmc(cbmc_bin, harness, flags, tmp_dir, f"neg_{label}")
+            if res.returncode == 0:
+                print(f"FAIL: source-bound red-team mutant '{label}' escaped!", file=sys.stderr)
+                return 1
+            print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
+
+    print("PASS [SOURCE-BOUND-CBMC]: 3/3 verbatim production C functions verified + 3/3 mutants caught.")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Verify verbatim Gambit C functions with CBMC.")
+    parser.add_argument("--gambit-src", type=Path, required=True, help="Path to Gambit source tree")
+    parser.add_argument("--cbmc", default=os.environ.get("CBMC", "cbmc"), help="CBMC binary")
+    args = parser.parse_args()
+
+    if not shutil.which(args.cbmc):
+        print(f"ERROR: CBMC binary '{args.cbmc}' not found in PATH", file=sys.stderr)
+        return 1
+
+    return verify_source_tree(args.gambit_src, args.cbmc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,4 +1,6 @@
 _apalache-out/
 .lean-build/
+__pycache__/
+*.pyc
 *.olean
 *.out

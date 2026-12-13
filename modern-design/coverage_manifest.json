@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "profile": "modern-design",
+  "description": "Bidirectional code-to-model entry-point coverage manifest for Gambit modern-design generational GC and local nursery domains.",
+  "domains": [
+    {
+      "domain": "local_nursery_reclamation",
+      "formal_artifacts": [
+        "modern-design/quint/generational_nursery_contracts.qnt",
+        "modern-design/lean/GenerationalNurseryAndBarrier.lean",
+        "modern-design/cbmc/generational_nursery_cbmc.c"
+      ],
+      "scan_files": ["lib/_mem/local-nursery.inc"],
+      "symbol_patterns": [
+        "local_young_escaped_|local_tracer_visit_body|local_tracer_mark_obj"
+      ],
+      "expected_sites": [
+        {"file": "lib/_mem/local-nursery.inc", "scope": "<file-scope>", "role": "definition", "modeled_in": ["local_tracer_visit_body"]},
+        {"file": "lib/_mem/local-nursery.inc", "scope": "local_tracer_mark_obj", "role": "mark_visitor", "modeled_in": ["local_nursery_reclamation_sound"]},
+        {"file": "lib/_mem/local-nursery.inc", "scope": "local_tracer_drain", "role": "worklist_drain", "modeled_in": ["inv_abort_preserves_transitive_live"]},
+        {"file": "lib/_mem/local-nursery.inc", "scope": "try_local_young_still_gc", "role": "zero_stw_reclaim", "modeled_in": ["local_nursery_reclamation_sound", "inv_no_local_gc_during_major"]},
+        {"file": "lib/_mem/local-nursery.inc", "scope": "try_local_movable_nursery_gc_ext", "role": "movable_nursery_guard", "modeled_in": ["inv_no_escaped_uaf"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "2-hop transitive young still graph in generational_nursery_contracts.qnt and unbounded object domain in GenerationalNurseryAndBarrier.lean.",
+        "non_local_or_error_flow": "Worklist/visited capacity overflow sets tracer.aborted=1 and skips all local sweeping before fallback global GC.",
+        "external_observers": "Sibling processor observing escaped young object via global/atomic box cannot witness premature local reclamation.",
+        "liveness_or_bounded_progress": "Open-addressing visited table terminates in <= VISITED_CAP probes and conservatively aborts at VISITED_MAX load.",
+        "platform_macro_or_startup": "Guarded by local_young_escaped_ == 0 and inactive concurrent major cycle across all SMP processors."
+      }
+    },
+    {
+      "domain": "generational_write_barrier",
+      "formal_artifacts": [
+        "modern-design/quint/generational_nursery_contracts.qnt",
+        "modern-design/lean/GenerationalNurseryAndBarrier.lean",
+        "modern-design/cbmc/generational_nursery_cbmc.c"
+      ],
+      "scan_files": ["lib/_mem/generational.inc"],
+      "symbol_patterns": [
+        "remset_push_dirty_still|remset_push_still_task|remset_push_card_run|___STILL_FLAG_DIRTY|___STILL_FLAG_ALL_CARDS_DIRTY"
+      ],
+      "expected_sites": [
+        {"file": "lib/_mem/generational.inc", "scope": "<file-scope>", "role": "definition", "modeled_in": ["remset_buffer_geometric_capacity_bounds"]},
+        {"file": "lib/_mem/generational.inc", "scope": "still_mark_dirty_slot", "role": "slot_write_barrier", "modeled_in": ["write_barrier_records_mature_to_young_edge"]},
+        {"file": "lib/_mem/generational.inc", "scope": "___gc_write_barrier_range", "role": "range_write_barrier", "modeled_in": ["write_barrier_records_mature_to_young_edge"]},
+        {"file": "lib/_mem/generational.inc", "scope": "collect_minor_card_hints", "role": "remset_collector", "modeled_in": ["remset_buffer_geometric_capacity_bounds"]},
+        {"file": "lib/_mem/generational.inc", "scope": "scan_remembered_set", "role": "minor_gc_scanner", "modeled_in": ["inv_no_dangling_mature_to_young"]},
+        {"file": "lib/_mem/generational.inc", "scope": "finalize_gc_sections", "role": "post_gc_flag_clear", "modeled_in": ["compute_remset_next_cap"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded mature containers and young targets in GenerationalNurseryAndBarrier.lean; transitive minor promotion in Quint.",
+        "non_local_or_error_flow": "Remembered-set buffer allocation or capacity overflow returns 0 cleanly without UB or memory corruption.",
+        "external_observers": "Mutator write barriers use release atomic fetch-or without allocating or triggering GC.",
+        "liveness_or_bounded_progress": "Geometric capacity doubling satisfies cap < nextRemsetCap cap for all non-overflowing capacities.",
+        "platform_macro_or_startup": "Preserves ___STILL_FLAG_YOUNG, ___STILL_FLAG_CARD_MAP, and ___STILL_FLAG_GLOBAL across dirty-bit set and clear."
+      }
+    }
+  ]
+}

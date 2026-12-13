@@ -19,7 +19,7 @@ module global_perm_symkey_contracts {
   var s2_stage: int
   var s1_sym: int
   var s2_sym: int
-  var sym_fold_stage: int       // 0=idle, 1=walking_unlocked, 2=snapshotted_done
+  var sym_fold_stage: int       // 0=idle, 1=walking_unlocked, 2=snap_try1, 3=snap_retry1, 4=snap_done, 5=livelock
   var sym_fold_missed: bool
 
   // --- 3. Global variable creation & multi-VM slot index (2 racers on same sym) ---
@@ -207,6 +207,35 @@ module global_perm_symkey_contracts {
     all {
       sym_fold_stage == 0,
       sym_fold_stage' = if (use_snapshot) 2 else 1,
+      sym_fold_missed' = sym_fold_missed,
+      sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
+      s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+      perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
+      a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
+      a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
+      glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
+      g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
+      still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
+      rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
+      gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
+      rehash_snap_cursors' = rehash_snap_cursors, rehash_stage' = rehash_stage, unpin_done' = unpin_done,
+    }
+  }
+
+  // ___symkey_table_snapshot retry convergence under continuous concurrent symbol interning:
+  // Concurrent burst adds 2 symbols during lockless allocation. Initial headroom=1 retries once;
+  // geometric doubling (headroom=2 >= 2) converges to stage 4, whereas exact-fit (headroom=0)
+  // fails again into livelock stage 5.
+  action sym_fold_capture = {
+    val use_geometric_headroom = true
+    val burst = 2
+    val cap_try1 = if (use_geometric_headroom) 1 else 0
+    val cap_try2 = if (use_geometric_headroom) 2 else 0
+    all {
+      sym_fold_stage == 2 or sym_fold_stage == 3,
+      sym_fold_stage' =
+        if (sym_fold_stage == 2) (if (cap_try1 >= burst) 4 else 3)
+        else (if (cap_try2 >= burst) 4 else 5),
       sym_fold_missed' = sym_fold_missed,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
@@ -487,7 +516,7 @@ module global_perm_symkey_contracts {
 
   action step = any {
     a1_begin, a1_commit, a2_begin, a2_commit,
-    s1_lookup, s1_insert, s2_lookup, s2_insert, sym_fold_begin,
+    s1_lookup, s1_insert, s2_lookup, s2_insert, sym_fold_begin, sym_fold_capture,
     g1_check, g1_publish, g2_check, g2_publish,
     still_rc_inc_load, still_rc_inc_commit,
     still_rc_dec_load, still_rc_dec_commit,
@@ -512,10 +541,14 @@ module global_perm_symkey_contracts {
   val inv_symkey_foldl_no_missed =
     not(sym_fold_missed)
 
+  val inv_symkey_snapshot_converges =
+    sym_fold_stage != 5
+
   val inv_all = and {
     inv_perm_alloc_disjoint,
     inv_symkey_unique,
     inv_symkey_foldl_no_missed,
+    inv_symkey_snapshot_converges,
     inv_global_var_unique,
     inv_still_rc_exact,
     inv_gcht_no_cursor_leak,

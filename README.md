@@ -20,17 +20,20 @@ once and shared across branches while GC/runtime-specific proofs stay isolated:
 This repository combines **three complementary verification engines** — unbounded
 inductive theorem proving (**Lean 4**), bounded exhaustive & symbolic state-space
 model checking (**Quint** with **TLC** + **Apalache**), and bit-precise C-level
-symbolic verification (**CBMC**) — paired with **45 red-team negative mutants**.
+symbolic verification (**CBMC**, including source-bound verbatim C extraction) —
+paired with **53 red-team negative mutants** and a **bidirectional code-to-model
+entry-point completeness auditor**.
 
 ## Verification Architecture
 
 | Engine | Scope | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4** | **Unbounded** (`∀ N : Nat`, `∀ P : Nat`, `∀ q : List Intr`) | `common/lean/*.lean` (3) + `official-gambit/lean/*.lean` (2) | 26 machine-checked universal theorems, zero `sorry`, standard core axioms only |
-| **Quint (TLC)** | **Exhaustive finite state graph** (unbounded trace depth) | `common/quint/*.qnt` (4) + `official-gambit/quint/*.qnt` (3) | Complete reachable-state exhaustion (0 left on queue) |
-| **Quint (Apalache)** | **Symbolic SMT BMC** (`--max-steps=10..12`) | 7 domain specs (39 invariants) | Symbolic invariant verification across concurrent schedules |
-| **CBMC** | **Bit-exact C / UB / memory safety** (`nondet_*` symbolic inputs) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (2) | Signed-overflow, pointer, array-bounds, pointer-overflow, and unwinding checks |
-| **Red-Team Mutants** | **Specification non-vacuity** | 45 negative mutants (32 Quint + 13 CBMC) | Every historical SMP bug re-injected produces a genuine failure (`[NEG-CAUGHT]`) |
+| **Lean 4** | **Unbounded** (`∀ N : Nat`, `∀ P : Nat`, `∀ q : List Intr`) | `common/lean/*.lean` (3) + `official-gambit/lean/*.lean` (2) + `modern-design/lean/*.lean` (1) | 31 machine-checked universal theorems, zero `sorry`, standard core axioms only |
+| **Quint (TLC)** | **Exhaustive finite state graph** (unbounded trace depth) | `common/quint/*.qnt` (4) + `official-gambit/quint/*.qnt` (3) + `modern-design/quint/*.qnt` (1) | Complete reachable-state exhaustion (0 left on queue) |
+| **Quint (Apalache)** | **Symbolic SMT BMC** (`--max-steps=10..12`) | 8 domain specs (44 invariants) | Symbolic invariant verification across concurrent schedules |
+| **CBMC** | **Bit-exact C / UB / memory safety** (`nondet_*` symbolic inputs + verbatim source extraction) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (2) + `modern-design/cbmc/*.c` (1) + `scripts/verify_cbmc_source_bound.py` | Signed-overflow, pointer, array-bounds, pointer-overflow, unwinding checks, and zero-drift verbatim C checks |
+| **Entry-Point Coverage** | **Code-to-Model completeness** | `scripts/audit_entry_points.py` + `*/coverage_manifest.json` | Every C, H, Scheme, and `gsc/_prims.scm` site touching modeled shared state is explicitly mapped + 4/4 bypass self-test mutants caught |
+| **Red-Team Mutants** | **Specification non-vacuity** | 53 negative mutants (37 Quint + 16 CBMC) + 3 live source-bound CBMC mutants | Every re-injected concurrency or memory bug produces a genuine failure (`[NEG-CAUGHT]`) |
 
 ## Running Verification
 
@@ -38,10 +41,7 @@ symbolic verification (**CBMC**) — paired with **45 red-team negative mutants*
 make verify-official       # Audit official Gambit SMP fixes (common + official-gambit)
 make verify-common         # GC-agnostic shared SMP concurrency protocols only
 make verify-modern-design  # Common + modern-design contracts
-make verify                # Run all targets
-make verify-lean           # Unbounded Lean 4 proofs + axiom purity check
-make verify-quint-tlc      # Exhaustive TLC state-space verification
-make verify-quint-apalache # Symbolic Apalache BMC
-make verify-cbmc           # Symbolic CBMC C-level checks
-make verify-mutants        # 45/45 red-team negative mutant gate
+make verify-coverage       # Bidirectional entry-point manifest & bypass self-test
+make verify-source-bound OFFICIAL_GAMBIT_SRC=/path/to/gambit  # Verbatim C CBMC + live source entry-point scan
+make verify                # Run all verification targets
 ```

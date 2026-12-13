@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "profile": "official-gambit",
+  "description": "Bidirectional code-to-model entry-point coverage manifest for official Gambit SMP concurrency domains.",
+  "domains": [
+    {
+      "domain": "symkey_table",
+      "formal_artifacts": [
+        "official-gambit/quint/global_perm_symkey_contracts.qnt",
+        "official-gambit/lean/GlobalPermAndSymkey.lean",
+        "official-gambit/cbmc/smp_global_mem_cbmc.c"
+      ],
+      "scan_files": ["lib/mem.c", "lib/mem.h", "lib/_kernel.scm"],
+      "symbol_patterns": [
+        "___SYMKEY_NEXT_FIELD|___symkey_table_snapshot|##symbol-table-foldl|##global-var-table-foldl|##symkey-table-foldl"
+      ],
+      "expected_sites": [
+        {"file": "lib/mem.h", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "intern_symkey_locked", "role": "writer", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "find_symkey_from_UTF_8_string_locked", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "find_symkey_from_scheme_string_locked", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "___symkey_table_snapshot", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "___glo_struct_to_global_var", "role": "reader_locked", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "___for_each_symkey", "role": "reader_locked", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "___find_global_var_bound_to", "role": "unused_debug_ifdef", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/mem.c", "scope": "print_global_var_name", "role": "stw_gc_debug_dump", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "<top-level>", "role": "dead_if0_block", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##symkey-table-snapshot", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##symkey-table-foldl", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##symbol-table-foldl", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##global-var-table-foldl", "role": "reader", "modeled_in": ["symkey_interning_canonical_uniqueness"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded symbol/keyword interning uniqueness in GlobalPermAndSymkey.lean and concurrent rehash during snapshot in global_perm_symkey_contracts.qnt.",
+        "non_local_or_error_flow": "Heap allocation occurs outside GLOBAL_MEM_LOCK; heap-overflow exception retry preserves lock-free safety.",
+        "external_observers": "Concurrent ##symbol-table-foldl / ##global-var-table-foldl observers race with bucket growth and rehash.",
+        "liveness_or_bounded_progress": "Geometric capacity headroom prevents capacity-mismatch retry livelock under continuous symbol interning.",
+        "platform_macro_or_startup": "Uses GLOBAL_MEM_LOCK under multi-threaded VMs and still-object atomic refcount handoff."
+      }
+    },
+    {
+      "domain": "gc_hash_table",
+      "formal_artifacts": [
+        "official-gambit/quint/shared_runtime_structures.qnt",
+        "official-gambit/quint/global_perm_symkey_contracts.qnt",
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/lean/GlobalPermAndSymkey.lean",
+        "official-gambit/cbmc/smp_global_mem_cbmc.c"
+      ],
+      "scan_files": ["lib/mem.c", "lib/mem.h"],
+      "symbol_patterns": ["___GCHASHTABLE_FLAGS|gc_hash_table_rehash"],
+      "expected_sites": [
+        {"file": "lib/mem.c", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "scan", "role": "stw_gc_reader_writer", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "gc_hash_table_rehash_in_situ", "role": "writer_under_exclusive", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "process_gc_hash_tables", "role": "stw_gc_rehash", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "gc_hash_table_rehash_exclusive", "role": "writer_cas", "modeled_in": ["gcht_cas_clear_preserves_cursors"]},
+        {"file": "lib/mem.c", "scope": "___gc_hash_table_ref", "role": "reader_cas_pin", "modeled_in": ["gcht_masked_cas_pin_exact"]},
+        {"file": "lib/mem.c", "scope": "___gc_hash_table_set", "role": "caller_contract_mutator", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "___gc_hash_table_union_find", "role": "caller_contract_mutator", "modeled_in": ["gcht_rw_exclusion"]},
+        {"file": "lib/mem.c", "scope": "___gc_hash_table_rehash", "role": "table_copy_rehash", "modeled_in": ["gcht_rw_exclusion"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary number of concurrent readers pinning cursor count in high bits of GCHASHTABLE_FLAGS.",
+        "non_local_or_error_flow": "CAS clear of REHASHING bit avoids clobbering concurrent cursor unpin or flag updates.",
+        "external_observers": "Concurrent ___gc_hash_table_ref readers spin cleanly while REHASHING bit is set.",
+        "liveness_or_bounded_progress": "Cursor pins are bounded to single lookup probes so exclusive rehash always makes progress.",
+        "platform_macro_or_startup": "Bit-packed flags/cursors layout verified symbolically by CBMC without shift or sign overflow."
+      }
+    },
+    {
+      "domain": "promise_memoization",
+      "formal_artifacts": [
+        "common/quint/scheduler_publication_contracts.qnt",
+        "common/lean/ThreadLockOrderAndScheduler.lean"
+      ],
+      "scan_files": ["lib/_kernel.scm"],
+      "symbol_patterns": ["##force-out-of-line"],
+      "expected_sites": [
+        {"file": "lib/_kernel.scm", "scope": "##force-out-of-line", "role": "writer_reader_cas", "modeled_in": ["promise_chain_shared_root_uniqueness"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Multi-hop SRFI-45 iterative promise chains (p1 -> p2 -> p3) memoize shared root across all hops in O(1) space.",
+        "non_local_or_error_flow": "Reentrant forcing and thunk exceptions leave promise state consistent without corrupting forwarding pointers.",
+        "external_observers": "Concurrent forcers racing on different hops of the same chain converge to one unique result.",
+        "liveness_or_bounded_progress": "Lock-free CAS transitions strictly progress along procedure -> forwarding/claiming -> resolved.",
+        "platform_macro_or_startup": "Uses acquire-load under enable-smp cond-expand and zero-overhead plain load when single-threaded."
+      }
+    },
+    {
+      "domain": "will_finalization",
+      "formal_artifacts": [
+        "official-gambit/quint/shared_runtime_structures.qnt",
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean"
+      ],
+      "scan_files": ["lib/_kernel.scm", "lib/mem.c", "lib/setup.c"],
+      "symbol_patterns": ["##gc-finalizing-threads|##gc-finalize!|executable_wills_"],
+      "expected_sites": [
+        {"file": "lib/_kernel.scm", "scope": "##gc-finalizing-threads", "role": "shared_state", "modeled_in": ["dynamic_wind_frame_cancels"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-finalizing-threads-load", "role": "reader", "modeled_in": ["dynamic_wind_frame_cancels"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-finalizing-enter!", "role": "writer_cas", "modeled_in": ["dynamic_wind_frame_cancels"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-finalizing-leave!", "role": "writer_cas", "modeled_in": ["dynamic_wind_balanced_returns_zero"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-pop-executable-will!", "role": "multi_proc_drain", "modeled_in": ["will_drain_all_zero"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-finalize!", "role": "dynamic_wind_guard", "modeled_in": ["dynamic_wind_balanced_returns_zero"]},
+        {"file": "lib/_kernel.scm", "scope": "##handle-gc-interrupt!", "role": "entry_point", "modeled_in": ["will_drain_all_zero"]},
+        {"file": "lib/mem.c", "scope": "macro:nonexecutable_wills", "role": "gc_macro", "modeled_in": ["will_drain_all_zero"]},
+        {"file": "lib/mem.c", "scope": "macro:executable_wills", "role": "gc_macro", "modeled_in": ["will_drain_all_zero"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Drains executable_wills_ across all P processors (unbounded P in Lean 4) so idle cores never strand wills.",
+        "non_local_or_error_flow": "##dynamic-wind tracks per-thread guard entry/exit across exceptions, call/cc escapes, and re-entry.",
+        "external_observers": "Multiple threads running finalizers concurrently update ##gc-finalizing-threads via lock-free CAS.",
+        "liveness_or_bounded_progress": "Every executable will placed on any processor queue is popped and executed without self-deadlock.",
+        "platform_macro_or_startup": "Atomic load under enable-smp cond-expand and direct vector-ref when single-threaded."
+      }
+    },
+    {
+      "domain": "atomic_vector_inc",
+      "formal_artifacts": [
+        "common/lean/SmpFoundation.lean",
+        "common/cbmc/smp_foundation_cbmc.c"
+      ],
+      "scan_files": ["gsc/_prims.scm", "lib/gambit/vector/vector.scm", "include/gambit.h.in"],
+      "symbol_patterns": ["vector-inc!|___VECTORINC"],
+      "expected_sites": [
+        {"file": "gsc/_prims.scm", "scope": "prim-procs", "role": "compiler_metadata", "modeled_in": ["checked_vector_inc_preserves_fixnum_tag"]},
+        {"file": "gsc/_prims.scm", "scope": "setup-prim-specializers", "role": "compiler_specializer", "modeled_in": ["checked_vector_inc_preserves_fixnum_tag"]},
+        {"file": "gsc/_prims.scm", "scope": "setup-vector-primitives", "role": "compiler_expander", "modeled_in": ["checked_vector_inc_preserves_fixnum_tag"]},
+        {"file": "lib/gambit/vector/vector.scm", "scope": "##vector-inc!", "role": "unchecked_prim", "modeled_in": ["unsigned_faa_reversible"]},
+        {"file": "lib/gambit/vector/vector.scm", "scope": "vector-inc!", "role": "safe_checked_cas", "modeled_in": ["checked_vector_inc_preserves_fixnum_tag"]},
+        {"file": "include/gambit.h.in", "scope": "macro:___VECTORINC", "role": "c_atomic_macro", "modeled_in": ["unsigned_faa_reversible"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary word width w >= 2 bitvector fixnum tag preservation proved in SmpFoundation.lean.",
+        "non_local_or_error_flow": "Safe mode raises type-exception or fixnum-overflow cleanly without corrupting non-fixnum slot values.",
+        "external_observers": "Concurrent thread flipping slot between fixnum and non-fixnum cannot cause TOCTOU corruption.",
+        "liveness_or_bounded_progress": "Lock-free CAS retry succeeds whenever slot stays fixnum without concurrent overwrite.",
+        "platform_macro_or_startup": "Both gsc/_prims.scm safe inliner and library vector-inc! enforce checked atomic CAS; unsafe keeps ___VECTORINC."
+      }
+    },
+    {
+      "domain": "procedural_interrupts",
+      "formal_artifacts": [
+        "common/quint/interrupt_delivery_contracts.qnt",
+        "common/lean/InterruptDelivery.lean",
+        "common/cbmc/smp_interrupt_cbmc.c"
+      ],
+      "scan_files": ["lib/setup.c", "lib/setup.h"],
+      "symbol_patterns": ["procedural_interrupts_head|___raise_procedural_interrupt"],
+      "expected_sites": [
+        {"file": "lib/setup.c", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["intr_other_never_stranded"]},
+        {"file": "lib/setup.c", "scope": "service_procedural_interrupts_pstate", "role": "consumer_drain", "modeled_in": ["intr_other_never_stranded"]},
+        {"file": "lib/setup.c", "scope": "setup_interrupts_pstate", "role": "init", "modeled_in": ["intr_other_never_stranded"]},
+        {"file": "lib/setup.c", "scope": "___raise_procedural_interrupt_pstate", "role": "producer_push", "modeled_in": ["intr_other_never_stranded"]},
+        {"file": "lib/setup.c", "scope": "cleanup_interrupts_pstate", "role": "teardown", "modeled_in": ["intr_other_never_stranded"]},
+        {"file": "lib/setup.c", "scope": "setup_dynamic_linking", "role": "vtable_bind", "modeled_in": ["intr_other_never_stranded"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded LIFO/FIFO procedural interrupt lists drained with node next-pointer detachment.",
+        "non_local_or_error_flow": "Callback error returns directly without double unlock and re-raises ___INTR_OTHER when queue non-empty.",
+        "external_observers": "Concurrent producers raising interrupts during drain never lose wakeups due to ack-before-drain barrier.",
+        "liveness_or_bounded_progress": "Every raised interrupt guarantees either current drain sees it or ___INTR_OTHER stays armed.",
+        "platform_macro_or_startup": "Shared memory barrier pairs with atomic intr_flag clear across x86-64, ARM64, and Windows."
+      }
+    },
+    {
+      "domain": "thread_exit_join",
+      "formal_artifacts": [
+        "common/quint/thread_abandonment_lock_order.qnt",
+        "common/lean/ThreadLockOrderAndScheduler.lean"
+      ],
+      "scan_files": ["lib/_thread.scm"],
+      "symbol_patterns": ["macro-thread-end-condvar-set!|##btq-abandon-owned!"],
+      "expected_sites": [
+        {"file": "lib/_thread.scm", "scope": "##thread-end-locked!", "role": "three_stage_exit", "modeled_in": ["three_stage_exit_join_visibility"]},
+        {"file": "lib/_thread.scm", "scope": "##btq-abandon-owned!", "role": "mutex_abandon", "modeled_in": ["gambit_btq_then_canonical_threads_strict"]},
+        {"file": "lib/_thread.scm", "scope": "##btq-abandon!", "role": "mutex_abandon_wrapper", "modeled_in": ["gambit_btq_then_canonical_threads_strict"]},
+        {"file": "lib/_thread.scm", "scope": "##thread-end!", "role": "single_threaded_branch", "modeled_in": ["three_stage_exit_join_visibility"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded list of owned mutexes abandoned in Stage 2 before end-condvar becomes #f in Stage 3.",
+        "non_local_or_error_flow": "Thread termination via uncaught exception or thread-terminate! traverses the exact same 3-stage barrier.",
+        "external_observers": "Late joiner observing end-condvar == #f is guaranteed every previously owned mutex is abandoned.",
+        "liveness_or_bounded_progress": "Strict btq -> canonical ##object-before? thread lock rank precludes AB/BA deadlock during abandonment.",
+        "platform_macro_or_startup": "enable-smp cond-expand uses 3-stage lock-hierarchy protocol; non-SMP else branch abandons before clearing end-condvar."
+      }
+    },
+    {
+      "domain": "device_refcount",
+      "formal_artifacts": [
+        "official-gambit/quint/lifecycle_memory_io_contracts.qnt",
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean"
+      ],
+      "scan_files": ["lib/os_io.h", "lib/os_io.c"],
+      "symbol_patterns": ["->refcount|___device_add_ref|___device_release"],
+      "expected_sites": [
+        {"file": "lib/os_io.h", "scope": "macro:___device_release_virt", "role": "virtual_dispatch", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "device_add_ref", "role": "atomic_inc", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___device_release", "role": "atomic_dec_free", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___device_cleanup", "role": "owner_release", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___device_stream_read_pump_proc", "role": "pump_release", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___device_stream_write_pump_proc", "role": "pump_release", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___device_stream_setup", "role": "error_release", "modeled_in": ["no_select_uaf_unbounded"]},
+        {"file": "lib/os_io.c", "scope": "___os_condvar_select", "role": "select_borrow_release", "modeled_in": ["no_select_uaf_unbounded"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded concurrent select borrows and close races proved UAF-free in SharedStructuresAndLifecycle.lean.",
+        "non_local_or_error_flow": "Setup failure and concurrent close during select release references without double-free.",
+        "external_observers": "Concurrent closer dropping owner reference cannot free device while select holds a borrowed ref.",
+        "liveness_or_bounded_progress": "Every borrowed ref is released on select exit so final refcount reliably reaches zero.",
+        "platform_macro_or_startup": "Portable ___FETCH_AND_ADD_WORD under all multi-threaded VMs; plain inc/dec strictly under ___SINGLE_THREADED_VMS."
+      }
+    },
+    {
+      "domain": "select_abort_fdset",
+      "formal_artifacts": [
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_io.c", "lib/os_io.h"],
+      "symbol_patterns": ["select_abort|fdset\\.size|_DARWIN_UNLIMITED_SELECT"],
+      "expected_sites": [
+        {"file": "lib/os_io.h", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["add_fd_guarded", "MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "<preprocessor>", "role": "darwin_macro_guard", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "macro:_DARWIN_UNLIMITED_SELECT", "role": "darwin_unlimited_select", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___fdset_realloc", "role": "resize_writer", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___fdset_init", "role": "init", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___fdset_resize_pstate", "role": "resize_sync", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___device_select_add_fd", "role": "bounds_guard", "modeled_in": ["add_fd_guarded"]},
+        {"file": "lib/os_io.c", "scope": "___device_select", "role": "select_loop_guard", "modeled_in": ["add_fd_guarded", "MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___device_select_abort", "role": "wakeup_writer", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___setup_io_pstate", "role": "startup_high_fd_resize", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___cleanup_io_pstate", "role": "teardown", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]},
+        {"file": "lib/os_io.c", "scope": "___setup_io_vmstate", "role": "vm_init", "modeled_in": ["MUTANT_NO_ABORT_FD_RESIZE"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary high inherited fd numbers (>= 1024) dynamically resize per-processor fdset aligned to ___FDBITS.",
+        "non_local_or_error_flow": "Allocation failure closes select_abort pipe and returns clean error instead of corrupting memory.",
+        "external_observers": "Cross-processor ___device_select_abort writes to pipe fd safely bounded inside resized readfds.",
+        "liveness_or_bounded_progress": "Startup fdset resize ensures select_abort wakeup is never silently dropped above FD_SETSIZE.",
+        "platform_macro_or_startup": "Defines _DARWIN_UNLIMITED_SELECT 1 on __APPLE__, handles USE_FDSET_RESIZING on POSIX and HANDLE on Win32."
+      }
+    }
+  ]
+}

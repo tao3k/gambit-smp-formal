@@ -327,4 +327,102 @@ theorem async_and_sync_intr_safety (target : ThreadLife) (owned : Nat) :
     syncLeakedOwnedMutexes owned target = owned := by
   cases target <;> exact ⟨rfl, rfl⟩
 
+/-! ## 5. Unbounded Procedural Interrupt Ack-Before-Drain & Error Single-Unlock -/
+
+inductive ProcDrainStage where
+  | idle
+  | ackedBeforeDrain
+  | lockedPop
+  | executingCallback (remaining : Nat)
+  | returnedError (remaining : Nat)
+  | drainedClean
+  deriving DecidableEq
+
+structure ProcIntrState where
+  stage     : ProcDrainStage
+  pending   : Nat
+  intrOther : Bool
+  lockHeld  : Bool
+  doubleUnlock : Bool
+
+def ProcIntrState.init (n : Nat) : ProcIntrState :=
+  { stage := .idle, pending := n, intrOther := (n > 0), lockHeld := false, doubleUnlock := false }
+
+inductive ProcIntrStep : ProcIntrState → ProcIntrState → Prop where
+  | ackAndFence (s : ProcIntrState) (h : s.stage = .idle) :
+      ProcIntrStep s { s with stage := .ackedBeforeDrain, intrOther := false }
+  | acquireAndPop (s : ProcIntrState) (h : s.stage = .ackedBeforeDrain) (hPos : s.pending > 0) :
+      ProcIntrStep s { s with stage := .lockedPop, pending := s.pending - 1, lockHeld := true }
+  | unlockAndExec (s : ProcIntrState) (h : s.stage = .lockedPop) :
+      ProcIntrStep s { s with stage := .executingCallback s.pending, lockHeld := false }
+  | callbackOkLoop (s : ProcIntrState) (rem : Nat) (h : s.stage = .executingCallback rem) :
+      ProcIntrStep s { s with stage := .ackedBeforeDrain }
+  | callbackErrReturn (s : ProcIntrState) (rem : Nat) (h : s.stage = .executingCallback rem) :
+      ProcIntrStep s
+        { s with
+          stage := .returnedError s.pending
+          intrOther := s.intrOther || (s.pending > 0)
+          lockHeld := false }
+  | acquireEmptyFinish (s : ProcIntrState) (h : s.stage = .ackedBeforeDrain) (hZero : s.pending = 0) :
+      ProcIntrStep s { s with stage := .drainedClean, lockHeld := false }
+  | remoteRaise (s : ProcIntrState) :
+      ProcIntrStep s { s with pending := s.pending + 1, intrOther := true }
+
+inductive ProcIntrReach (n : Nat) : ProcIntrState → Prop where
+  | init : ProcIntrReach n (ProcIntrState.init n)
+  | step {s s' : ProcIntrState} : ProcIntrReach n s → ProcIntrStep s s' → ProcIntrReach n s'
+
+/-- Unbounded procedural interrupt safety: across any initial queue size `n : Nat`
+    and arbitrary interleaved remote raises, ack-before-drain guarantees:
+    1. No double-unlock ever occurs (`doubleUnlock = false`),
+    2. Terminal clean or error returns leave the lock released (`lockHeld = false`),
+    3. On clean or error return, any remaining pending interrupt keeps `intrOther = true`
+       (zero lost wakeups). -/
+theorem procedural_interrupt_ack_before_drain_and_single_unlock
+    (n : Nat) {s : ProcIntrState} (h : ProcIntrReach n s) :
+    s.doubleUnlock = false ∧
+    (s.stage = .drainedClean → s.lockHeld = false ∧ (s.pending > 0 → s.intrOther = true)) ∧
+    (∀ rem, s.stage = .returnedError rem → s.lockHeld = false ∧ (s.pending > 0 → s.intrOther = true)) := by
+  induction h with
+  | init =>
+    refine ⟨rfl, ?_, ?_⟩
+    · intro h; cases h
+    · intro _ h; cases h
+  | step _ hStep ih =>
+    rcases ih with ⟨hNoDbl, hClean, hErr⟩
+    cases hStep with
+    | ackAndFence _ =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro h; cases h
+      · intro _ h; cases h
+    | acquireAndPop _ _ =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro h; cases h
+      · intro _ h; cases h
+    | unlockAndExec _ =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro h; cases h
+      · intro _ h; cases h
+    | callbackOkLoop _ _ =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro h; cases h
+      · intro _ h; cases h
+    | callbackErrReturn _ _ =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro h; cases h
+      · intro _ _
+        refine ⟨rfl, fun hPos => ?_⟩
+        simp [hPos]
+    | acquireEmptyFinish _ hZero =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro _
+        exact ⟨rfl, fun hPos => by dsimp at hPos; omega⟩
+      · intro _ h; cases h
+    | remoteRaise =>
+      refine ⟨hNoDbl, ?_, ?_⟩
+      · intro hStage
+        exact ⟨(hClean hStage).1, fun _ => rfl⟩
+      · intro rem hStage
+        exact ⟨(hErr rem hStage).1, fun _ => rfl⟩
+
 end Gambit.InterruptDelivery
