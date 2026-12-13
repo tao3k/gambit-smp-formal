@@ -16,10 +16,14 @@ verify-quint:
 	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/scheduler_publication_contracts.qnt
 	@echo "=== [POS] Quint: shared_runtime_structures ==="
 	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/shared_runtime_structures.qnt
+	@echo "=== [POS] Quint: lifecycle_memory_io_contracts ==="
+	$(QUINT) verify --invariant=inv_all --max-steps=8 quint/lifecycle_memory_io_contracts.qnt
 
 verify-cbmc:
 	@echo "=== [POS] CBMC: smp_foundation_cbmc ==="
 	$(CBMC) --signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check cbmc/smp_foundation_cbmc.c
+	@echo "=== [POS] CBMC: smp_lifecycle_cbmc ==="
+	$(CBMC) --signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check cbmc/smp_lifecycle_cbmc.c
 
 verify-mutants:
 	@echo "=== [NEG 1] CBMC mutant: signed FAA overflow UB ==="
@@ -102,3 +106,31 @@ verify-mutants:
 	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_pipe.qnt >/dev/null 2>&1; then \
 	  rm -f $(TMPDIR)/mut_pipe.qnt; echo "FAIL: split-mutex pipe mutant escaped!"; exit 1; \
 	else rm -f $(TMPDIR)/mut_pipe.qnt; echo "PASS [NEG-CAUGHT]: split-mutex pipe concurrent FIFO corruption"; fi
+	@echo "=== [NEG 15] Quint mutant: priority-set leaks thread spinlock ==="
+	@sed "s/prio_lock_held' = false,/prio_lock_held' = true,/" \
+	  quint/lifecycle_memory_io_contracts.qnt > $(TMPDIR)/mut_prio.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_prio.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_prio.qnt; echo "FAIL: priority lock-leak mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_prio.qnt; echo "PASS [NEG-CAUGHT]: priority-set leaked thread lock"; fi
+	@echo "=== [NEG 16] Quint mutant: unbounded heap resize skips lower_bound_nb_sections ==="
+	@sed 's/val clamped = if (base_calc < lower_bound) lower_bound else base_calc/val clamped = base_calc/' \
+	  quint/lifecycle_memory_io_contracts.qnt > $(TMPDIR)/mut_resize.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_resize.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_resize.qnt; echo "FAIL: resize floor mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_resize.qnt; echo "PASS [NEG-CAUGHT]: unbounded heap resize underflow"; fi
+	@echo "=== [NEG 17] Quint mutant: os_condvar_select omits device_add_ref borrow ==="
+	@sed "s/dev_refcount' = dev_refcount + 1,/dev_refcount' = dev_refcount,/" \
+	  quint/lifecycle_memory_io_contracts.qnt > $(TMPDIR)/mut_select_uaf.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=5 $(TMPDIR)/mut_select_uaf.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_select_uaf.qnt; echo "FAIL: select UAF mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_select_uaf.qnt; echo "PASS [NEG-CAUGHT]: os_condvar_select concurrent close UAF"; fi
+	@echo "=== [NEG 18] CBMC mutant: unguarded fdset write out-of-bounds ==="
+	@if $(CBMC) -DMUTANT_FD_OOB --bounds-check cbmc/smp_lifecycle_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_FD_OOB escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_FD_OOB"; fi
+	@echo "=== [NEG 19] Quint mutant: ticketlock without load-acquire allows stale queue read ==="
+	@sed 's/val acquire_fence = true/val acquire_fence = false/' \
+	  quint/lifecycle_memory_io_contracts.qnt > $(TMPDIR)/mut_ticketlock_acq.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_ticketlock_acq.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_ticketlock_acq.qnt; echo "FAIL: ticketlock acquire mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_ticketlock_acq.qnt; echo "PASS [NEG-CAUGHT]: ticketlock missing load-acquire"; fi
