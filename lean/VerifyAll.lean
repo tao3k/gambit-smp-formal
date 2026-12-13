@@ -5,6 +5,7 @@ import SmpFoundation
 import ThreadLockOrderAndScheduler
 import SharedStructuresAndLifecycle
 import InterruptDelivery
+import GlobalPermAndSymkey
 
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
 #print axioms Gambit.SmpFoundation.unsigned_faa_reversible
@@ -22,3 +23,8 @@ import InterruptDelivery
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
+#print axioms Gambit.GlobalPermAndSymkey.perm_bump_alloc_pairwise_disjoint
+#print axioms Gambit.GlobalPermAndSymkey.symkey_interning_canonical_uniqueness
+#print axioms Gambit.GlobalPermAndSymkey.still_refcount_exact_and_live
+#print axioms Gambit.GlobalPermAndSymkey.gcht_masked_cas_pin_exact
+#print axioms Gambit.GlobalPermAndSymkey.gcht_cas_clear_preserves_cursors

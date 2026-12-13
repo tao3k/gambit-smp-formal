@@ -7,12 +7,12 @@ CBMC_FLAGS := --signed-overflow-check --pointer-check --bounds-check --pointer-o
 .PHONY: verify verify-lean verify-quint verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-	@echo "[ALL-PASS] Official Gambit SMP formal verification gate (Lean 4 unbounded + Quint TLC/Apalache + CBMC + 29 mutants) succeeded."
+	@echo "[ALL-PASS] Official Gambit SMP formal verification gate (Lean 4 unbounded + Quint TLC/Apalache + CBMC + 35 mutants) succeeded."
 
 verify-lean:
 	@echo "=== [POS] Lean 4 Unbounded Proofs ==="
 	@mkdir -p .lean-build
-	@for m in SmpFoundation ThreadLockOrderAndScheduler SharedStructuresAndLifecycle InterruptDelivery; do \
+	@for m in SmpFoundation ThreadLockOrderAndScheduler SharedStructuresAndLifecycle InterruptDelivery GlobalPermAndSymkey; do \
 	  echo "--- Lean 4: $$m ---"; \
 	  $(LEAN) -o .lean-build/$$m.olean lean/$$m.lean || exit 1; \
 	done
@@ -39,6 +39,8 @@ verify-quint-tlc:
 	$(QUINT) verify --backend=tlc --invariant=inv_all quint/lifecycle_memory_io_contracts.qnt
 	@echo "=== [POS] Quint TLC Exhaustive: interrupt_delivery_contracts ==="
 	$(QUINT) verify --backend=tlc --invariant=inv_all quint/interrupt_delivery_contracts.qnt
+	@echo "=== [POS] Quint TLC Exhaustive: global_perm_symkey_contracts ==="
+	$(QUINT) verify --backend=tlc --invariant=inv_all quint/global_perm_symkey_contracts.qnt
 
 verify-quint-apalache:
 	@echo "=== [POS] Quint Apalache BMC: smp_foundation_contract (max-steps=10) ==="
@@ -53,6 +55,8 @@ verify-quint-apalache:
 	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/lifecycle_memory_io_contracts.qnt
 	@echo "=== [POS] Quint Apalache BMC: interrupt_delivery_contracts (max-steps=12) ==="
 	$(QUINT) verify --invariant=inv_all --max-steps=12 quint/interrupt_delivery_contracts.qnt
+	@echo "=== [POS] Quint Apalache BMC: global_perm_symkey_contracts (max-steps=10) ==="
+	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/global_perm_symkey_contracts.qnt
 
 verify-cbmc:
 	@echo "=== [POS] CBMC Symbolic: smp_foundation_cbmc ==="
@@ -61,6 +65,8 @@ verify-cbmc:
 	$(CBMC) $(CBMC_FLAGS) cbmc/smp_lifecycle_cbmc.c
 	@echo "=== [POS] CBMC Symbolic: smp_interrupt_cbmc ==="
 	$(CBMC) $(CBMC_FLAGS) cbmc/smp_interrupt_cbmc.c
+	@echo "=== [POS] CBMC Symbolic: smp_global_mem_cbmc ==="
+	$(CBMC) $(CBMC_FLAGS) cbmc/smp_global_mem_cbmc.c
 
 verify-mutants:
 	@echo "=== [NEG 1] CBMC mutant: signed FAA overflow UB ==="
@@ -221,3 +227,37 @@ verify-mutants:
 	@if $(CBMC) -DMUTANT_SIGNED_TICKET --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c >/dev/null 2>&1; then \
 	  echo "FAIL: MUTANT_SIGNED_TICKET escaped!"; exit 1; \
 	else echo "PASS [NEG-CAUGHT]: MUTANT_SIGNED_TICKET"; fi
+	@echo "=== [NEG 30] Quint mutant: unlocked permanent bump allocator ==="
+	@sed 's/val use_perm_lock = true/val use_perm_lock = false/' \
+	  quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_perm_lock.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_perm_lock.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_perm_lock.qnt; echo "FAIL: unlocked perm allocator mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_perm_lock.qnt; echo "PASS [NEG-CAUGHT]: unlocked permanent allocator overlap"; fi
+	@echo "=== [NEG 31] Quint mutant: unlocked symbol/keyword interning ==="
+	@sed 's/val use_sym_lock = true/val use_sym_lock = false/' \
+	  quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_sym_lock.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_sym_lock.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_sym_lock.qnt; echo "FAIL: unlocked symkey interning mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_sym_lock.qnt; echo "PASS [NEG-CAUGHT]: unlocked symkey duplicate intern"; fi
+	@echo "=== [NEG 32] Quint mutant: unlocked global-variable slot creation ==="
+	@sed 's/val use_glo_lock = true/val use_glo_lock = false/' \
+	  quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_glo_lock.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_glo_lock.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_glo_lock.qnt; echo "FAIL: unlocked global-var creation mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_glo_lock.qnt; echo "PASS [NEG-CAUGHT]: unlocked global-var duplicate slot"; fi
+	@echo "=== [NEG 33] Quint mutant: non-atomic still-object refcount inc/dec ==="
+	@sed 's/val atomic_still_rc = true/val atomic_still_rc = false/' \
+	  quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_still_rc.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_still_rc.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_still_rc.qnt; echo "FAIL: non-atomic still refcount mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_still_rc.qnt; echo "PASS [NEG-CAUGHT]: non-atomic still-object refcount lost update"; fi
+	@echo "=== [NEG 34] Quint mutant: non-CAS GCHT rehash-clear overwrites cursor unpin ==="
+	@sed 's/val cas_clear_rehash = true/val cas_clear_rehash = false/' \
+	  quint/global_perm_symkey_contracts.qnt > $(TMPDIR)/mut_gcht_clear.qnt
+	@if $(QUINT) verify --backend=tlc --invariant=inv_all $(TMPDIR)/mut_gcht_clear.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_gcht_clear.qnt; echo "FAIL: non-CAS GCHT rehash-clear mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_gcht_clear.qnt; echo "PASS [NEG-CAUGHT]: non-CAS GCHT rehash-clear cursor leak"; fi
+	@echo "=== [NEG 35] CBMC mutant: GCHT cursor-pin allows pinning while REHASHING bit set ==="
+	@if $(CBMC) -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_GCHT_ALLOW_REHASH_PIN escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_GCHT_ALLOW_REHASH_PIN"; fi
