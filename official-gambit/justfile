@@ -23,7 +23,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -54,6 +54,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/os_db_leaf_mutex_and_device_cleanup.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): tree_barrier_and_pstate_sync_lifecycle (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/tree_barrier_and_pstate_sync_lifecycle.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): processor_deq_and_start_on_interleaving (max-steps=5) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=5 quint/processor_deq_and_start_on_interleaving.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -109,6 +111,8 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_VM_RESIZE_ROLLBACK_STALE_PS -DMUTANT_VM_RESIZE_ROLLBACK_STALE_PS --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX -DMUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_RESIZE_TARGET_NOT_RESTORED -DMUTANT_RESIZE_TARGET_NOT_RESTORED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_DEQ_REMOVE_STALE_LINKS -DMUTANT_DEQ_REMOVE_STALE_LINKS --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_START_ON_UNLOCKED_BTQ -DMUTANT_START_ON_UNLOCKED_BTQ --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -168,6 +172,9 @@ verify-quint-mutants:
     check_qnt "device group cleanup breaks on error leaving dangling group ptr" 's/val drain_all_group_devices_on_err = true/val drain_all_group_devices_on_err = false/' quint/os_db_leaf_mutex_and_device_cleanup.qnt mut_devgrp_break.qnt; \
     check_qnt "tree barrier missing release-acquire observes stale sync_op" 's/val use_release_acquire_sync = true/val use_release_acquire_sync = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_barrier_ra.qnt; \
     check_qnt "sync condvar signal outside mutex races with shrink destroy" 's/val signal_under_sync_mut = true/val signal_under_sync_mut = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_sync_sig.qnt; \
-    check_qnt "vm resize growth failure leaks target_processor_count and intr_mut" 's/val restore_target_and_clean_intr_on_fail = true/val restore_target_and_clean_intr_on_fail = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_resize_fail.qnt
+    check_qnt "vm resize growth failure leaks target_processor_count and intr_mut" 's/val restore_target_and_clean_intr_on_fail = true/val restore_target_and_clean_intr_on_fail = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_resize_fail.qnt; \
+    check_qnt "deq remove stale links wipe live idle processors" 's/val reset_links_on_remove = true/val reset_links_on_remove = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_deq_stale_links.qnt; \
+    check_qnt "wake-up-one-processor TOCTOU double-wakes same idle core" 's/val atomic_pop_in_wakeup_one = true/val atomic_pop_in_wakeup_one = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_wakeup_toctou.qnt; \
+    check_qnt "thread-start-on unlocked btq insert races with scheduler" 's/val lock_processor_in_start_on = true/val lock_processor_in_start_on = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_start_on_unlocked.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

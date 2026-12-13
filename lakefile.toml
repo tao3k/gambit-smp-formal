@@ -213,6 +213,26 @@ srcDir = "modern-design/escrow-critical-tail-and-copy-custody/lean"
 roots = ["EscrowCriticalTailCustodyLaws"]
 
 [[lean_lib]]
+name = "ChainSealDerivationLaws"
+srcDir = "modern-design/chain-seal-and-derivation/lean"
+roots = ["ChainSealDerivationLaws"]
+
+[[lean_lib]]
+name = "ContinuationRestoreGuardsLaws"
+srcDir = "modern-design/continuation-restore-and-guards/lean"
+roots = ["ContinuationRestoreGuardsLaws"]
+
+[[lean_lib]]
+name = "FrameActivationCommitLaws"
+srcDir = "modern-design/frame-activation-and-commit/lean"
+roots = ["FrameActivationCommitLaws"]
+
+[[lean_lib]]
+name = "RcStorageGraceLaws"
+srcDir = "modern-design/rc-storage-and-grace/lean"
+roots = ["RcStorageGraceLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]

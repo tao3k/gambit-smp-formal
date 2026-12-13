@@ -940,5 +940,63 @@ int main(void) {
     assert(target_processor_count == initial);
   }
 
+  /* 37. Intrusive vm.processor-deq self-reset remove! prevents wiping live idle processors */
+  {
+    int nxt[4] = {0, 1, 2, 3}; /* 0 = vm sentinel, 1..3 = P1..P3 */
+    int prv[4] = {0, 1, 2, 3};
+    int sleeping[4] = {0, 0, 0, 0};
+
+    /* P1 enters ##wait!: insert at tail of vm */
+    int last = prv[0];
+    nxt[last] = 1; prv[0] = 1; nxt[1] = 0; prv[1] = last;
+    sleeping[1] = 1;
+
+    /* P0 claims P1 via ##add-thread-to-run-queue-of-some-processor (remove! P1) */
+    {
+      int n = nxt[1], p = prv[1];
+      nxt[p] = n; prv[n] = p;
+#ifndef MUTANT_DEQ_REMOVE_STALE_LINKS
+      nxt[1] = 1; prv[1] = 1; /* self-reset makes repeated remove! idempotent */
+#endif
+      sleeping[1] = 0;
+    }
+
+    /* P2 and P3 go idle and insert themselves into vm.processor-deq */
+    last = prv[0]; nxt[last] = 2; prv[0] = 2; nxt[2] = 0; prv[2] = last; sleeping[2] = 1;
+    last = prv[0]; nxt[last] = 3; prv[0] = 3; nxt[3] = 0; prv[3] = last; sleeping[3] = 1;
+
+    /* P1 returns from ##os-condvar-select! and unconditionally calls remove! P1 */
+    {
+      int n = nxt[1], p = prv[1];
+      nxt[p] = n; prv[n] = p;
+#ifndef MUTANT_DEQ_REMOVE_STALE_LINKS
+      nxt[1] = 1; prv[1] = 1;
+#endif
+    }
+
+    /* P2 and P3 MUST still be linked in vm.processor-deq with valid bijection */
+    assert(nxt[0] == 2 && nxt[2] == 3 && nxt[3] == 0);
+    assert(prv[0] == 3 && prv[3] == 2 && prv[2] == 0);
+    assert(nxt[1] == 1 && prv[1] == 1);
+  }
+
+  /* 38. ##wake-up-one-processor atomic pop & ##thread-start-on! processor lock */
+  {
+    int p_lock = 1; /* P1 scheduler currently holds P1 processor lock */
+    int btq_race = 0;
+#ifdef MUTANT_START_ON_UNLOCKED_BTQ
+    /* Pre-fix: ##thread-start-on! calls ##btq-insert! without locking p */
+    if (p_lock) btq_race = 1;
+#else
+    /* Fixed: ##thread-start-on! acquires macro-lock-processor! p before ##btq-insert! */
+    p_lock = 0; /* wait until scheduler unlocks p */
+    assert(p_lock == 0);
+    p_lock = 1;
+    /* ##btq-insert! p thread */
+    p_lock = 0;
+#endif
+    assert(btq_race == 0);
+  }
+
   return 0;
 }

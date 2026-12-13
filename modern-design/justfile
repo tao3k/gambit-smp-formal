@@ -39,12 +39,16 @@ mod delayed-ledger-and-accounting
 mod weak-admission-and-coverage
 mod converter-owner-bridge-and-escape
 mod escrow-critical-tail-and-copy-custody
+mod chain-seal-and-derivation
+mod continuation-restore-and-guards
+mod frame-activation-and-commit
+mod rc-storage-and-grace
 
-# Run full Modern Design verification gate (common + 36 modular domain folders)
+# Run full Modern Design verification gate (common + 40 modular domain folders)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 36 domain modules) succeeded."
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 40 domain modules) succeeded."
 
-# Verify all unbounded Lean 4 + LeanPoo proofs (common + 36 modern-design domains) & axiom purity via Lake
+# Verify all unbounded Lean 4 + LeanPoo proofs (common + 40 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
     "{{LAKE}}" --dir .. build GambitCommon GambitModern
@@ -87,6 +91,10 @@ verify-quint-tlc-only:
     @just weak-admission-and-coverage verify-quint-tlc
     @just converter-owner-bridge-and-escape verify-quint-tlc
     @just escrow-critical-tail-and-copy-custody verify-quint-tlc
+    @just chain-seal-and-derivation verify-quint-tlc
+    @just continuation-restore-and-guards verify-quint-tlc
+    @just frame-activation-and-commit verify-quint-tlc
+    @just rc-storage-and-grace verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -122,6 +130,10 @@ verify-quint-apalache-only:
     @just weak-admission-and-coverage verify-quint-apalache
     @just converter-owner-bridge-and-escape verify-quint-apalache
     @just escrow-critical-tail-and-copy-custody verify-quint-apalache
+    @just chain-seal-and-derivation verify-quint-apalache
+    @just continuation-restore-and-guards verify-quint-apalache
+    @just frame-activation-and-commit verify-quint-apalache
+    @just rc-storage-and-grace verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -196,6 +208,10 @@ verify-mutants-only:
     @just weak-admission-and-coverage verify-mutants
     @just converter-owner-bridge-and-escape verify-mutants
     @just escrow-critical-tail-and-copy-custody verify-mutants
+    @just chain-seal-and-derivation verify-mutants
+    @just continuation-restore-and-guards verify-mutants
+    @just frame-activation-and-commit verify-mutants
+    @just rc-storage-and-grace verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

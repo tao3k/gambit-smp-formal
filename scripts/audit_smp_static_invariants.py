@@ -347,6 +347,57 @@ def run_all_gates(root: pathlib.Path) -> list[str]:
     errors.extend(check_signal_handler_async_safety(root))
     errors.extend(check_c_locks_no_gc_safepoint(root))
     errors.extend(check_mutex_unlock_before_destroy(root))
+    errors.extend(check_scheduler_deq_and_start_on_invariants(root))
+    return errors
+
+
+def check_scheduler_deq_and_start_on_invariants(root: pathlib.Path) -> list[str]:
+    """Gate 5: Intrusive define-deq remove! self-reset + wake-up-one-processor atomic
+    head removal + ##thread-start-on! target processor run-queue lock."""
+    errors: list[str] = []
+
+    thread_hdr = root / "lib" / "_thread#.scm"
+    if thread_hdr.exists():
+        txt = thread_hdr.read_text(encoding="utf-8", errors="ignore")
+        deq_matches = list(re.finditer(r"\(##define-macro\s+\(define-deq\b", txt))
+        if not deq_matches:
+            errors.append("SCHED-DEQ: lib/_thread#.scm missing define-deq macro")
+        for idx, m in enumerate(deq_matches, 1):
+            window = txt[m.start() : m.start() + 2600]
+            rem_m = re.search(r"\(##define-macro\s+\(,remove!\s+item\)", window)
+            if not rem_m:
+                errors.append(f"SCHED-DEQ: define-deq #{idx} missing ,remove! macro")
+                continue
+            rem_body = window[rem_m.start() : rem_m.start() + 700]
+            if "(,',next-set! item item)" not in rem_body or "(,',prev-set! item item)" not in rem_body:
+                errors.append(
+                    f"SCHED-DEQ: lib/_thread#.scm define-deq #{idx} ,remove! does not self-reset "
+                    f"item.next and item.prev to item (stale links corrupt vm.processor-deq)"
+                )
+
+    thread_scm = root / "lib" / "_thread.scm"
+    if thread_scm.exists():
+        txt = thread_scm.read_text(encoding="utf-8", errors="ignore")
+        w_m = re.search(r"\(define-prim\s+\(##wake-up-one-processor\)", txt)
+        if w_m:
+            w_body = txt[w_m.start() : w_m.start() + 650]
+            if "macro-processor-deq-remove!" not in w_body or "##wait-abort-no-remove!" not in w_body:
+                errors.append(
+                    "SCHED-WAKEUP: lib/_thread.scm ##wake-up-one-processor must atomically "
+                    "remove processor under macro-lock-current-vm! and call ##wait-abort-no-remove!"
+                )
+        s_m = re.search(r"\(define-prim\s+\(##thread-start-on!\s+id\s+thread\)", txt)
+        if s_m:
+            s_body = txt[s_m.start() : s_m.start() + 450]
+            lock_pos = s_body.find("macro-lock-processor!")
+            ins_pos = s_body.find("##btq-insert!")
+            unlock_pos = s_body.find("macro-unlock-processor!")
+            if lock_pos < 0 or ins_pos < 0 or unlock_pos < 0 or not (lock_pos < ins_pos < unlock_pos):
+                errors.append(
+                    "SCHED-START-ON: lib/_thread.scm ##thread-start-on! must hold "
+                    "macro-lock-processor! p around (##btq-insert! p thread)"
+                )
+
     return errors
 
 
@@ -390,6 +441,35 @@ def run_self_tests() -> None:
         (base / "lib" / "os_time.c").write_text("void t(void) {}\n", encoding="utf-8")
         (base / "lib" / "os_files.c").write_text("void f2(void) {}\n", encoding="utf-8")
         (base / "lib" / "os_setup.c").write_text("void s2(void) {}\n", encoding="utf-8")
+        (base / "lib" / "_thread#.scm").write_text(
+            "(##define-macro (define-deq init! h t remove! e hd tl next next-set! prev prev-set!)\n"
+            "  `(begin\n"
+            "     (##define-macro (,remove! item)\n"
+            "       `(let ((item ,item))\n"
+            "          (let ((item-next (,',next item)) (item-prev (,',prev item)))\n"
+            "            (,',next-set! item-prev item-next)\n"
+            "            (,',prev-set! item-next item-prev)\n"
+            "            (,',next-set! item item)\n"
+            "            (,',prev-set! item item))))))\n",
+            encoding="utf-8",
+        )
+        (base / "lib" / "_thread.scm").write_text(
+            "(define-prim (##wake-up-one-processor)\n"
+            "  (macro-lock-current-vm!)\n"
+            "  (let ((processor (macro-processor-deq-head (macro-current-vm))))\n"
+            "    (if (##not (##eq? processor (macro-current-vm)))\n"
+            "        (begin (macro-processor-deq-remove! processor)\n"
+            "               (macro-unlock-current-vm!)\n"
+            "               (##wait-abort-no-remove! processor) #t)\n"
+            "        (begin (macro-unlock-current-vm!) #f))))\n"
+            "(define-prim (##thread-start-on! id thread)\n"
+            "  (let ((p (##processor id)))\n"
+            "    (macro-lock-processor! p)\n"
+            "    (##btq-insert! p thread)\n"
+            "    (macro-unlock-processor! p)\n"
+            "    (##wait-abort! p) thread))\n",
+            encoding="utf-8",
+        )
 
         baseline_errs = run_all_gates(base)
         assert not baseline_errs, f"Clean self-test fixture failed: {baseline_errs}"
@@ -484,6 +564,52 @@ def run_self_tests() -> None:
         setup_p.write_text(orig_setup2, encoding="utf-8")
         print("PASS [SELF-TEST 4]: Caught ___MUTEX_DESTROY on a still-locked mutex")
 
+        # Self-test 5a: define-deq ,remove! omitting self-reset
+        th_hdr = base / "lib" / "_thread#.scm"
+        orig_th_hdr = th_hdr.read_text(encoding="utf-8")
+        th_hdr.write_text(
+            "(##define-macro (define-deq init! h t remove! e hd tl next next-set! prev prev-set!)\n"
+            "  `(begin\n"
+            "     (##define-macro (,remove! item)\n"
+            "       `(let ((item ,item))\n"
+            "          (let ((item-next (,',next item)) (item-prev (,',prev item)))\n"
+            "            (,',next-set! item-prev item-next)\n"
+            "            (,',prev-set! item-next item-prev))))))\n",
+            encoding="utf-8",
+        )
+        e5a = check_scheduler_deq_and_start_on_invariants(base)
+        assert any("SCHED-DEQ" in e for e in e5a), f"Self-test 5a failed: {e5a}"
+        th_hdr.write_text(orig_th_hdr, encoding="utf-8")
+        print("PASS [SELF-TEST 5a]: Caught define-deq ,remove! without self-reset")
+
+        # Self-test 5b: ##wake-up-one-processor peeking without atomic pop under VM lock
+        th_scm = base / "lib" / "_thread.scm"
+        orig_th_scm = th_scm.read_text(encoding="utf-8")
+        th_scm.write_text(
+            "(define-prim (##wake-up-one-processor)\n"
+            "  (macro-lock-current-vm!)\n"
+            "  (let ((processor (macro-processor-deq-head (macro-current-vm))))\n"
+            "    (macro-unlock-current-vm!)\n"
+            "    (##wait-abort! processor)))\n",
+            encoding="utf-8",
+        )
+        e5b = check_scheduler_deq_and_start_on_invariants(base)
+        assert any("SCHED-WAKEUP" in e for e in e5b), f"Self-test 5b failed: {e5b}"
+        print("PASS [SELF-TEST 5b]: Caught ##wake-up-one-processor TOCTOU peek")
+
+        # Self-test 5c: ##thread-start-on! calling ##btq-insert! without locking p
+        th_scm.write_text(
+            "(define-prim (##thread-start-on! id thread)\n"
+            "  (let ((p (##processor id)))\n"
+            "    (##btq-insert! p thread)\n"
+            "    (##wait-abort! p) thread))\n",
+            encoding="utf-8",
+        )
+        e5c = check_scheduler_deq_and_start_on_invariants(base)
+        assert any("SCHED-START-ON" in e for e in e5c), f"Self-test 5c failed: {e5c}"
+        th_scm.write_text(orig_th_scm, encoding="utf-8")
+        print("PASS [SELF-TEST 5c]: Caught unlocked ##btq-insert! in ##thread-start-on!")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -502,7 +628,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 4 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 5 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

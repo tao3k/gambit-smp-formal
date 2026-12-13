@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 36 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 40 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -12,8 +12,10 @@
 -- catcher-settlement-and-escrow, allocation-ticket-and-capture,
 -- callback-producer-and-carry, will-cut-and-drain,
 -- vm-registry-and-resize-transaction, delayed-ledger-and-accounting,
--- weak-admission-and-coverage, converter-owner-bridge-and-escape, and
--- escrow-critical-tail-and-copy-custody).
+-- weak-admission-and-coverage, converter-owner-bridge-and-escape,
+-- escrow-critical-tail-and-copy-custody, chain-seal-and-derivation,
+-- continuation-restore-and-guards, frame-activation-and-commit, and
+-- rc-storage-and-grace).
 
 import PooContracts
 import PooObjectSystem
@@ -56,6 +58,10 @@ import DelayedLedgerAccountingLaws
 import WeakAdmissionCoverageLaws
 import ConverterOwnerBridgeLaws
 import EscrowCriticalTailCustodyLaws
+import ChainSealDerivationLaws
+import ContinuationRestoreGuardsLaws
+import FrameActivationCommitLaws
+import RcStorageGraceLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -418,3 +424,20 @@ import EscrowCriticalTailCustodyLaws
 #print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_custody_authorized_trace_sound
 #print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_slot_conservation_and_custody_gate
 #print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_custody_registry_patch_preserves
+
+-- Modern Design: Chain seal & derivation receipt accounting (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.ChainSealAndDerivation.chain_seal_arbitrary_length_trace_sound
+#print axioms Gambit.ModernDesign.ChainSealAndDerivation.chain_seal_retag_implies_full_prefix_and_deferred_drained
+#print axioms Gambit.ModernDesign.ChainSealAndDerivation.chain_seal_registry_patch_preserves
+
+-- Modern Design: Continuation restore & guard admission (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.ContinuationRestoreAndGuards.continuation_restore_accepted_bounds
+#print axioms Gambit.ModernDesign.ContinuationRestoreAndGuards.continuation_restore_guarded_mixin_sound
+
+-- Modern Design: Frame activation, split commit & GC forwarding (LeanPoo product)
+#print axioms Gambit.ModernDesign.FrameActivationAndCommit.frame_commit_single_grant_and_single_copy
+#print axioms Gambit.ModernDesign.FrameActivationAndCommit.frame_commit_and_domain_reset_product_sound
+
+-- Modern Design: RC storage reader-grace & cohort retirement (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.RcStorageAndGrace.rc_storage_retire_implies_quiescent_zero_readers
+#print axioms Gambit.ModernDesign.RcStorageAndGrace.rc_storage_registry_patch_preserves
