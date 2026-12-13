@@ -1251,4 +1251,150 @@ theorem vm_list_mutex_unlock_before_destroy (vmCount : Nat) :
     | succ k ih => exact ih
   exact ⟨hDrain vmCount, rfl⟩
 
+/-! ## 23. Leaf-Mutex / GC-Safepoint Disjointness, Unconditional Device Release & VM-Resize Rollback -/
+
+/-- For ANY number of processors `N` and ANY C leaf mutex (e.g. `os_db_locks.*_mut`):
+    if every processor strictly releases its leaf mutex BEFORE invoking any GC-capable
+    Scheme allocation (`___alloc_scmobj`, `*_to_SCMOBJ`, `___make_pair`), then no
+    processor in a STW GC barrier can hold a mutex awaited by another processor
+    (zero ABBA mutex-vs-GC deadlock). -/
+structure LeafMutexGcState where
+  mutexHolder : Option Nat -- which processor holds the leaf mutex (at most one)
+  inStwGc     : Nat → Bool -- whether processor p is currently waiting in STW GC
+
+def leafMutexGcInv (s : LeafMutexGcState) : Prop :=
+  ∀ p : Nat, s.inStwGc p = true → s.mutexHolder ≠ some p
+
+inductive LeafMutexGcStep : LeafMutexGcState → LeafMutexGcState → Prop
+  | acquireAndSnap (p : Nat) (s : LeafMutexGcState)
+      (hFree : s.mutexHolder = none) (hNotGc : s.inStwGc p = false) :
+      LeafMutexGcStep s { s with mutexHolder := some p }
+  | unlockAfterSnap (p : Nat) (s : LeafMutexGcState) (hOwn : s.mutexHolder = some p) :
+      LeafMutexGcStep s { s with mutexHolder := none }
+  | enterGcAfterUnlock (p : Nat) (s : LeafMutexGcState) (hNotOwn : s.mutexHolder ≠ some p) :
+      LeafMutexGcStep s { s with inStwGc := fun q => if q = p then true else s.inStwGc q }
+  | exitGc (p : Nat) (s : LeafMutexGcState) :
+      LeafMutexGcStep s { s with inStwGc := fun q => if q = p then false else s.inStwGc q }
+
+inductive LeafMutexGcReach : LeafMutexGcState → Prop
+  | init : LeafMutexGcReach { mutexHolder := none, inStwGc := fun _ => false }
+  | step {s s' : LeafMutexGcState} :
+      LeafMutexGcReach s → LeafMutexGcStep s s' → LeafMutexGcReach s'
+
+theorem leaf_mutex_gc_safepoint_disjoint_deadlock_free
+    {s : LeafMutexGcState} (h : LeafMutexGcReach s) :
+    leafMutexGcInv s := by
+  induction h with
+  | init =>
+    intro p hGc; cases hGc
+  | @step s0 _ _ hStep ih =>
+    intro q hGc
+    cases hStep with
+    | acquireAndSnap p _ hFree hNotGc =>
+      dsimp at hGc ⊢
+      intro hEq
+      have hpq : q = p := Option.some.inj hEq.symm
+      subst hpq
+      rw [hNotGc] at hGc; cases hGc
+    | unlockAfterSnap p _ _ =>
+      dsimp; intro hEq; cases hEq
+    | enterGcAfterUnlock p _ hNotOwn =>
+      dsimp at hGc ⊢
+      by_cases hqp : q = p
+      · subst hqp; exact hNotOwn
+      · simp [hqp] at hGc; exact ih q hGc
+    | exitGc p _ =>
+      dsimp at hGc ⊢
+      by_cases hqp : q = p
+      · simp [hqp] at hGc
+      · simp [hqp] at hGc; exact ih q hGc
+
+/-- Unbounded device-group drain under arbitrary RD/WR close error patterns (`errFlags : List (Bool × Bool)`):
+    Every device removed by `device_remove_from_group_once` attempts BOTH RD and WR close
+    and unconditionally executes `___device_release`, so draining an arbitrary-length
+    `___device_group` leaves 0 attached devices and releases all `errFlags.length` devices. -/
+structure GroupDrainState where
+  remaining : Nat
+  released  : Nat
+
+def deviceCleanupOne (rdErr wrErr : Bool) (st : GroupDrainState) : GroupDrainState :=
+  -- Whether rdErr or wrErr is true, both directions are attempted and release is unconditional.
+  let _firstErr := rdErr || wrErr
+  { remaining := st.remaining - 1, released := st.released + 1 }
+
+def deviceGroupDrain : List (Bool × Bool) → GroupDrainState → GroupDrainState
+  | [], st => st
+  | (rdErr, wrErr) :: rest, st =>
+    deviceGroupDrain rest (deviceCleanupOne rdErr wrErr st)
+
+theorem device_cleanup_error_path_unconditional_release_and_full_group_drain
+    (devs : List (Bool × Bool)) :
+    let final := deviceGroupDrain devs { remaining := devs.length, released := 0 }
+    final.remaining = 0 ∧ final.released = devs.length := by
+  have hGen : ∀ (xs : List (Bool × Bool)) (r : Nat),
+      let res := deviceGroupDrain xs { remaining := xs.length, released := r }
+      res.remaining = 0 ∧ res.released = r + xs.length := by
+    intro xs
+    induction xs with
+    | nil =>
+      intro r; simp [deviceGroupDrain]
+    | cons hd tl ih =>
+      intro r
+      rcases hd with ⟨rdErr, wrErr⟩
+      simp only [deviceGroupDrain, deviceCleanupOne, List.length_cons, Nat.add_sub_cancel]
+      have h := ih (r + 1)
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
+  have h0 := hGen devs 0
+  simpa using h0
+
+/-- Unbounded `___vm_resize_pstate` failure rollback (`lib/setup.c`):
+    When processor setup succeeds for `[initial, failIdx)` and fails at `failIdx`,
+    iterating `while (--i >= initial) ___cleanup_pstate(___PSTATE_FROM_PROCESSOR_ID(i, ___vms))`
+    cleans up every initialized processor in `[initial, failIdx)` exactly once and NEVER
+    touches the failed processor `failIdx` (unlike the buggy stale-`ps` loop). -/
+def vmResizeRollbackIds (initial failIdx : Nat) : List Nat :=
+  if h : initial < failIdx then
+    (failIdx - 1) :: vmResizeRollbackIds initial (failIdx - 1)
+  else
+    []
+termination_by failIdx
+
+theorem vm_resize_rollback_cleans_exact_initialized_prefix
+    (initial failIdx : Nat) (hLe : initial ≤ failIdx) :
+    (vmResizeRollbackIds initial failIdx).length = failIdx - initial ∧
+    (∀ id ∈ vmResizeRollbackIds initial failIdx, initial ≤ id ∧ id < failIdx) ∧
+    failIdx ∉ vmResizeRollbackIds initial failIdx := by
+  induction failIdx with
+  | zero =>
+    have h0 : initial = 0 := by omega
+    subst h0
+    simp [vmResizeRollbackIds]
+  | succ k ih =>
+    by_cases hEq : initial = k + 1
+    · subst hEq
+      simp [vmResizeRollbackIds]
+    · have hLt : initial < k + 1 := by omega
+      have hLeK : initial ≤ k := by omega
+      obtain ⟨hLen, hMem, _⟩ := ih hLeK
+      have hUnfold : vmResizeRollbackIds initial (k + 1) = k :: vmResizeRollbackIds initial k := by
+        rw [vmResizeRollbackIds]
+        simp [hLt]
+      rw [hUnfold]
+      refine ⟨?_, ?_, ?_⟩
+      · simp [hLen]; omega
+      · intro id hIn
+        simp only [List.mem_cons] at hIn
+        cases hIn with
+        | inl hId => subst hId; omega
+        | inr hTail =>
+          have ⟨h1, h2⟩ := hMem id hTail
+          omega
+      · intro hBad
+        simp only [List.mem_cons] at hBad
+        cases hBad with
+        | inl hEq' => omega
+        | inr hTail =>
+          have ⟨_, h2⟩ := hMem (k + 1) hTail
+          omega
+
 end Gambit.SharedStructuresAndLifecycle

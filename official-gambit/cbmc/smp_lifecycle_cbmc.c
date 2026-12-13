@@ -838,5 +838,55 @@ int main(void) {
     assert(!p1_has_cv || (cv_prev == 2 && cv_next == 2));
   }
 
+  /* 32. OS DB leaf mutexes unlock BEFORE GC-capable Scheme allocation (no SMP ABBA deadlock) */
+  {
+    int db_mut_held = 0;
+    int stw_gc_entered = 0;
+    db_mut_held = 1; /* acquire os_db_locks.*_mut, copy libc struct to C-heap */
+#ifndef MUTANT_OS_DB_LOCK_ACROSS_GC
+    db_mut_held = 0; /* release leaf mutex BEFORE *_to_SCMOBJ / ___make_pair */
+#endif
+    stw_gc_entered = 1; /* ___alloc_scmobj may trigger ___garbage_collect -> on_all_processors */
+    assert(!(stw_gc_entered && db_mut_held));
+  }
+
+  /* 33. ___device_cleanup unconditional release + ___device_group_cleanup full drain under errors */
+  {
+    int in_group[2] = {1, 1};
+    int wr_closed[2] = {0, 0};
+    int released[2] = {0, 0};
+    int rd_err[2] = {1, 0}; /* device 0 fails RD close with non-EAGAIN error */
+    for (int d = 0; d < 2; d++) {
+      in_group[d] = 0; /* device_remove_from_group_once */
+      if (rd_err[d]) {
+#ifdef MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK
+        break; /* pre-fix: early return leaks d0 WR fd + refcount and breaks group drain! */
+#endif
+      }
+      wr_closed[d] = 1;
+      released[d] = 1;
+    }
+    assert(in_group[0] == 0 && in_group[1] == 0);
+    assert(wr_closed[0] == 1 && wr_closed[1] == 1);
+    assert(released[0] == 1 && released[1] == 1);
+  }
+
+  /* 34. ___vm_resize_pstate failure rollback cleans [initial, fail_idx), never stale failed ps */
+  {
+    int initial = 2;
+    int fail_idx = 5;
+    int cleaned[6] = {0, 0, 0, 0, 0, 0};
+    int i = fail_idx;
+    while (--i >= initial) {
+#ifdef MUTANT_VM_RESIZE_ROLLBACK_STALE_PS
+      cleaned[fail_idx]++; /* pre-fix bug: passed stale `ps` from failed iteration! */
+#else
+      cleaned[i]++;        /* fixed: ___PSTATE_FROM_PROCESSOR_ID(i, ___vms) */
+#endif
+    }
+    assert(cleaned[2] == 1 && cleaned[3] == 1 && cleaned[4] == 1);
+    assert(cleaned[5] == 0);
+  }
+
   return 0;
 }

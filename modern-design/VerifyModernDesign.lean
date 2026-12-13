@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 28 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 32 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -8,8 +8,10 @@
 -- ffi-roots-and-oldgen-reclaim, multishot-replay-and-capabilities,
 -- asymmetric-gc-handshake, binding-read-activation, cache-ready-publication,
 -- atomic-owner-outcomes, capacity-charge-and-cohorts, control-word-lifecycle,
--- dispatch-joint-and-custody, exit-domain-drain-and-emission, and
--- catcher-settlement-and-escrow).
+-- dispatch-joint-and-custody, exit-domain-drain-and-emission,
+-- catcher-settlement-and-escrow, allocation-ticket-and-capture,
+-- callback-producer-and-carry, will-cut-and-drain, and
+-- vm-registry-and-resize-transaction).
 
 import PooContracts
 import PooObjectSystem
@@ -44,6 +46,10 @@ import ControlWordLifecycleLaws
 import DispatchJointCustodyLaws
 import ExitDomainDrainAndEmissionLaws
 import CatcherSettlementAndEscrowLaws
+import AllocationTicketCaptureLaws
+import CallbackProducerCarryLaws
+import WillCutAndDrainLaws
+import VmRegistryResizeLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -365,3 +371,25 @@ import CatcherSettlementAndEscrowLaws
 #print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_descriptor_requires_grace_and_zero_refs
 #print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_escrow_authorized_trace_sound
 #print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_escrow_registry_patch_preserves
+
+-- Modern Design: Allocation ticket & capture conservation (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.AllocationTicketAndCapture.single_ticket_commit_and_private_free_exclusive
+#print axioms Gambit.ModernDesign.AllocationTicketAndCapture.ticket_guard_mixin_compose_trace_sound
+#print axioms Gambit.ModernDesign.AllocationTicketAndCapture.ticket_authorized_trace_sound
+
+-- Modern Design: Callback producer & carry-result settlement (LeanPoo product)
+#print axioms Gambit.ModernDesign.CallbackProducerAndCarry.producer_seal_and_publish_sound
+#print axioms Gambit.ModernDesign.CallbackProducerAndCarry.carry_retire_requires_zero_pins_and_settlement
+#print axioms Gambit.ModernDesign.CallbackProducerAndCarry.callback_producer_carry_product_sound
+
+-- Modern Design: Managed will-cut consensus & cleanup-ingress drain (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.WillCutAndDrain.managed_will_cut_unanimous_across_workers
+#print axioms Gambit.ModernDesign.WillCutAndDrain.will_drain_step_conserves_total
+#print axioms Gambit.ModernDesign.WillCutAndDrain.will_cut_registry_patch_preserves
+
+-- Modern Design: VM registry & resize transaction capacity laws (LeanPoo SmpProtocol)
+#print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.consume_pair_preserves_covered
+#print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.free_headroom_covers_resume_budget
+#print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.stack_subdivision_covers_fudge
+#print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.unknown_outcome_forbids_refund
+#print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.vm_resize_tx_authorized_trace_sound

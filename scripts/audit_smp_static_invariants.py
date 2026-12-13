@@ -259,57 +259,52 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
 
 
 def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
-    """Gate 3: C locks must never be held across GC-capable Scheme object allocations."""
+    """Gate 3: No C mutex or lock wrapper across lib/*.c may be held across GC-capable Scheme allocations."""
     errors: list[str] = []
-    lock_pairs = [
-        ("lib/os_shell.c", r"\bshell_environ_lock\s*\(\s*\)", r"\bshell_environ_unlock\s*\(\s*\)"),
-        ("lib/os_io.c", r"\bdevice_group_lock\s*\([^)]*\)", r"\bdevice_group_unlock\s*\([^)]*\)"),
-        ("lib/os_io.c", r"\bdevice_process_status_lock\s*\([^)]*\)", r"\bdevice_process_status_unlock\s*\([^)]*\)"),
-        ("lib/mem.c", r"\bGLOBAL_MEM_LOCK\s*\(\s*\)", r"\bGLOBAL_MEM_UNLOCK\s*\(\s*\)"),
-        ("lib/os_tty.c", r"\b___MUTEX_LOCK\s*\(\s*___tty_mod\.mode_save_stack_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___tty_mod\.mode_save_stack_mut\s*\)"),
-        ("lib/os_time.c", r"\b___MUTEX_LOCK\s*\(\s*___time_mod\.heartbeat_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___time_mod\.heartbeat_mut\s*\)"),
-        ("lib/os_files.c", r"\b___MUTEX_LOCK\s*\(\s*___files_mod\.cwd_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___files_mod\.cwd_mut\s*\)"),
-        ("lib/os_setup.c", r"\b___MUTEX_LOCK\s*\(\s*___setup_mod\.os_db_locks\[", r"\b___MUTEX_UNLOCK\s*\(\s*___setup_mod\.os_db_locks\["),
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+
+    generic_lock_re = re.compile(r"\b___MUTEX_LOCK\s*\(\s*([^)]+?)\s*\)")
+    generic_unlock_re = re.compile(r"\b___MUTEX_UNLOCK\s*\(\s*([^)]+?)\s*\)")
+    wrapper_pairs = [
+        ("shell_environ_lock", re.compile(r"\bshell_environ_lock\s*\(\s*\)"), re.compile(r"\bshell_environ_unlock\s*\(\s*\)")),
+        ("device_group_lock", re.compile(r"\bdevice_group_lock\s*\([^)]*\)"), re.compile(r"\bdevice_group_unlock\s*\([^)]*\)")),
+        ("device_process_status_lock", re.compile(r"\bdevice_process_status_lock\s*\([^)]*\)"), re.compile(r"\bdevice_process_status_unlock\s*\([^)]*\)")),
+        ("GLOBAL_MEM_LOCK", re.compile(r"\bGLOBAL_MEM_LOCK\s*\(\s*\)"), re.compile(r"\bGLOBAL_MEM_UNLOCK\s*\(\s*\)")),
+        ("ALLOC_MEM_LOCK", re.compile(r"\bALLOC_MEM_LOCK\s*\(\s*\)"), re.compile(r"\bALLOC_MEM_UNLOCK\s*\(\s*\)")),
     ]
     gc_alloc_rx = re.compile(
-        r"\b(?:___[A-Z0-9_]*_to_SCMOBJ|___alloc_scmobj|___make_pair|___garbage_collect(?:_pstate)?)\s*\("
+        r"\b(?:___[A-Za-z0-9_]*_to_SCMOBJ|___alloc_scmobj|___make_pair|___make_vector|___garbage_collect(?:_pstate)?|on_all_processors)\b"
     )
-    token_cache: dict[str, str] = {}
 
-    for rel_path, lock_rx, unlock_rx in lock_pairs:
-        p = root / rel_path
-        if not p.is_file():
-            errors.append(f"Missing file: {p}")
-            continue
-        if rel_path not in token_cache:
-            token_cache[rel_path] = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
-        src = token_cache[rel_path]
-        # Ignore #define macro lines
-        lines = src.splitlines()
-        held = False
-        lock_line = 0
-        lock_re = re.compile(lock_rx)
-        unlock_re = re.compile(unlock_rx)
-        for lineno, line in enumerate(lines, 1):
+    for p in sorted(lib_dir.glob("*.c")):
+        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        held: dict[str, int] = {}
+        for lineno, line in enumerate(src.splitlines(), 1):
             stripped = line.strip()
             if stripped.startswith("#define "):
                 continue
-            # Track function boundary reset so macro-duplicated early-return unlocks don't bleed across functions
             if line.startswith("}"):
-                held = False
-            if lock_re.search(line) and not unlock_re.search(line):
-                held = True
-                lock_line = lineno
-                continue
-            if unlock_re.search(line):
-                held = False
-                continue
+                held.clear()
+            for m in generic_lock_re.finditer(line):
+                key = "mut:" + re.sub(r"\s+", "", m.group(1))
+                held[key] = lineno
+            for m in generic_unlock_re.finditer(line):
+                key = "mut:" + re.sub(r"\s+", "", m.group(1))
+                held.pop(key, None)
+            for wname, lrx, urx in wrapper_pairs:
+                if lrx.search(line) and not urx.search(line):
+                    held[f"wrap:{wname}"] = lineno
+                elif urx.search(line):
+                    held.pop(f"wrap:{wname}", None)
             if held:
                 m = gc_alloc_rx.search(line)
                 if m:
+                    first_lock, lock_line = next(iter(held.items()))
                     errors.append(
-                        f"[LOCK-GC-ORDER] {rel_path}:{lineno}: GC-capable call `{m.group(0).rstrip('(')}` "
-                        f"while C lock acquired at line {lock_line} is held"
+                        f"[LOCK-GC-ORDER] lib/{p.name}:{lineno}: GC-capable call `{m.group(0).rstrip('(')}` "
+                        f"while C lock `{first_lock}` acquired at line {lock_line} is held"
                     )
     return errors
 
@@ -460,7 +455,21 @@ def run_self_tests() -> None:
         e3 = check_c_locks_no_gc_safepoint(base)
         assert any("LOCK-GC-ORDER" in e for e in e3), f"Self-test 3 failed: {e3}"
         sh_p.write_text(orig_sh, encoding="utf-8")
-        print("PASS [SELF-TEST 3]: Caught GC-capable *_to_SCMOBJ inside held C lock")
+        print("PASS [SELF-TEST 3a]: Caught GC-capable *_to_SCMOBJ inside held C lock wrapper")
+
+        # Self-test 3b: generic ___MUTEX_LOCK held across ___in_addr_to_SCMOBJ in any lib/*.c
+        os_setup_p = base / "lib" / "os_setup.c"
+        orig_os_setup = os_setup_p.read_text(encoding="utf-8")
+        os_setup_p.write_text(
+            "void host(void) {\n  ___MUTEX_LOCK(os_db_locks.host_info_mut);\n"
+            "  x = ___in_addr_to_SCMOBJ(&addr4, 0);\n"
+            "  ___MUTEX_UNLOCK(os_db_locks.host_info_mut);\n}\n",
+            encoding="utf-8",
+        )
+        e3b = check_c_locks_no_gc_safepoint(base)
+        assert any("LOCK-GC-ORDER" in e for e in e3b), f"Self-test 3b failed: {e3b}"
+        os_setup_p.write_text(orig_os_setup, encoding="utf-8")
+        print("PASS [SELF-TEST 3b]: Caught GC-capable ___in_addr_to_SCMOBJ inside generic ___MUTEX_LOCK")
 
         # Self-test 4: ___MUTEX_DESTROY while mutex is still locked
         setup_p = base / "lib" / "setup.c"

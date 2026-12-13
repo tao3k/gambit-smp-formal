@@ -23,7 +23,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -50,6 +50,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/scheduler_stack_poll_interleaving.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): device_condvar_btq_deq_interleaving (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/device_condvar_btq_deq_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): os_db_leaf_mutex_and_device_cleanup (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/os_db_leaf_mutex_and_device_cleanup.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -100,6 +102,9 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_THREAD_RESUME_NO_STACK_POLL -DMUTANT_THREAD_RESUME_NO_STACK_POLL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_VM_LIST_DESTROY_LOCKED -DMUTANT_VM_LIST_DESTROY_LOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH -DMUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_OS_DB_LOCK_ACROSS_GC -DMUTANT_OS_DB_LOCK_ACROSS_GC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK -DMUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_VM_RESIZE_ROLLBACK_STALE_PS -DMUTANT_VM_RESIZE_ROLLBACK_STALE_PS --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -153,6 +158,9 @@ verify-quint-mutants:
     check_qnt "thread resume without stack-limit poll smashes msection header" 's/val poll_on_thread_resume = true/val poll_on_thread_resume = false/' quint/scheduler_stack_poll_interleaving.qnt mut_sched_stack.qnt; \
     check_qnt "device condvar unlocked btq-deq detach tears peer processor deq" 's/val broadcast_locks_condvar = true/val broadcast_locks_condvar = false/' quint/device_condvar_btq_deq_interleaving.qnt mut_devcv_lock.qnt; \
     check_qnt "device condvar detach without processor lock" 's/val broadcast_locks_proc = true/val broadcast_locks_proc = false/' quint/device_condvar_btq_deq_interleaving.qnt mut_devcv_proc.qnt; \
-    check_qnt "device condvar drops lock between detach and signal" 's/val broadcast_keeps_condvar_lock_until_signal = true/val broadcast_keeps_condvar_lock_until_signal = false/' quint/device_condvar_btq_deq_interleaving.qnt mut_devcv_gap.qnt
+    check_qnt "device condvar drops lock between detach and signal" 's/val broadcast_keeps_condvar_lock_until_signal = true/val broadcast_keeps_condvar_lock_until_signal = false/' quint/device_condvar_btq_deq_interleaving.qnt mut_devcv_gap.qnt; \
+    check_qnt "os db leaf mutex held across STW GC allocation" 's/val unlock_before_scm_alloc = true/val unlock_before_scm_alloc = false/' quint/os_db_leaf_mutex_and_device_cleanup.qnt mut_osdb_gc.qnt; \
+    check_qnt "device cleanup early return leaks WR fd and refcount" 's/val always_release_on_close_err = true/val always_release_on_close_err = false/' quint/os_db_leaf_mutex_and_device_cleanup.qnt mut_devclean_leak.qnt; \
+    check_qnt "device group cleanup breaks on error leaving dangling group ptr" 's/val drain_all_group_devices_on_err = true/val drain_all_group_devices_on_err = false/' quint/os_db_leaf_mutex_and_device_cleanup.qnt mut_devgrp_break.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

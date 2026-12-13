@@ -173,6 +173,26 @@ srcDir = "modern-design/catcher-settlement-and-escrow/lean"
 roots = ["CatcherSettlementAndEscrowLaws"]
 
 [[lean_lib]]
+name = "AllocationTicketCaptureLaws"
+srcDir = "modern-design/allocation-ticket-and-capture/lean"
+roots = ["AllocationTicketCaptureLaws"]
+
+[[lean_lib]]
+name = "CallbackProducerCarryLaws"
+srcDir = "modern-design/callback-producer-and-carry/lean"
+roots = ["CallbackProducerCarryLaws"]
+
+[[lean_lib]]
+name = "WillCutAndDrainLaws"
+srcDir = "modern-design/will-cut-and-drain/lean"
+roots = ["WillCutAndDrainLaws"]
+
+[[lean_lib]]
+name = "VmRegistryResizeLaws"
+srcDir = "modern-design/vm-registry-and-resize-transaction/lean"
+roots = ["VmRegistryResizeLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]

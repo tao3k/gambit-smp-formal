@@ -31,12 +31,16 @@ mod control-word-lifecycle
 mod dispatch-joint-and-custody
 mod exit-domain-drain-and-emission
 mod catcher-settlement-and-escrow
+mod allocation-ticket-and-capture
+mod callback-producer-and-carry
+mod will-cut-and-drain
+mod vm-registry-and-resize-transaction
 
-# Run full Modern Design verification gate (common + 28 modular domain folders)
+# Run full Modern Design verification gate (common + 32 modular domain folders)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 28 domain modules) succeeded."
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 32 domain modules) succeeded."
 
-# Verify all unbounded Lean 4 + LeanPoo proofs (common + 28 modern-design domains) & axiom purity via Lake
+# Verify all unbounded Lean 4 + LeanPoo proofs (common + 32 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
     "{{LAKE}}" --dir .. build GambitCommon GambitModern
@@ -71,6 +75,10 @@ verify-quint-tlc-only:
     @just dispatch-joint-and-custody verify-quint-tlc
     @just exit-domain-drain-and-emission verify-quint-tlc
     @just catcher-settlement-and-escrow verify-quint-tlc
+    @just allocation-ticket-and-capture verify-quint-tlc
+    @just callback-producer-and-carry verify-quint-tlc
+    @just will-cut-and-drain verify-quint-tlc
+    @just vm-registry-and-resize-transaction verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -98,6 +106,10 @@ verify-quint-apalache-only:
     @just dispatch-joint-and-custody verify-quint-apalache
     @just exit-domain-drain-and-emission verify-quint-apalache
     @just catcher-settlement-and-escrow verify-quint-apalache
+    @just allocation-ticket-and-capture verify-quint-apalache
+    @just callback-producer-and-carry verify-quint-apalache
+    @just will-cut-and-drain verify-quint-apalache
+    @just vm-registry-and-resize-transaction verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -164,6 +176,10 @@ verify-mutants-only:
     @just dispatch-joint-and-custody verify-mutants
     @just exit-domain-drain-and-emission verify-mutants
     @just catcher-settlement-and-escrow verify-mutants
+    @just allocation-ticket-and-capture verify-mutants
+    @just callback-producer-and-carry verify-mutants
+    @just will-cut-and-drain verify-mutants
+    @just vm-registry-and-resize-transaction verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants
