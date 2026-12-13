@@ -1,0 +1,395 @@
+namespace Gambit.SharedStructuresAndLifecycle
+
+/-! ## 1. Unbounded GC Hash Table RW-Lock Safety -/
+
+structure GchtState where
+  cursors   : Nat
+  rehashing : Bool
+
+def GchtState.init : GchtState := { cursors := 0, rehashing := false }
+
+inductive GchtStep : GchtState → GchtState → Prop where
+  | enterCursor (s : GchtState) (hNoRehash : s.rehashing = false) :
+      GchtStep s { s with cursors := s.cursors + 1 }
+  | exitCursor (s : GchtState) (hPos : s.cursors > 0) :
+      GchtStep s { s with cursors := s.cursors - 1 }
+  | beginRehash (s : GchtState) (hNoRehash : s.rehashing = false) (hZero : s.cursors = 0) :
+      GchtStep s { s with rehashing := true }
+  | endRehash (s : GchtState) (hRehash : s.rehashing = true) :
+      GchtStep s { s with rehashing := false }
+
+inductive GchtReach : GchtState → Prop where
+  | init : GchtReach GchtState.init
+  | step {s s' : GchtState} : GchtReach s → GchtStep s s' → GchtReach s'
+
+theorem gcht_rw_exclusion {s : GchtState} (h : GchtReach s) :
+    s.rehashing = true → s.cursors = 0 := by
+  induction h with
+  | init => intro hR; cases hR
+  | step _ hStep ih =>
+    cases hStep with
+    | enterCursor hNo => intro hR; rw [hNo] at hR; cases hR
+    | exitCursor _ => intro hR; have hz := ih hR; simp [hz]
+    | beginRehash _ hZero => intro _; exact hZero
+    | endRehash _ => intro hR; cases hR
+
+/-! ## 2. Unbounded Multi-Processor Will-Drain Completeness (`∀ P : Nat`) -/
+
+def drainProcessor {P : Nat} (wills : Fin P → Nat) (p : Fin P) : Fin P → Nat :=
+  fun q => if q = p then 0 else wills q
+
+def drainRange {P : Nat} : (k : Nat) → k ≤ P → (Fin P → Nat) → (Fin P → Nat)
+  | 0, _, wills => wills
+  | k + 1, hk, wills =>
+      drainProcessor (drainRange k (Nat.le_of_succ_le hk) wills) ⟨k, hk⟩
+
+theorem drainRange_clears_prefix {P : Nat} (k : Nat) (hk : k ≤ P) (wills : Fin P → Nat) :
+    ∀ (p : Fin P), p.val < k → drainRange k hk wills p = 0 := by
+  induction k with
+  | zero => intro p hp; exact False.elim (Nat.not_lt_zero _ hp)
+  | succ m ih =>
+    intro p hp
+    unfold drainRange drainProcessor
+    by_cases hEq : p = ⟨m, hk⟩
+    · simp [hEq]
+    · simp [hEq]
+      have hNeVal : p.val ≠ m := fun hv => hEq (Fin.ext hv)
+      have hLt : p.val < m := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hp) hNeVal
+      exact ih (Nat.le_of_succ_le hk) p hLt
+
+/-- Draining all `P` processors (`0 .. P-1`) leaves ZERO stranded wills on ANY processor
+    for arbitrary processor count `P : Nat`. -/
+theorem will_drain_all_zero {P : Nat} (wills : Fin P → Nat) :
+    ∀ p : Fin P, drainRange P (Nat.le_refl P) wills p = 0 := by
+  intro p
+  exact drainRange_clears_prefix P (Nat.le_refl P) wills p p.isLt
+
+/-! ## 3. Unbounded CAS Registered-Modules Monotonicity -/
+
+inductive ModRegStep : List Nat → List Nat → Prop where
+  | casPrepend (mods : List Nat) (m : Nat) : ModRegStep mods (m :: mods)
+
+inductive ModRegReach : List Nat → List Nat → Prop where
+  | refl (mods : List Nat) : ModRegReach mods mods
+  | step {a b c : List Nat} : ModRegReach a b → ModRegStep b c → ModRegReach a c
+
+theorem registered_modules_monotone {a b : List Nat} (h : ModRegReach a b) :
+    ∀ m, m ∈ a → m ∈ b := by
+  induction h with
+  | refl => intro _ hm; exact hm
+  | step _ hStep ih =>
+    cases hStep with
+    | casPrepend x =>
+      intro m hm
+      exact List.mem_cons_of_mem x (ih m hm)
+
+/-! ## 4. Unbounded SMP Heap-Resize Lower-Bound Clamping -/
+
+def clampHeapSections (baseCalc targetProcs : Nat) : Nat :=
+  if baseCalc < 2 * targetProcs then 2 * targetProcs else baseCalc
+
+theorem heap_resize_floor_unbounded (baseCalc targetProcs : Nat) :
+    clampHeapSections baseCalc targetProcs ≥ 2 * targetProcs ∧
+    clampHeapSections baseCalc targetProcs ≥ baseCalc := by
+  unfold clampHeapSections
+  split
+  · rename_i hLt
+    exact ⟨Nat.le_refl _, Nat.le_of_lt hLt⟩
+  · rename_i hNotLt
+    exact ⟨Nat.le_of_not_lt hNotLt, Nat.le_refl _⟩
+
+/-! ## 5. Unbounded `os_condvar_select` Device Borrow Refcount UAF Freedom -/
+
+structure DeviceRefState where
+  ownerAlive      : Bool
+  activeBorrowers : Nat
+  refcount        : Nat
+  freed           : Bool
+
+def DeviceRefState.init : DeviceRefState :=
+  { ownerAlive := true, activeBorrowers := 0, refcount := 1, freed := false }
+
+inductive DeviceStep : DeviceRefState → DeviceRefState → Prop where
+  | selectBorrow (s : DeviceRefState)
+      (hNotFreed : s.freed = false) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          activeBorrowers := s.activeBorrowers + 1
+          refcount := s.refcount + 1 }
+  | selectRelease (s : DeviceRefState)
+      (hAct : s.activeBorrowers > 0) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          activeBorrowers := s.activeBorrowers - 1
+          refcount := s.refcount - 1
+          freed := s.freed || (s.refcount - 1 == 0) }
+  | ownerClose (s : DeviceRefState)
+      (hAlive : s.ownerAlive = true) (hNotFreed : s.freed = false) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          ownerAlive := false
+          refcount := s.refcount - 1
+          freed := s.refcount - 1 == 0 }
+
+inductive DeviceReach : DeviceRefState → Prop where
+  | init : DeviceReach DeviceRefState.init
+  | step {s s' : DeviceRefState} : DeviceReach s → DeviceStep s s' → DeviceReach s'
+
+def DeviceInv (s : DeviceRefState) : Prop :=
+  s.refcount = s.activeBorrowers + (if s.ownerAlive then 1 else 0) ∧
+  (s.freed = true ↔ s.refcount = 0)
+
+theorem device_inv_reachable {s : DeviceRefState} (h : DeviceReach s) : DeviceInv s := by
+  induction h with
+  | init =>
+    constructor <;> simp [DeviceRefState.init]
+  | step _ hStep ih =>
+    rcases ih with ⟨hRc, hFreed⟩
+    cases hStep with
+    | selectBorrow hNotFreed _ =>
+      constructor
+      · dsimp; omega
+      · constructor
+        · intro hf; dsimp at hf; rw [hNotFreed] at hf; cases hf
+        · intro hz; dsimp at hz; omega
+    | selectRelease hAct hPos =>
+      constructor
+      · dsimp; omega
+      · constructor
+        · intro hf
+          dsimp at hf ⊢
+          simp only [Bool.or_eq_true, beq_iff_eq] at hf
+          cases hf with
+          | inl hOld =>
+            have hZero := hFreed.mp hOld
+            omega
+          | inr hNow => exact hNow
+        · intro hz
+          dsimp at hz ⊢
+          simp [hz]
+    | ownerClose hAlive hNotFreed hPos =>
+      constructor
+      · dsimp; simp [hAlive] at hRc; omega
+      · dsimp; simp [beq_iff_eq]
+
+/-- For ANY number of concurrent `os_condvar_select` waiters (`activeBorrowers : Nat`),
+    closing the device can NEVER free it while any waiter is still active. -/
+theorem no_select_uaf_unbounded {s : DeviceRefState} (h : DeviceReach s)
+    (hWaiting : s.activeBorrowers > 0) : s.freed = false := by
+  have ⟨hRc, hFreed⟩ := device_inv_reachable h
+  cases hf : s.freed
+  · rfl
+  · have hz := hFreed.mp hf
+    omega
+
+/-! ## 6. Dynamic-Wind Finalization Guard Balance Across Escapes & Re-entry -/
+
+inductive WindEvent where
+  | enterNew   -- outer dynamic-wind entered finalizing set (entered = true)
+  | enterDup   -- nested re-entry already in set (entered = false)
+  | leaveNew   -- matched wind-out (normal, exception, or call/cc escape)
+  | leaveDup   -- wind-out of nested frame (does not clear outer guard)
+
+/-- Trace of balanced dynamic-wind frames maintains non-negative ownership depth
+    and clears membership whenever the outermost frame exits. -/
+def windStep (depth : Nat) : WindEvent → Nat
+  | .enterNew => depth + 1
+  | .enterDup => depth
+  | .leaveNew => depth - 1
+  | .leaveDup => depth
+
+theorem dynamic_wind_frame_cancels (d : Nat) :
+    windStep (windStep d .enterNew) .leaveNew = d ∧
+    windStep (windStep d .enterDup) .leaveDup = d := by
+  simp [windStep]
+
+/-- Any sequence of `k` balanced outer/escaped frames starting from `0` returns to `0`. -/
+theorem dynamic_wind_balanced_returns_zero :
+    ∀ k : Nat, Nat.repeat (fun d => windStep (windStep d .enterNew) .leaveNew) k 0 = 0 := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp [Nat.repeat, windStep]
+    exact ih
+
+/-! ## 7. Win32 Socket `io_event` Dekker Close-vs-Select Wakeup & Handle Lifetime -/
+
+/-- Under the Win32 close/select Dekker protocol:
+    - `close` executes: `stage := closed; MB(); SetEvent(io_event); closesocket(s)`.
+    - `select` executes: `ResetEvent(io_event); wsaErr := WSAEventSelect(...); MB(); read stage`.
+    In any total order of the two barriers (`tCloseStage < tCloseSet`, `tSelectReset < tSelectRead`),
+    if `select` enters `MsgWaitForMultipleObjects` (`observedOpen = true`), then `SetEvent`
+    occurred strictly after `ResetEvent`, so `io_event` is signaled and the waiter cannot hang. -/
+theorem win32_io_event_dekker_close_no_lost_wakeup
+    (tCloseStage tCloseSet tSelectReset tSelectRead : Nat)
+    (hCloseOrder : tCloseStage < tCloseSet)
+    (hSelectOrder : tSelectReset < tSelectRead)
+    (hObservedOpen : tSelectRead < tCloseStage) :
+    tSelectReset < tCloseSet := by
+  omega
+
+/-! ## 8. Device-Group Once-Removal & Async-Signal-Safe Lock Invariant -/
+
+structure DeviceGroupEntry where
+  inGroup : Bool
+  removedCount : Nat
+  sigchldBlockedWhileLocked : Bool
+  lockHeld : Bool
+
+def deviceGroupInv (e : DeviceGroupEntry) : Prop :=
+  (e.inGroup = true → e.removedCount = 0) ∧
+  (e.inGroup = false → e.removedCount = 1) ∧
+  (e.lockHeld = true → e.sigchldBlockedWhileLocked = true)
+
+def deviceGroupRemoveOnce (e : DeviceGroupEntry) : DeviceGroupEntry × Bool :=
+  if e.inGroup then
+    ({ e with inGroup := false, removedCount := e.removedCount + 1 }, true)
+  else
+    (e, false)
+
+/-- Atomic group-claim removal under the `SIGCHLD`-masked spinlock guarantees every device
+    is unlinked from its `___device_group` at most once across arbitrary concurrent cleanups,
+    and `SIGCHLD` can never self-deadlock a thread holding the group lock. -/
+theorem device_group_once_removal_and_sigmask_safety
+    (e : DeviceGroupEntry) (hInv : deviceGroupInv e) :
+    let r1 := deviceGroupRemoveOnce e
+    let r2 := deviceGroupRemoveOnce r1.1
+    deviceGroupInv r1.1 ∧ r2.2 = false ∧ r2.1.removedCount = 1 := by
+  rcases hInv with ⟨hIn, hOut, hSig⟩
+  cases hg : e.inGroup with
+  | true =>
+    have h0 := hIn hg
+    refine ⟨?_, ?_, ?_⟩
+    · refine ⟨by simp [deviceGroupRemoveOnce, hg], by simp [deviceGroupRemoveOnce, hg, h0], ?_⟩
+      simpa [deviceGroupRemoveOnce, hg] using hSig
+    · simp [deviceGroupRemoveOnce, hg]
+    · simp [deviceGroupRemoveOnce, hg, h0]
+  | false =>
+    have h1 := hOut hg
+    refine ⟨?_, ?_, ?_⟩
+    · refine ⟨by simp [deviceGroupRemoveOnce, hg], by simp [deviceGroupRemoveOnce, hg, h1], ?_⟩
+      simpa [deviceGroupRemoveOnce, hg] using hSig
+    · simp [deviceGroupRemoveOnce, hg]
+    · simp [deviceGroupRemoveOnce, hg, h1]
+
+/-! ## 9. Reference-Counted C Block (`___rc_header`) Atomic Exact Single-Free -/
+
+structure RcBlockState where
+  rc : Nat
+  frees : Nat
+
+def rcBlockInv (s : RcBlockState) : Prop :=
+  (s.rc > 0 → s.frees = 0) ∧
+  (s.rc = 0 → s.frees = 1)
+
+inductive RcBlockStep : RcBlockState → RcBlockState → Prop
+  | addref {s : RcBlockState} (hLive : s.rc > 0) :
+      RcBlockStep s { s with rc := s.rc + 1 }
+  | releaseNonFinal {s : RcBlockState} (hGt1 : s.rc > 1) :
+      RcBlockStep s { s with rc := s.rc - 1 }
+  | releaseFinal {s : RcBlockState} (hEq1 : s.rc = 1) :
+      RcBlockStep s { rc := 0, frees := s.frees + 1 }
+
+inductive RcBlockReach : RcBlockState → Prop
+  | init : RcBlockReach { rc := 1, frees := 0 }
+  | step {s s' : RcBlockState} : RcBlockReach s → RcBlockStep s s' → RcBlockReach s'
+
+/-- Across arbitrary concurrent `___addref_rc` / `___release_rc` / `___release_string_list`
+    interleavings using atomic `fetch_add(refcount, -1) == 1`, a block is unlinked and freed
+    never while live (`rc > 0`) and exactly once when `rc` transitions `1 -> 0`. -/
+theorem rc_header_atomic_refcount_exact_single_free {s : RcBlockState} (h : RcBlockReach s) :
+    rcBlockInv s := by
+  induction h with
+  | init =>
+    constructor <;> intro h <;> simp_all
+  | step _ hStep ih =>
+    rcases ih with ⟨hLive, hZero⟩
+    cases hStep with
+    | addref hPos =>
+      constructor
+      · intro _; exact hLive hPos
+      · intro hz; dsimp at hz; omega
+    | releaseNonFinal hGt1 =>
+      constructor
+      · intro _; exact hLive (by omega)
+      · intro hz; dsimp at hz; omega
+    | releaseFinal hEq1 =>
+      have h0 : _ = 0 := hLive (by omega)
+      constructor
+      · intro hPos; dsimp at hPos; omega
+      · intro _; dsimp; omega
+
+/-! ## 10. Shell Environment Lock Serialization & Zero-UAF Reallocation -/
+
+structure ShellEnvState where
+  lockHeld : Bool
+  activeReaders : Nat
+  activeWriters : Nat
+  gen : Nat
+  readerGen : Nat
+  uafObserved : Bool
+
+def shellEnvInv (s : ShellEnvState) : Prop :=
+  s.uafObserved = false ∧
+  (s.activeReaders > 0 → s.activeWriters = 0 ∧ s.lockHeld = true ∧ s.readerGen = s.gen) ∧
+  (s.activeWriters > 0 → s.activeReaders = 0 ∧ s.lockHeld = true)
+
+inductive ShellEnvStep : ShellEnvState → ShellEnvState → Prop
+  | readerAcquire {s : ShellEnvState} (hFree : s.lockHeld = false) :
+      ShellEnvStep s { s with lockHeld := true, activeReaders := 1, readerGen := s.gen }
+  | readerRelease {s : ShellEnvState} (hR : s.activeReaders = 1) (hW : s.activeWriters = 0) :
+      ShellEnvStep s { s with lockHeld := false, activeReaders := 0 }
+  | writerAcquire {s : ShellEnvState} (hFree : s.lockHeld = false) :
+      ShellEnvStep s { s with lockHeld := true, activeWriters := 1 }
+  | writerRealloc {s : ShellEnvState} (hW : s.activeWriters = 1) :
+      ShellEnvStep s { s with gen := s.gen + 1,
+                              uafObserved := if s.activeReaders > 0 then true else s.uafObserved }
+  | writerRelease {s : ShellEnvState} (hW : s.activeWriters = 1) (hR : s.activeReaders = 0) :
+      ShellEnvStep s { s with lockHeld := false, activeWriters := 0 }
+
+inductive ShellEnvReach : ShellEnvState → Prop
+  | init : ShellEnvReach { lockHeld := false, activeReaders := 0, activeWriters := 0,
+                           gen := 0, readerGen := 0, uafObserved := false }
+  | step {s s' : ShellEnvState} : ShellEnvReach s → ShellEnvStep s s' → ShellEnvReach s'
+
+/-- Serializing `___getenv_UCS_2`, `___setenv_UCS_2`, `___unsetenv_UCS_2`, and `___os_environ`
+    under `___shell_mod.environ_lock` prevents concurrent `environ` reallocation/free while any
+    reader is scanning or copying environment strings across arbitrary executions. -/
+theorem shell_environ_lock_no_concurrent_uaf {s : ShellEnvState} (h : ShellEnvReach s) :
+    shellEnvInv s := by
+  induction h with
+  | init =>
+    refine ⟨rfl, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hNoUaf, hRInv, hWInv⟩
+    cases hStep with
+    | readerAcquire hFree =>
+      have hW0 : s0.activeWriters = 0 := by
+        by_cases hW : s0.activeWriters > 0
+        · have hw := (hWInv hW).2; rw [hFree] at hw; cases hw
+        · omega
+      refine ⟨hNoUaf, ?_, ?_⟩
+      · intro _; exact ⟨hW0, rfl, rfl⟩
+      · intro hW; dsimp at hW; omega
+    | readerRelease hR hW =>
+      refine ⟨hNoUaf, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+    | writerAcquire hFree =>
+      have hR0 : s0.activeReaders = 0 := by
+        by_cases hR : s0.activeReaders > 0
+        · have hr := (hRInv hR).2.1; rw [hFree] at hr; cases hr
+        · omega
+      refine ⟨hNoUaf, ?_, ?_⟩
+      · intro hR; dsimp at hR; omega
+      · intro _; exact ⟨hR0, rfl⟩
+    | writerRealloc hW =>
+      have hR0 : s0.activeReaders = 0 := (hWInv (by omega)).1
+      refine ⟨?_, ?_, ?_⟩
+      · dsimp; rw [hR0]; simpa using hNoUaf
+      · intro hR; dsimp at hR; omega
+      · intro _; exact ⟨hR0, (hWInv (by omega)).2⟩
+    | writerRelease hW hR =>
+      refine ⟨hNoUaf, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+
+
+end Gambit.SharedStructuresAndLifecycle

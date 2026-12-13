@@ -23,7 +23,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving device_port_seek_and_close_interleaving tls_want_op_and_err_buf_interleaving; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -56,11 +56,19 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/tree_barrier_and_pstate_sync_lifecycle.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): processor_deq_and_start_on_interleaving (max-steps=5) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=5 quint/processor_deq_and_start_on_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): device_port_seek_and_close_interleaving (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/device_port_seek_and_close_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): tls_want_op_and_err_buf_interleaving (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/tls_want_op_and_err_buf_interleaving.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
-    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_lifecycle_cbmc ==="
-    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_lifecycle_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_lifecycle_io_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_lifecycle_io_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_runtime_locks_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_runtime_locks_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_scheduler_port_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_scheduler_port_cbmc.c
     @echo "=== [POS] CBMC Symbolic (official-gambit): smp_global_mem_cbmc ==="
     "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_global_mem_cbmc.c
 
@@ -73,46 +81,49 @@ verify-cbmc-mutants:
         echo "FAIL: $label escaped!"; exit 1; \
       else echo "PASS [NEG-CAUGHT]: $label"; fi; \
     }; \
-    check_cbmc MUTANT_FD_OOB -DMUTANT_FD_OOB --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_WIN32_PROC_NO_WAKEUP -DMUTANT_WIN32_PROC_NO_WAKEUP --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_NO_ABORT_FD_RESIZE -DMUTANT_NO_ABORT_FD_RESIZE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_WIN32_CLOSE_IO_EVENT_EARLY -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK -DMUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE -DMUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_RC_STRING_LIST_TOCTOU -DMUTANT_RC_STRING_LIST_TOCTOU --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SHELL_ENVIRON_UNLOCKED -DMUTANT_SHELL_ENVIRON_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_DYN_DL_LIST_NONATOMIC_PUSH -DMUTANT_DYN_DL_LIST_NONATOMIC_PUSH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_JOBS_NONATOMIC_FIFO_PUSH -DMUTANT_JOBS_NONATOMIC_FIFO_PUSH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE -DMUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_PROMISE_FORCE1_PLAIN_LOAD -DMUTANT_PROMISE_FORCE1_PLAIN_LOAD --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED -DMUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_MULTIVM_GC_LIVE_GLO_COUNT -DMUTANT_MULTIVM_GC_LIVE_GLO_COUNT --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC -DMUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_WILL_EXECUTE_NONATOMIC -DMUTANT_WILL_EXECUTE_NONATOMIC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP -DMUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_EXIT_CLEANUP_NONATOMIC -DMUTANT_EXIT_CLEANUP_NONATOMIC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_USER_INTR_BLIND_CLEAR -DMUTANT_USER_INTR_BLIND_CLEAR --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_RCACHE_CAS_BEFORE_DYNWIND -DMUTANT_RCACHE_CAS_BEFORE_DYNWIND --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_RCACHE_PRECISION_DOWNGRADE -DMUTANT_RCACHE_PRECISION_DOWNGRADE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_HANDLER_TABLE_UNLOCKED -DMUTANT_HANDLER_TABLE_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_OS_USER_NAME_UNLOCKED -DMUTANT_OS_USER_NAME_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_WIN32_HEARTBEAT_BOOL_MASK -DMUTANT_WIN32_HEARTBEAT_BOOL_MASK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_HEARTBEAT_INTERVAL_UNLOCKED -DMUTANT_HEARTBEAT_INTERVAL_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SET_CWD_UNLOCKED -DMUTANT_SET_CWD_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_TTY_STACK_UNLOCKED_REVERSAL -DMUTANT_TTY_STACK_UNLOCKED_REVERSAL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SIGWINCH_WALKS_REVERSING_STACK -DMUTANT_SIGWINCH_WALKS_REVERSING_STACK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL -DMUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_THREAD_RESUME_NO_STACK_POLL -DMUTANT_THREAD_RESUME_NO_STACK_POLL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_VM_LIST_DESTROY_LOCKED -DMUTANT_VM_LIST_DESTROY_LOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH -DMUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_OS_DB_LOCK_ACROSS_GC -DMUTANT_OS_DB_LOCK_ACROSS_GC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK -DMUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_VM_RESIZE_ROLLBACK_STALE_PS -DMUTANT_VM_RESIZE_ROLLBACK_STALE_PS --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX -DMUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_RESIZE_TARGET_NOT_RESTORED -DMUTANT_RESIZE_TARGET_NOT_RESTORED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_DEQ_REMOVE_STALE_LINKS -DMUTANT_DEQ_REMOVE_STALE_LINKS --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
-    check_cbmc MUTANT_START_ON_UNLOCKED_BTQ -DMUTANT_START_ON_UNLOCKED_BTQ --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_FD_OOB -DMUTANT_FD_OOB --bounds-check --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_WIN32_PROC_NO_WAKEUP -DMUTANT_WIN32_PROC_NO_WAKEUP --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_NO_ABORT_FD_RESIZE -DMUTANT_NO_ABORT_FD_RESIZE --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_WIN32_CLOSE_IO_EVENT_EARLY -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK -DMUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE -DMUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_RC_STRING_LIST_TOCTOU -DMUTANT_RC_STRING_LIST_TOCTOU --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_SHELL_ENVIRON_UNLOCKED -DMUTANT_SHELL_ENVIRON_UNLOCKED --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_DYN_DL_LIST_NONATOMIC_PUSH -DMUTANT_DYN_DL_LIST_NONATOMIC_PUSH --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_JOBS_NONATOMIC_FIFO_PUSH -DMUTANT_JOBS_NONATOMIC_FIFO_PUSH --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE -DMUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_PROMISE_FORCE1_PLAIN_LOAD -DMUTANT_PROMISE_FORCE1_PLAIN_LOAD --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED -DMUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_MULTIVM_GC_LIVE_GLO_COUNT -DMUTANT_MULTIVM_GC_LIVE_GLO_COUNT --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC -DMUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC --unwind 20 cbmc/smp_lifecycle_io_cbmc.c; \
+    check_cbmc MUTANT_WILL_EXECUTE_NONATOMIC -DMUTANT_WILL_EXECUTE_NONATOMIC --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP -DMUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_EXIT_CLEANUP_NONATOMIC -DMUTANT_EXIT_CLEANUP_NONATOMIC --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_USER_INTR_BLIND_CLEAR -DMUTANT_USER_INTR_BLIND_CLEAR --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_RCACHE_CAS_BEFORE_DYNWIND -DMUTANT_RCACHE_CAS_BEFORE_DYNWIND --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_RCACHE_PRECISION_DOWNGRADE -DMUTANT_RCACHE_PRECISION_DOWNGRADE --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_HANDLER_TABLE_UNLOCKED -DMUTANT_HANDLER_TABLE_UNLOCKED --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_OS_USER_NAME_UNLOCKED -DMUTANT_OS_USER_NAME_UNLOCKED --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_WIN32_HEARTBEAT_BOOL_MASK -DMUTANT_WIN32_HEARTBEAT_BOOL_MASK --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_HEARTBEAT_INTERVAL_UNLOCKED -DMUTANT_HEARTBEAT_INTERVAL_UNLOCKED --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_SET_CWD_UNLOCKED -DMUTANT_SET_CWD_UNLOCKED --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_TTY_STACK_UNLOCKED_REVERSAL -DMUTANT_TTY_STACK_UNLOCKED_REVERSAL --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_SIGWINCH_WALKS_REVERSING_STACK -DMUTANT_SIGWINCH_WALKS_REVERSING_STACK --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL -DMUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_THREAD_RESUME_NO_STACK_POLL -DMUTANT_THREAD_RESUME_NO_STACK_POLL --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_VM_LIST_DESTROY_LOCKED -DMUTANT_VM_LIST_DESTROY_LOCKED --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH -DMUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH --unwind 20 cbmc/smp_runtime_locks_cbmc.c; \
+    check_cbmc MUTANT_OS_DB_LOCK_ACROSS_GC -DMUTANT_OS_DB_LOCK_ACROSS_GC --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK -DMUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_VM_RESIZE_ROLLBACK_STALE_PS -DMUTANT_VM_RESIZE_ROLLBACK_STALE_PS --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX -DMUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_RESIZE_TARGET_NOT_RESTORED -DMUTANT_RESIZE_TARGET_NOT_RESTORED --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_DEQ_REMOVE_STALE_LINKS -DMUTANT_DEQ_REMOVE_STALE_LINKS --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_START_ON_UNLOCKED_BTQ -DMUTANT_START_ON_UNLOCKED_BTQ --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_PORT_SEEK_UNLOCKED_WBUF -DMUTANT_PORT_SEEK_UNLOCKED_WBUF --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_TLS_WANT_OP_UNINIT_OR_CLOBBER -DMUTANT_TLS_WANT_OP_UNINIT_OR_CLOBBER --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
+    check_cbmc MUTANT_STATIC_ERR_NUM_BUF -DMUTANT_STATIC_ERR_NUM_BUF --unwind 20 cbmc/smp_scheduler_port_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -175,6 +186,10 @@ verify-quint-mutants:
     check_qnt "vm resize growth failure leaks target_processor_count and intr_mut" 's/val restore_target_and_clean_intr_on_fail = true/val restore_target_and_clean_intr_on_fail = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_resize_fail.qnt; \
     check_qnt "deq remove stale links wipe live idle processors" 's/val reset_links_on_remove = true/val reset_links_on_remove = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_deq_stale_links.qnt; \
     check_qnt "wake-up-one-processor TOCTOU double-wakes same idle core" 's/val atomic_pop_in_wakeup_one = true/val atomic_pop_in_wakeup_one = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_wakeup_toctou.qnt; \
-    check_qnt "thread-start-on unlocked btq insert races with scheduler" 's/val lock_processor_in_start_on = true/val lock_processor_in_start_on = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_start_on_unlocked.qnt
+    check_qnt "thread-start-on unlocked btq insert races with scheduler" 's/val lock_processor_in_start_on = true/val lock_processor_in_start_on = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_start_on_unlocked.qnt; \
+    check_qnt "unlocked port byte-position seek corrupts buffers" 's/val seek_uses_port_mutex_and_recheck = true/val seek_uses_port_mutex_and_recheck = false/' quint/device_port_seek_and_close_interleaving.qnt mut_port_seek_unlocked.qnt; \
+    check_qnt "close-device omits condvar wakeup stranding io waiter" 's/val close_signals_device_condvar = true/val close_signals_device_condvar = false/' quint/device_port_seek_and_close_interleaving.qnt mut_close_no_signal.qnt; \
+    check_qnt "openssl select uninit want_op or tls close race" 's/val select_uses_atomic_want_op = true/val select_uses_atomic_want_op = false/' quint/tls_want_op_and_err_buf_interleaving.qnt mut_tls_want_op.qnt; \
+    check_qnt "static error buffer corrupted under concurrent error formatting" 's/val err_fmt_uses_stack_buf = true/val err_fmt_uses_stack_buf = false/' quint/tls_want_op_and_err_buf_interleaving.qnt mut_static_err_buf.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

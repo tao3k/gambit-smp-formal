@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/lazy-split-and-node-pool) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/lazy_split_node_pool_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/lazy-split-and-node-pool) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/lazy_split_node_pool_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "commit_before_ready|s/val require_copy_ready_before_commit = true/val require_copy_ready_before_commit = false/" \
+      "retire_during_scan|s/val require_roots_and_no_scan_before_retire = true/val require_roots_and_no_scan_before_retire = false/" \
+      "pool_teardown_active|s/val forbid_pool_teardown_with_active_nodes = true/val forbid_pool_teardown_with_active_nodes = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_ls_${lbl}.qnt"; \
+      sed "$expr" quint/lazy_split_node_pool_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/lazy_split_node_pool_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

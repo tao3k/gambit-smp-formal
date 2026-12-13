@@ -17,6 +17,7 @@ roots = [
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
+  "IntrusiveRingAlgebra",
   "VerifyCommon",
 ]
 
@@ -25,6 +26,11 @@ roots = [
 name = "GambitOfficial"
 srcDir = "official-gambit/lean"
 roots = [
+  "RuntimeStructuresAndQueues",
+  "ProcessEnvAndWillLifecycle",
+  "CachesHandlersAndOsLocks",
+  "SchedulerBarrierAndResize",
+  "DevicePortSeekCloseAndErrFmt",
   "SharedStructuresAndLifecycle",
   "GlobalPermAndSymkey",
   "PooRuntimeReuse",
@@ -231,6 +237,26 @@ roots = ["FrameActivationCommitLaws"]
 name = "RcStorageGraceLaws"
 srcDir = "modern-design/rc-storage-and-grace/lean"
 roots = ["RcStorageGraceLaws"]
+
+[[lean_lib]]
+name = "LazySplitNodePoolLaws"
+srcDir = "modern-design/lazy-split-and-node-pool/lean"
+roots = ["LazySplitNodePoolLaws"]
+
+[[lean_lib]]
+name = "NrInflightAnchorLaws"
+srcDir = "modern-design/nr-inflight-and-anchor-retirement/lean"
+roots = ["NrInflightAnchorLaws"]
+
+[[lean_lib]]
+name = "RuntimeTlsImageLaws"
+srcDir = "modern-design/runtime-tls-and-image-enrollment/lean"
+roots = ["RuntimeTlsImageLaws"]
+
+[[lean_lib]]
+name = "SfunAdmissionLeasesLaws"
+srcDir = "modern-design/sfun-admission-and-section-leases/lean"
+roots = ["SfunAdmissionLeasesLaws"]
 
 [[lean_lib]]
 name = "GambitModern"

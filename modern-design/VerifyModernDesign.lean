@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 40 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 44 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -14,14 +14,17 @@
 -- vm-registry-and-resize-transaction, delayed-ledger-and-accounting,
 -- weak-admission-and-coverage, converter-owner-bridge-and-escape,
 -- escrow-critical-tail-and-copy-custody, chain-seal-and-derivation,
--- continuation-restore-and-guards, frame-activation-and-commit, and
--- rc-storage-and-grace).
+-- continuation-restore-and-guards, frame-activation-and-commit,
+-- rc-storage-and-grace, lazy-split-and-node-pool,
+-- nr-inflight-and-anchor-retirement, runtime-tls-and-image-enrollment, and
+-- sfun-admission-and-section-leases).
 
 import PooContracts
 import PooObjectSystem
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
+import IntrusiveRingAlgebra
 import GenerationalNurseryAndBarrier
 import ConcurrentMajorSatbAndHandshake
 import ImmixEvacuationAndSlab
@@ -62,6 +65,10 @@ import ChainSealDerivationLaws
 import ContinuationRestoreGuardsLaws
 import FrameActivationCommitLaws
 import RcStorageGraceLaws
+import LazySplitNodePoolLaws
+import NrInflightAnchorLaws
+import RuntimeTlsImageLaws
+import SfunAdmissionLeasesLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -441,3 +448,21 @@ import RcStorageGraceLaws
 -- Modern Design: RC storage reader-grace & cohort retirement (LeanPoo reuse)
 #print axioms Gambit.ModernDesign.RcStorageAndGrace.rc_storage_retire_implies_quiescent_zero_readers
 #print axioms Gambit.ModernDesign.RcStorageAndGrace.rc_storage_registry_patch_preserves
+
+-- Modern Design: Lazy split copy publication & node pool custody (LeanPoo product)
+#print axioms Gambit.ModernDesign.LazySplitAndNodePool.lazy_split_node_pool_product_trace_sound
+#print axioms Gambit.ModernDesign.LazySplitAndNodePool.lazy_split_registry_patch_preserves_certificate
+
+-- Modern Design: Non-retiring inflight token handoff & anchor retirement (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.NrInflightAndAnchorRetirement.nr_inflight_anchor_arbitrary_cap_trace_sound
+#print axioms Gambit.ModernDesign.NrInflightAndAnchorRetirement.nr_inflight_anchor_zero_dangling_at_retire
+#print axioms Gambit.ModernDesign.NrInflightAndAnchorRetirement.nr_inflight_registry_patch_preserves_certificate
+
+-- Modern Design: Runtime TLS readiness & image enrollment (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.RuntimeTlsAndImageEnrollment.runtime_tls_image_guard_mixin_compose_trace_sound
+#print axioms Gambit.ModernDesign.RuntimeTlsAndImageEnrollment.runtime_tls_finalizer_guarantees_clean_drain
+
+-- Modern Design: Scheme-function admission & section leases (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_admission_section_leases_trace_sound
+#print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_section_retired_implies_zero_leases_and_closed
+#print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_admission_registry_patch_preserves_certificate

@@ -1,0 +1,251 @@
+"""C-level mechanical SMP static invariant gates (Gates 2, 3, 4)."""
+from __future__ import annotations
+
+import pathlib
+import re
+
+
+def strip_c_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
+    text = re.sub(r"//[^\n]*", " ", text)
+    return text
+
+
+def extract_c_function_body(source: str, func_name: str) -> str:
+    pat = re.compile(
+        rf"^[ \t]*(?:___HIDDEN\s+|___EXP_FUNC\([^)]+\)\s+|static\s+|extern\s+|void\s+|int\s+|___SCMOBJ\s+|___BOOL\s+|___WORD\s+)*"
+        rf"(?:___EXP_FUNC\([^)]+,\s*{re.escape(func_name)}\s*\)|\b{re.escape(func_name)}\b)\s*(?:\n|\s)*___P\s*\(",
+        re.MULTILINE,
+    )
+    m = pat.search(source)
+    if not m:
+        # Fallback for plain ANSI/K&R header without ___P
+        pat2 = re.compile(rf"\b{re.escape(func_name)}\b[^{{;]*\{{", re.MULTILINE)
+        m = pat2.search(source)
+        if not m:
+            raise ValueError(f"Could not locate C function {func_name}")
+    brace_start = source.find("{", m.start())
+    if brace_start < 0:
+        raise ValueError(f"Missing '{{' for {func_name}")
+    depth = 0
+    i = brace_start
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace_start : i + 1]
+        i += 1
+    raise ValueError(f"Unbalanced braces in {func_name}")
+
+
+def strip_scm_comments_and_strings(text: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_str = False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                out.append("  ")
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            out.append("\n" if ch == "\n" else " ")
+            i += 1
+            continue
+        # Scheme character literal #\( #\) #\" #\; etc.
+        if ch == "#" and i + 2 < n and text[i + 1] == "\\":
+            out.append("   ")
+            i += 3
+            continue
+        # Scheme vertical-bar symbol |...|
+        if ch == "|":
+            end = text.find("|", i + 1)
+            if end < 0:
+                break
+            seg = text[i : end + 1]
+            out.append("".join("\n" if c == "\n" else " " for c in seg))
+            i = end + 1
+            continue
+        # Gambit heredoc #<<tag ... tag
+        if ch == "#" and text[i : i + 3] == "#<<":
+            nl = text.find("\n", i)
+            if nl < 0:
+                break
+            tag = text[i + 3 : nl].strip()
+            out.append(" " * (nl - i) + "\n")
+            end = text.find(f"\n{tag}", nl)
+            if end < 0:
+                break
+            heredoc = text[nl + 1 : end + 1 + len(tag)]
+            out.append("".join("\n" if c == "\n" else " " for c in heredoc))
+            i = end + 1 + len(tag)
+            continue
+        if ch == ";":
+            nl = text.find("\n", i)
+            if nl < 0:
+                break
+            out.append(" " * (nl - i))
+            i = nl
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(" ")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+
+def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
+    """Gate 2: Signal-reachable C routines must never invoke mutex/emulated-sync or waitpid(-1)."""
+    errors: list[str] = []
+
+    os_io = root / "lib" / "os_io.c"
+    if not os_io.is_file():
+        return [f"Missing file: {os_io}"]
+    body_sigchld = strip_c_comments(
+        extract_c_function_body(os_io.read_text(encoding="utf-8", errors="replace"), "sigchld_signal_handler")
+    )
+    forbidden_sigchld = [
+        (r"\b(?:___waitpid_no_EINTR|waitpid)\s*\(\s*-1\b", "waitpid(-1) steals unregistered children across SMP cores"),
+        (r"\b___COMPARE_AND_SWAP_WORD\b", "___COMPARE_AND_SWAP_WORD acquires hashed pthread mutex under ___USE_emulated_sync"),
+        (r"\b___MUTEX_LOCK\b", "___MUTEX_LOCK is not async-signal-safe"),
+        (r"\bdevice_group_lock\b", "device_group_lock is not async-signal-safe"),
+        (r"\b___SHARED_MEMORY_BARRIER\b", "___SHARED_MEMORY_BARRIER acquires mutex under ___USE_emulated_sync"),
+    ]
+    for rx, reason in forbidden_sigchld:
+        if re.search(rx, body_sigchld):
+            errors.append(f"[SIGNAL-SAFE] sigchld_signal_handler violates async-signal safety: {reason}")
+
+    setup_c = root / "lib" / "setup.c"
+    if not setup_c.is_file():
+        return errors + [f"Missing file: {setup_c}"]
+    body_raise = strip_c_comments(
+        extract_c_function_body(setup_c.read_text(encoding="utf-8", errors="replace"), "___raise_interrupt_pstate")
+    )
+    forbidden_raise = [
+        (r"\b___SHARED_MEMORY_BARRIER\b", "must use ___SIGNAL_SAFE_MEMORY_BARRIER"),
+        (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE"),
+        (r"\b___MUTEX_LOCK\b", "mutex lock in signal-reachable interrupt raiser"),
+    ]
+    for rx, reason in forbidden_raise:
+        if re.search(rx, body_raise):
+            errors.append(f"[SIGNAL-SAFE] ___raise_interrupt_pstate violates async-signal safety: {reason}")
+    if "___SIGNAL_SAFE_MEMORY_BARRIER" not in body_raise:
+        errors.append("[SIGNAL-SAFE] ___raise_interrupt_pstate missing ___SIGNAL_SAFE_MEMORY_BARRIER")
+
+    os_tty = root / "lib" / "os_tty.c"
+    if os_tty.is_file():
+        body_tty_sig = strip_c_comments(
+            extract_c_function_body(os_tty.read_text(encoding="utf-8", errors="replace"), "tty_signal_handler")
+        )
+        forbidden_tty_sig = [
+            (r"\bmode_save_stack\b", "SIGWINCH must not traverse mutable mode_save_stack inside signal context"),
+            (r"\b___device_tty_mode_restore\b", "SIGCONT must not call ___device_tty_mode_restore directly in signal context"),
+            (r"\b___MUTEX_LOCK\b", "___MUTEX_LOCK is not async-signal-safe"),
+            (r"\b___FETCH_AND_ADD_WORD\b", "___FETCH_AND_ADD_WORD acquires hashed mutex under ___USE_emulated_sync; use ___SIGNAL_SAFE_WORD_INC"),
+            (r"\b___COMPARE_AND_SWAP_WORD\b", "___COMPARE_AND_SWAP_WORD acquires hashed mutex under ___USE_emulated_sync"),
+            (r"\b___SHARED_MEMORY_BARRIER\b", "___SHARED_MEMORY_BARRIER acquires mutex under ___USE_emulated_sync"),
+            (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE or ___SIGNAL_SAFE_WORD_INC"),
+        ]
+        for rx, reason in forbidden_tty_sig:
+            if re.search(rx, body_tty_sig):
+                errors.append(f"[SIGNAL-SAFE] tty_signal_handler violates async-signal safety: {reason}")
+        if "___SIGNAL_SAFE_WORD_INC" not in body_tty_sig:
+            errors.append("[SIGNAL-SAFE] tty_signal_handler missing ___SIGNAL_SAFE_WORD_INC for SIGWINCH/SIGCONT epochs")
+
+    return errors
+
+
+def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
+    """Gate 3: No C mutex or lock wrapper across lib/*.c may be held across GC-capable Scheme allocations."""
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+
+    generic_lock_re = re.compile(r"\b___MUTEX_LOCK\s*\(\s*([^)]+?)\s*\)")
+    generic_unlock_re = re.compile(r"\b___MUTEX_UNLOCK\s*\(\s*([^)]+?)\s*\)")
+    wrapper_pairs = [
+        ("shell_environ_lock", re.compile(r"\bshell_environ_lock\s*\(\s*\)"), re.compile(r"\bshell_environ_unlock\s*\(\s*\)")),
+        ("device_group_lock", re.compile(r"\bdevice_group_lock\s*\([^)]*\)"), re.compile(r"\bdevice_group_unlock\s*\([^)]*\)")),
+        ("device_process_status_lock", re.compile(r"\bdevice_process_status_lock\s*\([^)]*\)"), re.compile(r"\bdevice_process_status_unlock\s*\([^)]*\)")),
+        ("GLOBAL_MEM_LOCK", re.compile(r"\bGLOBAL_MEM_LOCK\s*\(\s*\)"), re.compile(r"\bGLOBAL_MEM_UNLOCK\s*\(\s*\)")),
+        ("ALLOC_MEM_LOCK", re.compile(r"\bALLOC_MEM_LOCK\s*\(\s*\)"), re.compile(r"\bALLOC_MEM_UNLOCK\s*\(\s*\)")),
+    ]
+    gc_alloc_rx = re.compile(
+        r"\b(?:___[A-Za-z0-9_]*_to_SCMOBJ|___alloc_scmobj|___make_pair|___make_vector|___garbage_collect(?:_pstate)?|on_all_processors)\b"
+    )
+
+    for p in sorted(lib_dir.glob("*.c")):
+        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        held: dict[str, int] = {}
+        for lineno, line in enumerate(src.splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith("#define "):
+                continue
+            if line.startswith("}"):
+                held.clear()
+            for m in generic_lock_re.finditer(line):
+                key = "mut:" + re.sub(r"\s+", "", m.group(1))
+                held[key] = lineno
+            for m in generic_unlock_re.finditer(line):
+                key = "mut:" + re.sub(r"\s+", "", m.group(1))
+                held.pop(key, None)
+            for wname, lrx, urx in wrapper_pairs:
+                if lrx.search(line) and not urx.search(line):
+                    held[f"wrap:{wname}"] = lineno
+                elif urx.search(line):
+                    held.pop(f"wrap:{wname}", None)
+            if held:
+                m = gc_alloc_rx.search(line)
+                if m:
+                    first_lock, lock_line = next(iter(held.items()))
+                    errors.append(
+                        f"[LOCK-GC-ORDER] lib/{p.name}:{lineno}: GC-capable call `{m.group(0).rstrip('(')}` "
+                        f"while C lock `{first_lock}` acquired at line {lock_line} is held"
+                    )
+    return errors
+
+
+def check_mutex_unlock_before_destroy(root: pathlib.Path) -> list[str]:
+    """Gate 4: Every ___MUTEX_DESTROY(m) must not destroy a mutex still locked in the same function."""
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+    lock_re = re.compile(r"\b___MUTEX_LOCK\s*\(\s*([^)]+?)\s*\)")
+    unlock_re = re.compile(r"\b___MUTEX_UNLOCK\s*\(\s*([^)]+?)\s*\)")
+    destroy_re = re.compile(r"\b___MUTEX_DESTROY\s*\(\s*([^)]+?)\s*\)")
+    for p in sorted(lib_dir.glob("*.c")):
+        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        locked: dict[str, int] = {}
+        for lineno, line in enumerate(src.splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith("#define "):
+                continue
+            if line.startswith("}"):
+                locked.clear()
+            for m in lock_re.finditer(line):
+                locked[re.sub(r"\s+", "", m.group(1))] = lineno
+            for m in unlock_re.finditer(line):
+                locked.pop(re.sub(r"\s+", "", m.group(1)), None)
+            for m in destroy_re.finditer(line):
+                key = re.sub(r"\s+", "", m.group(1))
+                if key in locked:
+                    errors.append(
+                        f"[MUTEX-DESTROY-LOCKED] lib/{p.name}:{lineno}: "
+                        f"___MUTEX_DESTROY({m.group(1).strip()}) while still locked from line {locked[key]}"
+                    )
+    return errors
+
+

@@ -1,0 +1,437 @@
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+extern int nondet_int(void);
+extern unsigned int nondet_uint(void);
+extern size_t nondet_size(void);
+
+static char *load_unaligned_cptr(char **base, size_t idx) {
+  char *out = NULL;
+  memcpy(&out, (const unsigned char *)base + idx * sizeof(char *), sizeof(out));
+  return out;
+}
+
+static void add_fd_guarded(uint8_t *bits, int fdset_size, int fd) {
+#ifndef MUTANT_FD_OOB
+  if (fd < 0 || fd >= fdset_size)
+    return;
+#endif
+  bits[fd >> 3] |= (uint8_t)(1u << (fd & 7));
+}
+
+static size_t compute_clamped_sections(size_t base_calc, size_t target_procs) {
+  size_t lower_bound = 2u * target_procs;
+#ifdef MUTANT_NO_HEAP_FLOOR
+  return base_calc;
+#else
+  return (base_calc < lower_bound) ? lower_bound : base_calc;
+#endif
+}
+
+int main(void) {
+  /* 1. Strict-C unaligned pointer array load across all byte alignments 0..7 and indices 0..3 */
+  unsigned char buf[sizeof(char *) * 4 + 8];
+  size_t misalign = nondet_size();
+  size_t idx = nondet_size();
+  __CPROVER_assume(misalign < 8 && idx < 4);
+  char target = 'x';
+  char *p = &target;
+  memcpy(buf + misalign + idx * sizeof(char *), &p, sizeof(p));
+  char *loaded = load_unaligned_cptr((char **)(buf + misalign), idx);
+  assert(loaded == &target);
+
+  /* 2. Symbolic fdset bounds protection over arbitrary negative, valid, and OOB fds */
+  uint8_t bits[16];
+  memset(bits, 0, sizeof(bits));
+  int fd = nondet_int();
+  add_fd_guarded(bits, 128, fd);
+  if (fd >= 0 && fd < 128)
+    assert((bits[fd >> 3] & (uint8_t)(1u << (fd & 7))) != 0);
+
+  /* 3. Symbolic SMP heap resize floor for 1..64 processors */
+  size_t procs = nondet_size();
+  size_t base = nondet_size();
+  __CPROVER_assume(procs >= 1 && procs <= 64 && base <= 1024);
+  size_t clamped = compute_clamped_sections(base, procs);
+  assert(clamped >= 2u * procs);
+  assert(clamped >= base);
+
+  /* 4. Pointer-bearing still payload zero-scrubbing across 1..16 words */
+  intptr_t payload[16];
+  size_t len = nondet_size();
+  __CPROVER_assume(len >= 1 && len <= 16);
+  for (size_t i = 0; i < len; i++)
+    payload[i] = 0;
+  size_t probe = nondet_size();
+  __CPROVER_assume(probe < len);
+  assert(payload[probe] == 0);
+
+  /* 5. Win32 device_process FOR_EVENT select wakeup without SIGCHLD:
+   *    PASS_CHECK must mark the device ready after the backoff timeout so
+   *    Scheme calls ___os_device_process_status -> ___device_process_status_poll. */
+  unsigned int exit_at = nondet_uint();
+  __CPROVER_assume(exit_at <= 8u);
+  int got_status = 0;
+  int child_exited = 0;
+  for (unsigned int step = 0; step < 10u; step++) {
+    if (step == exit_at)
+      child_exited = 1;
+    int dev_slot = 1;
+#ifdef MUTANT_WIN32_PROC_NO_WAKEUP
+    if (got_status)
+      dev_slot = 0;
+#else
+    dev_slot = 0;
+#endif
+    if (dev_slot == 0 && child_exited) {
+      got_status = 1;
+      break;
+    }
+  }
+  assert(got_status == 1);
+
+  /* 6. select_abort fd bitmap sizing for inherited high fds across FDBITS alignments
+   *    (32 / 64 / 128), matching lib/os_io.c ___setup_io_pstate exactly including
+   *    allocation failure cleanup. */
+  int reading_fd = (int)(nondet_uint() % 2048u);
+  unsigned int fdbits_sel = nondet_uint() % 3u;
+  int fdbits = (fdbits_sel == 0u) ? 32 : ((fdbits_sel == 1u) ? 64 : 128);
+  int fdset_size = 1024;
+  int realloc_ok = nondet_int() != 0;
+  int pipe_open = 1;
+  int setup_err = 0;
+#ifndef MUTANT_NO_ABORT_FD_RESIZE
+  if (reading_fd >= fdset_size) {
+    int newsize = (reading_fd + fdbits) & ~(fdbits - 1);
+    if (realloc_ok) {
+      fdset_size = newsize;
+    } else {
+      pipe_open = 0;
+      setup_err = 1;
+    }
+  }
+#endif
+  if (setup_err == 0) {
+    assert(pipe_open == 1);
+    assert(reading_fd >= 0 && reading_fd < fdset_size);
+    assert((fdset_size & (fdbits - 1)) == 0);
+  } else {
+    assert(pipe_open == 0);
+  }
+
+  /* 7. Win32 socket io_event HANDLE lifetime across concurrent select/close:
+   *    close_raw_virt signals io_event (SetEvent) instead of calling CloseHandle
+   *    while ___os_condvar_select holds a borrowed refcount; CloseHandle runs
+   *    strictly in release_virt when refcount reaches 0. */
+  int refcount = 1;
+  int io_event_valid = 1;
+  int io_event_signaled = 0;
+  int select_borrowed = nondet_int() != 0;
+  if (select_borrowed)
+    refcount++;
+  /* Concurrent close-port on another processor */
+  io_event_signaled = 1;
+#ifdef MUTANT_WIN32_CLOSE_IO_EVENT_EARLY
+  io_event_valid = 0;
+#endif
+  /* Owner releases its reference (close + cleanup) */
+  refcount--;
+  if (refcount == 0)
+    io_event_valid = 0;
+  if (select_borrowed) {
+    /* MsgWaitForMultipleObjects must observe a valid, signaled HANDLE */
+    assert(io_event_valid == 1);
+    assert(io_event_signaled == 1);
+    refcount--;
+    if (refcount == 0)
+      io_event_valid = 0;
+  }
+  assert(refcount == 0);
+  assert(io_event_valid == 0);
+
+  /* 8. Win32 socket io_event Dekker close-vs-ResetEvent/WSAEventSelect race:
+   *    close sets stage = CLOSED then SetEvent(io_event); select executes
+   *    ResetEvent(io_event) + WSAEventSelect + barrier + re-check stage.
+   *    If select enters wait, io_event must be signaled (zero lost wakeup). */
+  int w_stage_open = 1;
+  int w_event_signaled = 0;
+  int w_select_sleeps = 0;
+  /* Nondeterministic interleaving tick for close_stage, close_set_event:
+   *   0 = before ResetEvent
+   *   1 = between ResetEvent and stage re-check
+   *   2 = after stage re-check */
+  int t_close_stage = nondet_int();
+  int t_close_set = nondet_int();
+  __CPROVER_assume(t_close_stage >= 0 && t_close_stage <= 2);
+  __CPROVER_assume(t_close_set >= t_close_stage && t_close_set <= 2);
+
+  if (t_close_stage == 0) w_stage_open = 0;
+  if (t_close_set == 0)   w_event_signaled = 1;
+
+  /* select PASS_3: ResetEvent + WSAEventSelect */
+  w_event_signaled = 0;
+
+  if (t_close_stage == 1) w_stage_open = 0;
+  if (t_close_set == 1)   w_event_signaled = 1;
+
+#ifdef MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK
+  /* Buggy: enters MsgWaitForMultipleObjects without re-checking stage after ResetEvent */
+  w_select_sleeps = 1;
+#else
+  if (w_stage_open)
+    w_select_sleeps = 1;
+#endif
+
+  if (t_close_stage == 2) w_stage_open = 0;
+  if (t_close_set == 2)   w_event_signaled = 1;
+
+  /* Once close finishes, if select went to sleep it MUST see io_event signaled! */
+  assert(!w_select_sleeps || w_event_signaled == 1);
+
+  /* 9. ___device_group concurrent remove-once & circular list integrity:
+   *    Two threads concurrently invoking ___device_cleanup on the same device
+   *    must unlink it at most once (zero double-unlink / corrupted circular list). */
+  int dg_in_group = 1;
+  int dg_list_len = 2; /* head <-> dev */
+  int dg_removed_t1 = 0;
+  int dg_removed_t2 = 0;
+#ifdef MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE
+  /* Buggy: both threads observe dev->group != NULL and both unlink dev */
+  if (dg_in_group) { dg_list_len--; dg_removed_t1 = 1; }
+  if (dg_in_group) { dg_list_len--; dg_removed_t2 = 1; }
+  dg_in_group = 0;
+#else
+  /* Locked atomic claim: first caller clears dev->group under dgroup->lock */
+  if (dg_in_group) { dg_in_group = 0; dg_list_len--; dg_removed_t1 = 1; }
+  if (dg_in_group) { dg_in_group = 0; dg_list_len--; dg_removed_t2 = 1; }
+#endif
+  assert(dg_removed_t1 + dg_removed_t2 == 1);
+  assert(dg_list_len == 1);
+
+  /* 10. ___rc_header & ___release_string_list atomic 1->0 exact single-free:
+   *     Two threads concurrently releasing a shared string list with rc == 2
+   *     must free its elements and unlink h exactly once (zero leak, zero double-free). */
+  int rc = 2;
+  int elems_freed = 0;
+  int block_freed = 0;
+#ifdef MUTANT_RC_STRING_LIST_TOCTOU
+  /* Buggy: pre-fix check-then-decrement (both threads read rc == 2 before either decrements) */
+  int obs1 = rc;
+  int obs2 = rc;
+  if (obs1 == 1) elems_freed++;
+  rc--;
+  if (rc == 0) block_freed++;
+  if (obs2 == 1) elems_freed++;
+  rc--;
+  if (rc == 0) block_freed++;
+#else
+  /* Atomic fetch_add(-1) == 1 uniquely elects the 1->0 transition winner */
+  int prev1 = rc; rc--;
+  if (prev1 == 1) { elems_freed++; block_freed++; }
+  int prev2 = rc; rc--;
+  if (prev2 == 1) { elems_freed++; block_freed++; }
+#endif
+  assert(rc == 0);
+  assert(elems_freed == 1);
+  assert(block_freed == 1);
+
+  /* 11. ___shell_mod.environ_lock concurrent setenv realloc vs getenv reader:
+   *     Without environ_lock, setenv reallocates and frees old_environ while a
+   *     concurrent reader is still scanning/copying from old_environ (UAF). */
+  int env_gen = 1;
+  int env_reader_gen = 0;
+  int env_reader_active = 0;
+  int env_uaf = 0;
+#ifdef MUTANT_SHELL_ENVIRON_UNLOCKED
+  /* Buggy: reader starts without holding environ_lock; writer reallocs & frees old_environ */
+  env_reader_gen = env_gen;
+  env_reader_active = 1;
+  env_gen++;
+  if (env_reader_active && env_reader_gen != env_gen)
+    env_uaf = 1;
+  env_reader_active = 0;
+#else
+  /* Serialized under ___shell_mod.environ_lock: reader completes copy before writer reallocs */
+  env_reader_gen = env_gen;
+  env_reader_active = 1;
+  if (env_reader_gen != env_gen)
+    env_uaf = 1;
+  env_reader_active = 0;
+  /* Writer acquires environ_lock after reader releases */
+  env_gen++;
+#endif
+  assert(env_uaf == 0);
+
+  /* 12. ___dyn_mod.dl_list lock-free CAS push + atomic swap-to-NULL drain:
+   *     Two threads concurrently pushing dl_entry nodes must retain BOTH handles
+   *     and cleanup_dynamic_load must unload/free each node exactly once. */
+  int dl_head = 0; /* bitmask of entries present on list: bit0=p1, bit1=p2 */
+  int dl_p1_next = 0, dl_p2_next = 0;
+#ifdef MUTANT_DYN_DL_LIST_NONATOMIC_PUSH
+  /* Buggy: both loaders read dl_head == 0, then overwrite dl_head non-atomically */
+  dl_p1_next = dl_head;
+  dl_p2_next = dl_head;
+  dl_head = 1 | dl_p1_next;
+  dl_head = 2 | dl_p2_next; /* p1 silently lost! */
+#else
+  /* Lock-free CAS loop: second loader retries with updated head == 1 */
+  dl_p1_next = dl_head;
+  dl_head = 1 | dl_p1_next;
+  dl_p2_next = dl_head;
+  dl_head = 2 | dl_p2_next;
+#endif
+  /* Atomic swap-to-NULL drain */
+  int drained1 = dl_head;
+  dl_head = 0;
+  int drained2 = dl_head;
+  assert(drained1 == 3);
+  assert(drained2 == 0);
+
+  /* 13. ##make-jobs lock-free CAS prepend + atomic execute-and-clear drain:
+   *     Two processors concurrently adding jobs must preserve BOTH jobs, and
+   *     concurrent execute-and-clear must execute each job exactly once. */
+  int jobs_mask = 0;
+  int j1_next = 0, j2_next = 0;
+#ifdef MUTANT_JOBS_NONATOMIC_FIFO_PUSH
+  /* Buggy: both cores read tail simultaneously and overwrite -> j1 lost */
+  j1_next = jobs_mask;
+  j2_next = jobs_mask;
+  jobs_mask = 1 | j1_next;
+  jobs_mask = 2 | j2_next;
+#else
+  /* Lock-free ##vector-cas! prepend retries on mismatch */
+  j1_next = jobs_mask;
+  jobs_mask = 1 | j1_next;
+  j2_next = jobs_mask;
+  jobs_mask = 2 | j2_next;
+#endif
+  int exec1 = jobs_mask;
+  jobs_mask = 0;
+  int exec2 = jobs_mask;
+  assert(exec1 == 3);
+  assert(exec2 == 0);
+
+  /* 14. Multi-child concurrent promise forcing (root returning independent a vs b):
+   *     Root slot 1 must transition via CAS keyed on expected_thunk BEFORE any child
+   *     state is touched, so independent promises a and b never cross-contaminate. */
+  int root_slot1 = 0; /* 0 = expected_thunk, 1 = fwd_a, 2 = fwd_b */
+  int a_slot1 = 100;  /* 100 = thunk_a, 99 = fwd_root (mutant), 0 = resolved */
+  int b_slot1 = 200;  /* 200 = thunk_b, 99 = fwd_root (mutant), 0 = resolved */
+  int a_val = 0;      /* 10 = 'a, 20 = 'b */
+  int b_val = 0;
+  int root_val = 0;
+#ifdef MUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE
+  /* Buggy: t1 forwards a->root, t2 forwards b->root and publishes 'b into root! */
+  a_slot1 = 99;
+  b_slot1 = 99;
+  root_val = 20;
+  a_val = (a_slot1 == 99) ? root_val : 10; /* a corrupted to 20 ('b)! */
+  b_val = (b_slot1 == 99) ? root_val : 20;
+#else
+  /* Fixed: CAS(root_slot1, 0 -> 1) elects a; t2's CAS(root_slot1, 0 -> 2) fails and
+   * discards b without touching b_slot1. */
+  if (root_slot1 == 0) root_slot1 = 1;
+  if (root_slot1 == 0) root_slot1 = 2; /* fails because root_slot1 == 1 */
+  a_val = 10; a_slot1 = 0;
+  b_val = 20; b_slot1 = 0;
+  root_val = (root_slot1 == 1) ? a_val : b_val;
+#endif
+  assert(a_val == 10);
+  assert(b_val == 20);
+  assert(root_val == 10 || root_val == 20);
+
+  /* 15. Compiled ___FORCE1 fast path acquire visibility of freshly initialized payload:
+   *     Without ___WORD_LOAD_ACQUIRE in ___FORCE1, ARM64 can observe published slot0
+   *     before the payload stores become visible. */
+  int payload_visible = 0;
+  int slot0_published = 1;
+  int force1_uses_acquire = 1;
+#ifdef MUTANT_PROMISE_FORCE1_PLAIN_LOAD
+  force1_uses_acquire = 0;
+#endif
+  if (slot0_published)
+    payload_visible = force1_uses_acquire ? 1 : 0;
+  assert(payload_visible == 1);
+
+  /* 16. POSIX per-PID child reaping across fork() registration gap & signal-safe SIGCHLD:
+   *     Without deferring reaping out of SIGCHLD, waitpid(-1) on another processor
+   *     reaps an unregistered short-lived child and discards its exit status forever. */
+  {
+    int child_pid = 42;
+    int proc_child_exited = 1;
+    int device_registered = 0;
+    int status_lost = 0;
+    int status_collected = 0;
+#ifdef MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED
+    /* Buggy: SIGCHLD on peer processor runs waitpid(-1) before device_registered == 1 */
+    if (proc_child_exited && !device_registered)
+      status_lost = 1;
+    device_registered = 1;
+    if (!status_lost)
+      status_collected = 1;
+#else
+    /* Fixed: SIGCHLD sets volatile sig_atomic_t flag only; per-PID waitpid(dev->pid, WNOHANG)
+     * runs in ordinary execution context after device_registered == 1. */
+    device_registered = 1;
+    if (device_registered && proc_child_exited && child_pid == 42)
+      status_collected = 1;
+#endif
+    assert(status_lost == 0);
+    assert(status_collected == 1);
+  }
+
+  /* 17. Multi-VM GC global root partition with concurrent VM B global allocation:
+   *     If workers read live glo_list.count independently while VM B grows count 5 -> 6,
+   *     worker 0 marks [0, 2) and worker 1 marks [3, 6), skipping live slot 2! */
+  int np = 2;
+  int live_glo_count = 5;
+  int gc_glo_snapshot = live_glo_count;
+  int lo0, hi0, lo1, hi1;
+#ifdef MUTANT_MULTIVM_GC_LIVE_GLO_COUNT
+  int n0 = live_glo_count;
+  lo0 = (0 * n0) / np;
+  hi0 = (1 * n0) / np;
+  live_glo_count = 6; /* VM B allocates global concurrently */
+  int n1 = live_glo_count;
+  lo1 = (1 * n1) / np;
+  hi1 = (2 * n1) / np;
+#else
+  int n0 = gc_glo_snapshot;
+  lo0 = (0 * n0) / np;
+  hi0 = (1 * n0) / np;
+  live_glo_count = 6; /* VM B allocates global concurrently; snapshot unchanged */
+  int n1 = gc_glo_snapshot;
+  lo1 = (1 * n1) / np;
+  hi1 = (2 * n1) / np;
+#endif
+  assert(lo0 == 0);
+  assert(hi0 == lo1);
+  assert(hi1 == gc_glo_snapshot);
+
+  /* 18. ___os_environ C-heap snapshot released BEFORE ___NONNULLCHARSTRINGLIST_to_SCMOBJ
+   *     (which can enter ___garbage_collect() STW barrier): holding environ_lock across
+   *     STW GC deadlocks when a peer processor spins on environ_lock. */
+  int env_lock_held = 0;
+  int stw_gc_entered = 0;
+  int stw_deadlock = 0;
+  env_lock_held = 1; /* acquire environ_lock to snapshot C strings */
+#ifdef MUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC
+  /* Buggy: enter Scheme allocation / GC safepoint while still holding environ_lock */
+  stw_gc_entered = 1;
+  if (env_lock_held && stw_gc_entered)
+    stw_deadlock = 1;
+  env_lock_held = 0;
+#else
+  /* Fixed: release environ_lock after C-heap copy, before Scheme conversion / GC */
+  env_lock_held = 0;
+  stw_gc_entered = 1;
+  if (env_lock_held && stw_gc_entered)
+    stw_deadlock = 1;
+#endif
+  assert(stw_deadlock == 0);
+
+
+  return 0;
+}

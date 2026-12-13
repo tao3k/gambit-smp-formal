@@ -5,6 +5,7 @@ import PooObjectSystem
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
+import IntrusiveRingAlgebra
 
 #print axioms Gambit.PooContracts.authorized_trace_preserves_invariant
 #print axioms Gambit.PooContracts.authorized_trace_compose_preserves_invariant
@@ -38,3 +39,4 @@ import InterruptDelivery
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
 #print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
+#print axioms Gambit.IntrusiveRingAlgebra.intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent
