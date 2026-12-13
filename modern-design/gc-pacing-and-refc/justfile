@@ -1,0 +1,29 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LEAN := env("LEAN", "lean")
+
+verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-mutants
+    @echo "[GC-PACING-REFC-PASS] Packed generation barrier, pacing, phantom RSS & RefC verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (modern-design/gc-pacing-and-refc): GcPacingRefcAndPackedLocks ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/GcPacingRefcAndPackedLocks.olean" lean/GcPacingRefcAndPackedLocks.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (modern-design/gc-pacing-and-refc): gc_pacing_and_refc_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=safe quint/gc_pacing_and_refc_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/gc-pacing-and-refc): gc_pacing_and_refc_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=safe --max-steps=8 quint/gc_pacing_and_refc_contracts.qnt
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Test Mutants (modern-design/gc-pacing-and-refc): 6 mutants ==="
+    "{{QUINT}}" test quint/gc_pacing_and_refc_contracts.qnt
+
+verify-mutants: verify-quint-mutants

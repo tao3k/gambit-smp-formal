@@ -256,13 +256,16 @@
       "expected_sites": [
         {"file": "lib/os_io.h", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
         {"file": "lib/os_io.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "macro:device_group_lock", "role": "factored_mutex_lock", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "device_process_add_orphan", "role": "orphan_pid_register", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "device_process_sweep_orphans", "role": "orphan_pid_sweep", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
         {"file": "lib/os_io.c", "scope": "___device_group_cleanup", "role": "locked_teardown", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
         {"file": "lib/os_io.c", "scope": "___device_add_to_group", "role": "locked_insert", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
         {"file": "lib/os_io.c", "scope": "device_remove_from_group_once", "role": "atomic_once_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety", "MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE"]},
         {"file": "lib/os_io.c", "scope": "___device_remove_from_group", "role": "public_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
         {"file": "lib/os_io.c", "scope": "___device_cleanup", "role": "cleanup_once_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
-        {"file": "lib/os_io.c", "scope": "sigchld_signal_handler", "role": "async_signal_traversal", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
-        {"file": "lib/os_io.c", "scope": "___setup_child_interrupt_handling", "role": "sigchld_install", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "sigchld_signal_handler", "role": "async_signal_flag_only", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___setup_child_interrupt_handling", "role": "sigchld_install", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
         {"file": "lib/os_io.c", "scope": "io_module_setup", "role": "module_init", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
         {"file": "lib/os_io.c", "scope": "io_module_cleanup", "role": "module_cleanup", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]}
       ],
@@ -282,11 +285,12 @@
       ],
       "scan_files": ["lib/mem.c", "lib/c_intf.c"],
       "symbol_patterns": [
-        "___register_rc|___release_rc|___addref_rc|___refcount_rc|___release_string_list"
+        "___register_rc|___release_rc_dec|___release_rc_free|___release_rc|___addref_rc|___refcount_rc|___release_string_list"
       ],
       "expected_sites": [
         {"file": "lib/mem.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
         {"file": "lib/mem.c", "scope": "___alloc_rc", "role": "alloc_and_register", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/mem.c", "scope": "___release_rc", "role": "factored_release", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
         {"file": "lib/c_intf.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
         {"file": "lib/c_intf.c", "scope": "___release_function", "role": "release_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
         {"file": "lib/c_intf.c", "scope": "___addref_function", "role": "addref_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
@@ -403,6 +407,111 @@
         "external_observers": "Acquire load in ##global-var? pairs with release publication in ___make_global_var on ARM64.",
         "liveness_or_bounded_progress": "Lock-free ##vector-cas! loops eliminate FIFO tail-pointer corruption and deadlock under GC/exit interrupts.",
         "platform_macro_or_startup": "enable-smp cond-expand uses lock-free vector CAS with zero new global symbols; non-SMP retains zero-overhead macro-fifo."
+      }
+    },
+    {
+      "domain": "promise_compiled_fast_path",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "common/quint/promise_multi_child_contracts.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["include/gambit.h.in"],
+      "symbol_patterns": [
+        "___FORCE1|___PROMISESTATE|___PROMISESTATESET"
+      ],
+      "expected_sites": [
+        {"file": "include/gambit.h.in", "scope": "macro:___PROMISESTATE", "role": "acquire_state_load", "modeled_in": ["promise_force1_acquire_release_visibility"]},
+        {"file": "include/gambit.h.in", "scope": "macro:___PROMISESTATESET", "role": "release_state_store", "modeled_in": ["promise_force1_acquire_release_visibility"]},
+        {"file": "include/gambit.h.in", "scope": "macro:___FORCE1", "role": "acquire_fast_path", "modeled_in": ["promise_force1_acquire_release_visibility", "MUTANT_PROMISE_FORCE1_PLAIN_LOAD"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Compiled ___FORCE1 fast path pairs acquire loads on promise->state and state[0] with CAS/release publication across arbitrary forwarding depth.",
+        "non_local_or_error_flow": "Undetermined promises branch cleanly to handler_force (##force-out-of-line) preserving exact register/label protocol.",
+        "external_observers": "ARM64 fast-path readers observing slot0 != state are guaranteed to observe freshly initialized payload fields.",
+        "liveness_or_bounded_progress": "Lock-free single-instruction LDAR fast path on resolved promises with zero slow-path fallback.",
+        "platform_macro_or_startup": "Elides acquire loads cleanly under ___SINGLE_THREADED_VMS."
+      }
+    },
+    {
+      "domain": "process_per_pid_reaping",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_io.c"],
+      "symbol_patterns": [
+        "___device_process_status_poll|___os_device_process_status|device_process_status_lock|sigchld_pending"
+      ],
+      "expected_sites": [
+        {"file": "lib/os_io.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "macro:device_process_status_lock", "role": "status_mutex_macro", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___device_select", "role": "select_orphan_sweep", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "device_process_sweep_orphans", "role": "orphan_sweep", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___device_process_status_poll", "role": "per_pid_poll", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe", "MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED"]},
+        {"file": "lib/os_io.c", "scope": "___device_process_close_raw_virt", "role": "close_poll", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___device_process_select_raw_virt", "role": "select_poll", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "sigchld_signal_handler", "role": "async_signal_flag_only", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___os_device_process_signal", "role": "locked_kill", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]},
+        {"file": "lib/os_io.c", "scope": "___os_device_process_status", "role": "locked_status_read", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Concurrent short-lived subprocesses across arbitrary processors never lose exit statuses during fork-to-registration windows.",
+        "non_local_or_error_flow": "Failed execvp/chdir children and abandoned released process devices are reaped cleanly via per-PID waitpid or orphan_pids sweep.",
+        "external_observers": "Per-device status_lock serializes status polling, kill(), and Win32 CloseHandle without handle UAF or PID-reuse races.",
+        "liveness_or_bounded_progress": "SIGCHLD handler only sets volatile sig_atomic_t flag (zero waitpid(-1), zero mutex/CAS), preventing emulated-atomic signal deadlocks.",
+        "platform_macro_or_startup": "Per-PID POSIX reaping and Win32 GetExitCodeProcess/CloseHandle share the same status_lock protocol and elide locks under ___SINGLE_THREADED_VMS."
+      }
+    },
+    {
+      "domain": "multivm_gc_global_roots",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["include/gambit.h.in", "lib/mem.c"],
+      "symbol_patterns": [
+        "gc_glo_count_|mark_global_variables"
+      ],
+      "expected_sites": [
+        {"file": "include/gambit.h.in", "scope": "___vmstate_mem_struct", "role": "snapshot_field", "modeled_in": ["multivm_gc_global_snapshot_exact_partition"]},
+        {"file": "lib/mem.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["multivm_gc_global_snapshot_exact_partition"]},
+        {"file": "lib/mem.c", "scope": "mark_global_variables", "role": "parallel_partition_reader", "modeled_in": ["multivm_gc_global_snapshot_exact_partition", "MUTANT_MULTIVM_GC_LIVE_GLO_COUNT"]},
+        {"file": "lib/mem.c", "scope": "garbage_collect_setup_phase", "role": "processor0_snapshot_writer", "modeled_in": ["multivm_gc_global_snapshot_exact_partition"]},
+        {"file": "lib/mem.c", "scope": "garbage_collect_mark_strong_phase", "role": "gc_mark_caller", "modeled_in": ["multivm_gc_global_snapshot_exact_partition"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded proof over all n >= 0, np >= 1 shows synchronized snapshot partitioning covers every global root [0, n) with zero gaps or overlaps.",
+        "non_local_or_error_flow": "Concurrent global allocation by a peer VM cannot shift slice boundaries of an in-progress collection.",
+        "external_observers": "Processor 0 reads ___GSTATE->mem.glo_list.count under GLOBAL_MEM_LOCK before the setup-to-mark BARRIER().",
+        "liveness_or_bounded_progress": "Zero lock contention during parallel marking; all workers read immutable gc_glo_count_.",
+        "platform_macro_or_startup": "Compiled strictly under !___SINGLE_VM; ___SINGLE_VM retains sublist traversal."
+      }
+    },
+    {
+      "domain": "signal_safe_interrupt_barrier",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "common/lean/InterruptDelivery.lean",
+        "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt"
+      ],
+      "scan_files": ["include/gambit.h.in", "lib/setup.c"],
+      "symbol_patterns": [
+        "___SIGNAL_SAFE_MEMORY_BARRIER|___SIGNAL_SAFE_WORD_STORE_RELEASE"
+      ],
+      "expected_sites": [
+        {"file": "include/gambit.h.in", "scope": "macro:___SIGNAL_SAFE_MEMORY_BARRIER", "role": "barrier_macro", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe", "dekker_no_lost_stack_trip"]},
+        {"file": "include/gambit.h.in", "scope": "macro:___SIGNAL_SAFE_WORD_STORE_RELEASE", "role": "store_release_macro", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe", "dekker_no_lost_stack_trip"]},
+        {"file": "lib/setup.c", "scope": "___raise_interrupt_pstate", "role": "signal_reachable_raiser", "modeled_in": ["process_per_pid_reap_no_lost_status_and_signal_safe", "dekker_no_lost_stack_trip"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Applies uniformly across all signal-reachable interrupt raisers (heartbeat, user, terminate) and all processor counts.",
+        "non_local_or_error_flow": "Never acquires emulated pthread hash_mutex when invoked asynchronously from POSIX signal context.",
+        "external_observers": "Preserves full hardware Dekker Store-Load memory barrier on all hardware-atomic builds (x86-64, ARM64, Win32).",
+        "liveness_or_bounded_progress": "Eliminates signal re-entry self-deadlock on ___USE_emulated_sync builds.",
+        "platform_macro_or_startup": "Selects hardware fences unless ___USE_emulated_sync is active."
       }
     }
   ]

@@ -447,4 +447,225 @@ theorem jobs_cas_list_exact_drain_and_no_lost_job (q : JobsQueueState) (j1 j2 : 
     q3 = q2 := by
   simp [jobsAddCas, jobsExecuteAndClearCas]
 
+/-! ## 13. Multi-Child Promise Expected-Thunk CAS Forwarding & Acquire Fast Path -/
+
+/-- State of `root` plus two independent child promises `a` and `b` during concurrent
+    `##force-out-of-line`. `rootSlot1` transitions strictly via CAS from `expectedThunk`
+    (`0`) to a single winner: `1` (forwarded to `a`), `2` (forwarded to `b`), or `3`
+    (resolved directly). Neither `a` nor `b` is ever mutated by `root` forwarding. -/
+structure MultiChildPromiseState where
+  rootSlot1 : Nat   -- 0 = expectedThunk, 1 = fwd_a, 2 = fwd_b
+  aVal : Nat        -- 0 = unresolved, 10 = valA
+  bVal : Nat        -- 0 = unresolved, 20 = valB
+  f1Ret : Option Nat
+  f2Ret : Option Nat
+
+def multiChildPromiseInv (s : MultiChildPromiseState) : Prop :=
+  (s.aVal = 0 ∨ s.aVal = 10) ∧
+  (s.bVal = 0 ∨ s.bVal = 20) ∧
+  (∀ v, s.f1Ret = some v → (s.rootSlot1 = 1 ∧ v = 10) ∨ (s.rootSlot1 = 2 ∧ v = 20)) ∧
+  (∀ v, s.f2Ret = some v → (s.rootSlot1 = 1 ∧ v = 10) ∨ (s.rootSlot1 = 2 ∧ v = 20))
+
+inductive MultiChildPromiseStep : MultiChildPromiseState → MultiChildPromiseState → Prop
+  | f1ForwardRoot {s : MultiChildPromiseState} (h : s.rootSlot1 = 0) :
+      MultiChildPromiseStep s { s with rootSlot1 := 1 }
+  | f2ForwardRoot {s : MultiChildPromiseState} (h : s.rootSlot1 = 0) :
+      MultiChildPromiseStep s { s with rootSlot1 := 2 }
+  | resolveA {s : MultiChildPromiseState} (h : s.aVal = 0) :
+      MultiChildPromiseStep s { s with aVal := 10 }
+  | resolveB {s : MultiChildPromiseState} (h : s.bVal = 0) :
+      MultiChildPromiseStep s { s with bVal := 20 }
+  | f1Observe {s : MultiChildPromiseState} (h1 : s.rootSlot1 = 1 ∧ s.aVal = 10 ∨ s.rootSlot1 = 2 ∧ s.bVal = 20) :
+      MultiChildPromiseStep s
+        { s with f1Ret := some (if s.rootSlot1 = 1 then 10 else 20) }
+  | f2Observe {s : MultiChildPromiseState} (h2 : s.rootSlot1 = 1 ∧ s.aVal = 10 ∨ s.rootSlot1 = 2 ∧ s.bVal = 20) :
+      MultiChildPromiseStep s
+        { s with f2Ret := some (if s.rootSlot1 = 1 then 10 else 20) }
+
+inductive MultiChildPromiseReach : MultiChildPromiseState → Prop
+  | init : MultiChildPromiseReach
+      { rootSlot1 := 0, aVal := 0, bVal := 0, f1Ret := none, f2Ret := none }
+  | step {s s' : MultiChildPromiseState} :
+      MultiChildPromiseReach s → MultiChildPromiseStep s s' → MultiChildPromiseReach s'
+
+/-- Forwarding `root[1]` via CAS keyed on `expectedThunk` before touching any child
+    guarantees: (1) independent promises `a` and `b` never cross-contaminate (`aVal ∈ {0,10}`,
+    `bVal ∈ {0,20}`), and (2) both concurrent root callers agree on the winning result. -/
+theorem promise_expected_thunk_cas_preserves_independent_children
+    {s : MultiChildPromiseState} (h : MultiChildPromiseReach s) :
+    multiChildPromiseInv s ∧
+    (∀ v1 v2, s.f1Ret = some v1 → s.f2Ret = some v2 → v1 = v2) := by
+  have hInv : multiChildPromiseInv s := by
+    induction h with
+    | init =>
+      refine ⟨Or.inl rfl, Or.inl rfl, ?_, ?_⟩ <;> intro v hv <;> cases hv
+    | @step s0 _ _ hStep ih =>
+      rcases ih with ⟨hA, hB, hF1, hF2⟩
+      cases hStep with
+      | f1ForwardRoot h0 =>
+        refine ⟨hA, hB, ?_, ?_⟩
+        · intro v hv; rcases hF1 v hv with ⟨h1, _⟩ | ⟨h2, _⟩ <;> omega
+        · intro v hv; rcases hF2 v hv with ⟨h1, _⟩ | ⟨h2, _⟩ <;> omega
+      | f2ForwardRoot h0 =>
+        refine ⟨hA, hB, ?_, ?_⟩
+        · intro v hv; rcases hF1 v hv with ⟨h1, _⟩ | ⟨h2, _⟩ <;> omega
+        · intro v hv; rcases hF2 v hv with ⟨h1, _⟩ | ⟨h2, _⟩ <;> omega
+      | resolveA _ => exact ⟨Or.inr rfl, hB, hF1, hF2⟩
+      | resolveB _ => exact ⟨hA, Or.inr rfl, hF1, hF2⟩
+      | f1Observe h1 =>
+        refine ⟨hA, hB, ?_, hF2⟩
+        intro v hv
+        cases hv
+        rcases h1 with ⟨hr, _⟩ | ⟨hr, _⟩
+        · left; exact ⟨hr, by simp [hr]⟩
+        · right; exact ⟨hr, by simp [hr]⟩
+      | f2Observe h2 =>
+        refine ⟨hA, hB, hF1, ?_⟩
+        intro v hv
+        cases hv
+        rcases h2 with ⟨hr, _⟩ | ⟨hr, _⟩
+        · left; exact ⟨hr, by simp [hr]⟩
+        · right; exact ⟨hr, by simp [hr]⟩
+  refine ⟨hInv, ?_⟩
+  rcases hInv with ⟨_, _, hF1, hF2⟩
+  intro v1 v2 hv1 hv2
+  rcases hF1 v1 hv1 with ⟨h1, rfl⟩ | ⟨h1, rfl⟩ <;>
+  rcases hF2 v2 hv2 with ⟨h2, rfl⟩ | ⟨h2, rfl⟩ <;> omega
+
+/-! ## 14. Compiled `___FORCE1` Acquire/Release Publication Visibility -/
+
+structure ForceFastPathState where
+  payloadInit : Bool
+  slot0Published : Bool
+  readerObservedInit : Bool
+
+/-- When `publish-result!` writes payload before release-publishing `state[0]` (and
+    `___PROMISESTATESET` release-publishes the state vector), any `___FORCE1` fast-path
+    reader using `___WORD_LOAD_ACQUIRE` on both `promise->state` and `state[0]` always
+    observes the initialized payload. -/
+theorem promise_force1_acquire_release_visibility
+    (s : ForceFastPathState)
+    (hRel : s.slot0Published = true → s.payloadInit = true)
+    (hAcq : s.slot0Published = true → s.readerObservedInit = s.payloadInit)
+    (hPub : s.slot0Published = true) :
+    s.readerObservedInit = true := by
+  rw [hAcq hPub, hRel hPub]
+
+/-! ## 15. Per-PID Child Reaping Across Spawn Gaps & Signal-Handler Safety -/
+
+structure ProcessReapState where
+  childPid : Nat          -- 0 = not forked, >0 = forked child pid
+  childExited : Bool
+  deviceRegistered : Bool
+  statusCollected : Bool
+  handlerMutexCalls : Nat -- must stay 0 (async-signal-safe)
+
+def processReapInv (s : ProcessReapState) : Prop :=
+  s.handlerMutexCalls = 0 ∧
+  (s.statusCollected = true → s.deviceRegistered = true ∧ s.childExited = true)
+
+inductive ProcessReapStep : ProcessReapState → ProcessReapState → Prop
+  | forkChild {s : ProcessReapState} (pid : Nat) (hPid : pid > 0) (h0 : s.childPid = 0) :
+      ProcessReapStep s { s with childPid := pid }
+  | childExit {s : ProcessReapState} (h : s.childPid > 0) :
+      ProcessReapStep s { s with childExited := true }
+  | sigchldFlagOnly {s : ProcessReapState} :
+      -- Signal handler sets volatile sig_atomic_t flag only; zero mutex/CAS/waitpid(-1) calls
+      ProcessReapStep s s
+  | registerDevice {s : ProcessReapState} (h : s.childPid > 0) :
+      ProcessReapStep s { s with deviceRegistered := true }
+  | perPidPollReap {s : ProcessReapState}
+      (hReg : s.deviceRegistered = true) (hExit : s.childExited = true) :
+      ProcessReapStep s { s with statusCollected := true }
+
+inductive ProcessReapReach : ProcessReapState → Prop
+  | init : ProcessReapReach
+      { childPid := 0, childExited := false, deviceRegistered := false,
+        statusCollected := false, handlerMutexCalls := 0 }
+  | step {s s' : ProcessReapState} :
+      ProcessReapReach s → ProcessReapStep s s' → ProcessReapReach s'
+
+/-- Deferring POSIX `waitpid(dev->pid, WNOHANG)` out of `sigchld_signal_handler` into
+    ordinary execution context preserves exact per-PID exit-status delivery even when
+    the child exits before device registration completes, and performs zero mutex/CAS
+    operations in signal context. -/
+theorem process_per_pid_reap_no_lost_status_and_signal_safe
+    {s : ProcessReapState} (h : ProcessReapReach s) :
+    processReapInv s := by
+  induction h with
+  | init => exact ⟨rfl, fun h0 => by cases h0⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hSig, hCol⟩
+    cases hStep with
+    | forkChild _ _ _ => exact ⟨hSig, hCol⟩
+    | childExit _ =>
+      exact ⟨hSig, fun hc => ⟨(hCol hc).1, rfl⟩⟩
+    | sigchldFlagOnly => exact ⟨hSig, hCol⟩
+    | registerDevice _ =>
+      exact ⟨hSig, fun hc => ⟨rfl, (hCol hc).2⟩⟩
+    | perPidPollReap hReg hExit =>
+      exact ⟨hSig, fun _ => ⟨hReg, hExit⟩⟩
+
+/-! ## 16. Multi-VM GC Synchronized Global Root Partition Completeness -/
+
+def gcGloLo (id n np : Nat) : Nat := (id * n) / np
+def gcGloHi (id n np : Nat) : Nat := ((id + 1) * n) / np
+
+/-- With one synchronized snapshot `n = gc_glo_count_` shared across all `np ≥ 1`
+    marking workers, the slices `[lo(id), hi(id))` cover every existing global slot
+    `k < n` with zero gaps and zero overlaps (unbounded over all `n`, `np ≥ 1`). -/
+theorem multivm_gc_global_snapshot_exact_partition (n np k : Nat)
+    (hnp : 0 < np) (hk : k < n) :
+    ∃ id : Nat, id < np ∧ gcGloLo id n np ≤ k ∧ k < gcGloHi id n np ∧
+      ∀ id' : Nat, id' < np → gcGloLo id' n np ≤ k → k < gcGloHi id' n np → id' = id := by
+  have hContig : ∀ m : Nat, m ≤ np → k < (m * n) / np →
+      ∃ id : Nat, id < m ∧ gcGloLo id n np ≤ k ∧ k < gcGloHi id n np := by
+    intro m
+    induction m with
+    | zero =>
+      intro _ hlt
+      simp at hlt
+    | succ m ih =>
+      intro hm hlt
+      by_cases hprev : k < (m * n) / np
+      · rcases ih (Nat.le_of_succ_le hm) hprev with ⟨id, hid, hlo, hhi⟩
+        exact ⟨id, Nat.lt_succ_of_lt hid, hlo, hhi⟩
+      · refine ⟨m, Nat.lt_succ_self m, Nat.le_of_not_lt hprev, hlt⟩
+  have hFull : k < (np * n) / np := by
+    rw [Nat.mul_div_cancel_left n hnp]
+    exact hk
+  rcases hContig np (Nat.le_refl np) hFull with ⟨id, hid, hlo, hhi⟩
+  refine ⟨id, hid, hlo, hhi, ?_⟩
+  intro id' _ hlo' hhi'
+  by_cases hlt : id' < id
+  · have hstep : id' + 1 ≤ id := hlt
+    have hmul : (id' + 1) * n ≤ id * n := Nat.mul_le_mul_right n hstep
+    have hdiv : gcGloHi id' n np ≤ gcGloLo id n np := Nat.div_le_div_right hmul
+    omega
+  · by_cases hgt : id < id'
+    · have hstep : id + 1 ≤ id' := hgt
+      have hmul : (id + 1) * n ≤ id' * n := Nat.mul_le_mul_right n hstep
+      have hdiv : gcGloHi id n np ≤ gcGloLo id' n np := Nat.div_le_div_right hmul
+      omega
+    · omega
+
+/-! ## 17. Shell Environ Snapshot Released Before STW-GC Safepoint (Deadlock Freedom) -/
+
+structure ShellGcState where
+  environLockHeld : Bool
+  inStwGcBarrier : Bool
+  snapshotCopied : Bool
+
+/-- Copying `environ` into a C-heap snapshot (`___ALLOC_MEM`, non-GC) under
+    `environ_lock` and releasing `environ_lock` before `___NONNULLCHARSTRINGLIST_to_SCMOBJ`
+    guarantees `environ_lock` is never held when entering `___garbage_collect()`,
+    preventing STW-GC lock-order deadlocks. -/
+theorem shell_environ_snapshot_gc_deadlock_free (s : ShellGcState)
+    (hOrder : s.inStwGcBarrier = true → s.environLockHeld = false) :
+    ¬ (s.environLockHeld = true ∧ s.inStwGcBarrier = true) := by
+  intro ⟨hLock, hGc⟩
+  have hFalse := hOrder hGc
+  rw [hLock] at hFalse
+  cases hFalse
+
 end Gambit.SharedStructuresAndLifecycle

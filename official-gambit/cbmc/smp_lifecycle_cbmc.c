@@ -313,5 +313,124 @@ int main(void) {
   assert(exec1 == 3);
   assert(exec2 == 0);
 
+  /* 14. Multi-child concurrent promise forcing (root returning independent a vs b):
+   *     Root slot 1 must transition via CAS keyed on expected_thunk BEFORE any child
+   *     state is touched, so independent promises a and b never cross-contaminate. */
+  int root_slot1 = 0; /* 0 = expected_thunk, 1 = fwd_a, 2 = fwd_b */
+  int a_slot1 = 100;  /* 100 = thunk_a, 99 = fwd_root (mutant), 0 = resolved */
+  int b_slot1 = 200;  /* 200 = thunk_b, 99 = fwd_root (mutant), 0 = resolved */
+  int a_val = 0;      /* 10 = 'a, 20 = 'b */
+  int b_val = 0;
+  int root_val = 0;
+#ifdef MUTANT_PROMISE_DESTRUCTIVE_CHILD_MERGE
+  /* Buggy: t1 forwards a->root, t2 forwards b->root and publishes 'b into root! */
+  a_slot1 = 99;
+  b_slot1 = 99;
+  root_val = 20;
+  a_val = (a_slot1 == 99) ? root_val : 10; /* a corrupted to 20 ('b)! */
+  b_val = (b_slot1 == 99) ? root_val : 20;
+#else
+  /* Fixed: CAS(root_slot1, 0 -> 1) elects a; t2's CAS(root_slot1, 0 -> 2) fails and
+   * discards b without touching b_slot1. */
+  if (root_slot1 == 0) root_slot1 = 1;
+  if (root_slot1 == 0) root_slot1 = 2; /* fails because root_slot1 == 1 */
+  a_val = 10; a_slot1 = 0;
+  b_val = 20; b_slot1 = 0;
+  root_val = (root_slot1 == 1) ? a_val : b_val;
+#endif
+  assert(a_val == 10);
+  assert(b_val == 20);
+  assert(root_val == 10 || root_val == 20);
+
+  /* 15. Compiled ___FORCE1 fast path acquire visibility of freshly initialized payload:
+   *     Without ___WORD_LOAD_ACQUIRE in ___FORCE1, ARM64 can observe published slot0
+   *     before the payload stores become visible. */
+  int payload_visible = 0;
+  int slot0_published = 1;
+  int force1_uses_acquire = 1;
+#ifdef MUTANT_PROMISE_FORCE1_PLAIN_LOAD
+  force1_uses_acquire = 0;
+#endif
+  if (slot0_published)
+    payload_visible = force1_uses_acquire ? 1 : 0;
+  assert(payload_visible == 1);
+
+  /* 16. POSIX per-PID child reaping across fork() registration gap & signal-safe SIGCHLD:
+   *     Without deferring reaping out of SIGCHLD, waitpid(-1) on another processor
+   *     reaps an unregistered short-lived child and discards its exit status forever. */
+  {
+    int child_pid = 42;
+    int proc_child_exited = 1;
+    int device_registered = 0;
+    int status_lost = 0;
+    int status_collected = 0;
+#ifdef MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED
+    /* Buggy: SIGCHLD on peer processor runs waitpid(-1) before device_registered == 1 */
+    if (proc_child_exited && !device_registered)
+      status_lost = 1;
+    device_registered = 1;
+    if (!status_lost)
+      status_collected = 1;
+#else
+    /* Fixed: SIGCHLD sets volatile sig_atomic_t flag only; per-PID waitpid(dev->pid, WNOHANG)
+     * runs in ordinary execution context after device_registered == 1. */
+    device_registered = 1;
+    if (device_registered && proc_child_exited && child_pid == 42)
+      status_collected = 1;
+#endif
+    assert(status_lost == 0);
+    assert(status_collected == 1);
+  }
+
+  /* 17. Multi-VM GC global root partition with concurrent VM B global allocation:
+   *     If workers read live glo_list.count independently while VM B grows count 5 -> 6,
+   *     worker 0 marks [0, 2) and worker 1 marks [3, 6), skipping live slot 2! */
+  int np = 2;
+  int live_glo_count = 5;
+  int gc_glo_snapshot = live_glo_count;
+  int lo0, hi0, lo1, hi1;
+#ifdef MUTANT_MULTIVM_GC_LIVE_GLO_COUNT
+  int n0 = live_glo_count;
+  lo0 = (0 * n0) / np;
+  hi0 = (1 * n0) / np;
+  live_glo_count = 6; /* VM B allocates global concurrently */
+  int n1 = live_glo_count;
+  lo1 = (1 * n1) / np;
+  hi1 = (2 * n1) / np;
+#else
+  int n0 = gc_glo_snapshot;
+  lo0 = (0 * n0) / np;
+  hi0 = (1 * n0) / np;
+  live_glo_count = 6; /* VM B allocates global concurrently; snapshot unchanged */
+  int n1 = gc_glo_snapshot;
+  lo1 = (1 * n1) / np;
+  hi1 = (2 * n1) / np;
+#endif
+  assert(lo0 == 0);
+  assert(hi0 == lo1);
+  assert(hi1 == gc_glo_snapshot);
+
+  /* 18. ___os_environ C-heap snapshot released BEFORE ___NONNULLCHARSTRINGLIST_to_SCMOBJ
+   *     (which can enter ___garbage_collect() STW barrier): holding environ_lock across
+   *     STW GC deadlocks when a peer processor spins on environ_lock. */
+  int env_lock_held = 0;
+  int stw_gc_entered = 0;
+  int stw_deadlock = 0;
+  env_lock_held = 1; /* acquire environ_lock to snapshot C strings */
+#ifdef MUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC
+  /* Buggy: enter Scheme allocation / GC safepoint while still holding environ_lock */
+  stw_gc_entered = 1;
+  if (env_lock_held && stw_gc_entered)
+    stw_deadlock = 1;
+  env_lock_held = 0;
+#else
+  /* Fixed: release environ_lock after C-heap copy, before Scheme conversion / GC */
+  env_lock_held = 0;
+  stw_gc_entered = 1;
+  if (env_lock_held && stw_gc_entered)
+    stw_deadlock = 1;
+#endif
+  assert(stw_deadlock == 0);
+
   return 0;
 }

@@ -1,0 +1,36 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+verify: verify-lean-standalone verify-cbmc verify-mutants
+    @echo "[FIBER-CHANNELS-PASS] Fiber channels, sync primitives & nursery pool verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (modern-design/fiber-channels): FiberChannelsAndSyncPrimitives ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/FiberChannelsAndSyncPrimitives.olean" lean/FiberChannelsAndSyncPrimitives.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-cbmc:
+    @echo "=== [POS] CBMC (modern-design/fiber-channels): fiber_channels_dekker_cbmc ==="
+    "{{CBMC}}" --bounds-check --pointer-check --signed-overflow-check --unwind 16 cbmc/fiber_channels_dekker_cbmc.c
+
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc "fiber_channels MUTANT=1 (recycle mature fk)" -DMUTANT=1 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
+    check_cbmc "fiber_channels MUTANT=2 (skip stale mature flush)" -DMUTANT=2 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
+    check_cbmc "fiber_channels MUTANT=3 (skip SATB flush barrier)" -DMUTANT=3 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
+    check_cbmc "fiber_channels MUTANT=4 (skip dirty-card raw_k clear)" -DMUTANT=4 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
+    check_cbmc "fiber_channels MUTANT=5 (skip declined raw_k restore)" -DMUTANT=5 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
+    check_cbmc "fiber_channels MUTANT=6 (skip LIFO nonempty wake)" -DMUTANT=6 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c
+
+verify-mutants: verify-cbmc-mutants

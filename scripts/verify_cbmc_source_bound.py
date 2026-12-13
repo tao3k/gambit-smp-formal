@@ -352,7 +352,7 @@ int main(void) {{
 """
 
 
-def build_release_rc_harness(fn_code: str) -> str:
+def build_release_rc_harness(dec_fn: str, free_fn: str, release_fn: str, str_list_fn: str) -> str:
     return f"""
 #include <assert.h>
 #include <stdint.h>
@@ -375,7 +375,7 @@ typedef struct ___rc_header_struct {{
 static int g_mem_lock_held = 0;
 static int g_lock_acquires = 0;
 static int g_free_count = 0;
-static int g_unlocked_unlink_bug = 0;
+static int g_str_released = 0;
 
 static void mock_global_lock(void) {{
   assert(g_mem_lock_held == 0);
@@ -403,8 +403,19 @@ static void mock_free(void *p) {{
 }}
 #define ___FREE_MEM(p) mock_free(p)
 
-/* === VERBATIM FROM lib/mem.c === */
-{fn_code}
+static void ___release_string(void *s) {{
+  (void)s;
+  g_str_released++;
+}}
+
+/* === VERBATIM FROM lib/mem.c & lib/c_intf.c === */
+{dec_fn}
+
+{free_fn}
+
+{release_fn}
+
+{str_list_fn}
 
 int main(void) {{
   ___rc_header head;
@@ -434,9 +445,33 @@ int main(void) {{
   assert(g_free_count == 1);
   assert(head.next == &head && head.prev == &head);
 
+  /* Factored ___release_string_list releases elements ONCE on 1->0 and unlinks/frees ONCE */
+  struct {{ ___rc_header h; void *elems[3]; }} sl;
+  int dummy_s1 = 1, dummy_s2 = 2;
+  sl.h.prev = &head;
+  sl.h.next = &head;
+  head.prev = &sl.h;
+  head.next = &sl.h;
+  sl.h.refcount = 2;
+  sl.elems[0] = &dummy_s1;
+  sl.elems[1] = &dummy_s2;
+  sl.elems[2] = 0;
+
+  ___release_string_list(sl.elems);
+  assert(sl.h.refcount == 1);
+  assert(g_str_released == 0);
+  assert(g_free_count == 1);
+
+  ___release_string_list(sl.elems);
+  assert(sl.h.refcount == 0);
+  assert(g_str_released == 2);
+  assert(g_free_count == 2);
+  assert(g_mem_lock_held == 0);
+
   /* NULL pointer must be a clean no-op */
   ___release_rc(0);
-  assert(g_free_count == 1);
+  ___release_string_list(0);
+  assert(g_free_count == 2);
   return 0;
 }}
 """
@@ -658,9 +693,224 @@ int main(void) {{
 """
 
 
+def build_os_environ_snapshot_harness(os_environ_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#define USE_environ
+#define ___PVOID (void)
+#define ___CAST(t, x) ((t)(x))
+#define ___FIX(x) (x)
+#define ___NO_ERR 0
+#define ___HEAP_OVERFLOW_ERR -1
+#define ___RETURN_POS 0
+#define ___NUL 42
+typedef int64_t ___SCMOBJ;
+typedef size_t ___SIZE_T;
+
+static char *g_env_items[3] = {{ "A=1", "B=2", 0 }};
+static char **environ = g_env_items;
+static int g_env_lock_held = 0;
+static int g_gc_called_under_lock = 0;
+static int g_pstate_dummy = 0;
+#define ___PSTATE (&g_pstate_dummy)
+
+static void shell_environ_lock(void) {{
+  assert(g_env_lock_held == 0);
+  g_env_lock_held = 1;
+}}
+static void shell_environ_unlock(void) {{
+  assert(g_env_lock_held == 1);
+  g_env_lock_held = 0;
+}}
+#define ___ALLOC_MEM(sz) malloc(sz)
+#define ___FREE_MEM(p) free(p)
+
+static ___SCMOBJ ___NONNULLCHARSTRINGLIST_to_SCMOBJ(void *ps, char **list, ___SCMOBJ *out, int pos) {{
+  (void)ps; (void)pos;
+  /* May trigger ___garbage_collect() STW barrier: environ_lock MUST NOT be held! */
+  if (g_env_lock_held)
+    g_gc_called_under_lock = 1;
+  assert(list != 0 && list[0] != 0 && list[0][0] == 'A');
+  assert(list[1] != 0 && list[1][0] == 'B');
+  assert(list[2] == 0);
+  *out = 99;
+  return ___FIX(___NO_ERR);
+}}
+static void ___release_scmobj(___SCMOBJ x) {{ (void)x; }}
+
+/* === VERBATIM FROM lib/os_shell.c === */
+{os_environ_fn}
+
+int main(void) {{
+  ___SCMOBJ r = ___os_environ();
+  assert(r == 99 || r == ___FIX(___HEAP_OVERFLOW_ERR));
+  assert(g_env_lock_held == 0);
+  assert(g_gc_called_under_lock == 0);
+  return 0;
+}}
+"""
+
+
+def build_multivm_mark_globals_harness(mark_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___PSDNC void *___ps
+#define ___PSVNC ___ps
+#define ___PSDKR
+#define ___PSGET
+#define ___PSP ___ps,
+typedef int64_t ___SCMOBJ;
+
+typedef struct {{
+  struct {{ int gc_glo_count_; }} mem;
+  int processor_count;
+  ___SCMOBJ glos[8];
+}} mock_vms;
+typedef mock_vms *___virtual_machine_state;
+
+typedef struct {{
+  struct {{
+    struct {{ int count; }} glo_list;
+  }} mem;
+}} mock_gstate;
+
+static mock_vms g_vms;
+static mock_gstate g_gstate;
+#define ___GSTATE (&g_gstate)
+#define ___VMSTATE_FROM_PSTATE(ps) (&g_vms)
+
+static int g_cur_id = 0;
+#define ___PROCESSOR_ID(ps, vms) (g_cur_id)
+
+static int g_marked[8];
+
+static void mark_array(void *ps, ___SCMOBJ *arr, int len) {{
+  (void)ps;
+  int base = (int)(arr - g_vms.glos);
+  for (int i = 0; i < len; i++) {{
+    assert(base + i >= 0 && base + i < 8);
+    g_marked[base + i]++;
+  }}
+}}
+
+/* === VERBATIM FROM lib/mem.c === */
+{mark_fn}
+
+int main(void) {{
+  g_vms.processor_count = 2;
+  g_gstate.mem.glo_list.count = 5;
+  g_vms.mem.gc_glo_count_ = 5;
+  for (int i = 0; i < 8; i++) g_marked[i] = 0;
+
+  /* Worker 0 marks its slice */
+  g_cur_id = 0;
+  mark_global_variables(0);
+
+  /* Peer VM B concurrently allocates a new global (5 -> 6)! */
+  g_gstate.mem.glo_list.count = 6;
+
+  /* Worker 1 marks its slice using the synchronized gc_glo_count_ snapshot */
+  g_cur_id = 1;
+  mark_global_variables(0);
+
+  /* Every pre-existing slot [0, 5) MUST be marked exactly once (slot 2 must NOT be skipped!). */
+  for (int i = 0; i < 5; i++)
+    assert(g_marked[i] == 1);
+  return 0;
+}}
+"""
+
+
+def build_process_poll_and_sigchld_harness(sigchld_fn: str, poll_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+#include <stddef.h>
+
+#define USE_POSIX
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___FIX(x) (x)
+#define ___NO_ERR 0
+#define WNOHANG 1
+#define WIFEXITED(s) (((s) & 0x7f) == 0)
+#define WIFSIGNALED(s) (0)
+typedef int64_t ___SCMOBJ;
+typedef int pid_t;
+typedef int sig_atomic_t;
+
+static int errno = 0;
+static volatile sig_atomic_t sigchld_pending = 0;
+static int g_orphan_sweeps = 0;
+static int g_status_lock_held = 0;
+static int g_child_exited_unreaped = 1;
+static int g_waitpid_any_called = 0;
+
+typedef struct ___device_process_struct {{
+  pid_t pid;
+  int status;
+  int got_status;
+}} ___device_process;
+
+static void *___global_device_group(void) {{ return (void*)0; }}
+static void device_process_sweep_orphans(void *dg) {{ (void)dg; sigchld_pending = 0; g_orphan_sweeps++; }}
+static void device_process_status_lock(___device_process *d) {{ (void)d; assert(g_status_lock_held == 0); g_status_lock_held = 1; }}
+static void device_process_status_unlock(___device_process *d) {{ (void)d; assert(g_status_lock_held == 1); g_status_lock_held = 0; }}
+static ___SCMOBJ ___device_process_status_set(___device_process *d, int st) {{ d->status = st; d->got_status = 1; return 0; }}
+
+static pid_t ___waitpid_no_EINTR(pid_t pid, int *st, int opts) {{
+  (void)opts;
+  if (pid == -1) {{
+    g_waitpid_any_called = 1;
+    g_child_exited_unreaped = 0;
+    *st = 0;
+    return 42;
+  }}
+  if (pid == 42 && g_child_exited_unreaped) {{
+    g_child_exited_unreaped = 0;
+    *st = 0;
+    return 42;
+  }}
+  return 0;
+}}
+
+/* === VERBATIM FROM lib/os_io.c === */
+{sigchld_fn}
+
+{poll_fn}
+
+int main(void) {{
+  /* Child 42 exits and SIGCHLD fires BEFORE device registration completes! */
+  sigchld_signal_handler(17);
+  assert(sigchld_pending == 1);
+  assert(g_waitpid_any_called == 0);
+  assert(g_child_exited_unreaped == 1);
+
+  /* Spawner now finishes registering pid 42 and polls status */
+  ___device_process dev = {{ 42, -1, 0 }};
+  ___SCMOBJ e = ___device_process_status_poll(&dev);
+  assert(e == 0);
+  assert(g_status_lock_held == 0);
+  assert(dev.got_status == 1);
+  assert(dev.status == 0);
+  assert(g_orphan_sweeps == 1);
+  return 0;
+}}
+"""
+
+
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
     mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
+    c_intf_c = (gambit_src / "lib" / "c_intf.c").read_text(encoding="utf-8", errors="replace")
     os_io_c = (gambit_src / "lib" / "os_io.c").read_text(encoding="utf-8", errors="replace")
     os_dyn_c = (gambit_src / "lib" / "os_dyn.c").read_text(encoding="utf-8", errors="replace")
     os_shell_c = (gambit_src / "lib" / "os_shell.c").read_text(encoding="utf-8", errors="replace")
@@ -668,12 +918,19 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
     select_add_fn = extract_c_function(os_io_c, r"^void\s+___device_select_add_fd\b")
+    release_rc_dec_fn = extract_c_function(mem_c, r"^int\s+___release_rc_dec\b")
+    release_rc_free_fn = extract_c_function(mem_c, r"^void\s+___release_rc_free\b")
     release_rc_fn = extract_c_function(mem_c, r"^___EXP_FUNC\(void,___release_rc\)")
+    release_str_list_fn = extract_c_function(c_intf_c, r"^___EXP_FUNC\(void,___release_string_list\)")
     dev_rem_once_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+int\s+device_remove_from_group_once\b")
     dyn_push_fn = extract_c_function(os_dyn_c, r"^___HIDDEN\s+void\s+dyn_dl_list_push\b")
     dyn_take_fn = extract_c_function(os_dyn_c, r"^___HIDDEN\s+___dl_entry\s+\*dyn_dl_list_take_all\b")
     shell_lock_fn = extract_c_function(os_shell_c, r"^___HIDDEN\s+void\s+shell_environ_lock\b")
     shell_unlock_fn = extract_c_function(os_shell_c, r"^___HIDDEN\s+void\s+shell_environ_unlock\b")
+    os_environ_fn = extract_c_function(os_shell_c, r"^___SCMOBJ\s+___os_environ\b")
+    mark_globals_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+mark_global_variables\b")
+    sigchld_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+void\s+sigchld_signal_handler\b")
+    proc_poll_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___device_process_status_poll\b")
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -701,10 +958,13 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("service_procedural_interrupts_pstate", build_proc_intr_harness(proc_intr_fn), base_flags),
             ("gc_hash_table_rehash_exclusive", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=False), base_flags),
             ("___device_select_add_fd", build_select_add_fd_harness(select_add_fn), base_flags),
-            ("___release_rc", build_release_rc_harness(release_rc_fn), base_flags),
+            ("___release_rc_and_string_list", build_release_rc_harness(release_rc_dec_fn, release_rc_free_fn, release_rc_fn, release_str_list_fn), base_flags),
             ("device_remove_from_group_once", build_device_remove_once_harness(dev_rem_once_fn), base_flags),
             ("dyn_dl_list_push_and_take_all", build_dyn_dl_list_harness(dyn_push_fn, dyn_take_fn), base_flags),
             ("shell_environ_lock_and_unlock", build_shell_environ_lock_harness(shell_lock_fn, shell_unlock_fn), base_flags),
+            ("___os_environ_gc_safe_snapshot", build_os_environ_snapshot_harness(os_environ_fn), base_flags),
+            ("mark_global_variables_multivm_snapshot", build_multivm_mark_globals_harness(mark_globals_fn), base_flags),
+            ("sigchld_and_process_status_poll", build_process_poll_and_sigchld_harness(sigchld_fn, proc_poll_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -730,9 +990,9 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct OOB mutant on ___device_select_add_fd", file=sys.stderr)
             return 1
 
-        mut_release_rc = release_rc_fn.replace("GLOBAL_MEM_LOCK();", "/* MUTANT: lock removed */", 1)
-        if mut_release_rc == release_rc_fn:
-            print("FAIL: could not construct unlocked-unlink mutant on ___release_rc", file=sys.stderr)
+        mut_release_rc_free = release_rc_free_fn.replace("GLOBAL_MEM_LOCK();", "/* MUTANT: lock removed */", 1)
+        if mut_release_rc_free == release_rc_free_fn:
+            print("FAIL: could not construct unlocked-unlink mutant on ___release_rc_free", file=sys.stderr)
             return 1
 
         mut_dev_rem = dev_rem_once_fn.replace("if (dev->group != dgroup)", "if (0)", 1)
@@ -754,14 +1014,36 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct missing-barrier mutant on shell_environ_unlock", file=sys.stderr)
             return 1
 
+        mut_os_env = os_environ_fn.replace("shell_environ_unlock ();", "/* MUTANT: lock held across SCMOBJ alloc */", 1)
+        if mut_os_env == os_environ_fn:
+            print("FAIL: could not construct GC-under-lock mutant on ___os_environ", file=sys.stderr)
+            return 1
+
+        mut_mark_glo = mark_globals_fn.replace("___vms->mem.gc_glo_count_", "___GSTATE->mem.glo_list.count", 1)
+        if mut_mark_glo == mark_globals_fn:
+            print("FAIL: could not construct live-count mutant on mark_global_variables", file=sys.stderr)
+            return 1
+
+        mut_sigchld = sigchld_fn.replace(
+            "sigchld_pending = 1;",
+            "{ int _st; ___waitpid_no_EINTR(-1, &_st, WNOHANG); sigchld_pending = 1; }",
+            1,
+        )
+        if mut_sigchld == sigchld_fn:
+            print("FAIL: could not construct waitpid(-1) mutant on sigchld_signal_handler", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
             ("src_select_add_fd_oob", build_select_add_fd_harness(mut_select), base_flags),
-            ("src_release_rc_unlocked_unlink", build_release_rc_harness(mut_release_rc), base_flags),
+            ("src_release_rc_unlocked_unlink", build_release_rc_harness(release_rc_dec_fn, mut_release_rc_free, release_rc_fn, release_str_list_fn), base_flags),
             ("src_device_group_double_remove", build_device_remove_once_harness(mut_dev_rem), base_flags),
             ("src_dyn_dl_list_nonatomic_push", build_dyn_dl_list_harness(mut_dyn_push, dyn_take_fn), base_flags),
             ("src_shell_environ_missing_barrier", build_shell_environ_lock_harness(shell_lock_fn, mut_shell_unlock), base_flags),
+            ("src_os_environ_lock_across_gc", build_os_environ_snapshot_harness(mut_os_env), base_flags),
+            ("src_multivm_mark_globals_live_count", build_multivm_mark_globals_harness(mut_mark_glo), base_flags),
+            ("src_sigchld_waitpid_any_steal", build_process_poll_and_sigchld_harness(mut_sigchld, proc_poll_fn), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -771,7 +1053,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 7/7 verbatim production C functions verified + 7/7 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 10/10 verbatim production C functions verified + 10/10 mutants caught.")
     return 0
 
 

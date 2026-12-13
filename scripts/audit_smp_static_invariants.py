@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""
+Mechanical SMP static invariant auditor for Gambit C and Scheme sources.
+
+Closes structural formal-verification gaps that abstract models alone can miss:
+  1. Universal-target isolation: every `##c-code` in shared `lib/gambit/**/*.scm`
+     library modules MUST be guarded inside `(macro-case-target ((c C) ...) ...)`.
+  2. Signal-handler async-signal safety:
+     - `sigchld_signal_handler` (`lib/os_io.c`) MUST NOT call `waitpid(-1`,
+       `___waitpid_no_EINTR(-1`, `___COMPARE_AND_SWAP_WORD`, `___MUTEX_LOCK`,
+       or `___SHARED_MEMORY_BARRIER`.
+     - `___raise_interrupt_pstate` (`lib/setup.c`) MUST NOT call raw
+       `___SHARED_MEMORY_BARRIER` or `___WORD_STORE_RELEASE` directly (must use
+       `___SIGNAL_SAFE_MEMORY_BARRIER` / `___SIGNAL_SAFE_WORD_STORE_RELEASE`
+       because emulated-sync builds acquire a hashed pthread mutex).
+  3. C-lock GC-safepoint freedom: no C lock critical section (`shell_environ_lock`,
+     `device_group_lock`, `device_process_status_lock`, `GLOBAL_MEM_LOCK`) in
+     `lib/*.c` may call GC-capable Scheme object allocators (`_to_SCMOBJ`,
+     `___alloc_scmobj`, `___make_pair`, `___garbage_collect`).
+
+Includes `--self-test` verifying that injected violations for all 3 gates are
+deterministically caught.
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import sys
+import tempfile
+
+
+def strip_c_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
+    text = re.sub(r"//[^\n]*", " ", text)
+    return text
+
+
+def extract_c_function_body(source: str, func_name: str) -> str:
+    pat = re.compile(
+        rf"^[ \t]*(?:___HIDDEN\s+|___EXP_FUNC\([^)]+\)\s+|static\s+|extern\s+|void\s+|int\s+|___SCMOBJ\s+|___BOOL\s+|___WORD\s+)*"
+        rf"(?:___EXP_FUNC\([^)]+,\s*{re.escape(func_name)}\s*\)|\b{re.escape(func_name)}\b)\s*(?:\n|\s)*___P\s*\(",
+        re.MULTILINE,
+    )
+    m = pat.search(source)
+    if not m:
+        # Fallback for plain ANSI/K&R header without ___P
+        pat2 = re.compile(rf"\b{re.escape(func_name)}\b[^{{;]*\{{", re.MULTILINE)
+        m = pat2.search(source)
+        if not m:
+            raise ValueError(f"Could not locate C function {func_name}")
+    brace_start = source.find("{", m.start())
+    if brace_start < 0:
+        raise ValueError(f"Missing '{{' for {func_name}")
+    depth = 0
+    i = brace_start
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace_start : i + 1]
+        i += 1
+    raise ValueError(f"Unbalanced braces in {func_name}")
+
+
+def strip_scm_comments_and_strings(text: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_str = False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            if ch == "\\" and i + 1 < n:
+                out.append("  ")
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            out.append("\n" if ch == "\n" else " ")
+            i += 1
+            continue
+        # Scheme character literal #\( #\) #\" #\; etc.
+        if ch == "#" and i + 2 < n and text[i + 1] == "\\":
+            out.append("   ")
+            i += 3
+            continue
+        # Scheme vertical-bar symbol |...|
+        if ch == "|":
+            end = text.find("|", i + 1)
+            if end < 0:
+                break
+            seg = text[i : end + 1]
+            out.append("".join("\n" if c == "\n" else " " for c in seg))
+            i = end + 1
+            continue
+        # Gambit heredoc #<<tag ... tag
+        if ch == "#" and text[i : i + 3] == "#<<":
+            nl = text.find("\n", i)
+            if nl < 0:
+                break
+            tag = text[i + 3 : nl].strip()
+            out.append(" " * (nl - i) + "\n")
+            end = text.find(f"\n{tag}", nl)
+            if end < 0:
+                break
+            heredoc = text[nl + 1 : end + 1 + len(tag)]
+            out.append("".join("\n" if c == "\n" else " " for c in heredoc))
+            i = end + 1 + len(tag)
+            continue
+        if ch == ";":
+            nl = text.find("\n", i)
+            if nl < 0:
+                break
+            out.append(" " * (nl - i))
+            i = nl
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(" ")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def check_universal_target_c_code(root: pathlib.Path) -> list[str]:
+    """Gate 1: No unguarded `##c-code` in universal Scheme libraries outside macro-case-target."""
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return [f"Missing directory: {lib_dir}"]
+
+    targets: list[pathlib.Path] = []
+    gambit_lib = lib_dir / "gambit"
+    if gambit_lib.is_dir():
+        targets.extend(sorted(gambit_lib.rglob("*.scm")))
+    for core_scm in ("_kernel.scm", "_thread.scm", "_system.scm", "_std.scm"):
+        p = lib_dir / core_scm
+        if p.is_file():
+            targets.append(p)
+
+    for scm in targets:
+        raw = scm.read_text(encoding="utf-8", errors="replace")
+        if "##c-code" not in raw:
+            continue
+        cleaned = strip_scm_comments_and_strings(raw)
+        # Walk S-expression paren stack tracking whether we are inside (macro-case-target ((c C) ...))
+        stack: list[str] = []
+        current_define_prim = ""
+        i = 0
+        n = len(cleaned)
+        line = 1
+        while i < n:
+            ch = cleaned[i]
+            if ch == "\n":
+                line += 1
+                i += 1
+            elif ch == "(":
+                j = i + 1
+                while j < n and cleaned[j] in " \t\r\n":
+                    j += 1
+                k = j
+                while k < n and cleaned[k] not in " \t\r\n()":
+                    k += 1
+                head = cleaned[j:k]
+                if len(stack) == 0 and head == "define-prim":
+                    # Capture top-level primitive name: (define-prim (NAME ...) ...)
+                    p2 = cleaned.find("(", k)
+                    if p2 >= 0:
+                        m2 = re.match(r"\s*([^\s()]+)", cleaned[p2 + 1 :])
+                        current_define_prim = m2.group(1) if m2 else ""
+                stack.append(head)
+                if head == "##c-code" and "macro-case-target" not in stack:
+                    # Upstream Gambit's `define-prim (##make-structure ...)` in _kernel.scm
+                    # is overridden by the universal backend's target primitive table.
+                    if not (scm.name == "_kernel.scm" and current_define_prim == "##make-structure"):
+                        rel = scm.relative_to(root)
+                        errors.append(
+                            f"[UNIVERSAL-TARGET] Unguarded ##c-code outside macro-case-target at {rel}:{line}"
+                        )
+                i += 1
+            elif ch == ")":
+                if stack:
+                    stack.pop()
+                    if not stack:
+                        current_define_prim = ""
+                i += 1
+            else:
+                i += 1
+    return errors
+
+
+def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
+    """Gate 2: Signal-reachable C routines must never invoke mutex/emulated-sync or waitpid(-1)."""
+    errors: list[str] = []
+
+    os_io = root / "lib" / "os_io.c"
+    if not os_io.is_file():
+        return [f"Missing file: {os_io}"]
+    body_sigchld = strip_c_comments(
+        extract_c_function_body(os_io.read_text(encoding="utf-8", errors="replace"), "sigchld_signal_handler")
+    )
+    forbidden_sigchld = [
+        (r"\b(?:___waitpid_no_EINTR|waitpid)\s*\(\s*-1\b", "waitpid(-1) steals unregistered children across SMP cores"),
+        (r"\b___COMPARE_AND_SWAP_WORD\b", "___COMPARE_AND_SWAP_WORD acquires hashed pthread mutex under ___USE_emulated_sync"),
+        (r"\b___MUTEX_LOCK\b", "___MUTEX_LOCK is not async-signal-safe"),
+        (r"\bdevice_group_lock\b", "device_group_lock is not async-signal-safe"),
+        (r"\b___SHARED_MEMORY_BARRIER\b", "___SHARED_MEMORY_BARRIER acquires mutex under ___USE_emulated_sync"),
+    ]
+    for rx, reason in forbidden_sigchld:
+        if re.search(rx, body_sigchld):
+            errors.append(f"[SIGNAL-SAFE] sigchld_signal_handler violates async-signal safety: {reason}")
+
+    setup_c = root / "lib" / "setup.c"
+    if not setup_c.is_file():
+        return errors + [f"Missing file: {setup_c}"]
+    body_raise = strip_c_comments(
+        extract_c_function_body(setup_c.read_text(encoding="utf-8", errors="replace"), "___raise_interrupt_pstate")
+    )
+    forbidden_raise = [
+        (r"\b___SHARED_MEMORY_BARRIER\b", "must use ___SIGNAL_SAFE_MEMORY_BARRIER"),
+        (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE"),
+        (r"\b___MUTEX_LOCK\b", "mutex lock in signal-reachable interrupt raiser"),
+    ]
+    for rx, reason in forbidden_raise:
+        if re.search(rx, body_raise):
+            errors.append(f"[SIGNAL-SAFE] ___raise_interrupt_pstate violates async-signal safety: {reason}")
+    if "___SIGNAL_SAFE_MEMORY_BARRIER" not in body_raise:
+        errors.append("[SIGNAL-SAFE] ___raise_interrupt_pstate missing ___SIGNAL_SAFE_MEMORY_BARRIER")
+
+    return errors
+
+
+def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
+    """Gate 3: C locks must never be held across GC-capable Scheme object allocations."""
+    errors: list[str] = []
+    lock_pairs = [
+        ("lib/os_shell.c", r"\bshell_environ_lock\s*\(\s*\)", r"\bshell_environ_unlock\s*\(\s*\)"),
+        ("lib/os_io.c", r"\bdevice_group_lock\s*\([^)]*\)", r"\bdevice_group_unlock\s*\([^)]*\)"),
+        ("lib/os_io.c", r"\bdevice_process_status_lock\s*\([^)]*\)", r"\bdevice_process_status_unlock\s*\([^)]*\)"),
+        ("lib/mem.c", r"\bGLOBAL_MEM_LOCK\s*\(\s*\)", r"\bGLOBAL_MEM_UNLOCK\s*\(\s*\)"),
+    ]
+    gc_alloc_rx = re.compile(
+        r"\b(?:___[A-Z0-9_]*_to_SCMOBJ|___alloc_scmobj|___make_pair|___garbage_collect(?:_pstate)?)\s*\("
+    )
+    token_cache: dict[str, str] = {}
+
+    for rel_path, lock_rx, unlock_rx in lock_pairs:
+        p = root / rel_path
+        if not p.is_file():
+            errors.append(f"Missing file: {p}")
+            continue
+        if rel_path not in token_cache:
+            token_cache[rel_path] = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        src = token_cache[rel_path]
+        # Ignore #define macro lines
+        lines = src.splitlines()
+        held = False
+        lock_line = 0
+        lock_re = re.compile(lock_rx)
+        unlock_re = re.compile(unlock_rx)
+        for lineno, line in enumerate(lines, 1):
+            stripped = line.strip()
+            if stripped.startswith("#define "):
+                continue
+            # Track function boundary reset so macro-duplicated early-return unlocks don't bleed across functions
+            if line.startswith("}"):
+                held = False
+            if lock_re.search(line) and not unlock_re.search(line):
+                held = True
+                lock_line = lineno
+                continue
+            if unlock_re.search(line):
+                held = False
+                continue
+            if held:
+                m = gc_alloc_rx.search(line)
+                if m:
+                    errors.append(
+                        f"[LOCK-GC-ORDER] {rel_path}:{lineno}: GC-capable call `{m.group(0).rstrip('(')}` "
+                        f"while C lock acquired at line {lock_line} is held"
+                    )
+    return errors
+
+
+def run_all_gates(root: pathlib.Path) -> list[str]:
+    errors: list[str] = []
+    errors.extend(check_universal_target_c_code(root))
+    errors.extend(check_signal_handler_async_safety(root))
+    errors.extend(check_c_locks_no_gc_safepoint(root))
+    return errors
+
+
+def run_self_tests() -> None:
+    print("=== [SELF-TEST] Mechanical SMP Static Invariant Gates ===")
+    with tempfile.TemporaryDirectory(prefix="smp_static_selftest_") as td:
+        base = pathlib.Path(td)
+        (base / "lib" / "gambit" / "vector").mkdir(parents=True)
+        (base / "lib").mkdir(exist_ok=True)
+
+        # Clean baseline fixture
+        (base / "lib" / "gambit" / "vector" / "vector.scm").write_text(
+            '(define (v x) (macro-case-target ((c C) (##c-code "___RESULT=___ARG1;" x)) (else x)))\n',
+            encoding="utf-8",
+        )
+        (base / "lib" / "os_io.c").write_text(
+            "___HIDDEN void sigchld_signal_handler ___P((int sig),(sig) int sig;)\n"
+            "{\n  sigchld_pending = 1;\n}\n"
+            "void f(void) {\n  device_group_lock(g);\n  g->list = 0;\n  device_group_unlock(g);\n}\n",
+            encoding="utf-8",
+        )
+        (base / "lib" / "setup.c").write_text(
+            "___EXP_FUNC(void,___raise_interrupt_pstate) ___P((int a),(a) int a;)\n"
+            "{\n  ___SIGNAL_SAFE_WORD_STORE_RELEASE(&x, 1);\n  ___SIGNAL_SAFE_MEMORY_BARRIER();\n}\n",
+            encoding="utf-8",
+        )
+        (base / "lib" / "os_shell.c").write_text(
+            "void g(void) {\n  shell_environ_lock();\n  x = 1;\n  shell_environ_unlock();\n"
+            "  ___NONNULLCHARSTRINGLIST_to_SCMOBJ(ps, snap, &r, 0);\n}\n",
+            encoding="utf-8",
+        )
+        (base / "lib" / "mem.c").write_text(
+            "void h(void) {\n  GLOBAL_MEM_LOCK();\n  c++;\n  GLOBAL_MEM_UNLOCK();\n}\n",
+            encoding="utf-8",
+        )
+
+        baseline_errs = run_all_gates(base)
+        assert not baseline_errs, f"Clean self-test fixture failed: {baseline_errs}"
+
+        # Self-test 1: unguarded ##c-code in lib/gambit/vector/vector.scm
+        vec_p = base / "lib" / "gambit" / "vector" / "vector.scm"
+        orig_vec = vec_p.read_text(encoding="utf-8")
+        vec_p.write_text('(define (v x) (##c-code "___RESULT=___ARG1;" x))\n', encoding="utf-8")
+        e1 = check_universal_target_c_code(base)
+        assert any("UNIVERSAL-TARGET" in e for e in e1), "Self-test 1 failed to catch unguarded ##c-code"
+        vec_p.write_text(orig_vec, encoding="utf-8")
+        print("PASS [SELF-TEST 1]: Caught unguarded ##c-code outside macro-case-target")
+
+        # Self-test 2a: waitpid(-1) in sigchld_signal_handler
+        io_p = base / "lib" / "os_io.c"
+        orig_io = io_p.read_text(encoding="utf-8")
+        io_p.write_text(
+            "___HIDDEN void sigchld_signal_handler ___P((int sig),(sig) int sig;)\n"
+            "{\n  ___waitpid_no_EINTR(-1, &st, WNOHANG);\n  ___COMPARE_AND_SWAP_WORD(&l, 0, 1);\n}\n",
+            encoding="utf-8",
+        )
+        e2a = check_signal_handler_async_safety(base)
+        assert len(e2a) >= 2, f"Self-test 2a failed to catch waitpid(-1) + CAS in SIGCHLD: {e2a}"
+        io_p.write_text(orig_io, encoding="utf-8")
+        print("PASS [SELF-TEST 2a]: Caught waitpid(-1) and CAS inside sigchld_signal_handler")
+
+        # Self-test 2b: raw ___SHARED_MEMORY_BARRIER in ___raise_interrupt_pstate
+        setup_p = base / "lib" / "setup.c"
+        orig_setup = setup_p.read_text(encoding="utf-8")
+        setup_p.write_text(
+            "___EXP_FUNC(void,___raise_interrupt_pstate) ___P((int a),(a) int a;)\n"
+            "{\n  ___WORD_STORE_RELEASE(&x, 1);\n  ___SHARED_MEMORY_BARRIER();\n}\n",
+            encoding="utf-8",
+        )
+        e2b = check_signal_handler_async_safety(base)
+        assert any("SIGNAL-SAFE" in e for e in e2b), f"Self-test 2b failed: {e2b}"
+        setup_p.write_text(orig_setup, encoding="utf-8")
+        print("PASS [SELF-TEST 2b]: Caught non-signal-safe barrier/store-release in ___raise_interrupt_pstate")
+
+        # Self-test 3: ___NONNULLCHARSTRINGLIST_to_SCMOBJ inside shell_environ_lock()
+        sh_p = base / "lib" / "os_shell.c"
+        orig_sh = sh_p.read_text(encoding="utf-8")
+        sh_p.write_text(
+            "void g(void) {\n  shell_environ_lock();\n"
+            "  ___NONNULLCHARSTRINGLIST_to_SCMOBJ(ps, environ, &r, 0);\n"
+            "  shell_environ_unlock();\n}\n",
+            encoding="utf-8",
+        )
+        e3 = check_c_locks_no_gc_safepoint(base)
+        assert any("LOCK-GC-ORDER" in e for e in e3), f"Self-test 3 failed: {e3}"
+        sh_p.write_text(orig_sh, encoding="utf-8")
+        print("PASS [SELF-TEST 3]: Caught GC-capable *_to_SCMOBJ inside held C lock")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
+    ap.add_argument("--gambit-src", type=pathlib.Path, help="Path to Gambit source tree")
+    ap.add_argument("--self-test", action="store_true", help="Run negative self-tests for all 3 static gates")
+    args = ap.parse_args()
+
+    if args.self_test:
+        run_self_tests()
+
+    if args.gambit_src:
+        root = args.gambit_src.resolve()
+        print(f"=== [STATIC-AUDIT] Scanning Gambit source tree: {root} ===")
+        errors = run_all_gates(root)
+        if errors:
+            for e in errors:
+                print(f"FAIL: {e}", file=sys.stderr)
+            return 1
+        print("[STATIC-AUDIT-PASS] All 3 mechanical SMP static invariant gates passed (0 violations).")
+    elif not args.self_test:
+        ap.error("Provide --gambit-src and/or --self-test")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

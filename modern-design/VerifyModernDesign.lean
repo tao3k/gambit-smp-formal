@@ -1,7 +1,8 @@
 -- Master verification entrypoint importing all unbounded Lean 4 proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 7 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 10 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
--- dynamic-domains, io-reactor, srfi-230, and srfi-226-fibers).
+-- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
+-- work-stealing, and gc-pacing-and-refc).
 
 import SmpFoundation
 import ThreadLockOrderAndScheduler
@@ -13,6 +14,9 @@ import DynamicVmDomainsAndPacing
 import EventedIoReactorAndSplitRefcount
 import Srfi230AtomicsAndNursery
 import FiberWaiterAndOneshotContinuations
+import FiberChannelsAndSyncPrimitives
+import ParallelWorkStealingAndDeque
+import GcPacingRefcAndPackedLocks
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -118,6 +122,46 @@ import FiberWaiterAndOneshotContinuations
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.capture_freeze_blocks_aliased_reclaim
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.reclaim_implies_unfrozen_and_denv_match
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.sharded_quiescence_no_false_termination
+
+-- Modern Design: Fiber channels, cross-scheduler routing, watch, broadcast, rwlock & race
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.wakeFk_routes_foreign_to_owner_preserving_quiescence
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.dekker_seq_cst_no_lost_wakeup
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.unbuf_try_recv_linearizable_sees_parked_sender
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.nursery_closed_rejects_spawn_and_stays_cancelled
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.parker_dekker_seq_cst_no_missed_work
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.watch_send_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.watch_changed_delivers_unseen_before_eof
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.bc_send_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.bc_recv_preserves_wf_and_window
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.bc_recv_valid_slot_and_drains_before_eof
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.rw_read_lock_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.rw_read_unlock_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.rw_write_lock_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.rw_write_unlock_preserves_wf
+#print axioms Gambit.ModernDesign.FiberChannelsAndSyncPrimitives.race_succeed_unique_winner_and_cancels
+
+-- Modern Design: Parallel work-stealing pool, single-run futures & structured fork-join
+#print axioms Gambit.ModernDesign.ParallelWorkStealingAndDeque.push_wakes_if_sleeping
+#print axioms Gambit.ModernDesign.ParallelWorkStealingAndDeque.empty_inject_zero_mutex
+#print axioms Gambit.ModernDesign.ParallelWorkStealingAndDeque.future_claim_at_most_once
+#print axioms Gambit.ModernDesign.ParallelWorkStealingAndDeque.structured_forkjoin_always_joins_right
+
+-- Modern Design: Packed generation GC barrier, work pacing, phantom RSS & off-heap RefC
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.packWord_nextGen_ne
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.cas_stale_gen_noninterference
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.last_arriver_exchange_wakes_all_sleepers
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.ulock_wait_sleep_preserves_inv
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.activeYoung_single_core_zero
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.activeYoung_strictly_bounded
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.refc_positive_blocks_free
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.refc_zero_implies_unique_last_drop
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.immutable_tag_required_for_offheap_share
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.pacing_step_preserves_invariant
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.pacing_rate_guarantees_mark_completion_before_limit
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.phantom_bytes_included_prevents_hidden_rss_overflow
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.ignoring_phantom_bytes_permits_arbitrary_rss_overflow
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.lbo_pareto_dominance_transitive
+#print axioms Gambit.ModernDesign.GcPacingRefcAndPackedLocks.lbo_pareto_dominance_asymmetric
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.spawn_then_cross_core_complete_preserves_active
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.fiber_rewind_forbids_satb
 #print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.terminal_blocks_claim_and_timeout

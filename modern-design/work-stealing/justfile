@@ -1,0 +1,35 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+verify: verify-lean-standalone verify-cbmc verify-mutants
+    @echo "[WORK-STEALING-PASS] Work-stealing pool, Chase-Lev PSO & radix directory verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (modern-design/work-stealing): ParallelWorkStealingAndDeque ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/ParallelWorkStealingAndDeque.olean" lean/ParallelWorkStealingAndDeque.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-cbmc:
+    @echo "=== [POS] CBMC PSO (modern-design/work-stealing): work_stealing_chase_lev_cbmc ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c
+
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc MUTANT_CHASE_LEV_DROP_PUSH_RELEASE -DMUTANT_CHASE_LEV_DROP_PUSH_RELEASE=1 --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c; \
+    check_cbmc MUTANT_CHASE_LEV_DROP_TAKE_FENCE -DMUTANT_CHASE_LEV_DROP_TAKE_FENCE=1 --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c; \
+    check_cbmc MUTANT_CHASE_LEV_DROP_STEAL_FENCE -DMUTANT_CHASE_LEV_DROP_STEAL_FENCE=1 --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c; \
+    check_cbmc MUTANT_RADIX_DROP_PUBLISH_FENCE -DMUTANT_RADIX_DROP_PUBLISH_FENCE=1 --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c; \
+    check_cbmc MUTANT_LOCAL_PROMOTE_UNMARKED_SATB -DMUTANT_LOCAL_PROMOTE_UNMARKED_SATB=1 --mm pso --unwind 8 cbmc/work_stealing_chase_lev_cbmc.c
+
+verify-mutants: verify-cbmc-mutants
