@@ -1,10 +1,11 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+QUINT := env("QUINT", "quint")
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
 # Verify concurrent SATB major GC, LXR old-gen, and asymmetric handshake standalone
-verify: verify-lean verify-cbmc verify-mutants
+verify: verify-lean verify-quint-tlc verify-cbmc verify-mutants
     @echo "[DOMAIN-PASS] modern-design/concurrent-major verified."
 
 verify-lean out_dir="":
@@ -15,11 +16,23 @@ verify-lean out_dir="":
       "{{LEAN}}" lean/ConcurrentMajorSatbAndHandshake.lean; \
     fi
 
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (concurrent-major): concurrent_major_satb_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/concurrent_major_satb_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (concurrent-major): concurrent_major_satb_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=8 quint/concurrent_major_satb_contracts.qnt
+
 verify-cbmc:
     @echo "=== [POS] CBMC Weak-Memory PSO (concurrent-major): concurrent_major_satb_cbmc ==="
     "{{CBMC}}" --mm pso -DUSE_SATB_GUARD=1 --bounds-check --signed-overflow-check cbmc/concurrent_major_satb_cbmc.c
 
-verify-mutants:
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Mutant Suite (concurrent-major, 13 mutants + 3 positive runs) ==="
+    "{{QUINT}}" test quint/concurrent_major_satb_contracts.qnt
+
+verify-cbmc-mutants:
     @check_cbmc() { \
       local label="$1"; shift; \
       echo "=== [NEG] CBMC PSO mutant: $label ==="; \
@@ -31,3 +44,5 @@ verify-mutants:
     check_cbmc MUTANT_SKIP_WEAK_CLEAR --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_CLEAR=1 cbmc/concurrent_major_satb_cbmc.c; \
     check_cbmc MUTANT_SKIP_WEAK_READ_BARRIER --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_READ_BARRIER=1 cbmc/concurrent_major_satb_cbmc.c; \
     check_cbmc MUTANT_SKIP_LOCAL_MARK_FLUSH --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_LOCAL_MARK_FLUSH=1 cbmc/concurrent_major_satb_cbmc.c
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants

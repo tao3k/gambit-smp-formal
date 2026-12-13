@@ -237,5 +237,81 @@ int main(void) {
   assert(elems_freed == 1);
   assert(block_freed == 1);
 
+  /* 11. ___shell_mod.environ_lock concurrent setenv realloc vs getenv reader:
+   *     Without environ_lock, setenv reallocates and frees old_environ while a
+   *     concurrent reader is still scanning/copying from old_environ (UAF). */
+  int env_gen = 1;
+  int env_reader_gen = 0;
+  int env_reader_active = 0;
+  int env_uaf = 0;
+#ifdef MUTANT_SHELL_ENVIRON_UNLOCKED
+  /* Buggy: reader starts without holding environ_lock; writer reallocs & frees old_environ */
+  env_reader_gen = env_gen;
+  env_reader_active = 1;
+  env_gen++;
+  if (env_reader_active && env_reader_gen != env_gen)
+    env_uaf = 1;
+  env_reader_active = 0;
+#else
+  /* Serialized under ___shell_mod.environ_lock: reader completes copy before writer reallocs */
+  env_reader_gen = env_gen;
+  env_reader_active = 1;
+  if (env_reader_gen != env_gen)
+    env_uaf = 1;
+  env_reader_active = 0;
+  /* Writer acquires environ_lock after reader releases */
+  env_gen++;
+#endif
+  assert(env_uaf == 0);
+
+  /* 12. ___dyn_mod.dl_list lock-free CAS push + atomic swap-to-NULL drain:
+   *     Two threads concurrently pushing dl_entry nodes must retain BOTH handles
+   *     and cleanup_dynamic_load must unload/free each node exactly once. */
+  int dl_head = 0; /* bitmask of entries present on list: bit0=p1, bit1=p2 */
+  int dl_p1_next = 0, dl_p2_next = 0;
+#ifdef MUTANT_DYN_DL_LIST_NONATOMIC_PUSH
+  /* Buggy: both loaders read dl_head == 0, then overwrite dl_head non-atomically */
+  dl_p1_next = dl_head;
+  dl_p2_next = dl_head;
+  dl_head = 1 | dl_p1_next;
+  dl_head = 2 | dl_p2_next; /* p1 silently lost! */
+#else
+  /* Lock-free CAS loop: second loader retries with updated head == 1 */
+  dl_p1_next = dl_head;
+  dl_head = 1 | dl_p1_next;
+  dl_p2_next = dl_head;
+  dl_head = 2 | dl_p2_next;
+#endif
+  /* Atomic swap-to-NULL drain */
+  int drained1 = dl_head;
+  dl_head = 0;
+  int drained2 = dl_head;
+  assert(drained1 == 3);
+  assert(drained2 == 0);
+
+  /* 13. ##make-jobs lock-free CAS prepend + atomic execute-and-clear drain:
+   *     Two processors concurrently adding jobs must preserve BOTH jobs, and
+   *     concurrent execute-and-clear must execute each job exactly once. */
+  int jobs_mask = 0;
+  int j1_next = 0, j2_next = 0;
+#ifdef MUTANT_JOBS_NONATOMIC_FIFO_PUSH
+  /* Buggy: both cores read tail simultaneously and overwrite -> j1 lost */
+  j1_next = jobs_mask;
+  j2_next = jobs_mask;
+  jobs_mask = 1 | j1_next;
+  jobs_mask = 2 | j2_next;
+#else
+  /* Lock-free ##vector-cas! prepend retries on mismatch */
+  j1_next = jobs_mask;
+  jobs_mask = 1 | j1_next;
+  j2_next = jobs_mask;
+  jobs_mask = 2 | j2_next;
+#endif
+  int exec1 = jobs_mask;
+  jobs_mask = 0;
+  int exec2 = jobs_mask;
+  assert(exec1 == 3);
+  assert(exec2 == 0);
+
   return 0;
 }

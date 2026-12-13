@@ -46,6 +46,9 @@ verify-quint-mutants:
       local label="$1" expr="$2" tmp="{{TMPDIR}}/$3"; \
       echo "=== [NEG] Quint mutant: $label ==="; \
       sed "$expr" quint/generational_nursery_contracts.qnt > "$tmp"; \
+      if cmp -s quint/generational_nursery_contracts.qnt "$tmp"; then \
+        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
+      fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
         rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
       else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \

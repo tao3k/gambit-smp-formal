@@ -519,16 +519,161 @@ int main(void) {{
 """
 
 
+def build_dyn_dl_list_harness(push_fn: str, take_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___PVOID (void)
+#define ___CAST(t, x) ((t)(x))
+#define ___VOLATILE volatile
+typedef uintptr_t ___WORD;
+
+typedef struct ___dl_entry {{
+  struct ___dl_entry *next;
+  int descr;
+}} ___dl_entry;
+
+typedef struct {{
+  ___dl_entry *dl_list;
+}} mock_dyn_module;
+
+static mock_dyn_module ___dyn_mod = {{ 0 }};
+static int g_cas_inject_contention = 1;
+static ___dl_entry g_concurrent_peer;
+
+static ___WORD mock_load_acquire(___VOLATILE ___WORD *p) {{
+  return *p;
+}}
+
+static ___WORD mock_cas_word(___VOLATILE ___WORD *p, ___WORD expected, ___WORD desired) {{
+  /* Simulate a concurrent loader pushing g_concurrent_peer on the first CAS attempt! */
+  if (g_cas_inject_contention && desired != 0) {{
+    g_cas_inject_contention = 0;
+    g_concurrent_peer.next = ___CAST(___dl_entry*, *p);
+    *p = ___CAST(___WORD, &g_concurrent_peer);
+  }}
+  ___WORD cur = *p;
+  if (cur == expected)
+    *p = desired;
+  return cur;
+}}
+
+#define ___WORD_LOAD_ACQUIRE(p) mock_load_acquire((p))
+#define ___COMPARE_AND_SWAP_WORD(p, exp, des) mock_cas_word((p), (exp), (des))
+
+/* === VERBATIM FROM lib/os_dyn.c === */
+{push_fn}
+
+{take_fn}
+
+int main(void) {{
+  ___dl_entry e1 = {{ 0, 1 }};
+  g_concurrent_peer.next = 0;
+  g_concurrent_peer.descr = 2;
+
+  dyn_dl_list_push(&e1);
+
+  ___dl_entry *drained1 = dyn_dl_list_take_all();
+  ___dl_entry *drained2 = dyn_dl_list_take_all();
+  assert(drained2 == 0);
+
+  /* Both e1 and the concurrently pushed peer MUST be present (zero lost handles). */
+  int count = 0;
+  int seen1 = 0, seen2 = 0;
+  for (___dl_entry *p = drained1; p != 0; p = p->next) {{
+    count++;
+    if (p == &e1) seen1++;
+    if (p == &g_concurrent_peer) seen2++;
+  }}
+  assert(count == 2);
+  assert(seen1 == 1);
+  assert(seen2 == 1);
+  return 0;
+}}
+"""
+
+
+def build_shell_environ_lock_harness(lock_fn: str, unlock_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+
+#define ___HIDDEN static
+#define ___PVOID (void)
+#define ___VOLATILE volatile
+typedef int64_t ___WORD;
+
+typedef struct {{
+  ___VOLATILE ___WORD environ_lock;
+}} mock_shell_module;
+
+static mock_shell_module ___shell_mod = {{ 0 }};
+static int g_barriers = 0;
+static int g_cas_calls = 0;
+static int g_release_calls = 0;
+
+static ___WORD mock_load_acquire(___VOLATILE ___WORD *p) {{
+  return *p;
+}}
+
+static ___WORD mock_cas_word(___VOLATILE ___WORD *p, ___WORD expected, ___WORD desired) {{
+  g_cas_calls++;
+  ___WORD cur = *p;
+  if (cur == expected)
+    *p = desired;
+  return cur;
+}}
+
+static void mock_store_release(___VOLATILE ___WORD *p, ___WORD val) {{
+  g_release_calls++;
+  *p = val;
+}}
+
+#define ___WORD_LOAD_ACQUIRE(p) mock_load_acquire((p))
+#define ___COMPARE_AND_SWAP_WORD(p, exp, des) mock_cas_word((p), (exp), (des))
+#define ___WORD_STORE_RELEASE(p, v) mock_store_release((p), (v))
+#define ___SHARED_MEMORY_BARRIER() (g_barriers++)
+
+/* === VERBATIM FROM lib/os_shell.c === */
+{lock_fn}
+
+{unlock_fn}
+
+int main(void) {{
+  assert(___shell_mod.environ_lock == 0);
+  shell_environ_lock();
+  assert(___shell_mod.environ_lock == 1);
+  assert(g_cas_calls == 1);
+  assert(g_barriers >= 1);
+  shell_environ_unlock();
+  assert(___shell_mod.environ_lock == 0);
+  assert(g_release_calls == 1);
+  assert(g_barriers >= 2);
+  return 0;
+}}
+"""
+
+
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
     mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
     os_io_c = (gambit_src / "lib" / "os_io.c").read_text(encoding="utf-8", errors="replace")
+    os_dyn_c = (gambit_src / "lib" / "os_dyn.c").read_text(encoding="utf-8", errors="replace")
+    os_shell_c = (gambit_src / "lib" / "os_shell.c").read_text(encoding="utf-8", errors="replace")
 
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
     select_add_fn = extract_c_function(os_io_c, r"^void\s+___device_select_add_fd\b")
     release_rc_fn = extract_c_function(mem_c, r"^___EXP_FUNC\(void,___release_rc\)")
     dev_rem_once_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+int\s+device_remove_from_group_once\b")
+    dyn_push_fn = extract_c_function(os_dyn_c, r"^___HIDDEN\s+void\s+dyn_dl_list_push\b")
+    dyn_take_fn = extract_c_function(os_dyn_c, r"^___HIDDEN\s+___dl_entry\s+\*dyn_dl_list_take_all\b")
+    shell_lock_fn = extract_c_function(os_shell_c, r"^___HIDDEN\s+void\s+shell_environ_lock\b")
+    shell_unlock_fn = extract_c_function(os_shell_c, r"^___HIDDEN\s+void\s+shell_environ_unlock\b")
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -558,6 +703,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("___device_select_add_fd", build_select_add_fd_harness(select_add_fn), base_flags),
             ("___release_rc", build_release_rc_harness(release_rc_fn), base_flags),
             ("device_remove_from_group_once", build_device_remove_once_harness(dev_rem_once_fn), base_flags),
+            ("dyn_dl_list_push_and_take_all", build_dyn_dl_list_harness(dyn_push_fn, dyn_take_fn), base_flags),
+            ("shell_environ_lock_and_unlock", build_shell_environ_lock_harness(shell_lock_fn, shell_unlock_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -593,12 +740,28 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct double-remove mutant on device_remove_from_group_once", file=sys.stderr)
             return 1
 
+        mut_dyn_push = dyn_push_fn.replace(
+            "!= ___CAST(___WORD, head));",
+            "== ___CAST(___WORD, head) && 0); ___dyn_mod.dl_list = p;",
+            1,
+        )
+        if mut_dyn_push == dyn_push_fn:
+            print("FAIL: could not construct non-atomic push mutant on dyn_dl_list_push", file=sys.stderr)
+            return 1
+
+        mut_shell_unlock = shell_unlock_fn.replace("___SHARED_MEMORY_BARRIER();", "/* MUTANT: barrier removed */", 1)
+        if mut_shell_unlock == shell_unlock_fn:
+            print("FAIL: could not construct missing-barrier mutant on shell_environ_unlock", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
             ("src_select_add_fd_oob", build_select_add_fd_harness(mut_select), base_flags),
             ("src_release_rc_unlocked_unlink", build_release_rc_harness(mut_release_rc), base_flags),
             ("src_device_group_double_remove", build_device_remove_once_harness(mut_dev_rem), base_flags),
+            ("src_dyn_dl_list_nonatomic_push", build_dyn_dl_list_harness(mut_dyn_push, dyn_take_fn), base_flags),
+            ("src_shell_environ_missing_barrier", build_shell_environ_lock_harness(shell_lock_fn, mut_shell_unlock), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -608,7 +771,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 5/5 verbatim production C functions verified + 5/5 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 7/7 verbatim production C functions verified + 7/7 mutants caught.")
     return 0
 
 

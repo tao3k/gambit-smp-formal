@@ -1,0 +1,46 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify evented I/O reactor, FD-generation custody, and split stream refcount standalone
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/io-reactor verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (io-reactor): EventedIoReactorAndSplitRefcount ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/EventedIoReactorAndSplitRefcount.olean" lean/EventedIoReactorAndSplitRefcount.lean; \
+    else \
+      "{{LEAN}}" lean/EventedIoReactorAndSplitRefcount.lean; \
+    fi
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (io-reactor): evented_io_reactor_park_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/evented_io_reactor_park_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (io-reactor): evented_io_reactor_park_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=8 quint/evented_io_reactor_park_contracts.qnt
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (io-reactor): evented_io_reactor_cbmc ==="
+    "{{CBMC}}" --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=1 --bounds-check --signed-overflow-check --unsigned-overflow-check --unwind 20 cbmc/evented_io_reactor_cbmc.c
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Mutant Suite (io-reactor, 8 mutants + end-to-end) ==="
+    "{{QUINT}}" test quint/evented_io_reactor_park_contracts.qnt
+
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc USE_FD_GEN_CHECK=0 --mm pso -DUSE_FD_GEN_CHECK=0 -DUSE_FULL_SYNC_ABORT=1 --unwind 20 cbmc/evented_io_reactor_cbmc.c; \
+    check_cbmc USE_FULL_SYNC_ABORT=0 --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=0 --unwind 20 cbmc/evented_io_reactor_cbmc.c
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants

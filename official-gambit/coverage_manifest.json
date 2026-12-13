@@ -242,6 +242,168 @@
         "liveness_or_bounded_progress": "Startup fdset resize ensures select_abort wakeup is never silently dropped above FD_SETSIZE.",
         "platform_macro_or_startup": "Defines _DARWIN_UNLIMITED_SELECT 1 on __APPLE__, handles USE_FDSET_RESIZING on POSIX and HANDLE on Win32."
       }
+    },
+    {
+      "domain": "device_group_lifecycle",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_io.h", "lib/os_io.c"],
+      "symbol_patterns": [
+        "device_group_lock|device_remove_from_group_once|___device_remove_from_group|___device_group_cleanup|sigchld_signal_handler"
+      ],
+      "expected_sites": [
+        {"file": "lib/os_io.h", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "___device_group_cleanup", "role": "locked_teardown", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "___device_add_to_group", "role": "locked_insert", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "device_remove_from_group_once", "role": "atomic_once_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety", "MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE"]},
+        {"file": "lib/os_io.c", "scope": "___device_remove_from_group", "role": "public_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "___device_cleanup", "role": "cleanup_once_remove", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "sigchld_signal_handler", "role": "async_signal_traversal", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "___setup_child_interrupt_handling", "role": "sigchld_install", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "io_module_setup", "role": "module_init", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]},
+        {"file": "lib/os_io.c", "scope": "io_module_cleanup", "role": "module_cleanup", "modeled_in": ["device_group_once_removal_and_sigmask_safety"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Circular doubly linked device group traversed inclusively from head under spinlock across arbitrary device counts.",
+        "non_local_or_error_flow": "Concurrent ___device_cleanup and ___device_remove_from_group race on the same device claims removal at most once.",
+        "external_observers": "SIGCHLD handler acquires dgroup->lock safely because non-signal callers mask SIGCHLD before locking.",
+        "liveness_or_bounded_progress": "Masking SIGCHLD prevents same-thread signal re-entry deadlock on dgroup->lock.",
+        "platform_macro_or_startup": "CAS spinlock compiles cleanly under SMP and elides under ___SINGLE_THREADED_VMS; POSIX sigmask guards USE_SIGNALS."
+      }
+    },
+    {
+      "domain": "rc_header_refcount",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/mem.c", "lib/c_intf.c"],
+      "symbol_patterns": [
+        "___register_rc|___release_rc|___addref_rc|___refcount_rc|___release_string_list"
+      ],
+      "expected_sites": [
+        {"file": "lib/mem.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/mem.c", "scope": "___alloc_rc", "role": "alloc_and_register", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___release_function", "role": "release_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___addref_function", "role": "addref_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___release_string", "role": "release_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___addref_string", "role": "addref_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___release_string_list", "role": "atomic_last_ref_owner", "modeled_in": ["rc_header_atomic_refcount_exact_single_free", "MUTANT_RC_STRING_LIST_TOCTOU"]},
+        {"file": "lib/c_intf.c", "scope": "___addref_string_list", "role": "addref_caller", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___SCMOBJ_to_NONNULLSTRING", "role": "error_release", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___SCMOBJ_to_NONNULLSTRINGLIST", "role": "error_release", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]},
+        {"file": "lib/c_intf.c", "scope": "___make_sfun_stack_marker", "role": "error_release", "modeled_in": ["rc_header_atomic_refcount_exact_single_free"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary concurrent addref/release counts across processors converge to exact single free at 1->0 transition.",
+        "non_local_or_error_flow": "FFI conversion error paths cleanly release partially constructed rc-tracked strings and string lists.",
+        "external_observers": "GC root traversal of rc_head stays serialized by GLOBAL_MEM_LOCK during register and final unlink.",
+        "liveness_or_bounded_progress": "Non-final addref and release are 100% lock-free atomic FAA/acquire operations with zero mutex contention.",
+        "platform_macro_or_startup": "Uses ___FETCH_AND_ADD_WORD and ___WORD_LOAD_ACQUIRE under SMP and plain increment/decrement under ___SINGLE_THREADED_VMS."
+      }
+    },
+    {
+      "domain": "shell_environ",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_shell.h", "lib/os_shell.c"],
+      "symbol_patterns": [
+        "shell_environ_lock|environ_lock|___getenv_UCS_2|___setenv_UCS_2|___unsetenv_UCS_2|___os_environ"
+      ],
+      "expected_sites": [
+        {"file": "lib/os_shell.h", "scope": "<file-scope>", "role": "declaration", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.h", "scope": "___shell_module_struct", "role": "lock_field", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "macro:shell_environ_lock", "role": "single_threaded_noop", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "shell_environ_lock", "role": "cas_spinlock_acquire", "modeled_in": ["shell_environ_lock_no_concurrent_uaf", "MUTANT_SHELL_ENVIRON_UNLOCKED"]},
+        {"file": "lib/os_shell.c", "scope": "shell_environ_unlock", "role": "cas_spinlock_release", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___getenv_UCS_2", "role": "locked_reader", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___setenv_UCS_2", "role": "locked_writer", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___unsetenv_UCS_2", "role": "locked_writer", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___os_getenv", "role": "scheme_wrapper", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___os_setenv", "role": "scheme_wrapper", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___os_environ", "role": "locked_snapshot", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___env_var_equal_UCS_2", "role": "helper_reader", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___env_var_defined_UCS_2", "role": "helper_reader", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]},
+        {"file": "lib/os_shell.c", "scope": "___setup_shell_module", "role": "init", "modeled_in": ["shell_environ_lock_no_concurrent_uaf"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary concurrent getenv/setenv/unsetenv/os-environ calls across processors serialize cleanly with zero UAF on reallocated environ.",
+        "non_local_or_error_flow": "Heap allocation failure inside getenv/setenv/os-environ releases shell_environ_lock on every error return path.",
+        "external_observers": "Protects non-thread-safe POSIX getenv/setenv/unsetenv and USE_environ direct array mutation across all SMP cores.",
+        "liveness_or_bounded_progress": "Leaf CAS spinlock never triggers GC and holds the lock only across bounded C memory copy / env table update.",
+        "platform_macro_or_startup": "Zero OS-mutex initialization dependency so ___setup_base_module can invoke ___setup_shell_module before ___setup_thread_module."
+      }
+    },
+    {
+      "domain": "dyn_dl_list",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_dyn.h", "lib/os_dyn.c"],
+      "symbol_patterns": [
+        "dl_list|dyn_dl_list_push|dyn_dl_list_take_all"
+      ],
+      "expected_sites": [
+        {"file": "lib/os_dyn.h", "scope": "___dyn_module_struct", "role": "declaration", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]},
+        {"file": "lib/os_dyn.c", "scope": "<file-scope>", "role": "definition", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]},
+        {"file": "lib/os_dyn.c", "scope": "setup_dynamic_load", "role": "init", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]},
+        {"file": "lib/os_dyn.c", "scope": "dyn_dl_list_push", "role": "lockfree_cas_push", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once", "MUTANT_DYN_DL_LIST_NONATOMIC_PUSH"]},
+        {"file": "lib/os_dyn.c", "scope": "dyn_dl_list_take_all", "role": "lockfree_cas_drain", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]},
+        {"file": "lib/os_dyn.c", "scope": "dynamic_load_module", "role": "loader_caller", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]},
+        {"file": "lib/os_dyn.c", "scope": "cleanup_dynamic_load", "role": "teardown_drain", "modeled_in": ["dyn_dl_list_cas_push_and_drain_once"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded concurrent dynamic object loads retain every dl_entry node without lost handles.",
+        "non_local_or_error_flow": "Failed dynamic loads free their entry before pushing; repeated cleanups drain an empty list without double dlclose.",
+        "external_observers": "Concurrent loaders contend lock-free via ___COMPARE_AND_SWAP_WORD with zero global mutex overhead.",
+        "liveness_or_bounded_progress": "Lock-free CAS push and swap-to-NULL drain make system-wide progress on every step.",
+        "platform_macro_or_startup": "Compiles cleanly to plain pointer assignment under ___SINGLE_THREADED_VMS and atomic CAS under SMP."
+      }
+    },
+    {
+      "domain": "kernel_jobs_and_global_var",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/lean/GlobalPermAndSymkey.lean",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/_kernel.scm"],
+      "symbol_patterns": [
+        "##make-jobs|##add-job!|##add-job-at-tail!|##execute-jobs!|##execute-and-clear-jobs!|##clear-jobs!|##global-var\\?"
+      ],
+      "expected_sites": [
+        {"file": "lib/_kernel.scm", "scope": "##make-jobs", "role": "constructor", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##add-job-at-tail!", "role": "lockfree_cas_append", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##add-job!", "role": "lockfree_cas_prepend", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job", "MUTANT_JOBS_NONATOMIC_FIFO_PUSH"]},
+        {"file": "lib/_kernel.scm", "scope": "##execute-jobs!", "role": "immutable_snapshot_exec", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##execute-and-clear-jobs!", "role": "atomic_drain_exec", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##clear-jobs!", "role": "atomic_clear", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##gc-interrupt-jobs", "role": "shared_jobs_instance", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##add-gc-interrupt-job!", "role": "gc_job_producer", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##clear-gc-interrupt-jobs!", "role": "gc_job_clear", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##handle-gc-interrupt!", "role": "gc_job_consumer", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##global-var?", "role": "acquire_predicate", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##global-var-table-foldl", "role": "global_var_observer", "modeled_in": ["symkey_interning_canonical_uniqueness"]},
+        {"file": "lib/_kernel.scm", "scope": "##exit-jobs", "role": "shared_jobs_instance", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##add-exit-job!", "role": "exit_job_producer", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##clear-exit-jobs!", "role": "exit_job_clear", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]},
+        {"file": "lib/_kernel.scm", "scope": "##exit-cleanup", "role": "exit_job_consumer", "modeled_in": ["jobs_cas_list_exact_drain_and_no_lost_job"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded concurrent job insertions preserve every job and atomic swap-to-empty executes each drained job at most once.",
+        "non_local_or_error_flow": "Immutable list snapshots ensure concurrent ##clear-jobs! or ##add-job! never corrupts in-flight ##execute-jobs! iteration.",
+        "external_observers": "Acquire load in ##global-var? pairs with release publication in ___make_global_var on ARM64.",
+        "liveness_or_bounded_progress": "Lock-free ##vector-cas! loops eliminate FIFO tail-pointer corruption and deadlock under GC/exit interrupts.",
+        "platform_macro_or_startup": "enable-smp cond-expand uses lock-free vector CAS with zero new global symbols; non-SMP retains zero-overhead macro-fifo."
+      }
     }
   ]
 }

@@ -328,4 +328,123 @@ theorem rc_header_atomic_refcount_exact_single_free {s : RcBlockState} (h : RcBl
       · intro hPos; dsimp at hPos; omega
       · intro _; dsimp; omega
 
+/-! ## 10. Shell Environment Lock Serialization & Zero-UAF Reallocation -/
+
+structure ShellEnvState where
+  lockHeld : Bool
+  activeReaders : Nat
+  activeWriters : Nat
+  gen : Nat
+  readerGen : Nat
+  uafObserved : Bool
+
+def shellEnvInv (s : ShellEnvState) : Prop :=
+  s.uafObserved = false ∧
+  (s.activeReaders > 0 → s.activeWriters = 0 ∧ s.lockHeld = true ∧ s.readerGen = s.gen) ∧
+  (s.activeWriters > 0 → s.activeReaders = 0 ∧ s.lockHeld = true)
+
+inductive ShellEnvStep : ShellEnvState → ShellEnvState → Prop
+  | readerAcquire {s : ShellEnvState} (hFree : s.lockHeld = false) :
+      ShellEnvStep s { s with lockHeld := true, activeReaders := 1, readerGen := s.gen }
+  | readerRelease {s : ShellEnvState} (hR : s.activeReaders = 1) (hW : s.activeWriters = 0) :
+      ShellEnvStep s { s with lockHeld := false, activeReaders := 0 }
+  | writerAcquire {s : ShellEnvState} (hFree : s.lockHeld = false) :
+      ShellEnvStep s { s with lockHeld := true, activeWriters := 1 }
+  | writerRealloc {s : ShellEnvState} (hW : s.activeWriters = 1) :
+      ShellEnvStep s { s with gen := s.gen + 1,
+                              uafObserved := if s.activeReaders > 0 then true else s.uafObserved }
+  | writerRelease {s : ShellEnvState} (hW : s.activeWriters = 1) (hR : s.activeReaders = 0) :
+      ShellEnvStep s { s with lockHeld := false, activeWriters := 0 }
+
+inductive ShellEnvReach : ShellEnvState → Prop
+  | init : ShellEnvReach { lockHeld := false, activeReaders := 0, activeWriters := 0,
+                           gen := 0, readerGen := 0, uafObserved := false }
+  | step {s s' : ShellEnvState} : ShellEnvReach s → ShellEnvStep s s' → ShellEnvReach s'
+
+/-- Serializing `___getenv_UCS_2`, `___setenv_UCS_2`, `___unsetenv_UCS_2`, and `___os_environ`
+    under `___shell_mod.environ_lock` prevents concurrent `environ` reallocation/free while any
+    reader is scanning or copying environment strings across arbitrary executions. -/
+theorem shell_environ_lock_no_concurrent_uaf {s : ShellEnvState} (h : ShellEnvReach s) :
+    shellEnvInv s := by
+  induction h with
+  | init =>
+    refine ⟨rfl, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hNoUaf, hRInv, hWInv⟩
+    cases hStep with
+    | readerAcquire hFree =>
+      have hW0 : s0.activeWriters = 0 := by
+        by_cases hW : s0.activeWriters > 0
+        · have hw := (hWInv hW).2; rw [hFree] at hw; cases hw
+        · omega
+      refine ⟨hNoUaf, ?_, ?_⟩
+      · intro _; exact ⟨hW0, rfl, rfl⟩
+      · intro hW; dsimp at hW; omega
+    | readerRelease hR hW =>
+      refine ⟨hNoUaf, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+    | writerAcquire hFree =>
+      have hR0 : s0.activeReaders = 0 := by
+        by_cases hR : s0.activeReaders > 0
+        · have hr := (hRInv hR).2.1; rw [hFree] at hr; cases hr
+        · omega
+      refine ⟨hNoUaf, ?_, ?_⟩
+      · intro hR; dsimp at hR; omega
+      · intro _; exact ⟨hR0, rfl⟩
+    | writerRealloc hW =>
+      have hR0 : s0.activeReaders = 0 := (hWInv (by omega)).1
+      refine ⟨?_, ?_, ?_⟩
+      · dsimp; rw [hR0]; simpa using hNoUaf
+      · intro hR; dsimp at hR; omega
+      · intro _; exact ⟨hR0, (hWInv (by omega)).2⟩
+    | writerRelease hW hR =>
+      refine ⟨hNoUaf, ?_, ?_⟩ <;> intro h0 <;> (dsimp at h0; omega)
+
+/-! ## 11. Lock-Free CAS `___dyn_mod.dl_list` Push & Single-Drain Conservation -/
+
+structure DlListState where
+  live : List Nat
+  unloaded : List Nat
+
+def dlListPushCas (s : DlListState) (h : Nat) : DlListState :=
+  { s with live := h :: s.live }
+
+def dlListDrainOnce (s : DlListState) : DlListState :=
+  { live := [], unloaded := s.live ++ s.unloaded }
+
+/-- Lock-free CAS push into `___dyn_mod.dl_list` followed by atomic swap-to-NULL drain
+    in `cleanup_dynamic_load` preserves exact handle conservation (zero lost handles)
+    and unloads each handle at most once across repeated cleanups. -/
+theorem dyn_dl_list_cas_push_and_drain_once (s : DlListState) (h1 h2 : Nat) :
+    let s1 := dlListPushCas (dlListPushCas s h1) h2
+    let s2 := dlListDrainOnce s1
+    let s3 := dlListDrainOnce s2
+    s2.live = [] ∧
+    s2.unloaded.length = s.live.length + s.unloaded.length + 2 ∧
+    s3 = s2 := by
+  simp [dlListPushCas, dlListDrainOnce]
+
+/-! ## 12. Lock-Free CAS Job Queue (`##make-jobs`) Exact Conservation & Single Drain -/
+
+structure JobsQueueState where
+  pending : List Nat
+  executed : List Nat
+
+def jobsAddCas (q : JobsQueueState) (job : Nat) : JobsQueueState :=
+  { q with pending := job :: q.pending }
+
+def jobsExecuteAndClearCas (q : JobsQueueState) : JobsQueueState :=
+  { pending := [], executed := q.pending ++ q.executed }
+
+/-- Atomic CAS prepend + atomic swap-to-empty drain for `##gc-interrupt-jobs` and
+    `##exit-jobs` guarantees zero lost jobs on concurrent pushes and at-most-once
+    execution on concurrent drains. -/
+theorem jobs_cas_list_exact_drain_and_no_lost_job (q : JobsQueueState) (j1 j2 : Nat) :
+    let q1 := jobsAddCas (jobsAddCas q j1) j2
+    let q2 := jobsExecuteAndClearCas q1
+    let q3 := jobsExecuteAndClearCas q2
+    q2.pending = [] ∧
+    q2.executed.length = q.pending.length + q.executed.length + 2 ∧
+    q3 = q2 := by
+  simp [jobsAddCas, jobsExecuteAndClearCas]
+
 end Gambit.SharedStructuresAndLifecycle

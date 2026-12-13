@@ -66,6 +66,9 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK -DMUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE -DMUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_RC_STRING_LIST_TOCTOU -DMUTANT_RC_STRING_LIST_TOCTOU --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_SHELL_ENVIRON_UNLOCKED -DMUTANT_SHELL_ENVIRON_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_DYN_DL_LIST_NONATOMIC_PUSH -DMUTANT_DYN_DL_LIST_NONATOMIC_PUSH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_JOBS_NONATOMIC_FIFO_PUSH -DMUTANT_JOBS_NONATOMIC_FIFO_PUSH --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -74,6 +77,9 @@ verify-quint-mutants:
       local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
       echo "=== [NEG] Quint mutant: $label ==="; \
       sed "$expr" "$src" > "$tmp"; \
+      if cmp -s "$src" "$tmp"; then \
+        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
+      fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
         rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
       else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
@@ -87,7 +93,7 @@ verify-quint-mutants:
     check_qnt "priority-set leaked thread lock" 's/prio_lock_held'\'' = false,/prio_lock_held'\'' = true,/' quint/lifecycle_memory_io_contracts.qnt mut_prio.qnt; \
     check_qnt "unbounded heap resize underflow" 's/val clamped = if (base_calc < lower_bound) lower_bound else base_calc/val clamped = base_calc/' quint/lifecycle_memory_io_contracts.qnt mut_resize.qnt; \
     check_qnt "os_condvar_select concurrent close UAF" 's/dev_refcount'\'' = dev_refcount + 1,/dev_refcount'\'' = dev_refcount,/' quint/lifecycle_memory_io_contracts.qnt mut_select_uaf.qnt; \
-    check_qnt "ticketlock missing load-acquire" 's/val use_acquire = true/val use_acquire = false/' quint/lifecycle_memory_io_contracts.qnt mut_ticketlock_acq.qnt; \
+    check_qnt "ticketlock missing load-acquire" 's/val acquire_fence = true/val acquire_fence = false/' quint/lifecycle_memory_io_contracts.qnt mut_ticketlock_acq.qnt; \
     check_qnt "unlocked permanent allocator overlap" 's/val use_perm_lock = true/val use_perm_lock = false/' quint/global_perm_symkey_contracts.qnt mut_perm_lock.qnt; \
     check_qnt "unlocked symkey duplicate intern" 's/val use_sym_lock = true/val use_sym_lock = false/' quint/global_perm_symkey_contracts.qnt mut_sym_lock.qnt; \
     check_qnt "unlocked global-var duplicate slot" 's/val use_glo_lock = true/val use_glo_lock = false/' quint/global_perm_symkey_contracts.qnt mut_glo_lock.qnt; \

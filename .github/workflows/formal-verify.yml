@@ -49,7 +49,7 @@ jobs:
         run: just verify-coverage
 
   cbmc-symbolic:
-    name: "CBMC Symbolic & Weak-Memory PSO Verification + 32 Mutants"
+    name: "CBMC Symbolic & Weak-Memory PSO Verification + Mutants"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

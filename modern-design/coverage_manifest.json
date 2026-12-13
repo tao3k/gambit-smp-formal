@@ -55,6 +55,77 @@
         "liveness_or_bounded_progress": "Geometric capacity doubling satisfies cap < nextRemsetCap cap for all non-overflowing capacities.",
         "platform_macro_or_startup": "Preserves ___STILL_FLAG_YOUNG, ___STILL_FLAG_CARD_MAP, and ___STILL_FLAG_GLOBAL across dirty-bit set and clear."
       }
+    },
+    {
+      "domain": "concurrent_major_satb",
+      "formal_artifacts": [
+        "modern-design/concurrent-major/lean/ConcurrentMajorSatbAndHandshake.lean",
+        "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt",
+        "modern-design/concurrent-major/cbmc/concurrent_major_satb_cbmc.c"
+      ],
+      "scan_files": ["lib/_mem/concurrent-major.inc"],
+      "symbol_patterns": [
+        "major_sweep_nm"
+      ],
+      "expected_sites": [
+        {"file": "lib/_mem/concurrent-major.inc", "scope": "major_initial_mark_begin", "role": "snapshot_boundary", "modeled_in": ["satb_preserves_reachability", "safeStartInitialMark"]},
+        {"file": "lib/_mem/concurrent-major.inc", "scope": "major_initial_mark_clear_parallel", "role": "parallel_clear", "modeled_in": ["satb_preserves_reachability"]},
+        {"file": "lib/_mem/concurrent-major.inc", "scope": "major_initial_mark_seed_static_dirty_parallel", "role": "root_seeding", "modeled_in": ["satb_preserves_reachability"]},
+        {"file": "lib/_mem/concurrent-major.inc", "scope": "major_remark_phase_b_coord", "role": "remark_boundary", "modeled_in": ["safeRemarkDrain", "MUTANT_SKIP_WEAK_CLEAR"]},
+        {"file": "lib/_mem/concurrent-major.inc", "scope": "major_remark_phase_c_parallel", "role": "parallel_sweep_prep", "modeled_in": ["safeSweepStep"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded object graph reachability preservation under SATB barriers and parallel mark/sweep in Lean 4 + Quint.",
+        "non_local_or_error_flow": "SATB buffer overflow falls back to complete remark drain without losing reachable snapshot edges.",
+        "external_observers": "Weak tables/wills are cleared atomically at STW Remark before non-moving sweep prevents resurrection UAF.",
+        "liveness_or_bounded_progress": "Work-stealing mark drain strictly decreases termination measure and never stalls on parked FFI cores.",
+        "platform_macro_or_startup": "Verified under weak-memory PSO (cbmc --mm pso) with SATB read/write barriers and local mark buffer flushes."
+      }
+    },
+    {
+      "domain": "dynamic_vm_domains",
+      "formal_artifacts": [
+        "modern-design/dynamic-domains/lean/DynamicVmDomainsAndPacing.lean",
+        "modern-design/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt",
+        "modern-design/dynamic-domains/cbmc/dynamic_vm_domains_cbmc.c"
+      ],
+      "scan_files": ["lib/_setup/vm-registry.inc"],
+      "symbol_patterns": [
+        "vm_compute_processor_capacity"
+      ],
+      "expected_sites": [
+        {"file": "lib/_setup/vm-registry.inc", "scope": "<file-scope>", "role": "dynamic_capacity_calc", "modeled_in": ["processor_capacity_bounds", "processor_capacity_covers_explicit_request", "vmComputeCapacity"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Eliminates compile-time 64-core ceiling; scales dynamically up to 65,536 processors with O(live) adaptive GC copy workers.",
+        "non_local_or_error_flow": "Overflow-checked contiguous slot storage guarantees zero leaked blocks on mid-constructor OOM rollback.",
+        "external_observers": "Exclusive sync_targets custody under RUNNING state prevents concurrent overwrite during interrupt delivery.",
+        "liveness_or_bounded_progress": "Idle multi-core VMs size down to 1 copy worker while heavy heaps scale up to full active processor count.",
+        "platform_macro_or_startup": "16-byte and 64-byte cacheline alignment proved for arbitrary core counts and hardware topologies."
+      }
+    },
+    {
+      "domain": "immix_evacuation_and_slab",
+      "formal_artifacts": [
+        "modern-design/lxr-immix/lean/ImmixEvacuationAndSlab.lean",
+        "modern-design/lxr-immix/quint/immix_evac_and_slab_contracts.qnt",
+        "modern-design/lxr-immix/cbmc/immix_evac_and_slab_cbmc.c"
+      ],
+      "scan_files": ["lib/_mem/capacity-resize.inc"],
+      "symbol_patterns": [
+        "gc_gen_nursery_cap_sections"
+      ],
+      "expected_sites": [
+        {"file": "lib/_mem/capacity-resize.inc", "scope": "<file-scope>", "role": "sublinear_nursery_cap", "modeled_in": ["gen_nursery_cap_strictly_below_linear_at_large_heaps", "genNurseryHeadroomCap"]},
+        {"file": "lib/_mem/capacity-resize.inc", "scope": "resize_heap", "role": "heap_resize_caller", "modeled_in": ["safeResizeGenerational", "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Sub-linear O(sqrt(M)) generational nursery headroom eliminates 1:1 mature-to-nursery bloat at large heap sizes.",
+        "non_local_or_error_flow": "Selective evacuation excludes active promotion tails and performs full pinned-section scan to prevent dangling refs.",
+        "external_observers": "Page-backed slab allocator protects free-bitmask and empty-chunk munmap under PSO weak memory.",
+        "liveness_or_bounded_progress": "max_heap-capped major trigger starts concurrent sweep before hitting hard heap limits.",
+        "platform_macro_or_startup": "Exact C integer isqrt and 2-bit container tagging verified without signed or shift overflow by CBMC."
+      }
     }
   ]
 }

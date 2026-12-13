@@ -1,0 +1,41 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify LXR/Immix selective evacuation, adaptive pacing, and slab allocator standalone
+verify: verify-lean verify-quint-tlc verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/lxr-immix verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (lxr-immix): ImmixEvacuationAndSlab ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/ImmixEvacuationAndSlab.olean" lean/ImmixEvacuationAndSlab.lean; \
+    else \
+      "{{LEAN}}" lean/ImmixEvacuationAndSlab.lean; \
+    fi
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (lxr-immix): immix_evac_and_slab_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/immix_evac_and_slab_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (lxr-immix): immix_evac_and_slab_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=8 quint/immix_evac_and_slab_contracts.qnt
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (lxr-immix): immix_evac_and_slab_cbmc ==="
+    "{{CBMC}}" --mm pso -DUSE_SLAB_LOCK=1 --bounds-check --signed-overflow-check cbmc/immix_evac_and_slab_cbmc.c
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Mutant Suite (lxr-immix, 10 mutants + end-to-end) ==="
+    "{{QUINT}}" test quint/immix_evac_and_slab_contracts.qnt
+
+verify-cbmc-mutants:
+    @echo "=== [NEG] CBMC PSO mutant: USE_SLAB_LOCK=0 ==="
+    @if "{{CBMC}}" --mm pso -DUSE_SLAB_LOCK=0 cbmc/immix_evac_and_slab_cbmc.c >/dev/null 2>&1; then \
+      echo "FAIL: USE_SLAB_LOCK=0 escaped!"; exit 1; \
+    else echo "PASS [NEG-CAUGHT]: USE_SLAB_LOCK=0"; fi
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants

@@ -1,12 +1,16 @@
 -- Master verification entrypoint importing all unbounded Lean 4 proofs for
--- the next-generation Modern Design runtime (common SMP protocols + modern-design
--- generational nursery, concurrent SATB/LXR/handshake, SRFI-230, and SRFI-226/fibers).
+-- the next-generation Modern Design runtime (common SMP protocols + 7 modular
+-- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
+-- dynamic-domains, io-reactor, srfi-230, and srfi-226-fibers).
 
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
 import GenerationalNurseryAndBarrier
 import ConcurrentMajorSatbAndHandshake
+import ImmixEvacuationAndSlab
+import DynamicVmDomainsAndPacing
+import EventedIoReactorAndSplitRefcount
 import Srfi230AtomicsAndNursery
 import FiberWaiterAndOneshotContinuations
 
@@ -41,6 +45,61 @@ import FiberWaiterAndOneshotContinuations
 #print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.drc_zero_unreachable_safe
 #print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.cas_forwarding_confluent
 #print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.workstealing_drain_measure_decreases
+
+-- Modern Design: Immix selective evacuation, adaptive pacing & page-backed slabs
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.adaptive_major_trigger_always_has_floor
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.adaptive_major_trigger_small_heap_preserves_2x
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.adaptive_major_trigger_large_heap_strictly_tighter_than_2x
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.selective_evac_eliminates_dense_copy_spike
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.evac_disjoint_from_promo_tail
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.selective_evac_requires_full_pinned_scan
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.gen_nursery_cap_always_at_least_32
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.gen_nursery_cap_strictly_below_linear_at_large_heaps
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.gen_nursery_cap_400_concrete
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.slab_alloc_preserves_invariant
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.slab_free_preserves_invariant
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.slab_munmap_only_when_empty_preserves_invariant
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.capped_major_trigger_always_has_floor
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.capped_major_trigger_preempts_max_heap_cliff
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.capped_major_trigger_unbounded_unchanged
+#print axioms Gambit.ModernDesign.ImmixEvacuationAndSlab.capped_major_trigger_4096_concrete
+
+-- Modern Design: Dynamic per-domain VM tables & O(live) adaptive GC copy workers
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.align16_ge
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.align16_mod_zero
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.slice_disjoint_and_monotone
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.oom_rollback_zero_leak
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.snapshot_capacity_covers_all_participants
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.clampRange_bounds
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.clampRange_of_ge
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.adaptive_workers_bounds
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.adaptive_workers_honors_explicit_request
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.adaptive_workers_idle_vm_constant_one
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.adaptive_workers_heavy_workload_full_parallel
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.adaptive_workers_preserves_unsafe_loans
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.copy_section_bound_monotone
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.rebind_executor_valid
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.processor_capacity_bounds
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.processor_capacity_covers_explicit_request
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.processor_capacity_covers_2x_hardware
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.processor_id_pointer_bijection
+#print axioms Gambit.ModernDesign.DynamicVmDomainsAndPacing.align64_ge_and_mod
+
+-- Modern Design: Evented I/O reactor, persistent FD-gen custody & split stream refcount
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.init_split_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.rd_close_cas_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.rd_shutdown_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.rd_drop_ref_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.wr_close_cas_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.wr_shutdown_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.wr_drop_ref_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.no_premature_close_while_reader_open
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.both_halves_done_closes_once
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.init_reactor_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.bg_harvest_edge_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.carrier_inband_poll_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.carrier_drain_bg_ring_preserves_inv
+#print axioms Gambit.ModernDesign.EventedIoReactorAndSplitRefcount.close_fd_preserves_inv
 
 -- Modern Design: SRFI-230 atomics & processor-local nursery promote-on-share
 #print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.promote_preserves_disjointness

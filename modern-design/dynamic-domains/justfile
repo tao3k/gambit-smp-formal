@@ -1,0 +1,41 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify dynamic per-domain VM tables, OOM rollback, and adaptive GC copy workers standalone
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/dynamic-domains verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (dynamic-domains): DynamicVmDomainsAndPacing ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/DynamicVmDomainsAndPacing.olean" lean/DynamicVmDomainsAndPacing.lean; \
+    else \
+      "{{LEAN}}" lean/DynamicVmDomainsAndPacing.lean; \
+    fi
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (dynamic-domains): dynamic_vm_domains_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/dynamic_vm_domains_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (dynamic-domains): dynamic_vm_domains_contracts (max-steps=6) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=6 quint/dynamic_vm_domains_contracts.qnt
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (dynamic-domains): dynamic_vm_domains_cbmc ==="
+    "{{CBMC}}" --mm pso -DUSE_RUNNING_STATE_GATE=1 --bounds-check --signed-overflow-check cbmc/dynamic_vm_domains_cbmc.c
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Mutant Suite (dynamic-domains, 9 mutants + 4 positive runs) ==="
+    "{{QUINT}}" test quint/dynamic_vm_domains_contracts.qnt
+
+verify-cbmc-mutants:
+    @echo "=== [NEG] CBMC PSO mutant: USE_RUNNING_STATE_GATE=0 ==="
+    @if "{{CBMC}}" --mm pso -DUSE_RUNNING_STATE_GATE=0 cbmc/dynamic_vm_domains_cbmc.c >/dev/null 2>&1; then \
+      echo "FAIL: USE_RUNNING_STATE_GATE=0 escaped!"; exit 1; \
+    else echo "PASS [NEG-CAUGHT]: USE_RUNNING_STATE_GATE=0"; fi
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
