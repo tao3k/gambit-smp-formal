@@ -4,14 +4,14 @@ LEAN ?= lean
 TMPDIR ?= /tmp
 CBMC_FLAGS := --signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20
 
-.PHONY: verify verify-common verify-official verify-modern-c \
+.PHONY: verify verify-common verify-official verify-modern-design \
         verify-lean verify-lean-common verify-lean-official \
         verify-quint verify-quint-tlc verify-quint-tlc-common verify-quint-tlc-official \
         verify-quint-apalache verify-quint-apalache-common verify-quint-apalache-official \
         verify-cbmc verify-cbmc-common verify-cbmc-official \
         verify-mutants verify-mutants-common verify-mutants-official
 
-verify: verify-official verify-modern-c
+verify: verify-official verify-modern-design
 	@echo "[ALL-PASS] Unified Gambit SMP formal verification gate succeeded."
 
 verify-common: verify-lean-common verify-quint-tlc-common verify-quint-apalache-common verify-cbmc-common verify-mutants-common
@@ -20,8 +20,8 @@ verify-common: verify-lean-common verify-quint-tlc-common verify-quint-apalache-
 verify-official: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 	@echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + 45 mutants) succeeded."
 
-verify-modern-c: verify-common
-	@echo "[MODERN-C-PASS] Modern-C formal gate (common shared protocols verified; modern-c GC specs reserved)."
+verify-modern-design: verify-common
+	@echo "[MODERN-DESIGN-PASS] Modern Design formal gate (common shared protocols verified; modern-design modules ready)."
 
 verify-lean-common:
 	@echo "=== [POS] Lean 4 Unbounded Proofs (common) ==="

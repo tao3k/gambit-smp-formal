@@ -4,17 +4,18 @@ Unified formal verification suite for Gambit SMP concurrency contracts,
 organized by architectural boundary so GC-agnostic runtime protocols are proved
 once and shared across branches while GC/runtime-specific proofs stay isolated:
 
-- `common/`: GC-agnostic SMP protocols shared by both `smp-fixes` (official
-  Gambit) and `modern-c` (atomic primitives, checked `vector-inc!`, thread lock
-  hierarchy & three-stage exit visibility, scheduler & promise-chain
+- `common/`: GC-agnostic SMP protocols shared by both `official-gambit`
+  (`smp-fixes`) and `modern-design` (atomic primitives, checked `vector-inc!`,
+  thread lock hierarchy & three-stage exit visibility, scheduler & promise-chain
   publication, interrupt delivery & procedural interrupts).
 - `official-gambit/`: Official Gambit STW-GC-specific contracts (`smp-fixes`:
   GCHT inline RW-lock & cursor pins, cross-processor will drain + `dynamic-wind`
   escape guard, permanent bump allocator & symkey snapshot, still-object
   refcounts, heap resize floor, `os_condvar_select` refcounts, `select_abort`
   fdset sizing, Win32 `PASS_CHECK`).
-- `modern-c/`: Reserved for next-generation parallel/generational GC and
-  per-core runtime contracts.
+- `modern-design/`: Next-generation parallel/generational GC, write barriers,
+  per-core memory, and modern runtime contracts (governed by the four
+  completeness gates in `modern-design/README.md`).
 
 This repository combines **three complementary verification engines** — unbounded
 inductive theorem proving (**Lean 4**), bounded exhaustive & symbolic state-space
@@ -36,7 +37,7 @@ symbolic verification (**CBMC**) — paired with **45 red-team negative mutants*
 ```bash
 make verify-official       # Audit official Gambit SMP fixes (common + official-gambit)
 make verify-common         # GC-agnostic shared SMP concurrency protocols only
-make verify-modern-c       # Common + modern-c branch contracts
+make verify-modern-design  # Common + modern-design contracts
 make verify                # Run all targets
 make verify-lean           # Unbounded Lean 4 proofs + axiom purity check
 make verify-quint-tlc      # Exhaustive TLC state-space verification
