@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/global-unload-and-module-handles) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/global_unload_module_handle_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/global-unload-and-module-handles) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/global_unload_module_handle_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "handle_after_unload_req|s/val block_new_handles_on_unload = true/val block_new_handles_on_unload = false/" \
+      "unload_with_active_handles|s/val wait_zero_handles_before_unload = true/val wait_zero_handles_before_unload = false/" \
+      "nonatomic_handle_rc|s/val atomic_handle_refcount = true/val atomic_handle_refcount = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_gu_${lbl}.qnt"; \
+      sed "$expr" quint/global_unload_module_handle_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/global_unload_module_handle_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

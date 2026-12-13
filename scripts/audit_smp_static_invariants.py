@@ -9,6 +9,7 @@ import tempfile
 
 from static_gates import (
     check_c_locks_no_gc_safepoint,
+    check_cte_trace_and_module_config_invariants,
     check_device_port_seek_close_and_reentrant_err_invariants,
     check_mutex_unlock_before_destroy,
     check_scheduler_deq_and_start_on_invariants,
@@ -280,6 +281,56 @@ def run_self_tests() -> None:
         io_c_p.write_text(orig_io_c2, encoding="utf-8")
         print("PASS [SELF-TEST 6c]: Caught concurrent d->tls != NULL read in tcp_client_select_raw_virt")
 
+        # Self-test 7a: unlocked ##cte-mutate-top-cte! & in-place ##top-cte-add-macro-no-dups!
+        eval_p = base / "lib" / "_eval.scm"
+        eval_p.write_text(
+            "(define (##cte-mutate-top-cte! cte proc) (##cte-top-cte-set! cte (proc (##cte-top-cte cte))))\n"
+            "(define (##top-cte-add-macro-no-dups! top-cte name def) (##cte-parent-cte-set! top-cte def))\n",
+            encoding="utf-8",
+        )
+        e7a = check_cte_trace_and_module_config_invariants(base)
+        assert any("CTE-CAS" in e for e in e7a) and any("CTE-IMMUTABLE" in e for e in e7a), f"Self-test 7a failed: {e7a}"
+        eval_p.unlink()
+        print("PASS [SELF-TEST 7a]: Caught unlocked CTE RMW and in-place tail mutation")
+
+        # Self-test 7b: unlocked ##trace/##untrace/##break/##unbreak in _repl.scm
+        repl_p = base / "lib" / "_repl.scm"
+        repl_p.write_text(
+            "(define-prim (##trace proc) (set! ##trace-list (cons proc ##trace-list)))\n"
+            "(define-prim (##untrace proc) (set! ##trace-list '()))\n"
+            "(define-prim (##break proc) (set! ##break-list (cons proc ##break-list)))\n"
+            "(define-prim (##unbreak proc) (set! ##break-list '()))\n",
+            encoding="utf-8",
+        )
+        e7b = check_cte_trace_and_module_config_invariants(base)
+        assert len([e for e in e7b if "REPL-TRACE-LOCK" in e]) == 4, f"Self-test 7b failed: {e7b}"
+        repl_p.unlink()
+        print("PASS [SELF-TEST 7b]: Caught unlocked ##trace/##untrace/##break/##unbreak")
+
+        # Self-test 7c: unlocked module-whitelist/search-order RMW & unfenced setup.c getters/setters
+        mod_p = base / "lib" / "_module.scm"
+        mod_p.write_text(
+            "(define-prim&proc (module-whitelist-reset!) (##set-module-whitelist! '()))\n"
+            "(define-prim&proc (module-whitelist-add! s) (##set-module-whitelist! (cons s (##get-module-whitelist))))\n"
+            "(define-prim&proc (module-search-order-reset!) (##set-module-search-order! '()))\n"
+            "(define-primitive (module-search-order-add! d) (##set-module-search-order! (cons d (##get-module-search-order))))\n",
+            encoding="utf-8",
+        )
+        setup_p = base / "lib" / "setup.c"
+        orig_setup = setup_p.read_text(encoding="utf-8")
+        setup_p.write_text(
+            "___EXP_FUNC(___UCS_2STRING*,___get_module_search_order) ___PVOID { return x; }\n"
+            "___EXP_FUNC(void,___set_module_search_order)(___UCS_2STRING *x) { y = x; }\n"
+            "___EXP_FUNC(___UCS_2STRING*,___get_module_whitelist) ___PVOID { return x; }\n"
+            "___EXP_FUNC(void,___set_module_whitelist)(___UCS_2STRING *x) { y = x; }\n",
+            encoding="utf-8",
+        )
+        e7c = check_cte_trace_and_module_config_invariants(base)
+        assert len([e for e in e7c if "MODULE-CFG-LOCK" in e]) == 4 and len([e for e in e7c if "SETUP-PUB" in e]) == 4, f"Self-test 7c failed: {e7c}"
+        mod_p.unlink()
+        setup_p.write_text(orig_setup, encoding="utf-8")
+        print("PASS [SELF-TEST 7c]: Caught unlocked module-config RMW and unfenced setup_params pointers")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -298,7 +349,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 6 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 7 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

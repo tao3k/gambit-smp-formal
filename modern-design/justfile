@@ -47,12 +47,16 @@ mod lazy-split-and-node-pool
 mod nr-inflight-and-anchor-retirement
 mod runtime-tls-and-image-enrollment
 mod sfun-admission-and-section-leases
+mod dedicated-copy-and-default-leases
+mod emission-view-and-node-storage
+mod global-unload-and-module-handles
+mod frame-cursor-and-roots
 
-# Run full Modern Design verification gate (common + 44 modular domain folders)
+# Run full Modern Design verification gate (common + 48 modular domain folders)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 44 domain modules) succeeded."
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 48 domain modules) succeeded."
 
-# Verify all unbounded Lean 4 + LeanPoo proofs (common + 44 modern-design domains) & axiom purity via Lake
+# Verify all unbounded Lean 4 + LeanPoo proofs (common + 48 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
     "{{LAKE}}" --dir .. build GambitCommon GambitModern
@@ -103,6 +107,10 @@ verify-quint-tlc-only:
     @just nr-inflight-and-anchor-retirement verify-quint-tlc
     @just runtime-tls-and-image-enrollment verify-quint-tlc
     @just sfun-admission-and-section-leases verify-quint-tlc
+    @just dedicated-copy-and-default-leases verify-quint-tlc
+    @just emission-view-and-node-storage verify-quint-tlc
+    @just global-unload-and-module-handles verify-quint-tlc
+    @just frame-cursor-and-roots verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -146,6 +154,10 @@ verify-quint-apalache-only:
     @just nr-inflight-and-anchor-retirement verify-quint-apalache
     @just runtime-tls-and-image-enrollment verify-quint-apalache
     @just sfun-admission-and-section-leases verify-quint-apalache
+    @just dedicated-copy-and-default-leases verify-quint-apalache
+    @just emission-view-and-node-storage verify-quint-apalache
+    @just global-unload-and-module-handles verify-quint-apalache
+    @just frame-cursor-and-roots verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -228,6 +240,10 @@ verify-mutants-only:
     @just nr-inflight-and-anchor-retirement verify-mutants
     @just runtime-tls-and-image-enrollment verify-mutants
     @just sfun-admission-and-section-leases verify-mutants
+    @just dedicated-copy-and-default-leases verify-mutants
+    @just emission-view-and-node-storage verify-mutants
+    @just global-unload-and-module-handles verify-mutants
+    @just frame-cursor-and-roots verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

@@ -4,6 +4,7 @@ import ProcessEnvAndWillLifecycle
 import CachesHandlersAndOsLocks
 import SchedulerBarrierAndResize
 import DevicePortSeekCloseAndErrFmt
+import CteCasTraceHookAndModuleConfig
 
 /-!
 # Official Gambit Shared Structures & Lifecycle Proof Facade

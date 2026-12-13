@@ -6,7 +6,7 @@
     {
       "domain": "symkey_table",
       "formal_artifacts": [
-        "official-gambit/quint/global_perm_symkey_contracts.qnt",
+        "official-gambit/quint/symkey_intern_and_snapshot_contracts.qnt",
         "official-gambit/lean/GlobalPermAndSymkey.lean",
         "official-gambit/cbmc/smp_global_mem_cbmc.c"
       ],
@@ -141,7 +141,7 @@
         }
       ],
       "dimensions": {
-        "multi_hop_or_scale": "Unbounded symbol/keyword interning uniqueness in GlobalPermAndSymkey.lean and concurrent rehash during snapshot in global_perm_symkey_contracts.qnt.",
+        "multi_hop_or_scale": "Unbounded symbol/keyword interning uniqueness in GlobalPermAndSymkey.lean and concurrent rehash during snapshot in symkey_intern_and_snapshot_contracts.qnt.",
         "non_local_or_error_flow": "Heap allocation occurs outside GLOBAL_MEM_LOCK; heap-overflow exception retry preserves lock-free safety.",
         "external_observers": "Concurrent ##symbol-table-foldl / ##global-var-table-foldl observers race with bucket growth and rehash.",
         "liveness_or_bounded_progress": "Geometric capacity headroom prevents capacity-mismatch retry livelock under continuous symbol interning.",
@@ -152,7 +152,7 @@
       "domain": "gc_hash_table",
       "formal_artifacts": [
         "official-gambit/quint/shared_runtime_structures.qnt",
-        "official-gambit/quint/global_perm_symkey_contracts.qnt",
+        "official-gambit/quint/perm_alloc_and_still_rc_contracts.qnt",
         "official-gambit/lean/RuntimeStructuresAndQueues.lean",
         "official-gambit/lean/GlobalPermAndSymkey.lean",
         "official-gambit/cbmc/smp_global_mem_cbmc.c"
@@ -2967,6 +2967,154 @@
         "external_observers": "Broadcasting rdevice-condvar/wdevice-condvar in ##close-device wakes blocked SMP waiters regardless of platform select(2) close semantics; atomic want_op avoids d->tls close races.",
         "liveness_or_bounded_progress": "Unlocked force-output + locked wlo==whi recheck drains concurrent writes before seeking without blocking waiters indefinitely.",
         "platform_macro_or_startup": "Supports GNU strerror_r, XSI POSIX strerror_r, Windows strerror_s, OpenSSL ERR_error_string_n, stack-local USE_syslog fallback, and both C/JS universal targets."
+      }
+    },
+    {
+      "domain": "cte_cas_trace_hook_and_module_config",
+      "formal_artifacts": [
+        "official-gambit/quint/cte_cas_trace_and_module_config_interleaving.qnt",
+        "official-gambit/lean/CteCasTraceHookAndModuleConfig.lean",
+        "official-gambit/cbmc/smp_scheduler_port_cbmc.c"
+      ],
+      "scan_files": [
+        "lib/_eval.scm",
+        "lib/_repl.scm",
+        "lib/_module.scm",
+        "lib/setup.c"
+      ],
+      "symbol_patterns": [
+        "##cte-mutate-top-cte!|##top-cte-add-macro-no-dups!|##trace-break-mutex|##module-config-mutex|___set_module_search_order|___set_module_whitelist"
+      ],
+      "expected_sites": [
+        {
+          "file": "lib/_eval.scm",
+          "scope": "##cte-mutate-top-cte!",
+          "role": "lock_free_vector_cas_loop",
+          "modeled_in": [
+            "cte_cas_retry_preserves_all_committed_macros_and_immutability",
+            "MUTANT_CTE_UNLOCKED_RMW"
+          ]
+        },
+        {
+          "file": "lib/_eval.scm",
+          "scope": "##top-cte-add-macro!",
+          "role": "atomic_namespace_resolution_inside_cas",
+          "modeled_in": [
+            "cte_cas_retry_preserves_all_committed_macros_and_immutability"
+          ]
+        },
+        {
+          "file": "lib/_eval.scm",
+          "scope": "##top-cte-add-macro-no-dups!",
+          "role": "immutable_delegation",
+          "modeled_in": [
+            "cte_cas_retry_preserves_all_committed_macros_and_immutability"
+          ]
+        },
+        {
+          "file": "lib/_eval.scm",
+          "scope": "##top-cte-process-declare!",
+          "role": "cte_cas_caller",
+          "modeled_in": [
+            "cte_cas_retry_preserves_all_committed_macros_and_immutability"
+          ]
+        },
+        {
+          "file": "lib/_eval.scm",
+          "scope": "##top-cte-process-namespace!",
+          "role": "cte_cas_caller",
+          "modeled_in": [
+            "cte_cas_retry_preserves_all_committed_macros_and_immutability"
+          ]
+        },
+        {
+          "file": "lib/_repl.scm",
+          "scope": "##trace-break-mutex",
+          "role": "trace_break_mutex_def",
+          "modeled_in": [
+            "trace_break_mutex_maintains_hook_and_list_bijection"
+          ]
+        },
+        {
+          "file": "lib/_repl.scm",
+          "scope": "##trace",
+          "role": "serialized_trace_install",
+          "modeled_in": [
+            "trace_break_mutex_maintains_hook_and_list_bijection"
+          ]
+        },
+        {
+          "file": "lib/_repl.scm",
+          "scope": "##untrace",
+          "role": "serialized_trace_remove",
+          "modeled_in": [
+            "trace_break_mutex_maintains_hook_and_list_bijection"
+          ]
+        },
+        {
+          "file": "lib/_repl.scm",
+          "scope": "##break",
+          "role": "serialized_break_install",
+          "modeled_in": [
+            "trace_break_mutex_maintains_hook_and_list_bijection"
+          ]
+        },
+        {
+          "file": "lib/_repl.scm",
+          "scope": "##unbreak",
+          "role": "serialized_break_remove",
+          "modeled_in": [
+            "trace_break_mutex_maintains_hook_and_list_bijection"
+          ]
+        },
+        {
+          "file": "lib/_module.scm",
+          "scope": "##module-config-mutex",
+          "role": "module_config_mutex_def",
+          "modeled_in": [
+            "module_config_mutex_and_release_acquire_publication"
+          ]
+        },
+        {
+          "file": "lib/_module.scm",
+          "scope": "define-prim&proc",
+          "role": "serialized_whitelist_and_search_order_reset",
+          "modeled_in": [
+            "module_config_mutex_and_release_acquire_publication"
+          ]
+        },
+        {
+          "file": "lib/_module.scm",
+          "scope": "define-primitive",
+          "role": "serialized_search_order_add",
+          "modeled_in": [
+            "module_config_mutex_and_release_acquire_publication"
+          ]
+        },
+        {
+          "file": "lib/setup.c",
+          "scope": "<file-scope>",
+          "role": "setup_params_release_acquire_defs",
+          "modeled_in": [
+            "module_config_mutex_and_release_acquire_publication",
+            "MUTANT_SETUP_PARAMS_UNFENCED_PUB"
+          ]
+        },
+        {
+          "file": "lib/setup.c",
+          "scope": "setup_dynamic_linking",
+          "role": "gstate_export_table",
+          "modeled_in": [
+            "module_config_mutex_and_release_acquire_publication"
+          ]
+        }
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary concurrent macro/declare/namespace updates on ##interaction-cte, trace/break toggles, and module whitelist/search-order updates across all SMP processors.",
+        "non_local_or_error_flow": "Lock-free ##vector-cas! in ##cte-mutate-top-cte! holds no mutex so syntax/namespace parse errors unwind cleanly; module-whitelist-add! parses modref before locking.",
+        "external_observers": "Immutable persistent CTE chains allow concurrent ##cte-lookup and ##top-cte-clone without observing torn tail links; release/acquire setup_params pointers publish full string buffers.",
+        "liveness_or_bounded_progress": "CAS retry in ##cte-mutate-top-cte! makes system-wide progress on every contention step; trace/break and module-config critical sections run pure non-blocking updates with interrupts disabled.",
+        "platform_macro_or_startup": "Uses native ##vector-cas! and macro-mutex-lock! supported on both C SMP and JS universal targets, plus ___WORD_LOAD_ACQUIRE/___WORD_STORE_RELEASE in lib/setup.c."
       }
     }
   ]

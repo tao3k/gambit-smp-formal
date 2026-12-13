@@ -31,6 +31,7 @@ roots = [
   "CachesHandlersAndOsLocks",
   "SchedulerBarrierAndResize",
   "DevicePortSeekCloseAndErrFmt",
+  "CteCasTraceHookAndModuleConfig",
   "SharedStructuresAndLifecycle",
   "GlobalPermAndSymkey",
   "PooRuntimeReuse",
@@ -257,6 +258,26 @@ roots = ["RuntimeTlsImageLaws"]
 name = "SfunAdmissionLeasesLaws"
 srcDir = "modern-design/sfun-admission-and-section-leases/lean"
 roots = ["SfunAdmissionLeasesLaws"]
+
+[[lean_lib]]
+name = "DedicatedCopyLeasesLaws"
+srcDir = "modern-design/dedicated-copy-and-default-leases/lean"
+roots = ["DedicatedCopyLeasesLaws"]
+
+[[lean_lib]]
+name = "EmissionViewStorageLaws"
+srcDir = "modern-design/emission-view-and-node-storage/lean"
+roots = ["EmissionViewStorageLaws"]
+
+[[lean_lib]]
+name = "GlobalUnloadModuleHandleLaws"
+srcDir = "modern-design/global-unload-and-module-handles/lean"
+roots = ["GlobalUnloadModuleHandleLaws"]
+
+[[lean_lib]]
+name = "FrameCursorRootsLaws"
+srcDir = "modern-design/frame-cursor-and-roots/lean"
+roots = ["FrameCursorRootsLaws"]
 
 [[lean_lib]]
 name = "GambitModern"

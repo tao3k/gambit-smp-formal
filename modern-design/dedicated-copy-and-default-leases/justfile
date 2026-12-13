@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/dedicated-copy-and-default-leases) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/dedicated_copy_leases_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/dedicated-copy-and-default-leases) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/dedicated_copy_leases_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "lease_cas_bypass|s/val use_lease_cas = true/val use_lease_cas = false/" \
+      "capacity_overcommit|s/val enforce_capacity_cap = true/val enforce_capacity_cap = false/" \
+      "retire_while_leased|s/val release_before_retire = true/val release_before_retire = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_dc_${lbl}.qnt"; \
+      sed "$expr" quint/dedicated_copy_leases_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/dedicated_copy_leases_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

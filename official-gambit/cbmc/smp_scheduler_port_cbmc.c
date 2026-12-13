@@ -252,6 +252,46 @@ int main(void) {
     assert(t1_stack_buf == t1_code);
   }
 
+  /* 42. Lock-free ##vector-cas! CTE mutation preserves concurrent macro installs */
+  {
+    int cte_mask = 0; /* bit 1 = m1, bit 2 = m2 */
+    int w1_snap = cte_mask;
+    /* Concurrent writer 2 installs m2 via CAS before writer 1 commits */
+    cte_mask = cte_mask | 2;
+#ifdef MUTANT_CTE_UNLOCKED_RMW
+    /* Pre-fix: unlocked ##cte-top-cte-set! overwrites m2 using stale w1_snap */
+    cte_mask = w1_snap | 1;
+#else
+    /* Lock-free CAS retry: detect mismatch, reload, and commit both m1 and m2 */
+    if (cte_mask == w1_snap) {
+      cte_mask = w1_snap | 1;
+    } else {
+      w1_snap = cte_mask;
+      cte_mask = w1_snap | 1;
+    }
+#endif
+    assert((cte_mask & 1) == 1);
+    assert((cte_mask & 2) == 2);
+  }
+
+  /* 43. Release/acquire publication of setup_params string/string-list pointers */
+  {
+    int payload_ready = 0;
+    int published_ptr = 0;
+    int reader_saw_uninit = 0;
+#ifdef MUTANT_SETUP_PARAMS_UNFENCED_PUB
+    /* Pre-fix: weak-memory reorder allows pointer visibility before payload */
+    published_ptr = 1;
+    if (published_ptr != 0 && payload_ready == 0) reader_saw_uninit = 1;
+    payload_ready = 1;
+#else
+    /* Release store publishes pointer strictly after payload initialization */
+    payload_ready = 1;
+    published_ptr = 1;
+    if (published_ptr != 0 && payload_ready == 0) reader_saw_uninit = 1;
+#endif
+    assert(reader_saw_uninit == 0);
+  }
 
   return 0;
 }

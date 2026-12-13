@@ -9,6 +9,7 @@ from .c_gates import (
     check_signal_handler_async_safety,
 )
 from .scheme_io_gates import (
+    check_cte_trace_and_module_config_invariants,
     check_device_port_seek_close_and_reentrant_err_invariants,
     check_scheduler_deq_and_start_on_invariants,
     check_universal_target_c_code,
@@ -23,4 +24,5 @@ def run_all_gates(root: pathlib.Path) -> list[str]:
     errors.extend(check_mutex_unlock_before_destroy(root))
     errors.extend(check_scheduler_deq_and_start_on_invariants(root))
     errors.extend(check_device_port_seek_close_and_reentrant_err_invariants(root))
+    errors.extend(check_cte_trace_and_module_config_invariants(root))
     return errors

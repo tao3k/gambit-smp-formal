@@ -189,3 +189,80 @@ def check_device_port_seek_close_and_reentrant_err_invariants(root: pathlib.Path
     return errors
 
 
+def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str]:
+    """Gate 7: Lock-free ##vector-cas! CTE mutation (no in-place tail mutation),
+    serialized ##trace/##untrace/##break/##unbreak, serialized module-whitelist/search-order
+    RMW, and acquire/release setup_params string pointer publication."""
+    errors: list[str] = []
+
+    eval_scm = root / "lib" / "_eval.scm"
+    if eval_scm.exists():
+        txt = eval_scm.read_text(encoding="utf-8", errors="ignore")
+        m_mut = re.search(r"\(define\s+\(##cte-mutate-top-cte!(?=\s|\))", txt)
+        if m_mut:
+            body = txt[m_mut.start() : m_mut.start() + 500]
+            if "##vector-cas!" not in body:
+                errors.append(
+                    "CTE-CAS: lib/_eval.scm ##cte-mutate-top-cte! must use lock-free ##vector-cas!"
+                )
+        m_nodups = re.search(r"\(define\s+\(##top-cte-add-macro-no-dups!(?=\s|\))", txt)
+        if m_nodups:
+            body = txt[m_nodups.start() : m_nodups.start() + 650]
+            if "##cte-parent-cte-set!" in body:
+                errors.append(
+                    "CTE-IMMUTABLE: lib/_eval.scm ##top-cte-add-macro-no-dups! must not mutate "
+                    "parent-cte in place; delegate to immutable ##top-cte-add-macro!"
+                )
+
+    repl_scm = root / "lib" / "_repl.scm"
+    if repl_scm.exists():
+        txt = repl_scm.read_text(encoding="utf-8", errors="ignore")
+        for fn in ("##trace", "##untrace", "##break", "##unbreak"):
+            m_fn = re.search(rf"\(define-prim\s+\({re.escape(fn)}\s+proc\)", txt)
+            if m_fn:
+                body = txt[m_fn.start() : m_fn.start() + 900]
+                if "##trace-break-mutex" not in body:
+                    errors.append(
+                        f"REPL-TRACE-LOCK: lib/_repl.scm {fn} must serialize entry-hook and list "
+                        "updates under ##trace-break-mutex"
+                    )
+
+    mod_scm = root / "lib" / "_module.scm"
+    if mod_scm.exists():
+        txt = mod_scm.read_text(encoding="utf-8", errors="ignore")
+        for fn in (
+            "module-whitelist-reset!",
+            "module-whitelist-add!",
+            "module-search-order-reset!",
+            "module-search-order-add!",
+        ):
+            m_fn = re.search(rf"\(define-(?:prim&proc|primitive)\s+\({re.escape(fn)}(?=\s|\))", txt)
+            if m_fn:
+                body = txt[m_fn.start() : m_fn.start() + 800]
+                if "##module-config-mutex" not in body:
+                    errors.append(
+                        f"MODULE-CFG-LOCK: lib/_module.scm {fn} must serialize read-modify-write "
+                        "under ##module-config-mutex"
+                    )
+
+    setup_c = root / "lib" / "setup.c"
+    if setup_c.exists():
+        txt = setup_c.read_text(encoding="utf-8", errors="ignore")
+        for fn, required_op in (
+            ("___get_module_search_order", "___WORD_LOAD_ACQUIRE"),
+            ("___set_module_search_order", "___WORD_STORE_RELEASE"),
+            ("___get_module_whitelist", "___WORD_LOAD_ACQUIRE"),
+            ("___set_module_whitelist", "___WORD_STORE_RELEASE"),
+        ):
+            m_fn = re.search(rf"___EXP_FUNC\([^,]+,\s*{fn}\)", txt)
+            if m_fn:
+                body = txt[m_fn.start() : m_fn.start() + 650]
+                if required_op not in body:
+                    errors.append(
+                        f"SETUP-PUB: lib/setup.c {fn} must use {required_op} under SMP"
+                    )
+
+    return errors
+
+
+

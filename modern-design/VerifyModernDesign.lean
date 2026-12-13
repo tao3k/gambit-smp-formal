@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 44 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 48 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -16,8 +16,10 @@
 -- escrow-critical-tail-and-copy-custody, chain-seal-and-derivation,
 -- continuation-restore-and-guards, frame-activation-and-commit,
 -- rc-storage-and-grace, lazy-split-and-node-pool,
--- nr-inflight-and-anchor-retirement, runtime-tls-and-image-enrollment, and
--- sfun-admission-and-section-leases).
+-- nr-inflight-and-anchor-retirement, runtime-tls-and-image-enrollment,
+-- sfun-admission-and-section-leases, dedicated-copy-and-default-leases,
+-- emission-view-and-node-storage, global-unload-and-module-handles, and
+-- frame-cursor-and-roots).
 
 import PooContracts
 import PooObjectSystem
@@ -69,6 +71,10 @@ import LazySplitNodePoolLaws
 import NrInflightAnchorLaws
 import RuntimeTlsImageLaws
 import SfunAdmissionLeasesLaws
+import DedicatedCopyLeasesLaws
+import EmissionViewStorageLaws
+import GlobalUnloadModuleHandleLaws
+import FrameCursorRootsLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -466,3 +472,18 @@ import SfunAdmissionLeasesLaws
 #print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_admission_section_leases_trace_sound
 #print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_section_retired_implies_zero_leases_and_closed
 #print axioms Gambit.ModernDesign.SfunAdmissionAndSectionLeases.sfun_admission_registry_patch_preserves_certificate
+
+-- Modern Design: Dedicated copy & default-lease composition (LeanPoo product + reuse)
+#print axioms Gambit.ModernDesign.DedicatedCopyAndDefaultLeases.dedicated_copy_default_lease_product_trace_sound
+#print axioms Gambit.ModernDesign.DedicatedCopyAndDefaultLeases.dedicated_copy_registry_patch_preserves_certificate
+
+-- Modern Design: Emission view & node storage authority (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.EmissionViewAndNodeStorage.emission_view_storage_guard_mixin_trace_sound
+
+-- Modern Design: Global unload & module handle refcounts (LeanPoo product + reuse)
+#print axioms Gambit.ModernDesign.GlobalUnloadAndModuleHandles.global_unload_module_handle_product_trace_sound
+#print axioms Gambit.ModernDesign.GlobalUnloadAndModuleHandles.global_unload_registry_patch_preserves_certificate
+
+-- Modern Design: Frame cursor native bounds & sealed root completeness (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.FrameCursorAndRoots.frame_cursor_roots_trace_sound
+#print axioms Gambit.ModernDesign.FrameCursorAndRoots.frame_cursor_registry_patch_preserves_certificate
