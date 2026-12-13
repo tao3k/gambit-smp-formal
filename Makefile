@@ -18,6 +18,8 @@ verify-quint:
 	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/shared_runtime_structures.qnt
 	@echo "=== [POS] Quint: lifecycle_memory_io_contracts ==="
 	$(QUINT) verify --invariant=inv_all --max-steps=8 quint/lifecycle_memory_io_contracts.qnt
+	@echo "=== [POS] Quint: interrupt_delivery_contracts ==="
+	$(QUINT) verify --invariant=inv_all --max-steps=8 quint/interrupt_delivery_contracts.qnt
 
 verify-cbmc:
 	@echo "=== [POS] CBMC: smp_foundation_cbmc ==="
@@ -134,3 +136,33 @@ verify-mutants:
 	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_ticketlock_acq.qnt >/dev/null 2>&1; then \
 	  rm -f $(TMPDIR)/mut_ticketlock_acq.qnt; echo "FAIL: ticketlock acquire mutant escaped!"; exit 1; \
 	else rm -f $(TMPDIR)/mut_ticketlock_acq.qnt; echo "PASS [NEG-CAUGHT]: ticketlock missing load-acquire"; fi
+	@echo "=== [NEG 20] Quint mutant: get_next_high_level_interrupt leaves stale next link ==="
+	@sed 's/val detach_on_pop = true/val detach_on_pop = false/' \
+	  quint/interrupt_delivery_contracts.qnt > $(TMPDIR)/mut_intr_detach.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=6 $(TMPDIR)/mut_intr_detach.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_intr_detach.qnt; echo "FAIL: stale interrupt next-link mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_intr_detach.qnt; echo "PASS [NEG-CAUGHT]: stale interrupt next-link aliasing"; fi
+	@echo "=== [NEG 21] Quint mutant: get_next_high_level_interrupt omits INTR_OTHER re-arm ==="
+	@sed 's/val rearm_when_more = true/val rearm_when_more = false/' \
+	  quint/interrupt_delivery_contracts.qnt > $(TMPDIR)/mut_intr_rearm.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_intr_rearm.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_intr_rearm.qnt; echo "FAIL: missing INTR_OTHER re-arm mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_intr_rearm.qnt; echo "PASS [NEG-CAUGHT]: stranded INTR_OTHER queue on non-local exit"; fi
+	@echo "=== [NEG 22] Quint mutant: service_interrupts omits Dekker barrier after STACK_TRIP_OFF ==="
+	@sed 's/val dekker_fence = true/val dekker_fence = false/' \
+	  quint/interrupt_delivery_contracts.qnt > $(TMPDIR)/mut_intr_dekker.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=6 $(TMPDIR)/mut_intr_dekker.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_intr_dekker.qnt; echo "FAIL: Dekker barrier mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_intr_dekker.qnt; echo "PASS [NEG-CAUGHT]: lost stack_trip without Dekker barrier"; fi
+	@echo "=== [NEG 23] Quint mutant: async ##thread-intr! raises on idle processor for terminated target ==="
+	@sed 's/val async_safe_on_terminated = true/val async_safe_on_terminated = false/' \
+	  quint/interrupt_delivery_contracts.qnt > $(TMPDIR)/mut_intr_async_idle.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_intr_async_idle.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_intr_async_idle.qnt; echo "FAIL: async idle-processor raise mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_intr_async_idle.qnt; echo "PASS [NEG-CAUGHT]: idle-processor async raise on terminated target"; fi
+	@echo "=== [NEG 24] Quint mutant: sync ##thread-intr! leaks owned result-mutex on target termination ==="
+	@sed 's/val sync_uses_anonymous_lock = true/val sync_uses_anonymous_lock = false/' \
+	  quint/interrupt_delivery_contracts.qnt > $(TMPDIR)/mut_intr_sync_leak.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_intr_sync_leak.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_intr_sync_leak.qnt; echo "FAIL: sync result-mutex leak mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_intr_sync_leak.qnt; echo "PASS [NEG-CAUGHT]: sync result-mutex owner leak on abandon"; fi
