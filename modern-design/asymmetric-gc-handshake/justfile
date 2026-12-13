@@ -1,0 +1,32 @@
+# Modular verification recipes for Asymmetric GC Handshake & Forwarding CAS.
+# Zero-Mirror separation:
+#   - Lean 4 + LeanPoo: unbounded `∀ Proc Obj` closure & exclusivity laws
+#   - Quint (TLC + Apalache + mutants): multi-actor handshake & 3-state CAS races
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+LAKE  := env_var_or_default("LAKE", "lake")
+QUINT := env_var_or_default("QUINT", "quint")
+
+default: verify
+
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build AsymmetricHandshakeLaws
+
+verify-quint-tlc:
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/asymmetric_handshake_interleaving.qnt
+
+verify-quint-apalache:
+    "{{QUINT}}" verify --backend=apalache --max-steps=8 --invariant=inv_all quint/asymmetric_handshake_interleaving.qnt
+
+verify-mutants:
+    @set -e; \
+    for s in step_mutant_coord_running step_mutant_ffi_exit_race step_mutant_fwd_overwrite; do \
+      if "{{QUINT}}" verify --backend=tlc --step="$s" --invariant=inv_all quint/asymmetric_handshake_interleaving.qnt >/dev/null 2>&1; then \
+        echo "FAIL: mutant $s was NOT caught!"; exit 1; \
+      else \
+        echo "  [NEG-CAUGHT] asymmetric_handshake_interleaving :: $s"; \
+      fi; \
+    done

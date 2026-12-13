@@ -1,11 +1,12 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 19 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 21 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
 -- fiber-nurseries, parallel-futures, generators-and-unwind,
 -- concurrent-tables-and-queues, heterogeneous-parker-and-affinity,
--- ffi-roots-and-oldgen-reclaim, and multishot-replay-and-capabilities).
+-- ffi-roots-and-oldgen-reclaim, multishot-replay-and-capabilities,
+-- asymmetric-gc-handshake, and binding-read-activation).
 
 import PooContracts
 import PooObjectSystem
@@ -31,6 +32,8 @@ import ConcurrentQueuesAndWeakTables
 import HeterogeneousSchedulingLaws
 import OldGenPartitionAndReclaimLaws
 import SnapshotAndCapabilityLaws
+import AsymmetricHandshakeLaws
+import BindingActivationLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -295,3 +298,19 @@ import SnapshotAndCapabilityLaws
 #print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.region_exit_strict_dominance
 #print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.multishot_linear_pipeline_assoc
 #print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.continuation_mop_dispatch_sound
+
+-- Modern Design: Asymmetric GC handshake, cyclic nursery closure & remote sweep laws
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.cyclic_nursery_reach_is_closed
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.cyclic_promote_preserves_shared_closed
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.coord_ffi_scan_preserves_exclusivity
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.chez_creator_ownership_race_free
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.chez_remote_sweep_conserves_work
+#print axioms Gambit.ModernDesign.AsymmetricHandshakeLaws.handshake_policy_patch_reuses_certificate
+
+-- Modern Design: Dynamic binding read activation & global page dispatch refinement laws
+#print axioms Gambit.ModernDesign.BindingActivationLaws.singlePage_equiv_dualPage
+#print axioms Gambit.ModernDesign.BindingActivationLaws.fast_dispatch_equiv_slow_dispatch
+#print axioms Gambit.ModernDesign.BindingActivationLaws.freeze_preserves_wellFormed
+#print axioms Gambit.ModernDesign.BindingActivationLaws.freeze_blocks_fast_read
+#print axioms Gambit.ModernDesign.BindingActivationLaws.safeClose_preserves_wellFormed
+#print axioms Gambit.ModernDesign.BindingActivationLaws.binding_mop_dispatch_sound

@@ -128,6 +128,16 @@ srcDir = "modern-design/multishot-replay-and-capabilities/lean"
 roots = ["SnapshotAndCapabilityLaws"]
 
 [[lean_lib]]
+name = "AsymmetricHandshakeLaws"
+srcDir = "modern-design/asymmetric-gc-handshake/lean"
+roots = ["AsymmetricHandshakeLaws"]
+
+[[lean_lib]]
+name = "BindingActivationLaws"
+srcDir = "modern-design/binding-read-activation/lean"
+roots = ["BindingActivationLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]

@@ -1,0 +1,32 @@
+# Modular verification recipes for Binding Read Activation.
+# Zero-Mirror separation:
+#   - Lean 4 + LeanPoo: unbounded page/dispatch refinement & MOP cache soundness
+#   - Quint (TLC + Apalache + mutants): reader/writer/freeze/close interleavings
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+LAKE  := env_var_or_default("LAKE", "lake")
+QUINT := env_var_or_default("QUINT", "quint")
+
+default: verify
+
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build BindingActivationLaws
+
+verify-quint-tlc:
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/binding_activation_interleaving.qnt
+
+verify-quint-apalache:
+    "{{QUINT}}" verify --backend=apalache --max-steps=8 --invariant=inv_all quint/binding_activation_interleaving.qnt
+
+verify-mutants:
+    @set -e; \
+    for s in step_mutant_stale_fast step_mutant_close_uaf step_mutant_freeze_fast; do \
+      if "{{QUINT}}" verify --backend=tlc --step="$s" --invariant=inv_all quint/binding_activation_interleaving.qnt >/dev/null 2>&1; then \
+        echo "FAIL: mutant $s was NOT caught!"; exit 1; \
+      else \
+        echo "  [NEG-CAUGHT] binding_activation_interleaving :: $s"; \
+      fi; \
+    done
