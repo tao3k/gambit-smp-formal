@@ -21,6 +21,7 @@ concurrency, memory-model, and lifecycle invariant independently.
 | Configuration & Foundation | `quint/smp_foundation_contract.qnt`, `cbmc/smp_foundation_cbmc.c` | 5 Quint safety invariants + CBMC pointer/bounds/overflow checks | Baseline uncoupled `--enable-smp`; non-atomic `debug_settings` lost update; signed FAA overflow UB; unguarded NULL `pstate` detach |
 | Thread Abandonment & Lock Order | `quint/thread_abandonment_lock_order.qnt` | 4 Quint safety invariants (`btq -> canonical threads`, zero self-deadlock, live/abandoned owner) | Holding `thread` lock into `btq-abandon!` (`thread -> btq` inversion) |
 | Scheduler Publication Contracts | `quint/scheduler_publication_contracts.qnt` | 5 Quint safety invariants (locked tgroup snapshot, pinned migration, preserved `R1`, single mailbox, single promise value) | Unlocked tgroup self-loop; unpinned cross-core migration steal; unlocked lazy mailbox overwrite; non-atomic promise overwrite |
+| Shared Runtime Structures | `quint/shared_runtime_structures.qnt` | 5 Quint safety invariants (gcht inline RW-lock & Scheme-index ownership, cross-proc non-reentrant will drain, serial-number lock, CAS registered-modules, shared pipe mutex) | Gcht rehash ignoring live cursor; local-only stranded will; nested will reentrancy; non-CAS lost module; split-mutex pipe FIFO race |
 
 ## Usage
 

@@ -14,6 +14,8 @@ verify-quint:
 	$(QUINT) verify --invariant=inv_all --max-steps=8 quint/thread_abandonment_lock_order.qnt
 	@echo "=== [POS] Quint: scheduler_publication_contracts ==="
 	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/scheduler_publication_contracts.qnt
+	@echo "=== [POS] Quint: shared_runtime_structures ==="
+	$(QUINT) verify --invariant=inv_all --max-steps=10 quint/shared_runtime_structures.qnt
 
 verify-cbmc:
 	@echo "=== [POS] CBMC: smp_foundation_cbmc ==="
@@ -70,3 +72,33 @@ verify-mutants:
 	@if $(QUINT) verify --invariant=inv_all --max-steps=6 $(TMPDIR)/mut_prom.qnt >/dev/null 2>&1; then \
 	  rm -f $(TMPDIR)/mut_prom.qnt; echo "FAIL: non-atomic promise mutant escaped!"; exit 1; \
 	else rm -f $(TMPDIR)/mut_prom.qnt; echo "PASS [NEG-CAUGHT]: non-atomic promise publication"; fi
+	@echo "=== [NEG 10] Quint mutant: gcht rehash ignores live cursor pin ==="
+	@sed 's/and (gcht_cursors == 0)/and true/' \
+	  quint/shared_runtime_structures.qnt > $(TMPDIR)/mut_gcht.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_gcht.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_gcht.qnt; echo "FAIL: gcht RW-lock mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_gcht.qnt; echo "PASS [NEG-CAUGHT]: gcht rehash vs live cursor"; fi
+	@echo "=== [NEG 11] Quint mutant: will drain only pops local processor (strands P1) ==="
+	@sed "s/p1_wills' = 0,/p1_wills' = p1_wills,/" \
+	  quint/shared_runtime_structures.qnt > $(TMPDIR)/mut_will_strand.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_will_strand.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_will_strand.qnt; echo "FAIL: stranded-will mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_will_strand.qnt; echo "PASS [NEG-CAUGHT]: stranded idle-processor will"; fi
+	@echo "=== [NEG 12] Quint mutant: will finalization re-enters on nested INTR_GC ==="
+	@sed 's/val skip_nested = true/val skip_nested = false/' \
+	  quint/shared_runtime_structures.qnt > $(TMPDIR)/mut_will_reent.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_will_reent.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_will_reent.qnt; echo "FAIL: will reentrancy mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_will_reent.qnt; echo "PASS [NEG-CAUGHT]: nested will finalization self-deadlock"; fi
+	@echo "=== [NEG 13] Quint mutant: non-CAS registered-modules drops concurrent entry ==="
+	@sed 's/val cas_ok = (mods_m1 == reg2_snap_m1)/val cas_ok = true/' \
+	  quint/shared_runtime_structures.qnt > $(TMPDIR)/mut_mods.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=6 $(TMPDIR)/mut_mods.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_mods.qnt; echo "FAIL: registered-modules mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_mods.qnt; echo "PASS [NEG-CAUGHT]: unlocked registered-modules lost entry"; fi
+	@echo "=== [NEG 14] Quint mutant: separate per-endpoint pipe mutexes ==="
+	@sed 's/pipe_mutex == "none", \/\/ fixed: shares the SAME mutex as reader/true,/' \
+	  quint/shared_runtime_structures.qnt > $(TMPDIR)/mut_pipe.qnt
+	@if $(QUINT) verify --invariant=inv_all --max-steps=4 $(TMPDIR)/mut_pipe.qnt >/dev/null 2>&1; then \
+	  rm -f $(TMPDIR)/mut_pipe.qnt; echo "FAIL: split-mutex pipe mutant escaped!"; exit 1; \
+	else rm -f $(TMPDIR)/mut_pipe.qnt; echo "PASS [NEG-CAUGHT]: split-mutex pipe concurrent FIFO corruption"; fi
