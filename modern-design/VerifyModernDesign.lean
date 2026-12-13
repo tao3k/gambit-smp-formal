@@ -1,0 +1,66 @@
+-- Master verification entrypoint importing all unbounded Lean 4 proofs for
+-- the next-generation Modern Design runtime (common SMP protocols + modern-design
+-- generational nursery, concurrent SATB/LXR/handshake, SRFI-230, and SRFI-226/fibers).
+
+import SmpFoundation
+import ThreadLockOrderAndScheduler
+import InterruptDelivery
+import GenerationalNurseryAndBarrier
+import ConcurrentMajorSatbAndHandshake
+import Srfi230AtomicsAndNursery
+import FiberWaiterAndOneshotContinuations
+
+-- Common SMP protocols
+#print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
+#print axioms Gambit.SmpFoundation.unsigned_faa_reversible
+#print axioms Gambit.SmpFoundation.multi_vm_cell_isolation
+#print axioms Gambit.SmpFoundation.cas_set_bit_all_preserved
+#print axioms Gambit.SmpFoundation.checked_vector_inc_preserves_fixnum_tag
+#print axioms Gambit.ThreadLockOrderAndScheduler.strict_rank_deadlock_free
+#print axioms Gambit.ThreadLockOrderAndScheduler.single_publication_agreement
+#print axioms Gambit.ThreadLockOrderAndScheduler.migration_affinity_and_r1_preserved
+#print axioms Gambit.ThreadLockOrderAndScheduler.promise_chain_shared_root_uniqueness
+#print axioms Gambit.ThreadLockOrderAndScheduler.three_stage_exit_join_visibility
+#print axioms Gambit.InterruptDelivery.unbounded_detached_queue_safety
+#print axioms Gambit.InterruptDelivery.intr_other_never_stranded
+#print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
+#print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
+#print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
+
+-- Modern Design: Generational nursery & write barrier
+#print axioms Gambit.GenerationalNurseryAndBarrier.write_barrier_records_mature_to_young_edge
+#print axioms Gambit.GenerationalNurseryAndBarrier.local_nursery_reclamation_sound
+#print axioms Gambit.GenerationalNurseryAndBarrier.remset_buffer_geometric_capacity_bounds
+
+-- Modern Design: Concurrent SATB major GC, asymmetric handshake & LXR old-gen
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.coord_ffi_scan_preserves_exclusivity
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.mutator_self_handshake_preserves_inv
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.dekker_asymmetric_observation
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.heterogeneous_core_no_straggler_stall
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.satb_preserves_reachability
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.drc_zero_unreachable_safe
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.cas_forwarding_confluent
+#print axioms Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake.workstealing_drain_measure_decreases
+
+-- Modern Design: SRFI-230 atomics & processor-local nursery promote-on-share
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.promote_preserves_disjointness
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.srfi230_publish_sound
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.local_minor_gc_preserves_all_processors
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.sibling_nursery_untouched
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.pair_cas_mismatch_zero_alloc
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.pair_cas_match_linearizable_and_satb_shaded
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.load_store_order_guards_exact
+#print axioms Gambit.ModernDesign.Srfi230AtomicsAndNursery.vector_atomic_bounds_guard_safe
+
+-- Modern Design: SRFI-226 one-shot continuations, sharded quiescence & unified waiters
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.stepInvoke_preserves_inv
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.consumed_is_absorbing
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.stepPromote_preserves_inv
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.capture_freeze_blocks_aliased_reclaim
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.reclaim_implies_unfrozen_and_denv_match
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.sharded_quiescence_no_false_termination
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.spawn_then_cross_core_complete_preserves_active
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.fiber_rewind_forbids_satb
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.terminal_blocks_claim_and_timeout
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.waiter_handoff_all_interleavings_single_wakeup
+#print axioms Gambit.ModernDesign.FiberWaiterAndOneshotContinuations.drain_mixed_exact_conservation

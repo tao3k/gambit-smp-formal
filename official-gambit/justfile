@@ -1,0 +1,99 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+TMPDIR := env("TMPDIR", "/tmp")
+CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20")
+
+# Run full official-gambit verification gate (common + official-gambit)
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + 50 mutants) succeeded."
+
+# Verify unbounded Lean 4 proofs (common + official-gambit) and axiom purity
+verify-lean:
+    @echo "=== [POS] Lean 4 Unbounded Proofs (common + official-gambit) ==="
+    @trap 'rm -rf .lean-build' EXIT; \
+      just -f ../common/justfile build-lean-oleans "$PWD/.lean-build"; \
+      for m in SharedStructuresAndLifecycle GlobalPermAndSymkey; do \
+        echo "--- Lean 4 (official-gambit): $m ---"; \
+        LEAN_PATH=.lean-build "{{LEAN}}" -o ".lean-build/$m.olean" "lean/$m.lean"; \
+      done; \
+      echo "--- Lean 4: VerifyAll (axiom purity gate) ---"; \
+      OUT="$(LEAN_PATH=.lean-build "{{LEAN}}" lean/VerifyAll.lean)"; \
+      echo "$OUT"; \
+      if echo "$OUT" | grep -q "sorryAx"; then \
+        echo "FAIL: sorryAx detected in official-gambit Lean 4 proofs!"; exit 1; \
+      fi
+
+verify-quint-tlc:
+    @just -f ../common/justfile verify-quint-tlc
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts; do \
+      echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
+      "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
+    done
+
+verify-quint-apalache:
+    @just -f ../common/justfile verify-quint-apalache
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): shared_runtime_structures (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/shared_runtime_structures.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): lifecycle_memory_io_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/lifecycle_memory_io_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): global_perm_symkey_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/global_perm_symkey_contracts.qnt
+
+verify-cbmc:
+    @just -f ../common/justfile verify-cbmc
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_lifecycle_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_lifecycle_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_global_mem_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_global_mem_cbmc.c
+
+verify-cbmc-mutants:
+    @just -f ../common/justfile verify-cbmc-mutants
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc MUTANT_FD_OOB -DMUTANT_FD_OOB --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_WIN32_PROC_NO_WAKEUP -DMUTANT_WIN32_PROC_NO_WAKEUP --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_NO_ABORT_FD_RESIZE -DMUTANT_NO_ABORT_FD_RESIZE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_WIN32_CLOSE_IO_EVENT_EARLY -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK -DMUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE -DMUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_RC_STRING_LIST_TOCTOU -DMUTANT_RC_STRING_LIST_TOCTOU --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
+
+verify-quint-mutants:
+    @just -f ../common/justfile verify-quint-mutants
+    @check_qnt() { \
+      local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
+      echo "=== [NEG] Quint mutant: $label ==="; \
+      sed "$expr" "$src" > "$tmp"; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_qnt "gcht rehash vs live cursor" 's/and (gcht_cursors == 0)/and true/' quint/shared_runtime_structures.qnt mut_gcht.qnt; \
+    check_qnt "stranded idle-processor will" 's/p1_wills'\'' = 0,/p1_wills'\'' = p1_wills,/' quint/shared_runtime_structures.qnt mut_will_strand.qnt; \
+    check_qnt "nested will finalization self-deadlock" 's/val skip_nested = true/val skip_nested = false/' quint/shared_runtime_structures.qnt mut_will_reent.qnt; \
+    check_qnt "will guard leaked on call/cc escape" 's/val use_dynamic_wind = true/val use_dynamic_wind = false/' quint/shared_runtime_structures.qnt mut_will_cc.qnt; \
+    check_qnt "unlocked registered-modules lost entry" 's/val cas_ok = (mods_m1 == reg2_snap_m1)/val cas_ok = true/' quint/shared_runtime_structures.qnt mut_mods.qnt; \
+    check_qnt "split-mutex pipe concurrent FIFO corruption" 's/pipe_mutex == "none", \/\/ fixed: shares the SAME mutex as reader/true,/' quint/shared_runtime_structures.qnt mut_pipe.qnt; \
+    check_qnt "priority-set leaked thread lock" 's/prio_lock_held'\'' = false,/prio_lock_held'\'' = true,/' quint/lifecycle_memory_io_contracts.qnt mut_prio.qnt; \
+    check_qnt "unbounded heap resize underflow" 's/val clamped = if (base_calc < lower_bound) lower_bound else base_calc/val clamped = base_calc/' quint/lifecycle_memory_io_contracts.qnt mut_resize.qnt; \
+    check_qnt "os_condvar_select concurrent close UAF" 's/dev_refcount'\'' = dev_refcount + 1,/dev_refcount'\'' = dev_refcount,/' quint/lifecycle_memory_io_contracts.qnt mut_select_uaf.qnt; \
+    check_qnt "ticketlock missing load-acquire" 's/val use_acquire = true/val use_acquire = false/' quint/lifecycle_memory_io_contracts.qnt mut_ticketlock_acq.qnt; \
+    check_qnt "unlocked permanent allocator overlap" 's/val use_perm_lock = true/val use_perm_lock = false/' quint/global_perm_symkey_contracts.qnt mut_perm_lock.qnt; \
+    check_qnt "unlocked symkey duplicate intern" 's/val use_sym_lock = true/val use_sym_lock = false/' quint/global_perm_symkey_contracts.qnt mut_sym_lock.qnt; \
+    check_qnt "unlocked global-var duplicate slot" 's/val use_glo_lock = true/val use_glo_lock = false/' quint/global_perm_symkey_contracts.qnt mut_glo_lock.qnt; \
+    check_qnt "non-atomic still-object refcount lost update" 's/val atomic_still_rc = true/val atomic_still_rc = false/' quint/global_perm_symkey_contracts.qnt mut_still_rc.qnt; \
+    check_qnt "non-CAS GCHT rehash-clear cursor leak" 's/val cas_clear_rehash = true/val cas_clear_rehash = false/' quint/global_perm_symkey_contracts.qnt mut_gcht_clear.qnt; \
+    check_qnt "unlocked symkey foldl missed symbol" 's/val use_snapshot = true/val use_snapshot = false/' quint/global_perm_symkey_contracts.qnt mut_sym_fold.qnt; \
+    check_qnt "exact-fit symkey snapshot livelock" 's/val use_geometric_headroom = true/val use_geometric_headroom = false/' quint/global_perm_symkey_contracts.qnt mut_snap_livelock.qnt
+
+verify-mutants: verify-cbmc-mutants verify-quint-mutants

@@ -1,0 +1,32 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify SRFI-230 atomics, promote-on-share nursery, and Chase-Lev deque standalone
+verify: verify-lean verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/srfi-230 verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (srfi-230): Srfi230AtomicsAndNursery ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/Srfi230AtomicsAndNursery.olean" lean/Srfi230AtomicsAndNursery.lean; \
+    else \
+      "{{LEAN}}" lean/Srfi230AtomicsAndNursery.lean; \
+    fi
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (srfi-230): srfi230_and_chase_lev_cbmc ==="
+    "{{CBMC}}" --mm pso -DUSE_CHASE_LEV_SEQ_CST=1 -DUSE_ATOMIC_EXCHANGE_SATB=1 -DUSE_CARD_BARRIER=1 --bounds-check --signed-overflow-check cbmc/srfi230_and_chase_lev_cbmc.c
+
+verify-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc USE_CHASE_LEV_SEQ_CST=0 --mm pso -DUSE_CHASE_LEV_SEQ_CST=0 -DUSE_ATOMIC_EXCHANGE_SATB=1 -DUSE_CARD_BARRIER=1 cbmc/srfi230_and_chase_lev_cbmc.c; \
+    check_cbmc USE_ATOMIC_EXCHANGE_SATB=0 --mm pso -DUSE_CHASE_LEV_SEQ_CST=1 -DUSE_ATOMIC_EXCHANGE_SATB=0 -DUSE_CARD_BARRIER=1 cbmc/srfi230_and_chase_lev_cbmc.c; \
+    check_cbmc USE_CARD_BARRIER=0 --mm pso -DUSE_CHASE_LEV_SEQ_CST=1 -DUSE_ATOMIC_EXCHANGE_SATB=1 -DUSE_CARD_BARRIER=0 cbmc/srfi230_and_chase_lev_cbmc.c

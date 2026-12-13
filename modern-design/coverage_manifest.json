@@ -6,9 +6,9 @@
     {
       "domain": "local_nursery_reclamation",
       "formal_artifacts": [
-        "modern-design/quint/generational_nursery_contracts.qnt",
-        "modern-design/lean/GenerationalNurseryAndBarrier.lean",
-        "modern-design/cbmc/generational_nursery_cbmc.c"
+        "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt",
+        "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
+        "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
       ],
       "scan_files": ["lib/_mem/local-nursery.inc"],
       "symbol_patterns": [
@@ -32,9 +32,9 @@
     {
       "domain": "generational_write_barrier",
       "formal_artifacts": [
-        "modern-design/quint/generational_nursery_contracts.qnt",
-        "modern-design/lean/GenerationalNurseryAndBarrier.lean",
-        "modern-design/cbmc/generational_nursery_cbmc.c"
+        "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt",
+        "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
+        "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
       ],
       "scan_files": ["lib/_mem/generational.inc"],
       "symbol_patterns": [

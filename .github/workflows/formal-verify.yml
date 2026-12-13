@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
 
       - name: Install Lean 4 via elan
         run: |
@@ -32,9 +33,9 @@ jobs:
       - name: Verify Lean 4 unbounded theorems and axiom purity
         run: |
           lean --version
-          make verify-lean-common
-          make verify-lean-official
-          make verify-lean-modern-design
+          just verify-lean-common
+          just verify-lean-official
+          just verify-lean-modern-design
 
   coverage-gate:
     name: "Entry-Point Coverage Manifest & Bypass Self-Test"
@@ -42,16 +43,18 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
 
       - name: Run bidirectional manifest-to-formal & red-team bypass gate
-        run: make verify-coverage
+        run: just verify-coverage
 
   cbmc-symbolic:
-    name: "CBMC Symbolic C Verification & Mutants"
+    name: "CBMC Symbolic & Weak-Memory PSO Verification + 32 Mutants"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
 
       - name: Install CBMC
         run: |
@@ -59,44 +62,18 @@ jobs:
           sudo apt-get install -y cbmc
           cbmc --version
 
-      - name: Run CBMC symbolic harnesses
-        run: make verify-cbmc
-
-      - name: Run CBMC red-team negative mutants
+      - name: Run all CBMC harnesses and red-team mutants
         run: |
-          set -e
-          check_mut() {
-            local name="$1"; shift
-            if cbmc "$@" >/dev/null 2>&1; then
-              echo "FAIL: $name escaped!"
-              exit 1
-            else
-              echo "PASS [NEG-CAUGHT]: $name"
-            fi
-          }
-          check_mut MUTANT_SIGNED_FAA   -DMUTANT_SIGNED_FAA   --signed-overflow-check --unwind 20 common/cbmc/smp_foundation_cbmc.c
-          check_mut MUTANT_NULL_PSTATE  -DMUTANT_NULL_PSTATE  --pointer-check --unwind 20 common/cbmc/smp_foundation_cbmc.c
-          check_mut MUTANT_UNSIGNED_STK -DMUTANT_UNSIGNED_STK --pointer-check --bounds-check --pointer-overflow-check --unwind 20 common/cbmc/smp_foundation_cbmc.c
-          check_mut MUTANT_UNCHECKED_REF_THEN_FAA -DMUTANT_UNCHECKED_REF_THEN_FAA --unwind 20 common/cbmc/smp_foundation_cbmc.c
-          check_mut MUTANT_INTR_NO_DETACH -DMUTANT_INTR_NO_DETACH --unwind 20 common/cbmc/smp_interrupt_cbmc.c
-          check_mut MUTANT_INTR_NO_REARM  -DMUTANT_INTR_NO_REARM  --unwind 20 common/cbmc/smp_interrupt_cbmc.c
-          check_mut MUTANT_SIGNED_TICKET  -DMUTANT_SIGNED_TICKET  --signed-overflow-check --unwind 20 common/cbmc/smp_interrupt_cbmc.c
-          check_mut MUTANT_PROC_DOUBLE_UNLOCK -DMUTANT_PROC_DOUBLE_UNLOCK --unwind 20 common/cbmc/smp_interrupt_cbmc.c
-          check_mut MUTANT_FD_OOB       -DMUTANT_FD_OOB       --bounds-check --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_WIN32_PROC_NO_WAKEUP  -DMUTANT_WIN32_PROC_NO_WAKEUP  --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_NO_ABORT_FD_RESIZE       -DMUTANT_NO_ABORT_FD_RESIZE       --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_WIN32_CLOSE_IO_EVENT_EARLY -DMUTANT_WIN32_CLOSE_IO_EVENT_EARLY --unwind 20 official-gambit/cbmc/smp_lifecycle_cbmc.c
-          check_mut MUTANT_GCHT_ALLOW_REHASH_PIN    -DMUTANT_GCHT_ALLOW_REHASH_PIN    --unwind 20 official-gambit/cbmc/smp_global_mem_cbmc.c
-          check_mut MUTANT_NO_VISITED_ABORT      -DMUTANT_NO_VISITED_ABORT      --bounds-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c
-          check_mut MUTANT_REMSET_CAP_OVERFLOW   -DMUTANT_REMSET_CAP_OVERFLOW   --signed-overflow-check --unwind 20 modern-design/cbmc/generational_nursery_cbmc.c
+          just verify-cbmc
+          just verify-cbmc-mutants
 
   quint-tlc-and-mutants:
-    name: "Quint (TLC Exhaustive + Apalache BMC + 53 Mutants)"
+    name: "Quint (TLC Exhaustive + Apalache BMC + All Mutants)"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
 
       - uses: actions/setup-node@v4
         with:
@@ -115,10 +92,10 @@ jobs:
           quint --version
 
       - name: Run exhaustive TLC verification
-        run: make verify-quint-tlc
+        run: just verify-quint-tlc
 
       - name: Run symbolic Apalache BMC
-        run: make verify-quint-apalache
+        run: just verify-quint-apalache
 
-      - name: Run full 45 red-team mutant gate
-        run: make verify-mutants
+      - name: Run all red-team negative mutants
+        run: just verify-mutants

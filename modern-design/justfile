@@ -1,0 +1,68 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+LEAN := env("LEAN", "lean")
+
+mod generational-nursery
+mod concurrent-major
+mod srfi-230
+mod srfi-226-fibers
+
+# Run full Modern Design verification gate (common + 4 domain modules)
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 4 domain modules) succeeded."
+
+# Verify all unbounded Lean 4 proofs (common + 4 modern-design domains) & axiom purity
+verify-lean:
+    @echo "=== [POS] Lean 4 Unbounded Proofs (common + modern-design) ==="
+    @trap 'rm -rf .lean-build' EXIT; \
+      just -f ../common/justfile build-lean-oleans "$PWD/.lean-build"; \
+      just generational-nursery verify-lean "$PWD/.lean-build"; \
+      just concurrent-major verify-lean "$PWD/.lean-build"; \
+      just srfi-230 verify-lean "$PWD/.lean-build"; \
+      just srfi-226-fibers verify-lean "$PWD/.lean-build"; \
+      echo "--- Lean 4: VerifyModernDesign (axiom purity gate) ---"; \
+      OUT="$(LEAN_PATH=.lean-build "{{LEAN}}" VerifyModernDesign.lean)"; \
+      echo "$OUT"; \
+      if echo "$OUT" | grep -q "sorryAx"; then \
+        echo "FAIL: sorryAx detected in modern-design Lean 4 proofs!"; exit 1; \
+      fi
+
+verify-quint-tlc-only:
+    @just generational-nursery verify-quint-tlc
+
+verify-quint-tlc:
+    @just -f ../common/justfile verify-quint-tlc
+    @just verify-quint-tlc-only
+
+verify-quint-apalache-only:
+    @just generational-nursery verify-quint-apalache
+
+verify-quint-apalache:
+    @just -f ../common/justfile verify-quint-apalache
+    @just verify-quint-apalache-only
+
+verify-cbmc-only:
+    @just generational-nursery verify-cbmc
+    @just concurrent-major verify-cbmc
+    @just srfi-230 verify-cbmc
+    @just srfi-226-fibers verify-cbmc
+
+verify-cbmc:
+    @just -f ../common/justfile verify-cbmc
+    @just verify-cbmc-only
+
+verify-cbmc-mutants-only:
+    @just generational-nursery verify-cbmc-mutants
+    @just concurrent-major verify-mutants
+    @just srfi-230 verify-mutants
+    @just srfi-226-fibers verify-mutants
+
+verify-mutants-only:
+    @just generational-nursery verify-mutants
+    @just concurrent-major verify-mutants
+    @just srfi-230 verify-mutants
+    @just srfi-226-fibers verify-mutants
+
+verify-mutants:
+    @just -f ../common/justfile verify-mutants
+    @just verify-mutants-only

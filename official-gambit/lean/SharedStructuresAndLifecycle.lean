@@ -221,4 +221,111 @@ theorem dynamic_wind_balanced_returns_zero :
     simp [Nat.repeat, windStep]
     exact ih
 
+/-! ## 7. Win32 Socket `io_event` Dekker Close-vs-Select Wakeup & Handle Lifetime -/
+
+/-- Under the Win32 close/select Dekker protocol:
+    - `close` executes: `stage := closed; MB(); SetEvent(io_event); closesocket(s)`.
+    - `select` executes: `ResetEvent(io_event); wsaErr := WSAEventSelect(...); MB(); read stage`.
+    In any total order of the two barriers (`tCloseStage < tCloseSet`, `tSelectReset < tSelectRead`),
+    if `select` enters `MsgWaitForMultipleObjects` (`observedOpen = true`), then `SetEvent`
+    occurred strictly after `ResetEvent`, so `io_event` is signaled and the waiter cannot hang. -/
+theorem win32_io_event_dekker_close_no_lost_wakeup
+    (tCloseStage tCloseSet tSelectReset tSelectRead : Nat)
+    (hCloseOrder : tCloseStage < tCloseSet)
+    (hSelectOrder : tSelectReset < tSelectRead)
+    (hObservedOpen : tSelectRead < tCloseStage) :
+    tSelectReset < tCloseSet := by
+  omega
+
+/-! ## 8. Device-Group Once-Removal & Async-Signal-Safe Lock Invariant -/
+
+structure DeviceGroupEntry where
+  inGroup : Bool
+  removedCount : Nat
+  sigchldBlockedWhileLocked : Bool
+  lockHeld : Bool
+
+def deviceGroupInv (e : DeviceGroupEntry) : Prop :=
+  (e.inGroup = true → e.removedCount = 0) ∧
+  (e.inGroup = false → e.removedCount = 1) ∧
+  (e.lockHeld = true → e.sigchldBlockedWhileLocked = true)
+
+def deviceGroupRemoveOnce (e : DeviceGroupEntry) : DeviceGroupEntry × Bool :=
+  if e.inGroup then
+    ({ e with inGroup := false, removedCount := e.removedCount + 1 }, true)
+  else
+    (e, false)
+
+/-- Atomic group-claim removal under the `SIGCHLD`-masked spinlock guarantees every device
+    is unlinked from its `___device_group` at most once across arbitrary concurrent cleanups,
+    and `SIGCHLD` can never self-deadlock a thread holding the group lock. -/
+theorem device_group_once_removal_and_sigmask_safety
+    (e : DeviceGroupEntry) (hInv : deviceGroupInv e) :
+    let r1 := deviceGroupRemoveOnce e
+    let r2 := deviceGroupRemoveOnce r1.1
+    deviceGroupInv r1.1 ∧ r2.2 = false ∧ r2.1.removedCount = 1 := by
+  rcases hInv with ⟨hIn, hOut, hSig⟩
+  cases hg : e.inGroup with
+  | true =>
+    have h0 := hIn hg
+    refine ⟨?_, ?_, ?_⟩
+    · refine ⟨by simp [deviceGroupRemoveOnce, hg], by simp [deviceGroupRemoveOnce, hg, h0], ?_⟩
+      simpa [deviceGroupRemoveOnce, hg] using hSig
+    · simp [deviceGroupRemoveOnce, hg]
+    · simp [deviceGroupRemoveOnce, hg, h0]
+  | false =>
+    have h1 := hOut hg
+    refine ⟨?_, ?_, ?_⟩
+    · refine ⟨by simp [deviceGroupRemoveOnce, hg], by simp [deviceGroupRemoveOnce, hg, h1], ?_⟩
+      simpa [deviceGroupRemoveOnce, hg] using hSig
+    · simp [deviceGroupRemoveOnce, hg]
+    · simp [deviceGroupRemoveOnce, hg, h1]
+
+/-! ## 9. Reference-Counted C Block (`___rc_header`) Atomic Exact Single-Free -/
+
+structure RcBlockState where
+  rc : Nat
+  frees : Nat
+
+def rcBlockInv (s : RcBlockState) : Prop :=
+  (s.rc > 0 → s.frees = 0) ∧
+  (s.rc = 0 → s.frees = 1)
+
+inductive RcBlockStep : RcBlockState → RcBlockState → Prop
+  | addref {s : RcBlockState} (hLive : s.rc > 0) :
+      RcBlockStep s { s with rc := s.rc + 1 }
+  | releaseNonFinal {s : RcBlockState} (hGt1 : s.rc > 1) :
+      RcBlockStep s { s with rc := s.rc - 1 }
+  | releaseFinal {s : RcBlockState} (hEq1 : s.rc = 1) :
+      RcBlockStep s { rc := 0, frees := s.frees + 1 }
+
+inductive RcBlockReach : RcBlockState → Prop
+  | init : RcBlockReach { rc := 1, frees := 0 }
+  | step {s s' : RcBlockState} : RcBlockReach s → RcBlockStep s s' → RcBlockReach s'
+
+/-- Across arbitrary concurrent `___addref_rc` / `___release_rc` / `___release_string_list`
+    interleavings using atomic `fetch_add(refcount, -1) == 1`, a block is unlinked and freed
+    never while live (`rc > 0`) and exactly once when `rc` transitions `1 -> 0`. -/
+theorem rc_header_atomic_refcount_exact_single_free {s : RcBlockState} (h : RcBlockReach s) :
+    rcBlockInv s := by
+  induction h with
+  | init =>
+    constructor <;> intro h <;> simp_all
+  | step _ hStep ih =>
+    rcases ih with ⟨hLive, hZero⟩
+    cases hStep with
+    | addref hPos =>
+      constructor
+      · intro _; exact hLive hPos
+      · intro hz; dsimp at hz; omega
+    | releaseNonFinal hGt1 =>
+      constructor
+      · intro _; exact hLive (by omega)
+      · intro hz; dsimp at hz; omega
+    | releaseFinal hEq1 =>
+      have h0 : _ = 0 := hLive (by omega)
+      constructor
+      · intro hPos; dsimp at hPos; omega
+      · intro _; dsimp; omega
+
 end Gambit.SharedStructuresAndLifecycle

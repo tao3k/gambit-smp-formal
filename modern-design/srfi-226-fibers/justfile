@@ -1,0 +1,28 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify SRFI-226 one-shot continuations, sharded quiescence, and unified waiters standalone
+verify: verify-lean verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/srfi-226-fibers verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (srfi-226-fibers): FiberWaiterAndOneshotContinuations ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/FiberWaiterAndOneshotContinuations.olean" lean/FiberWaiterAndOneshotContinuations.lean; \
+    else \
+      "{{LEAN}}" lean/FiberWaiterAndOneshotContinuations.lean; \
+    fi
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Symbolic (srfi-226-fibers): srfi226_oneshot_reclaim_cbmc ==="
+    "{{CBMC}}" --bounds-check --signed-overflow-check cbmc/srfi226_oneshot_reclaim_cbmc.c
+
+verify-mutants:
+    @for m in 1 2 3 4 5 6; do \
+      echo "=== [NEG] CBMC mutant: srfi226 MUTANT=$m ==="; \
+      if "{{CBMC}}" "-DMUTANT=$m" cbmc/srfi226_oneshot_reclaim_cbmc.c >/dev/null 2>&1; then \
+        echo "FAIL: srfi226 MUTANT=$m escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: srfi226 MUTANT=$m"; fi; \
+    done

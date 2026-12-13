@@ -352,6 +352,173 @@ int main(void) {{
 """
 
 
+def build_release_rc_harness(fn_code: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+
+extern int nondet_int(void);
+
+#define ___EXP_FUNC(ret, name) ret name
+#define ___P(ansi, kr) ansi
+#define ___CAST(t, x) ((t)(x))
+typedef int64_t ___WORD;
+typedef int64_t ___SCMOBJ;
+
+typedef struct ___rc_header_struct {{
+  struct ___rc_header_struct *prev;
+  struct ___rc_header_struct *next;
+  ___WORD refcount;
+  ___SCMOBJ data;
+}} ___rc_header;
+
+static int g_mem_lock_held = 0;
+static int g_lock_acquires = 0;
+static int g_free_count = 0;
+static int g_unlocked_unlink_bug = 0;
+
+static void mock_global_lock(void) {{
+  assert(g_mem_lock_held == 0);
+  g_mem_lock_held = 1;
+  g_lock_acquires++;
+}}
+static void mock_global_unlock(void) {{
+  assert(g_mem_lock_held == 1);
+  g_mem_lock_held = 0;
+}}
+#define GLOBAL_MEM_LOCK() mock_global_lock()
+#define GLOBAL_MEM_UNLOCK() mock_global_unlock()
+
+static ___WORD mock_fetch_add(___WORD *p, ___WORD delta) {{
+  ___WORD prev = *p;
+  *p = prev + delta;
+  return prev;
+}}
+#define ___FETCH_AND_ADD_WORD(p, d) mock_fetch_add((p), (d))
+
+static void mock_free(void *p) {{
+  (void)p;
+  assert(g_mem_lock_held == 0);
+  g_free_count++;
+}}
+#define ___FREE_MEM(p) mock_free(p)
+
+/* === VERBATIM FROM lib/mem.c === */
+{fn_code}
+
+int main(void) {{
+  ___rc_header head;
+  ___rc_header node;
+  head.prev = &node;
+  head.next = &node;
+  head.refcount = 1;
+  head.data = 0;
+
+  node.prev = &head;
+  node.next = &head;
+  node.refcount = 2;
+  node.data = 0;
+
+  /* First release: refcount 2 -> 1 must be 100% lock-free and must not free or unlink! */
+  ___release_rc(&node + 1);
+  assert(node.refcount == 1);
+  assert(g_lock_acquires == 0);
+  assert(g_free_count == 0);
+  assert(head.next == &node && head.prev == &node);
+
+  /* Second release: refcount 1 -> 0 must acquire lock, unlink, unlock, and free once! */
+  ___release_rc(&node + 1);
+  assert(node.refcount == 0);
+  assert(g_lock_acquires == 1);
+  assert(g_mem_lock_held == 0);
+  assert(g_free_count == 1);
+  assert(head.next == &head && head.prev == &head);
+
+  /* NULL pointer must be a clean no-op */
+  ___release_rc(0);
+  assert(g_free_count == 1);
+  return 0;
+}}
+"""
+
+
+def build_device_remove_once_harness(fn_code: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+extern int nondet_int(void);
+
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___VOLATILE volatile
+typedef int64_t ___WORD;
+
+typedef struct ___device_struct ___device;
+typedef struct ___device_group_struct {{
+  ___device *list;
+  ___VOLATILE ___WORD lock;
+}} ___device_group;
+
+struct ___device_struct {{
+  ___device_group *group;
+  ___device *next;
+  ___device *prev;
+}};
+
+static int g_lock_held = 0;
+static int g_adversary_removed = 0;
+
+static void mock_barrier(void) {{}}
+#define ___SHARED_MEMORY_BARRIER() mock_barrier()
+
+static void device_group_lock(___device_group *dg) {{
+  assert(g_lock_held == 0);
+  g_lock_held = 1;
+  /* Adversary may concurrently remove the device before we enter the lock! */
+  if (g_adversary_removed && dg->list != 0) {{
+    ___device *d = dg->list;
+    dg->list = 0;
+    d->group = 0;
+  }}
+}}
+static void device_group_unlock(___device_group *dg) {{
+  (void)dg;
+  assert(g_lock_held == 1);
+  g_lock_held = 0;
+}}
+
+/* === VERBATIM FROM lib/os_io.c === */
+{fn_code}
+
+int main(void) {{
+  ___device_group dg;
+  ___device dev;
+  dg.list = &dev;
+  dg.lock = 0;
+  dev.group = &dg;
+  dev.next = &dev;
+  dev.prev = &dev;
+
+  g_adversary_removed = nondet_int() != 0;
+  int r1 = device_remove_from_group_once(&dev);
+  int r2 = device_remove_from_group_once(&dev);
+
+  assert(g_lock_held == 0);
+  assert(dev.group == 0);
+  assert(dg.list == 0);
+  assert(r2 == 0);
+  if (g_adversary_removed) {{
+    assert(r1 == 0);
+  }} else {{
+    assert(r1 == 1);
+  }}
+  return 0;
+}}
+"""
+
+
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
     mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
@@ -360,6 +527,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
     select_add_fn = extract_c_function(os_io_c, r"^void\s+___device_select_add_fd\b")
+    release_rc_fn = extract_c_function(mem_c, r"^___EXP_FUNC\(void,___release_rc\)")
+    dev_rem_once_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+int\s+device_remove_from_group_once\b")
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -387,6 +556,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("service_procedural_interrupts_pstate", build_proc_intr_harness(proc_intr_fn), base_flags),
             ("gc_hash_table_rehash_exclusive", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=False), base_flags),
             ("___device_select_add_fd", build_select_add_fd_harness(select_add_fn), base_flags),
+            ("___release_rc", build_release_rc_harness(release_rc_fn), base_flags),
+            ("device_remove_from_group_once", build_device_remove_once_harness(dev_rem_once_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -412,10 +583,22 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct OOB mutant on ___device_select_add_fd", file=sys.stderr)
             return 1
 
+        mut_release_rc = release_rc_fn.replace("GLOBAL_MEM_LOCK();", "/* MUTANT: lock removed */", 1)
+        if mut_release_rc == release_rc_fn:
+            print("FAIL: could not construct unlocked-unlink mutant on ___release_rc", file=sys.stderr)
+            return 1
+
+        mut_dev_rem = dev_rem_once_fn.replace("if (dev->group != dgroup)", "if (0)", 1)
+        if mut_dev_rem == dev_rem_once_fn:
+            print("FAIL: could not construct double-remove mutant on device_remove_from_group_once", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
             ("src_select_add_fd_oob", build_select_add_fd_harness(mut_select), base_flags),
+            ("src_release_rc_unlocked_unlink", build_release_rc_harness(mut_release_rc), base_flags),
+            ("src_device_group_double_remove", build_device_remove_once_harness(mut_dev_rem), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -425,7 +608,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 3/3 verbatim production C functions verified + 3/3 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 5/5 verbatim production C functions verified + 5/5 mutants caught.")
     return 0
 
 

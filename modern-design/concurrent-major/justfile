@@ -1,0 +1,33 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify concurrent SATB major GC, LXR old-gen, and asymmetric handshake standalone
+verify: verify-lean verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] modern-design/concurrent-major verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (concurrent-major): ConcurrentMajorSatbAndHandshake ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/ConcurrentMajorSatbAndHandshake.olean" lean/ConcurrentMajorSatbAndHandshake.lean; \
+    else \
+      "{{LEAN}}" lean/ConcurrentMajorSatbAndHandshake.lean; \
+    fi
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (concurrent-major): concurrent_major_satb_cbmc ==="
+    "{{CBMC}}" --mm pso -DUSE_SATB_GUARD=1 --bounds-check --signed-overflow-check cbmc/concurrent_major_satb_cbmc.c
+
+verify-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc "concurrent major USE_SATB_GUARD=0" --mm pso -DUSE_SATB_GUARD=0 cbmc/concurrent_major_satb_cbmc.c; \
+    check_cbmc MUTANT_SKIP_WEAK_CLEAR --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_CLEAR=1 cbmc/concurrent_major_satb_cbmc.c; \
+    check_cbmc MUTANT_SKIP_WEAK_READ_BARRIER --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_READ_BARRIER=1 cbmc/concurrent_major_satb_cbmc.c; \
+    check_cbmc MUTANT_SKIP_LOCAL_MARK_FLUSH --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_LOCAL_MARK_FLUSH=1 cbmc/concurrent_major_satb_cbmc.c

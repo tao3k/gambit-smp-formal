@@ -151,5 +151,91 @@ int main(void) {
   assert(refcount == 0);
   assert(io_event_valid == 0);
 
+  /* 8. Win32 socket io_event Dekker close-vs-ResetEvent/WSAEventSelect race:
+   *    close sets stage = CLOSED then SetEvent(io_event); select executes
+   *    ResetEvent(io_event) + WSAEventSelect + barrier + re-check stage.
+   *    If select enters wait, io_event must be signaled (zero lost wakeup). */
+  int w_stage_open = 1;
+  int w_event_signaled = 0;
+  int w_select_sleeps = 0;
+  /* Nondeterministic interleaving tick for close_stage, close_set_event:
+   *   0 = before ResetEvent
+   *   1 = between ResetEvent and stage re-check
+   *   2 = after stage re-check */
+  int t_close_stage = nondet_int();
+  int t_close_set = nondet_int();
+  __CPROVER_assume(t_close_stage >= 0 && t_close_stage <= 2);
+  __CPROVER_assume(t_close_set >= t_close_stage && t_close_set <= 2);
+
+  if (t_close_stage == 0) w_stage_open = 0;
+  if (t_close_set == 0)   w_event_signaled = 1;
+
+  /* select PASS_3: ResetEvent + WSAEventSelect */
+  w_event_signaled = 0;
+
+  if (t_close_stage == 1) w_stage_open = 0;
+  if (t_close_set == 1)   w_event_signaled = 1;
+
+#ifdef MUTANT_WIN32_SKIP_DEKKER_STAGE_RECHECK
+  /* Buggy: enters MsgWaitForMultipleObjects without re-checking stage after ResetEvent */
+  w_select_sleeps = 1;
+#else
+  if (w_stage_open)
+    w_select_sleeps = 1;
+#endif
+
+  if (t_close_stage == 2) w_stage_open = 0;
+  if (t_close_set == 2)   w_event_signaled = 1;
+
+  /* Once close finishes, if select went to sleep it MUST see io_event signaled! */
+  assert(!w_select_sleeps || w_event_signaled == 1);
+
+  /* 9. ___device_group concurrent remove-once & circular list integrity:
+   *    Two threads concurrently invoking ___device_cleanup on the same device
+   *    must unlink it at most once (zero double-unlink / corrupted circular list). */
+  int dg_in_group = 1;
+  int dg_list_len = 2; /* head <-> dev */
+  int dg_removed_t1 = 0;
+  int dg_removed_t2 = 0;
+#ifdef MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE
+  /* Buggy: both threads observe dev->group != NULL and both unlink dev */
+  if (dg_in_group) { dg_list_len--; dg_removed_t1 = 1; }
+  if (dg_in_group) { dg_list_len--; dg_removed_t2 = 1; }
+  dg_in_group = 0;
+#else
+  /* Locked atomic claim: first caller clears dev->group under dgroup->lock */
+  if (dg_in_group) { dg_in_group = 0; dg_list_len--; dg_removed_t1 = 1; }
+  if (dg_in_group) { dg_in_group = 0; dg_list_len--; dg_removed_t2 = 1; }
+#endif
+  assert(dg_removed_t1 + dg_removed_t2 == 1);
+  assert(dg_list_len == 1);
+
+  /* 10. ___rc_header & ___release_string_list atomic 1->0 exact single-free:
+   *     Two threads concurrently releasing a shared string list with rc == 2
+   *     must free its elements and unlink h exactly once (zero leak, zero double-free). */
+  int rc = 2;
+  int elems_freed = 0;
+  int block_freed = 0;
+#ifdef MUTANT_RC_STRING_LIST_TOCTOU
+  /* Buggy: pre-fix check-then-decrement (both threads read rc == 2 before either decrements) */
+  int obs1 = rc;
+  int obs2 = rc;
+  if (obs1 == 1) elems_freed++;
+  rc--;
+  if (rc == 0) block_freed++;
+  if (obs2 == 1) elems_freed++;
+  rc--;
+  if (rc == 0) block_freed++;
+#else
+  /* Atomic fetch_add(-1) == 1 uniquely elects the 1->0 transition winner */
+  int prev1 = rc; rc--;
+  if (prev1 == 1) { elems_freed++; block_freed++; }
+  int prev2 = rc; rc--;
+  if (prev2 == 1) { elems_freed++; block_freed++; }
+#endif
+  assert(rc == 0);
+  assert(elems_freed == 1);
+  assert(block_freed == 1);
+
   return 0;
 }

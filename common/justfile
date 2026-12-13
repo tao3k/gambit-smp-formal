@@ -1,0 +1,103 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+TMPDIR := env("TMPDIR", "/tmp")
+CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20")
+
+# Run all common SMP verification gates
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[COMMON-PASS] GC-agnostic common SMP formal verification gate succeeded."
+
+# Build shared common Lean 4 .olean files into target directory
+build-lean-oleans out_dir:
+    @mkdir -p "{{out_dir}}"
+    @for m in SmpFoundation ThreadLockOrderAndScheduler InterruptDelivery; do \
+      echo "--- Lean 4 (common): $m ---"; \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/$m.olean" "lean/$m.lean"; \
+    done
+
+# Verify unbounded common Lean 4 proofs and axiom purity
+verify-lean:
+    @echo "=== [POS] Lean 4 Unbounded Proofs (common) ==="
+    @trap 'rm -rf .lean-build' EXIT; \
+      just build-lean-oleans "$PWD/.lean-build"; \
+      echo "--- Lean 4: VerifyCommon (axiom purity gate) ---"; \
+      OUT="$(LEAN_PATH=.lean-build "{{LEAN}}" lean/VerifyCommon.lean)"; \
+      echo "$OUT"; \
+      if echo "$OUT" | grep -q "sorryAx"; then \
+        echo "FAIL: sorryAx detected in common Lean 4 proofs!"; exit 1; \
+      fi
+
+# Exhaustive TLC verification for common Quint contracts
+verify-quint-tlc:
+    @for spec in smp_foundation_contract thread_abandonment_lock_order scheduler_publication_contracts interrupt_delivery_contracts; do \
+      echo "=== [POS] Quint TLC Exhaustive (common): $spec ==="; \
+      "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
+    done
+
+# Symbolic Apalache BMC verification for common Quint contracts
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (common): smp_foundation_contract (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/smp_foundation_contract.qnt
+    @echo "=== [POS] Quint Apalache BMC (common): thread_abandonment_lock_order (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/thread_abandonment_lock_order.qnt
+    @echo "=== [POS] Quint Apalache BMC (common): scheduler_publication_contracts (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/scheduler_publication_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (common): interrupt_delivery_contracts (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/interrupt_delivery_contracts.qnt
+
+# Symbolic CBMC verification for common C harnesses
+verify-cbmc:
+    @echo "=== [POS] CBMC Symbolic (common): smp_foundation_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_foundation_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (common): smp_interrupt_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_interrupt_cbmc.c
+
+# Red-team CBMC mutants for common harnesses
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc MUTANT_SIGNED_FAA -DMUTANT_SIGNED_FAA --signed-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
+    check_cbmc MUTANT_NULL_PSTATE -DMUTANT_NULL_PSTATE --pointer-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
+    check_cbmc MUTANT_UNSIGNED_STK -DMUTANT_UNSIGNED_STK --pointer-check --bounds-check --pointer-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
+    check_cbmc MUTANT_UNCHECKED_REF_THEN_FAA -DMUTANT_UNCHECKED_REF_THEN_FAA --unwind 20 cbmc/smp_foundation_cbmc.c; \
+    check_cbmc MUTANT_INTR_NO_DETACH -DMUTANT_INTR_NO_DETACH --unwind 20 cbmc/smp_interrupt_cbmc.c; \
+    check_cbmc MUTANT_INTR_NO_REARM -DMUTANT_INTR_NO_REARM --unwind 20 cbmc/smp_interrupt_cbmc.c; \
+    check_cbmc MUTANT_SIGNED_TICKET -DMUTANT_SIGNED_TICKET --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c; \
+    check_cbmc MUTANT_PROC_DOUBLE_UNLOCK -DMUTANT_PROC_DOUBLE_UNLOCK --unwind 20 cbmc/smp_interrupt_cbmc.c
+
+# Red-team Quint TLC mutants for common specs
+verify-quint-mutants:
+    @check_qnt() { \
+      local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
+      echo "=== [NEG] Quint mutant: $label ==="; \
+      sed "$expr" "$src" > "$tmp"; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_qnt "uncoupled --enable-smp" 's/val tv = (m == "enable") or (s == "enable" and m == "default")/val tv = (m == "enable")/' quint/smp_foundation_contract.qnt mut_smp_cfg.qnt; \
+    check_qnt "non-atomic debug_settings" 's/val ok = (dbg_settings == t1_read)/val ok = true/' quint/smp_foundation_contract.qnt mut_smp_dbg.qnt; \
+    check_qnt "thread->btq lock-order inversion" 's/t_holder'\'' = t_holder,/t_holder'\'' = t_holder.set(2, "ender"),/' quint/thread_abandonment_lock_order.qnt mut_abandon_lock.qnt; \
+    check_qnt "late joiner observed unabandoned mutex" 's/val defer_end_cv_clear = true/val defer_end_cv_clear = false/' quint/thread_abandonment_lock_order.qnt mut_end_cv.qnt; \
+    check_qnt "exiting thread linked new mutex during abandon" 's/val set_cont_barrier = true/val set_cont_barrier = false/' quint/thread_abandonment_lock_order.qnt mut_cont_bar.qnt; \
+    check_qnt "unlocked tgroup self-loop" 's/tgroup_lock'\'' = "enum",/tgroup_lock'\'' = "none",/' quint/scheduler_publication_contracts.qnt mut_tgroup.qnt; \
+    check_qnt "unpinned migration peer steal" 's/mig_pinned_proc'\'' = 2,/mig_pinned_proc'\'' = 0,/' quint/scheduler_publication_contracts.qnt mut_mig.qnt; \
+    check_qnt "unlocked lazy mailbox overwrite" 's/val winner = if (published_mb == 0) 2 else published_mb/val winner = 2/' quint/scheduler_publication_contracts.qnt mut_mb.qnt; \
+    check_qnt "non-atomic promise publication" 's/val winner = if (promise_cell == 0) 20 else promise_cell/val winner = 20/' quint/scheduler_publication_contracts.qnt mut_prom.qnt; \
+    check_qnt "promise chain skipped intermediate" 's/val merge_middle = true/val merge_middle = false/' quint/scheduler_publication_contracts.qnt mut_prom_chain.qnt; \
+    check_qnt "stale interrupt next-link aliasing" 's/val detach_on_pop = true/val detach_on_pop = false/' quint/interrupt_delivery_contracts.qnt mut_intr_detach.qnt; \
+    check_qnt "stranded INTR_OTHER queue on non-local exit" 's/val rearm_when_more = true/val rearm_when_more = false/' quint/interrupt_delivery_contracts.qnt mut_intr_rearm.qnt; \
+    check_qnt "lost stack_trip without Dekker barrier" 's/val dekker_fence = true/val dekker_fence = false/' quint/interrupt_delivery_contracts.qnt mut_intr_dekker.qnt; \
+    check_qnt "idle-processor async raise on terminated target" 's/val async_safe_on_terminated = true/val async_safe_on_terminated = false/' quint/interrupt_delivery_contracts.qnt mut_intr_async_idle.qnt; \
+    check_qnt "sync result-mutex owner leak on abandon" 's/val sync_uses_anonymous_lock = true/val sync_uses_anonymous_lock = false/' quint/interrupt_delivery_contracts.qnt mut_intr_sync_leak.qnt; \
+    check_qnt "procedural interrupt lost wakeup" 's/val ack_before_drain = true/val ack_before_drain = false/' quint/interrupt_delivery_contracts.qnt mut_proc_ack.qnt
+
+verify-mutants: verify-cbmc-mutants verify-quint-mutants
