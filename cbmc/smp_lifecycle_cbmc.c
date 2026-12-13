@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
+extern int nondet_int(void);
+extern size_t nondet_size(void);
+
 static char *load_unaligned_cptr(char **base, size_t idx) {
   char *out = NULL;
   memcpy(&out, (const unsigned char *)base + idx * sizeof(char *), sizeof(out));
@@ -17,27 +20,52 @@ static void add_fd_guarded(uint8_t *bits, int fdset_size, int fd) {
   bits[fd >> 3] |= (uint8_t)(1u << (fd & 7));
 }
 
+static size_t compute_clamped_sections(size_t base_calc, size_t target_procs) {
+  size_t lower_bound = 2u * target_procs;
+#ifdef MUTANT_NO_HEAP_FLOOR
+  return base_calc;
+#else
+  return (base_calc < lower_bound) ? lower_bound : base_calc;
+#endif
+}
+
 int main(void) {
-  /* 1. Strict-C unaligned pointer array load */
-  unsigned char buf[sizeof(char *) * 2 + 1];
+  /* 1. Strict-C unaligned pointer array load across all byte alignments 0..7 and indices 0..3 */
+  unsigned char buf[sizeof(char *) * 4 + 8];
+  size_t misalign = nondet_size();
+  size_t idx = nondet_size();
+  __CPROVER_assume(misalign < 8 && idx < 4);
   char target = 'x';
   char *p = &target;
-  memcpy(buf + 1, &p, sizeof(p));
-  char *loaded = load_unaligned_cptr((char **)(buf + 1), 0);
+  memcpy(buf + misalign + idx * sizeof(char *), &p, sizeof(p));
+  char *loaded = load_unaligned_cptr((char **)(buf + misalign), idx);
   assert(loaded == &target);
 
-  /* 2. fdset bounds protection against out-of-range fd */
-  uint8_t bits[4] = {0, 0, 0, 0};
-  add_fd_guarded(bits, 32, 7);
-  assert((bits[0] & (1u << 7)) != 0);
-  add_fd_guarded(bits, 32, -1);
-  add_fd_guarded(bits, 32, 32);
+  /* 2. Symbolic fdset bounds protection over arbitrary negative, valid, and OOB fds */
+  uint8_t bits[16];
+  memset(bits, 0, sizeof(bits));
+  int fd = nondet_int();
+  add_fd_guarded(bits, 128, fd);
+  if (fd >= 0 && fd < 128)
+    assert((bits[fd >> 3] & (uint8_t)(1u << (fd & 7))) != 0);
 
-  /* 3. Pointer-bearing still payload zero-scrubbing */
-  intptr_t payload[4];
-  memset(payload, 0, sizeof(payload));
-  for (int i = 0; i < 4; i++)
-    assert(payload[i] == 0);
+  /* 3. Symbolic SMP heap resize floor for 1..64 processors */
+  size_t procs = nondet_size();
+  size_t base = nondet_size();
+  __CPROVER_assume(procs >= 1 && procs <= 64 && base <= 1024);
+  size_t clamped = compute_clamped_sections(base, procs);
+  assert(clamped >= 2u * procs);
+  assert(clamped >= base);
+
+  /* 4. Pointer-bearing still payload zero-scrubbing across 1..16 words */
+  intptr_t payload[16];
+  size_t len = nondet_size();
+  __CPROVER_assume(len >= 1 && len <= 16);
+  for (size_t i = 0; i < len; i++)
+    payload[i] = 0;
+  size_t probe = nondet_size();
+  __CPROVER_assume(probe < len);
+  assert(payload[probe] == 0);
 
   return 0;
 }

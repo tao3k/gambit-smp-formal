@@ -1,0 +1,193 @@
+-- Unbounded machine-checked proofs for Gambit SMP shared runtime structures
+-- and lifecycle/memory/I/O invariants:
+--   1. GC hash-table RW-lock safety for arbitrary concurrent cursor counts.
+--   2. Multi-processor will-drain completeness for arbitrary P processors (`Fin P`).
+--   3. CAS registered-modules monotonicity over arbitrary registration traces.
+--   4. Unbounded SMP heap-resize lower-bound clamping for all processor counts.
+--   5. `os_condvar_select` refcount borrow UAF-freedom for arbitrary concurrent waiters.
+
+namespace Gambit.SharedStructuresAndLifecycle
+
+/-! ## 1. Unbounded GC Hash Table RW-Lock Safety -/
+
+structure GchtState where
+  cursors   : Nat
+  rehashing : Bool
+
+def GchtState.init : GchtState := { cursors := 0, rehashing := false }
+
+inductive GchtStep : GchtState → GchtState → Prop where
+  | enterCursor (s : GchtState) (hNoRehash : s.rehashing = false) :
+      GchtStep s { s with cursors := s.cursors + 1 }
+  | exitCursor (s : GchtState) (hPos : s.cursors > 0) :
+      GchtStep s { s with cursors := s.cursors - 1 }
+  | beginRehash (s : GchtState) (hNoRehash : s.rehashing = false) (hZero : s.cursors = 0) :
+      GchtStep s { s with rehashing := true }
+  | endRehash (s : GchtState) (hRehash : s.rehashing = true) :
+      GchtStep s { s with rehashing := false }
+
+inductive GchtReach : GchtState → Prop where
+  | init : GchtReach GchtState.init
+  | step {s s' : GchtState} : GchtReach s → GchtStep s s' → GchtReach s'
+
+theorem gcht_rw_exclusion {s : GchtState} (h : GchtReach s) :
+    s.rehashing = true → s.cursors = 0 := by
+  induction h with
+  | init => intro hR; cases hR
+  | step _ hStep ih =>
+    cases hStep with
+    | enterCursor hNo => intro hR; rw [hNo] at hR; cases hR
+    | exitCursor _ => intro hR; have hz := ih hR; simp [hz]
+    | beginRehash _ hZero => intro _; exact hZero
+    | endRehash _ => intro hR; cases hR
+
+/-! ## 2. Unbounded Multi-Processor Will-Drain Completeness (`∀ P : Nat`) -/
+
+def drainProcessor {P : Nat} (wills : Fin P → Nat) (p : Fin P) : Fin P → Nat :=
+  fun q => if q = p then 0 else wills q
+
+def drainRange {P : Nat} : (k : Nat) → k ≤ P → (Fin P → Nat) → (Fin P → Nat)
+  | 0, _, wills => wills
+  | k + 1, hk, wills =>
+      drainProcessor (drainRange k (Nat.le_of_succ_le hk) wills) ⟨k, hk⟩
+
+theorem drainRange_clears_prefix {P : Nat} (k : Nat) (hk : k ≤ P) (wills : Fin P → Nat) :
+    ∀ (p : Fin P), p.val < k → drainRange k hk wills p = 0 := by
+  induction k with
+  | zero => intro p hp; exact False.elim (Nat.not_lt_zero _ hp)
+  | succ m ih =>
+    intro p hp
+    unfold drainRange drainProcessor
+    by_cases hEq : p = ⟨m, hk⟩
+    · simp [hEq]
+    · simp [hEq]
+      have hNeVal : p.val ≠ m := fun hv => hEq (Fin.ext hv)
+      have hLt : p.val < m := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hp) hNeVal
+      exact ih (Nat.le_of_succ_le hk) p hLt
+
+/-- Draining all `P` processors (`0 .. P-1`) leaves ZERO stranded wills on ANY processor
+    for arbitrary processor count `P : Nat`. -/
+theorem will_drain_all_zero {P : Nat} (wills : Fin P → Nat) :
+    ∀ p : Fin P, drainRange P (Nat.le_refl P) wills p = 0 := by
+  intro p
+  exact drainRange_clears_prefix P (Nat.le_refl P) wills p p.isLt
+
+/-! ## 3. Unbounded CAS Registered-Modules Monotonicity -/
+
+inductive ModRegStep : List Nat → List Nat → Prop where
+  | casPrepend (mods : List Nat) (m : Nat) : ModRegStep mods (m :: mods)
+
+inductive ModRegReach : List Nat → List Nat → Prop where
+  | refl (mods : List Nat) : ModRegReach mods mods
+  | step {a b c : List Nat} : ModRegReach a b → ModRegStep b c → ModRegReach a c
+
+theorem registered_modules_monotone {a b : List Nat} (h : ModRegReach a b) :
+    ∀ m, m ∈ a → m ∈ b := by
+  induction h with
+  | refl => intro _ hm; exact hm
+  | step _ hStep ih =>
+    cases hStep with
+    | casPrepend x =>
+      intro m hm
+      exact List.mem_cons_of_mem x (ih m hm)
+
+/-! ## 4. Unbounded SMP Heap-Resize Lower-Bound Clamping -/
+
+def clampHeapSections (baseCalc targetProcs : Nat) : Nat :=
+  if baseCalc < 2 * targetProcs then 2 * targetProcs else baseCalc
+
+theorem heap_resize_floor_unbounded (baseCalc targetProcs : Nat) :
+    clampHeapSections baseCalc targetProcs ≥ 2 * targetProcs ∧
+    clampHeapSections baseCalc targetProcs ≥ baseCalc := by
+  unfold clampHeapSections
+  split
+  · rename_i hLt
+    exact ⟨Nat.le_refl _, Nat.le_of_lt hLt⟩
+  · rename_i hNotLt
+    exact ⟨Nat.le_of_not_lt hNotLt, Nat.le_refl _⟩
+
+/-! ## 5. Unbounded `os_condvar_select` Device Borrow Refcount UAF Freedom -/
+
+structure DeviceRefState where
+  ownerAlive      : Bool
+  activeBorrowers : Nat
+  refcount        : Nat
+  freed           : Bool
+
+def DeviceRefState.init : DeviceRefState :=
+  { ownerAlive := true, activeBorrowers := 0, refcount := 1, freed := false }
+
+inductive DeviceStep : DeviceRefState → DeviceRefState → Prop where
+  | selectBorrow (s : DeviceRefState)
+      (hNotFreed : s.freed = false) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          activeBorrowers := s.activeBorrowers + 1
+          refcount := s.refcount + 1 }
+  | selectRelease (s : DeviceRefState)
+      (hAct : s.activeBorrowers > 0) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          activeBorrowers := s.activeBorrowers - 1
+          refcount := s.refcount - 1
+          freed := s.freed || (s.refcount - 1 == 0) }
+  | ownerClose (s : DeviceRefState)
+      (hAlive : s.ownerAlive = true) (hNotFreed : s.freed = false) (hPos : s.refcount > 0) :
+      DeviceStep s
+        { s with
+          ownerAlive := false
+          refcount := s.refcount - 1
+          freed := s.refcount - 1 == 0 }
+
+inductive DeviceReach : DeviceRefState → Prop where
+  | init : DeviceReach DeviceRefState.init
+  | step {s s' : DeviceRefState} : DeviceReach s → DeviceStep s s' → DeviceReach s'
+
+def DeviceInv (s : DeviceRefState) : Prop :=
+  s.refcount = s.activeBorrowers + (if s.ownerAlive then 1 else 0) ∧
+  (s.freed = true ↔ s.refcount = 0)
+
+theorem device_inv_reachable {s : DeviceRefState} (h : DeviceReach s) : DeviceInv s := by
+  induction h with
+  | init =>
+    constructor <;> simp [DeviceRefState.init]
+  | step _ hStep ih =>
+    rcases ih with ⟨hRc, hFreed⟩
+    cases hStep with
+    | selectBorrow hNotFreed _ =>
+      constructor
+      · dsimp; omega
+      · constructor
+        · intro hf; dsimp at hf; rw [hNotFreed] at hf; cases hf
+        · intro hz; dsimp at hz; omega
+    | selectRelease hAct hPos =>
+      constructor
+      · dsimp; omega
+      · constructor
+        · intro hf
+          dsimp at hf ⊢
+          simp only [Bool.or_eq_true, beq_iff_eq] at hf
+          cases hf with
+          | inl hOld =>
+            have hZero := hFreed.mp hOld
+            omega
+          | inr hNow => exact hNow
+        · intro hz
+          dsimp at hz ⊢
+          simp [hz]
+    | ownerClose hAlive hNotFreed hPos =>
+      constructor
+      · dsimp; simp [hAlive] at hRc; omega
+      · dsimp; simp [beq_iff_eq]
+
+/-- For ANY number of concurrent `os_condvar_select` waiters (`activeBorrowers : Nat`),
+    closing the device can NEVER free it while any waiter is still active. -/
+theorem no_select_uaf_unbounded {s : DeviceRefState} (h : DeviceReach s)
+    (hWaiting : s.activeBorrowers > 0) : s.freed = false := by
+  have ⟨hRc, hFreed⟩ := device_inv_reachable h
+  cases hf : s.freed
+  · rfl
+  · have hz := hFreed.mp hf
+    omega
+
+end Gambit.SharedStructuresAndLifecycle

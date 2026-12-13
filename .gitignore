@@ -1,3 +1,4 @@
-.DS_Store
-*.log
 _apalache-out/
+.lean-build/
+*.olean
+*.out

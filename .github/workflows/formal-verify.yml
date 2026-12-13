@@ -1,0 +1,104 @@
+name: Formal Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean4-unbounded:
+    name: "Lean 4 Unbounded Proofs"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean 4 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain stable
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Lean 4 unbounded theorems and axiom purity
+        run: |
+          lean --version
+          make verify-lean
+
+  cbmc-symbolic:
+    name: "CBMC Symbolic C Verification & Mutants"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CBMC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cbmc
+          cbmc --version
+
+      - name: Run CBMC symbolic harnesses
+        run: make verify-cbmc
+
+      - name: Run CBMC red-team negative mutants
+        run: |
+          set -e
+          check_mut() {
+            local name="$1"; shift
+            if cbmc "$@" >/dev/null 2>&1; then
+              echo "FAIL: $name escaped!"
+              exit 1
+            else
+              echo "PASS [NEG-CAUGHT]: $name"
+            fi
+          }
+          check_mut MUTANT_SIGNED_FAA   -DMUTANT_SIGNED_FAA   --signed-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c
+          check_mut MUTANT_NULL_PSTATE  -DMUTANT_NULL_PSTATE  --pointer-check --unwind 20 cbmc/smp_foundation_cbmc.c
+          check_mut MUTANT_UNSIGNED_STK -DMUTANT_UNSIGNED_STK --pointer-check --bounds-check --pointer-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c
+          check_mut MUTANT_FD_OOB       -DMUTANT_FD_OOB       --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c
+          check_mut MUTANT_NO_HEAP_FLOOR -DMUTANT_NO_HEAP_FLOOR --bounds-check --unwind 20 cbmc/smp_lifecycle_cbmc.c
+          check_mut MUTANT_INTR_NO_DETACH -DMUTANT_INTR_NO_DETACH --unwind 20 cbmc/smp_interrupt_cbmc.c
+          check_mut MUTANT_INTR_NO_REARM  -DMUTANT_INTR_NO_REARM  --unwind 20 cbmc/smp_interrupt_cbmc.c
+          check_mut MUTANT_SIGNED_TICKET  -DMUTANT_SIGNED_TICKET  --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c
+
+  quint-tlc-and-mutants:
+    name: "Quint (TLC Exhaustive + Apalache BMC + 21 Mutants)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint and CBMC
+        run: |
+          npm install -g @informalsystems/quint
+          sudo apt-get update
+          sudo apt-get install -y cbmc
+          quint --version
+
+      - name: Run exhaustive TLC verification
+        run: make verify-quint-tlc
+
+      - name: Run symbolic Apalache BMC
+        run: make verify-quint-apalache
+
+      - name: Run full 29 red-team mutant gate
+        run: make verify-mutants

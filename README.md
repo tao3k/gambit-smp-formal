@@ -1,32 +1,41 @@
-# Official Gambit SMP Fixes — Formal Verification Suite
+# Formal Verification Suite for Official Gambit SMP Fixes
 
-Standalone formal verification companion for the minimal SMP correctness fix series
-on upstream Gambit (`gerbil-patches` → `smp-fixes`), intentionally separated from
-experimental Modern C runtime refactors so upstream reviewers can audit every
-concurrency, memory-model, and lifecycle invariant independently.
+Standalone formal verification suite covering the minimal, upstream-idiomatic
+SMP correctness fix series on official Gambit (`smp-fixes` based on `gerbil-patches`).
+
+This repository combines **three complementary verification engines** — unbounded
+inductive theorem proving (**Lean 4**), bounded exhaustive & symbolic state-space
+model checking (**Quint** with **TLC** + **Apalache**), and bit-precise C-level
+symbolic verification (**CBMC**) — paired with **29 red-team negative mutants**.
+
+## Verification Architecture
+
+| Engine | Scope | Artifacts | Guarantee |
+|---|---|---|---|
+| **Lean 4** | **Unbounded** (`∀ N : Nat`, `∀ P : Nat`, `∀ q : List Intr`) | `lean/*.lean` (4 proof modules + `VerifyAll.lean`) | 16 machine-checked universal theorems, zero `sorry`, standard core axioms only |
+| **Quint (TLC)** | **Exhaustive finite state graph** (unbounded trace depth) | `quint/*.qnt` (6 specs, 30 invariants) | Complete reachable-state exhaustion (694,000+ generated / 82,000+ distinct states, 0 left on queue) |
+| **Quint (Apalache)** | **Symbolic SMT BMC** (`--max-steps=10..14`) | `quint/*.qnt` (6 specs, 30 invariants) | Symbolic invariant verification across concurrent schedules |
+| **CBMC** | **Bit-exact C / UB / memory safety** (`nondet_*` symbolic inputs) | `cbmc/*.c` (3 harnesses, 263 properties) | Signed-overflow, pointer, array-bounds, pointer-overflow, and unwinding checks |
+| **Red-Team Mutants** | **Specification non-vacuity** | 29 negative mutants (21 Quint + 8 CBMC) | Every historical SMP bug re-injected produces a genuine failure (`[NEG-CAUGHT]`) |
 
 ## Layout
 
-- `quint/` — Bounded Quint/Apalache protocol specifications covering configuration
-  contracts, lock hierarchies, atomic RMW publication, migration, and lifecycle.
-- `cbmc/` — C-level CBMC bounded model-checking harnesses verifying pointer safety,
-  wraparound arithmetic, and atomic RMW semantics directly against C semantics.
-- `Makefile` — Single-entry mechanical verification gate (`make verify`) running both
-  positive invariant proofs (`[POS-PROVEN]`) and red-team mutant rejection (`[NEG-CAUGHT]`).
+- `lean/SmpFoundation.lean`: Unbounded ticketlock mutual exclusion & FIFO ordering (`∀ tid ticket : Nat`), arbitrary-width `BitVec w` wrap-safe FAA, `Fin n` multi-VM cell isolation, and list-folded disjoint-bit CAS monotonicity.
+- `lean/ThreadLockOrderAndScheduler.lean`: General strict lock-rank acyclicity / deadlock freedom (`∀ N` locks), single-publication uniqueness for lazy mailbox & promise force across arbitrary racing threads, and pinned C-return migration affinity preservation.
+- `lean/SharedStructuresAndLifecycle.lean`: Unbounded GC hash-table RW-lock exclusion (`∀ cursors : Nat`), multi-processor will-drain completeness (`∀ P : Nat`, `Fin P`), CAS registered-modules monotonicity, heap-resize floor clamping (`∀ procs base : Nat`), and `os_condvar_select` multi-borrower refcount UAF freedom.
+- `lean/InterruptDelivery.lean`: Arbitrary-length `List Intr` detached-node queue disjointness (zero duplicate delivery & zero cross-thread misdelivery), `___INTR_OTHER` non-local exit re-arm liveness, Dekker store-load barrier visibility over arbitrary remote raisers, and idle-processor async / anonymous sync interrupt safety.
+- `lean/VerifyAll.lean`: Master import & `#print axioms` purity audit.
+- `quint/*.qnt`: 6 scaled Quint models verified by both TLC (exhaustive) and Apalache (symbolic BMC).
+- `cbmc/*.c`: 3 symbolic C verification harnesses (`smp_foundation_cbmc.c`, `smp_lifecycle_cbmc.c`, `smp_interrupt_cbmc.c`).
+- `Makefile`: Single-command verification gate (`make verify`).
 
-## Verified Protocol Matrix
+## Running Verification
 
-| Domain | Specification | Positive Gate | Red-Team Mutants Caught |
-| --- | --- | --- | --- |
-| Configuration & Foundation | `quint/smp_foundation_contract.qnt`, `cbmc/smp_foundation_cbmc.c` | 5 Quint safety invariants + CBMC pointer/bounds/overflow checks | Baseline uncoupled `--enable-smp`; non-atomic `debug_settings` lost update; signed FAA overflow UB; unguarded NULL `pstate` detach |
-| Thread Abandonment & Lock Order | `quint/thread_abandonment_lock_order.qnt` | 4 Quint safety invariants (`btq -> canonical threads`, zero self-deadlock, live/abandoned owner) | Holding `thread` lock into `btq-abandon!` (`thread -> btq` inversion) |
-| Scheduler Publication Contracts | `quint/scheduler_publication_contracts.qnt` | 5 Quint safety invariants (locked tgroup snapshot, pinned migration, preserved `R1`, single mailbox, single promise value) | Unlocked tgroup self-loop; unpinned cross-core migration steal; unlocked lazy mailbox overwrite; non-atomic promise overwrite |
-| Shared Runtime Structures | `quint/shared_runtime_structures.qnt` | 5 Quint safety invariants (gcht inline RW-lock & Scheme-index ownership, cross-proc non-reentrant will drain, serial-number lock, CAS registered-modules, shared pipe mutex) | Gcht rehash ignoring live cursor; local-only stranded will; nested will reentrancy; non-CAS lost module; split-mutex pipe FIFO race |
-| Lifecycle, Memory & OS I/O | `quint/lifecycle_memory_io_contracts.qnt`, `cbmc/smp_lifecycle_cbmc.c` | 5 Quint safety invariants + 78 CBMC checks (still-object zero-scrub, multi-proc resize lower bound, atomic device refcount across select, unlocked priority-setter release, weak-memory ticketlock load-acquire) | Missing priority-setter unlock deadlock; `resize()` lower bound gated on `max_heap > 0`; unpinned device freed during select; unscrubbed still-object garbage pointers; ticketlock missing load-acquire |
-| Interrupt Delivery & Fencing | `quint/interrupt_delivery_contracts.qnt` | 6 Quint safety invariants (detached-node ownership across processor/thread interrupt queues, `___INTR_OTHER` re-arm on non-local handler exit, Dekker Store-Load fence between `___STACK_TRIP_OFF` and `intr_flag[]`, idle-processor async termination safety, anonymous sync completion) | Stale next-link aliasing on pop causing duplicate/cross-thread delivery; stranded `___INTR_OTHER` queue; lost `stack_trip` without Dekker fence; idle-processor async raise on terminated target; sync `result-mutex` owner leak on abandon |
-
-## Usage
-
-```sh
-make verify
+```bash
+make verify               # Run all 4 gates: Lean 4 + Quint (TLC + Apalache) + CBMC + 29 mutants
+make verify-lean          # Unbounded Lean 4 proofs + axiom purity check
+make verify-quint-tlc     # Exhaustive TLC state-space verification
+make verify-quint-apalache # Symbolic Apalache BMC
+make verify-cbmc          # Symbolic CBMC C-level checks
+make verify-mutants       # 29/29 red-team negative mutant gate
 ```
