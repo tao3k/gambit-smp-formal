@@ -1350,6 +1350,103 @@ int main(void) {{
   assert(g_cleanup_called[3] == 1);
   /* Failed processor 4 must NOT be cleaned up (nor double-cleaned). */
   assert(g_cleanup_called[4] == 0);
+  /* target_processor_count_ must be restored to initial (2) on growth failure. */
+  assert(g_vm.mem.target_processor_count_ == 2);
+  return 0;
+}}
+"""
+
+
+def build_pstate_sync_and_intr_lifecycle_harness(
+    cleanup_intr_fn: str,
+    cleanup_sync_fn: str,
+    cleanup_pstate_fn: str,
+) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+
+#define ___HIDDEN static
+#define ___EXP_FUNC(t, name) t name
+#define ___P(ansi, kr) ansi
+#define ___CAST(t, x) ((t)(x))
+
+typedef struct ___proc_intr_hdr {{
+  struct ___proc_intr_hdr *next;
+}} ___procedural_interrupt_header;
+
+typedef struct {{
+  int intr_mut_locked;
+  int intr_mut_destroyed;
+  int sync_mut_locked;
+  int sync_mut_acquired_before_destroy;
+  int sync_mut_destroyed;
+  int sync_cv_destroyed;
+  int os_mem_cleaned;
+  ___procedural_interrupt_header *procedural_interrupts_head;
+  ___procedural_interrupt_header *procedural_interrupts_tail;
+}} pstate_t;
+
+typedef pstate_t *___processor_state;
+
+#define procedural_interrupts_mut intr_mut_locked
+#define sync_mut sync_mut_locked
+#define sync_cv sync_cv_destroyed
+
+#define ___MUTEX_LOCK(m) do {{ \\
+  assert((m) == 0); \\
+  (m) = 1; \\
+  if (&(m) == &g_ps.sync_mut_locked) g_ps.sync_mut_acquired_before_destroy = 1; \\
+}} while (0)
+#define ___MUTEX_UNLOCK(m) do {{ assert((m) == 1); (m) = 0; }} while (0)
+#define ___MUTEX_DESTROY(m) do {{ \\
+  assert((m) == 0); \\
+  if (&(m) == &g_ps.intr_mut_locked) g_ps.intr_mut_destroyed = 1; \\
+  if (&(m) == &g_ps.sync_mut_locked) {{ \\
+    assert(g_ps.sync_mut_acquired_before_destroy == 1); \\
+    assert(g_ps.sync_cv_destroyed == 1); \\
+    g_ps.sync_mut_destroyed = 1; \\
+  }} \\
+}} while (0)
+#define ___CONDVAR_DESTROY(cv) do {{ \\
+  assert(g_ps.sync_mut_acquired_before_destroy == 1); \\
+  assert(g_ps.sync_mut_locked == 0); \\
+  (cv) = 1; \\
+}} while (0)
+
+static pstate_t g_ps;
+static int g_released_intrs = 0;
+static void release_procedural_interrupt(void *p) {{ (void)p; g_released_intrs++; }}
+static void cleanup_os_and_mem_pstate(___processor_state ps) {{ ps->os_mem_cleaned = 1; }}
+
+/* === VERBATIM FROM lib/setup.c === */
+{cleanup_intr_fn}
+{cleanup_sync_fn}
+{cleanup_pstate_fn}
+
+int main(void) {{
+  ___procedural_interrupt_header h1 = {{ NULL }};
+  g_ps.intr_mut_locked = 0;
+  g_ps.intr_mut_destroyed = 0;
+  g_ps.sync_mut_locked = 0;
+  g_ps.sync_mut_acquired_before_destroy = 0;
+  g_ps.sync_mut_destroyed = 0;
+  g_ps.sync_cv_destroyed = 0;
+  g_ps.os_mem_cleaned = 0;
+  g_ps.procedural_interrupts_head = &h1;
+  g_ps.procedural_interrupts_tail = &h1;
+
+  ___cleanup_pstate(&g_ps);
+
+  assert(g_released_intrs == 1);
+  assert(g_ps.procedural_interrupts_head == NULL);
+  assert(g_ps.procedural_interrupts_tail == NULL);
+  assert(g_ps.intr_mut_locked == 0);
+  assert(g_ps.intr_mut_destroyed == 1);
+  assert(g_ps.sync_mut_acquired_before_destroy == 1);
+  assert(g_ps.sync_cv_destroyed == 1);
+  assert(g_ps.sync_mut_destroyed == 1);
+  assert(g_ps.os_mem_cleaned == 1);
   return 0;
 }}
 """
@@ -1389,6 +1486,29 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     os_db_strdup_fn = extract_c_function(os_setup_c, r"^___HIDDEN\s+___SCMOBJ\s+os_db_strdup\b")
     os_user_name_fn = extract_c_function(os_setup_c, r"^___SCMOBJ\s+___os_user_name\b")
     vm_resize_fn = extract_c_function(setup_c, r"^___SCMOBJ\s+___vm_resize_pstate\b")
+    cleanup_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+void\s+cleanup_interrupts_pstate\b")
+    cleanup_sync_fn = extract_c_function(setup_c, r"^___HIDDEN\s+void\s+cleanup_sync_op_pstate\b")
+    cleanup_pstate_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(void,___cleanup_pstate\)")
+
+    # Also statically verify SYNC_SEND_MSG holds sync_mut across ___WORD_STORE_RELEASE and ___CONDVAR_SIGNAL,
+    # and SYNC_GET_MSG uses ___WORD_LOAD_ACQUIRE.
+    send_m = re.search(r"#define\s+SYNC_SEND_MSG\b.*?(?:\n(?![ \t]*\\|\s*do\b|\s*\{|\s*___|\s*\(|\s*\}).*?)", setup_c, re.S)
+    send_idx = setup_c.find("#define SYNC_SEND_MSG(")
+    send_end = setup_c.find("while (0)", send_idx if send_idx >= 0 else 0)
+    send_block = setup_c[send_idx:send_end] if (send_idx >= 0 and send_end > send_idx) else ""
+    p_lock = send_block.find("___MUTEX_LOCK")
+    p_rel = send_block.find("___WORD_STORE_RELEASE")
+    p_sig = send_block.find("___CONDVAR_SIGNAL")
+    p_unlock = send_block.find("___MUTEX_UNLOCK")
+    if not (0 <= p_lock < p_rel < p_sig < p_unlock):
+        print("FAIL: SYNC_SEND_MSG does not order MUTEX_LOCK < WORD_STORE_RELEASE < CONDVAR_SIGNAL < MUTEX_UNLOCK!", file=sys.stderr)
+        return 1
+    get_idx = setup_c.find("#define SYNC_GET_MSG(")
+    get_end = setup_c.find("while (0)", get_idx if get_idx >= 0 else 0)
+    get_block = setup_c[get_idx:get_end] if (get_idx >= 0 and get_end > get_idx) else ""
+    if "___WORD_LOAD_ACQUIRE" not in get_block:
+        print("FAIL: SYNC_GET_MSG does not use ___WORD_LOAD_ACQUIRE!", file=sys.stderr)
+        return 1
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -1428,6 +1548,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("device_cleanup_and_group_drain", build_device_cleanup_and_group_drain_harness(dev_cleanup_fn, dev_grp_cleanup_fn), base_flags),
             ("os_user_name_leaf_mutex_before_gc", build_os_user_name_leaf_mutex_harness(os_db_strdup_fn, os_user_name_fn), base_flags),
             ("vm_resize_pstate_rollback_prefix", build_vm_resize_rollback_harness(vm_resize_fn), base_flags),
+            ("pstate_sync_and_intr_cleanup_lifecycle", build_pstate_sync_and_intr_lifecycle_harness(cleanup_intr_fn, cleanup_sync_fn, cleanup_pstate_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -1546,6 +1667,33 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct stale-ps rollback mutant on ___vm_resize_pstate", file=sys.stderr)
             return 1
 
+        mut_vm_resize_target = vm_resize_fn.replace(
+            "___vms->mem.target_processor_count_ = initial;\n\n              BARRIER();",
+            "/* MUTANT: target_processor_count_ left stale */\n\n              BARRIER();",
+            1,
+        )
+        if mut_vm_resize_target == vm_resize_fn:
+            print("FAIL: could not construct stale-target mutant on ___vm_resize_pstate", file=sys.stderr)
+            return 1
+
+        mut_cleanup_sync_nolock = cleanup_sync_fn.replace(
+            "___MUTEX_LOCK(___ps->sync_mut);\n  ___MUTEX_UNLOCK(___ps->sync_mut);",
+            "/* MUTANT: destroy sync_cv/sync_mut without synchronizing on sync_mut */",
+            1,
+        )
+        if mut_cleanup_sync_nolock == cleanup_sync_fn:
+            print("FAIL: could not construct unsynchronized-destroy mutant on cleanup_sync_op_pstate", file=sys.stderr)
+            return 1
+
+        mut_cleanup_intr_nodestroy = cleanup_intr_fn.replace(
+            "___MUTEX_DESTROY(___ps->procedural_interrupts_mut);",
+            "/* MUTANT: leak procedural_interrupts_mut */",
+            1,
+        )
+        if mut_cleanup_intr_nodestroy == cleanup_intr_fn:
+            print("FAIL: could not construct leaked-intr-mut mutant on cleanup_interrupts_pstate", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
@@ -1563,6 +1711,9 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_device_cleanup_early_return_leak", build_device_cleanup_and_group_drain_harness(mut_dev_cleanup_leak, dev_grp_cleanup_fn), base_flags),
             ("src_os_user_name_lock_across_gc", build_os_user_name_leaf_mutex_harness(os_db_strdup_fn, mut_os_uname_gc), base_flags),
             ("src_vm_resize_rollback_stale_ps", build_vm_resize_rollback_harness(mut_vm_resize_stale), base_flags),
+            ("src_vm_resize_target_not_restored", build_vm_resize_rollback_harness(mut_vm_resize_target), base_flags),
+            ("src_cleanup_sync_destroy_without_lock", build_pstate_sync_and_intr_lifecycle_harness(cleanup_intr_fn, mut_cleanup_sync_nolock, cleanup_pstate_fn), base_flags),
+            ("src_cleanup_intr_mut_leaked", build_pstate_sync_and_intr_lifecycle_harness(mut_cleanup_intr_nodestroy, cleanup_sync_fn, cleanup_pstate_fn), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -1572,7 +1723,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 15/15 verbatim production C functions verified + 16/16 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 16/16 verbatim production C functions verified + 19/19 mutants caught.")
     return 0
 
 

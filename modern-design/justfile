@@ -35,12 +35,16 @@ mod allocation-ticket-and-capture
 mod callback-producer-and-carry
 mod will-cut-and-drain
 mod vm-registry-and-resize-transaction
+mod delayed-ledger-and-accounting
+mod weak-admission-and-coverage
+mod converter-owner-bridge-and-escape
+mod escrow-critical-tail-and-copy-custody
 
-# Run full Modern Design verification gate (common + 32 modular domain folders)
+# Run full Modern Design verification gate (common + 36 modular domain folders)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 32 domain modules) succeeded."
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 36 domain modules) succeeded."
 
-# Verify all unbounded Lean 4 + LeanPoo proofs (common + 32 modern-design domains) & axiom purity via Lake
+# Verify all unbounded Lean 4 + LeanPoo proofs (common + 36 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
     "{{LAKE}}" --dir .. build GambitCommon GambitModern
@@ -79,6 +83,10 @@ verify-quint-tlc-only:
     @just callback-producer-and-carry verify-quint-tlc
     @just will-cut-and-drain verify-quint-tlc
     @just vm-registry-and-resize-transaction verify-quint-tlc
+    @just delayed-ledger-and-accounting verify-quint-tlc
+    @just weak-admission-and-coverage verify-quint-tlc
+    @just converter-owner-bridge-and-escape verify-quint-tlc
+    @just escrow-critical-tail-and-copy-custody verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -110,6 +118,10 @@ verify-quint-apalache-only:
     @just callback-producer-and-carry verify-quint-apalache
     @just will-cut-and-drain verify-quint-apalache
     @just vm-registry-and-resize-transaction verify-quint-apalache
+    @just delayed-ledger-and-accounting verify-quint-apalache
+    @just weak-admission-and-coverage verify-quint-apalache
+    @just converter-owner-bridge-and-escape verify-quint-apalache
+    @just escrow-critical-tail-and-copy-custody verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -180,6 +192,10 @@ verify-mutants-only:
     @just callback-producer-and-carry verify-mutants
     @just will-cut-and-drain verify-mutants
     @just vm-registry-and-resize-transaction verify-mutants
+    @just delayed-ledger-and-accounting verify-mutants
+    @just weak-admission-and-coverage verify-mutants
+    @just converter-owner-bridge-and-escape verify-mutants
+    @just escrow-critical-tail-and-copy-custody verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

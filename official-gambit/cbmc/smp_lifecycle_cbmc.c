@@ -888,5 +888,57 @@ int main(void) {
     assert(cleaned[5] == 0);
   }
 
+  /* 35. Tree barrier SYNC_SEND_MSG signal-under-sync_mut & cleanup_sync_op_pstate handshake */
+  {
+    int sync_cv_alive = 1;
+    int sync_mut_locked = 0;
+    int parent_signaled = 0;
+    int msg_published = 0;
+    int use_after_destroy = 0;
+
+    /* Parent P1 enters SYNC_SEND_MSG(child3) */
+    sync_mut_locked = 1;
+    msg_published = 1;
+#ifdef MUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX
+    /* Pre-fix: parent unlocks BEFORE CONDVAR_SIGNAL; child wakes on spin & destroys sync_cv! */
+    sync_mut_locked = 0;
+    if (msg_published && sync_mut_locked == 0) {
+      sync_cv_alive = 0; /* child destroys sync_cv before parent signals */
+    }
+    if (!sync_cv_alive) use_after_destroy = 1;
+    parent_signaled = 1;
+#else
+    /* Fixed: parent signals INSIDE sync_mut, then unlocks; child must acquire sync_mut before destroy */
+    if (!sync_cv_alive) use_after_destroy = 1;
+    parent_signaled = 1;
+    sync_mut_locked = 0;
+    /* Child acquires & releases sync_mut before destroying sync_cv & sync_mut */
+    assert(sync_mut_locked == 0 && parent_signaled == 1);
+    sync_mut_locked = 1;
+    sync_mut_locked = 0;
+    sync_cv_alive = 0;
+#endif
+    assert(use_after_destroy == 0);
+    assert(sync_cv_alive == 0);
+    assert(sync_mut_locked == 0);
+  }
+
+  /* 36. ___vm_resize_pstate growth failure restores target_processor_count_ & cleans partial pstate */
+  {
+    int initial = 2;
+    int target = 4;
+    int target_processor_count = target;
+    int failed_slot_intr_mut_init = 1;
+    int setup_os_and_mem_failed = 1;
+    if (setup_os_and_mem_failed) {
+#ifndef MUTANT_RESIZE_TARGET_NOT_RESTORED
+      failed_slot_intr_mut_init = 0; /* cleanup_interrupts_pstate on failed ___setup_pstate */
+      target_processor_count = initial; /* restore target_processor_count_ on resize error */
+#endif
+    }
+    assert(failed_slot_intr_mut_init == 0);
+    assert(target_processor_count == initial);
+  }
+
   return 0;
 }

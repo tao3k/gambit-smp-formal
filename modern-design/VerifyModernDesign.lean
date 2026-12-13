@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 32 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 36 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -10,8 +10,10 @@
 -- atomic-owner-outcomes, capacity-charge-and-cohorts, control-word-lifecycle,
 -- dispatch-joint-and-custody, exit-domain-drain-and-emission,
 -- catcher-settlement-and-escrow, allocation-ticket-and-capture,
--- callback-producer-and-carry, will-cut-and-drain, and
--- vm-registry-and-resize-transaction).
+-- callback-producer-and-carry, will-cut-and-drain,
+-- vm-registry-and-resize-transaction, delayed-ledger-and-accounting,
+-- weak-admission-and-coverage, converter-owner-bridge-and-escape, and
+-- escrow-critical-tail-and-copy-custody).
 
 import PooContracts
 import PooObjectSystem
@@ -50,6 +52,10 @@ import AllocationTicketCaptureLaws
 import CallbackProducerCarryLaws
 import WillCutAndDrainLaws
 import VmRegistryResizeLaws
+import DelayedLedgerAccountingLaws
+import WeakAdmissionCoverageLaws
+import ConverterOwnerBridgeLaws
+import EscrowCriticalTailCustodyLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -393,3 +399,22 @@ import VmRegistryResizeLaws
 #print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.stack_subdivision_covers_fudge
 #print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.unknown_outcome_forbids_refund
 #print axioms Gambit.ModernDesign.VmRegistryAndResizeTransaction.vm_resize_tx_authorized_trace_sound
+
+-- Modern Design: Delayed-ledger weak-phase accounting & settlement (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.DelayedLedgerAndAccounting.delayed_ledger_authorized_trace_sound
+#print axioms Gambit.ModernDesign.DelayedLedgerAndAccounting.delayed_ledger_roots_close_implies_all_settled
+#print axioms Gambit.ModernDesign.DelayedLedgerAndAccounting.delayed_ledger_registry_patch_preserves
+
+-- Modern Design: Weak-phase producer admission & coverage (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.WeakAdmissionAndCoverage.weak_admission_authorized_trace_sound
+#print axioms Gambit.ModernDesign.WeakAdmissionAndCoverage.weak_cleanup_implies_full_producer_coverage
+#print axioms Gambit.ModernDesign.WeakAdmissionAndCoverage.weak_guard_mixin_trace_sound
+
+-- Modern Design: Converter-owner bridge & escape settlement (LeanPoo product)
+#print axioms Gambit.ModernDesign.ConverterOwnerBridgeAndEscape.normal_cut_bridge_admits_exact_owner_closure
+#print axioms Gambit.ModernDesign.ConverterOwnerBridgeAndEscape.converter_owner_product_trace_sound
+
+-- Modern Design: Escrow critical-tail & copy custody (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_custody_authorized_trace_sound
+#print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_slot_conservation_and_custody_gate
+#print axioms Gambit.ModernDesign.EscrowCriticalTailAndCopyCustody.escrow_custody_registry_patch_preserves

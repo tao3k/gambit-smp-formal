@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/escrow-critical-tail-and-copy-custody) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/escrow_critical_tail_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/escrow-critical-tail-and-copy-custody) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/escrow_critical_tail_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "release_published_slot|s/val forbid_release_published = true/val forbid_release_published = false/" \
+      "pop_before_reconcile|s/val require_reconcile_before_pop = true/val require_reconcile_before_pop = false/" \
+      "reclaim_with_escape_token|s/val require_zero_tokens_before_reclaim = true/val require_zero_tokens_before_reclaim = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_ec_${lbl}.qnt"; \
+      sed "$expr" quint/escrow_critical_tail_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/escrow_critical_tail_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

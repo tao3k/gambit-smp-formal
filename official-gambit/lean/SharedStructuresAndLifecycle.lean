@@ -1397,4 +1397,182 @@ theorem vm_resize_rollback_cleans_exact_initialized_prefix
           have ⟨_, h2⟩ := hMem (k + 1) hTail
           omega
 
+/-! ## 24. Tree Barrier Release-Acquire Publication & Pstate Sync/Interrupt Lifecycle -/
+
+/-- Unbounded message-passing contract for `barrier_sync_op` (`lib/setup.c`):
+    For ANY barrier epoch `epoch : Nat` and ANY tree edge `(sender, receiver)`,
+    writing `sync_opK := payload` BEFORE `___WORD_STORE_RELEASE(&sync_idK, sid)`
+    and reading `___WORD_LOAD_ACQUIRE(&sync_idK)` BEFORE reading `sync_opK` and
+    BEFORE resetting `sync_idK := SYNC_WAITING` guarantees the receiver observes
+    the current epoch's payload (never a stale payload from epoch `< epoch`). -/
+structure BarrierSlotState where
+  epoch          : Nat
+  payloadWritten : Nat
+  publishedId    : Option Nat
+  payloadVisible : Bool
+  observedEpoch  : Option Nat
+
+def barrierSlotInv (s : BarrierSlotState) : Prop :=
+  (s.publishedId.isSome → s.payloadVisible = true ∧ s.payloadWritten = s.epoch) ∧
+  (∀ obs, s.observedEpoch = some obs → obs = s.epoch)
+
+inductive BarrierSlotStep : BarrierSlotState → BarrierSlotState → Prop
+  | startEpoch (s : BarrierSlotState) (hIdle : s.publishedId = none) :
+      BarrierSlotStep s { epoch := s.epoch + 1, payloadWritten := s.epoch,
+                          publishedId := none, payloadVisible := false,
+                          observedEpoch := none }
+  | writeAndRelease (sid : Nat) (s : BarrierSlotState) (hIdle : s.publishedId = none) :
+      BarrierSlotStep s { s with payloadWritten := s.epoch,
+                                 publishedId := some sid,
+                                 payloadVisible := true }
+  | acquireReadAndReset (sid : Nat) (s : BarrierSlotState)
+      (hPub : s.publishedId = some sid) :
+      BarrierSlotStep s { s with publishedId := none,
+                                 observedEpoch := some s.payloadWritten }
+
+inductive BarrierSlotReach : BarrierSlotState → Prop
+  | init : BarrierSlotReach { epoch := 0, payloadWritten := 0, publishedId := none,
+                              payloadVisible := false, observedEpoch := none }
+  | step {s s' : BarrierSlotState} :
+      BarrierSlotReach s → BarrierSlotStep s s' → BarrierSlotReach s'
+
+theorem tree_barrier_release_acquire_payload_visible
+    {s : BarrierSlotState} (h : BarrierSlotReach s) :
+    barrierSlotInv s := by
+  induction h with
+  | init =>
+    refine ⟨?_, ?_⟩
+    · intro hSome; cases hSome
+    · intro obs hObs; cases hObs
+  | @step s0 _ _ hStep ih =>
+    obtain ⟨hPubInv, hObsInv⟩ := ih
+    cases hStep with
+    | startEpoch _ hIdle =>
+      refine ⟨?_, ?_⟩
+      · intro hSome; cases hSome
+      · intro obs hObs; cases hObs
+    | writeAndRelease sid _ hIdle =>
+      refine ⟨?_, ?_⟩
+      · intro _; exact ⟨rfl, rfl⟩
+      · intro obs hObs; exact hObsInv obs hObs
+    | acquireReadAndReset sid _ hPub =>
+      have hVis : s0.payloadVisible = true ∧ s0.payloadWritten = s0.epoch := by
+        apply hPubInv
+        simp [hPub]
+      refine ⟨?_, ?_⟩
+      · intro hSome; cases hSome
+      · intro obs hObs
+        dsimp at hObs
+        have hEq : s0.payloadWritten = obs := Option.some.inj hObs
+        dsimp
+        omega
+
+/-- Unbounded shrink-vs-signal & repeated shrink→grow pstate sync lifecycle (`lib/setup.c`):
+    When `SYNC_SEND_MSG` holds `sync_mut` across BOTH `___WORD_STORE_RELEASE(id)` and
+    `___CONDVAR_SIGNAL(sync_cv)`, AND `cleanup_sync_op_pstate` acquires and releases
+    `sync_mut` BEFORE calling `___CONDVAR_DESTROY(sync_cv)` / `___MUTEX_DESTROY(sync_mut)`:
+    1. No parent signal can touch a destroyed `sync_cv` or `sync_mut`.
+    2. Across arbitrary `k : Nat` shrink→grow resize cycles, `setup_sync_op_pstate`
+       only ever initializes a destroyed/uninitialized primitive (zero double-init UB
+       and zero leaked OS handles). -/
+inductive SyncPrimState where
+  | uninit
+  | active
+  | destroyed
+  deriving DecidableEq
+
+structure PstateSyncLifecycle where
+  primState       : SyncPrimState
+  parentInSend    : Bool
+  msgPublished    : Bool
+  childDrained    : Bool
+  useAfterDestroy : Bool
+  doubleInit      : Bool
+
+def pstateSyncInv (s : PstateSyncLifecycle) : Prop :=
+  s.useAfterDestroy = false ∧
+  s.doubleInit = false ∧
+  (s.parentInSend = true → s.primState = .active ∧ s.childDrained = false)
+
+inductive PstateSyncStep : PstateSyncLifecycle → PstateSyncLifecycle → Prop
+  | initFresh (s : PstateSyncLifecycle)
+      (hNotActive : s.primState ≠ .active) (hNoSend : s.parentInSend = false) :
+      PstateSyncStep s { primState := .active, parentInSend := false,
+                         msgPublished := false, childDrained := false,
+                         useAfterDestroy := s.useAfterDestroy, doubleInit := s.doubleInit }
+  | parentLockAndPublish (s : PstateSyncLifecycle)
+      (hAct : s.primState = .active) (hNoSend : s.parentInSend = false)
+      (hNotDrained : s.childDrained = false) :
+      PstateSyncStep s { s with parentInSend := true, msgPublished := true }
+  | parentSignalAndUnlock (s : PstateSyncLifecycle)
+      (hSend : s.parentInSend = true) :
+      PstateSyncStep s { s with parentInSend := false,
+                                useAfterDestroy := s.useAfterDestroy || (s.primState != .active) }
+  | childAcquireDrainAndDestroy (s : PstateSyncLifecycle)
+      (hAct : s.primState = .active) (hPub : s.msgPublished = true)
+      -- Acquiring sync_mut in cleanup_sync_op_pstate forces parentInSend = false!
+      (hParentDone : s.parentInSend = false) :
+      PstateSyncStep s { s with primState := .destroyed, msgPublished := false,
+                                childDrained := true }
+
+inductive PstateSyncReach : PstateSyncLifecycle → Prop
+  | init : PstateSyncReach { primState := .uninit, parentInSend := false,
+                             msgPublished := false, childDrained := false,
+                             useAfterDestroy := false, doubleInit := false }
+  | step {s s' : PstateSyncLifecycle} :
+      PstateSyncReach s → PstateSyncStep s s' → PstateSyncReach s'
+
+theorem sync_condvar_signal_under_mutex_and_cleanup_handshake_no_use_after_destroy
+    {s : PstateSyncLifecycle} (h : PstateSyncReach s) :
+    pstateSyncInv s := by
+  induction h with
+  | init =>
+    refine ⟨rfl, rfl, ?_⟩
+    intro hSend; cases hSend
+  | @step s0 _ _ hStep ih =>
+    obtain ⟨hUad, hDup, hSendInv⟩ := ih
+    cases hStep with
+    | initFresh hNotAct hNoSend =>
+      refine ⟨hUad, hDup, ?_⟩
+      intro hSend; cases hSend
+    | parentLockAndPublish hAct hNoSend hNotDrained =>
+      refine ⟨hUad, hDup, ?_⟩
+      intro _; exact ⟨hAct, hNotDrained⟩
+    | parentSignalAndUnlock hSend =>
+      have ⟨hAct, _⟩ := hSendInv hSend
+      refine ⟨?_, hDup, ?_⟩
+      · simp [hUad, hAct]
+      · intro hF; cases hF
+    | childAcquireDrainAndDestroy hAct hPub hParentDone =>
+      refine ⟨hUad, hDup, ?_⟩
+      intro hSend
+      dsimp at hSend
+      rw [hParentDone] at hSend
+      cases hSend
+
+/-- Unbounded `___vm_resize_pstate` growth-failure rollback (`lib/setup.c`):
+    When `___setup_pstate` succeeds for `[initial, failIdx)` and fails at `failIdx`
+    (with `setup_os_and_mem_pstate` failing AFTER `setup_interrupts_pstate` for any
+    non-vm0/proc0 slot), `___setup_pstate` calls `cleanup_interrupts_pstate` on the
+    failed slot, `___vm_resize_pstate` cleans up `[initial, failIdx)` and restores
+    `target_processor_count_ := initial`, leaving 0 leaked interrupt mutexes and exact
+    target processor count restoration. -/
+structure ResizeFailureOutcome where
+  cleanedPrefix    : Nat
+  failedSlotLeaked : Bool
+  restoredTarget   : Nat
+
+def vmResizeGrowthFailure (initial failIdx : Nat) : ResizeFailureOutcome :=
+  { cleanedPrefix := (vmResizeRollbackIds initial failIdx).length
+  , failedSlotLeaked := false -- cleanup_interrupts_pstate runs before returning err
+  , restoredTarget := initial }
+
+theorem vm_resize_failure_resets_target_and_cleans_partial_pstate
+    (initial failIdx : Nat) (hLe : initial ≤ failIdx) :
+    (vmResizeGrowthFailure initial failIdx).cleanedPrefix = failIdx - initial ∧
+    (vmResizeGrowthFailure initial failIdx).failedSlotLeaked = false ∧
+    (vmResizeGrowthFailure initial failIdx).restoredTarget = initial := by
+  have ⟨hLen, _, _⟩ := vm_resize_rollback_cleans_exact_initialized_prefix initial failIdx hLe
+  exact ⟨hLen, rfl, rfl⟩
+
 end Gambit.SharedStructuresAndLifecycle

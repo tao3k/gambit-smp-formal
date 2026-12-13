@@ -193,6 +193,26 @@ srcDir = "modern-design/vm-registry-and-resize-transaction/lean"
 roots = ["VmRegistryResizeLaws"]
 
 [[lean_lib]]
+name = "DelayedLedgerAccountingLaws"
+srcDir = "modern-design/delayed-ledger-and-accounting/lean"
+roots = ["DelayedLedgerAccountingLaws"]
+
+[[lean_lib]]
+name = "WeakAdmissionCoverageLaws"
+srcDir = "modern-design/weak-admission-and-coverage/lean"
+roots = ["WeakAdmissionCoverageLaws"]
+
+[[lean_lib]]
+name = "ConverterOwnerBridgeLaws"
+srcDir = "modern-design/converter-owner-bridge-and-escape/lean"
+roots = ["ConverterOwnerBridgeLaws"]
+
+[[lean_lib]]
+name = "EscrowCriticalTailCustodyLaws"
+srcDir = "modern-design/escrow-critical-tail-and-copy-custody/lean"
+roots = ["EscrowCriticalTailCustodyLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]
