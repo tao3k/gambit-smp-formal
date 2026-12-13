@@ -23,7 +23,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -44,6 +44,10 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/cache_handler_and_os_db_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): os_time_and_cwd_interleaving (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/os_time_and_cwd_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): tty_mode_stack_and_signals_interleaving (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/tty_mode_stack_and_signals_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): scheduler_stack_poll_interleaving (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/scheduler_stack_poll_interleaving.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -88,6 +92,10 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_WIN32_HEARTBEAT_BOOL_MASK -DMUTANT_WIN32_HEARTBEAT_BOOL_MASK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_HEARTBEAT_INTERVAL_UNLOCKED -DMUTANT_HEARTBEAT_INTERVAL_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_SET_CWD_UNLOCKED -DMUTANT_SET_CWD_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_TTY_STACK_UNLOCKED_REVERSAL -DMUTANT_TTY_STACK_UNLOCKED_REVERSAL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_SIGWINCH_WALKS_REVERSING_STACK -DMUTANT_SIGWINCH_WALKS_REVERSING_STACK --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL -DMUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_THREAD_RESUME_NO_STACK_POLL -DMUTANT_THREAD_RESUME_NO_STACK_POLL --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -134,6 +142,10 @@ verify-quint-mutants:
     check_qnt "unlocked os_user_name races with os_user_info on static passwd" 's/val uname_uses_user_lock = true/val uname_uses_user_lock = false/' quint/cache_handler_and_os_db_contracts.qnt mut_os_uname_race.qnt; \
     check_qnt "win32 boolean heartbeat mask clobber disables timer" 's/val use_atomic_mask_counter = true/val use_atomic_mask_counter = false/' quint/os_time_and_cwd_interleaving.qnt mut_hb_mask.qnt; \
     check_qnt "unlocked set_heartbeat_interval diverges cached vs kernel timer" 's/val use_heartbeat_mutex = true/val use_heartbeat_mutex = false/' quint/os_time_and_cwd_interleaving.qnt mut_hb_iv.qnt; \
-    check_qnt "unlocked set_current_directory races with path_normalize chdir" 's/val use_cwd_mutex_on_set = true/val use_cwd_mutex_on_set = false/' quint/os_time_and_cwd_interleaving.qnt mut_cwd_set.qnt
+    check_qnt "unlocked set_current_directory races with path_normalize chdir" 's/val use_cwd_mutex_on_set = true/val use_cwd_mutex_on_set = false/' quint/os_time_and_cwd_interleaving.qnt mut_cwd_set.qnt; \
+    check_qnt "unlocked tty mode_save_stack in-place reversal race" 's/val use_mode_stack_mutex = true/val use_mode_stack_mutex = false/' quint/tty_mode_stack_and_signals_interleaving.qnt mut_tty_stack.qnt; \
+    check_qnt "sigwinch walks reversing mode_save_stack in signal handler" 's/val sigwinch_uses_epoch = true/val sigwinch_uses_epoch = false/' quint/tty_mode_stack_and_signals_interleaving.qnt mut_tty_winch.qnt; \
+    check_qnt "sigcont calls mode_restore directly in signal handler" 's/val sigcont_uses_deferred_epoch = true/val sigcont_uses_deferred_epoch = false/' quint/tty_mode_stack_and_signals_interleaving.qnt mut_tty_cont.qnt; \
+    check_qnt "thread resume without stack-limit poll smashes msection header" 's/val poll_on_thread_resume = true/val poll_on_thread_resume = false/' quint/scheduler_stack_poll_interleaving.qnt mut_sched_stack.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

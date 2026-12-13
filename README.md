@@ -30,16 +30,19 @@ at:
   `foreign-write-handler-table` CAS locks, per-family OS database leaf mutexes,
   atomic Win32 heartbeat mask nesting counter + `heartbeat_mut` interval
   serialization, `cwd_mut` process-CWD serialization across POSIX/Win32
-  `path-normalize` & `set-current-directory`, permanent bump allocator & symkey
-  snapshot, still-object refcounts, heap resize floor, `os_condvar_select`
-  refcounts, `select_abort` fdset sizing, Win32 `io_event` lifecycle & Dekker
-  wakeup, `___device_group` mutex lock & per-PID POSIX child reaping,
-  signal-safe interrupt barriers, multi-VM GC synchronized global-root
+  `path-normalize` & `set-current-directory`, `mode_save_stack_mut` TTY stack
+  serialization + NULL-safe restore + async-signal-safe monotonic
+  `SIGWINCH`/`SIGCONT` epochs, `##thread-resume-execution!` break-frame
+  stack-limit polling across consecutive thread switches, permanent bump
+  allocator & symkey snapshot, still-object refcounts, heap resize floor,
+  `os_condvar_select` refcounts, `select_abort` fdset sizing, Win32 `io_event`
+  lifecycle & Dekker wakeup, `___device_group` mutex lock & per-PID POSIX child
+  reaping, signal-safe interrupt barriers, multi-VM GC synchronized global-root
   partitioning, `___rc_header` atomic refcounts, `___shell_mod.environ_lock`
   GC-safe snapshot, `___dyn_mod.dl_list` lock-free CAS, `##make-jobs` CAS
   queues, and `PooRuntimeReuse.lean` modular certificate reuse).
 - `modern-design/`: Next-generation parallel/generational GC and modern runtime
-  contracts organized into **21 self-contained modular domain folders**
+  contracts organized into **24 self-contained modular domain folders**
   (`generational-nursery/`, `concurrent-major/`, `lxr-immix/`, `dynamic-domains/`,
   `io-reactor/`, `srfi-230/`, `srfi-226-fibers/`, `fiber-channels/`,
   `work-stealing/`, `gc-pacing-and-refc/`, `effect-handlers/`,
@@ -47,17 +50,19 @@ at:
   `generators-and-unwind/`, `concurrent-tables-and-queues/`,
   `heterogeneous-parker-and-affinity/`, `ffi-roots-and-oldgen-reclaim/`,
   `multishot-replay-and-capabilities/`, `asymmetric-gc-handshake/`,
-  `binding-read-activation/`), each with its own standalone `justfile`.
+  `binding-read-activation/`, `cache-ready-publication/`,
+  `atomic-owner-outcomes/`, `capacity-charge-and-cohorts/`), each with its own
+  standalone `justfile`.
 
 ## Zero-Mirror 4-Engine Architecture
 
 | Engine | Exclusive Responsibility | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ List`), algebraic/refinement proofs, and **LeanPoo** record-style prototype composition, C4 diamond linearization, MOP dispatch & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (5) + `official-gambit/lean/*.lean` (3) + `modern-design/*/lean/*.lean` (21) | **292** unique machine-checked universal theorems, zero `sorry`, zero `native_decide`, standard core axioms only |
-| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races) + red-team mutants | `common/quint/*.qnt` (5) + `official-gambit/quint/*.qnt` (7) + `modern-design/*/quint/*.qnt` (17) | **29** exhaustive TLC specs + **26** symbolic Apalache BMC specs (`--max-steps=6..12`), `0` violations |
-| **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (2) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **10/10** zero-drift verbatim C checks |
-| **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `*/coverage_manifest.json` | **26** coverage domains (21 `official-gambit` + 5 `modern-design`) + **3/3** mechanical static gates (universal target `##c-code`, async-signal safety, C-lock GC-safepoint freedom) + 8/8 self-tests |
-| **Red-Team Mutants** | **Specification non-vacuity** | **216** standalone negative mutants (134 Quint + 82 CBMC/PSO) + **10** live source-bound CBMC mutants | **226/226** re-injected bugs fail (`[NEG-CAUGHT]`) |
+| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ List`), algebraic/refinement proofs, and **LeanPoo** record-style prototype composition, C4 diamond linearization, MOP dispatch & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (5) + `official-gambit/lean/*.lean` (3) + `modern-design/*/lean/*.lean` (24) | **308** unique machine-checked universal theorems, zero `sorry`, zero `native_decide`, standard core axioms only |
+| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races) + red-team mutants | `common/quint/*.qnt` (5) + `official-gambit/quint/*.qnt` (9) + `modern-design/*/quint/*.qnt` (20) | **34** exhaustive TLC specs + **31** symbolic Apalache BMC specs (`--max-steps=6..12`), `0` violations |
+| **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (2) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **11/11** zero-drift verbatim C checks |
+| **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `*/coverage_manifest.json` | **28** coverage domains (23 `official-gambit` + 5 `modern-design`) + **3/3** mechanical static gates (universal target `##c-code`, async-signal safety, C-lock GC-safepoint freedom) + 9/9 self-tests |
+| **Red-Team Mutants** | **Specification non-vacuity** | **233** standalone negative mutants (147 Quint + 86 CBMC/PSO) + **12** live source-bound CBMC mutants | **245/245** re-injected bugs fail (`[NEG-CAUGHT]`) |
 
 ## Running Verification
 
@@ -65,7 +70,7 @@ at:
 just --list                                             # List all top-level recipes and domain modules
 just verify-official                                    # Audit official Gambit SMP fixes (common + official-gambit)
 just verify-common                                      # GC-agnostic shared SMP concurrency protocols & LeanPoo object system
-just verify-modern-design                               # Common + all 21 modular modern-design domains
+just verify-modern-design                               # Common + all 24 modular modern-design domains
 just modern-design heterogeneous-parker-and-affinity verify # Run a single modern-design domain module standalone
 just verify-coverage                                    # Bidirectional entry-point manifest & static self-tests
 just verify-source-bound /path/to/gambit                # Verbatim C CBMC + static gates + live entry-point scan

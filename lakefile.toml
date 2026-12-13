@@ -138,6 +138,21 @@ srcDir = "modern-design/binding-read-activation/lean"
 roots = ["BindingActivationLaws"]
 
 [[lean_lib]]
+name = "CacheReadyPublicationLaws"
+srcDir = "modern-design/cache-ready-publication/lean"
+roots = ["CacheReadyPublicationLaws"]
+
+[[lean_lib]]
+name = "AtomicOwnerOutcomeLaws"
+srcDir = "modern-design/atomic-owner-outcomes/lean"
+roots = ["AtomicOwnerOutcomeLaws"]
+
+[[lean_lib]]
+name = "CapacityChargeAndCohortLaws"
+srcDir = "modern-design/capacity-charge-and-cohorts/lean"
+roots = ["CapacityChargeAndCohortLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]

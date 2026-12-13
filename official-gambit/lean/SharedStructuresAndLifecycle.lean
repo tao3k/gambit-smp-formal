@@ -1091,4 +1091,81 @@ theorem cwd_serialized_transaction_exact {Dir : Type} (cwd : Dir) (tx : CwdTx Di
     | .setDir next      => execCwdTx cwd tx = (next, none) := by
   cases tx <;> rfl
 
+/-! ## 22. Async-Signal-Safe Monotonic Epoch Handshake & Serialized TTY Mode Stack -/
+
+/-- Monotonic signal-epoch handshake used by `SIGWINCH` (per-TTY `last_sigwinch_epoch`
+    vs `___tty_mod.sigwinch_epoch`) and `SIGCONT` (`___tty_mod.last_sigcont_epoch` vs
+    `___tty_mod.sigcont_epoch`). Signal handlers ONLY increment `sigEpoch`; consumers
+    snapshot `snap = sigEpoch` BEFORE running `ioctl`/`tcsetattr`, commit `last := snap`,
+    and re-run whenever `sigEpoch ≠ last`.
+    For ANY unbounded initial epoch and ANY `k > 0` concurrent signals arriving during
+    or after the snapshot, `sigEpoch + k ≠ snap`, so NO signal event can EVER be lost. -/
+theorem signal_epoch_handshake_no_lost_event
+    (epoch0 last0 k : Nat) :
+    let snap := epoch0
+    let epochAfter := epoch0 + k
+    let lastAfter := snap
+    (k = 0 → epochAfter = lastAfter) ∧
+    (k > 0 → epochAfter ≠ lastAfter) := by
+  constructor
+  · intro hk; omega
+  · intro hk; omega
+
+/-- Serialized TTY `mode_save_stack` operations under `___tty_mod.mode_save_stack_mut`:
+    `save d` pushes a fresh device `d ∉ stack`, `removeOne d` unlinks `d` while
+    preserving the relative order of all other devices, and `resetAll` empties the stack. -/
+def ttyStackSave {α : Type} (d : α) (stack : List α) : List α := d :: stack
+def ttyStackRemove {α : Type} [DecidableEq α] (d : α) (stack : List α) : List α :=
+  stack.filter (fun x => decide (x ≠ d))
+
+/-- For ANY unbounded stack of TTY devices without duplicates:
+    1. Pushing a fresh TTY `d ∉ stack` preserves `Nodup` and increases length by 1.
+    2. Removing `d` restores the exact original stack and preserves `Nodup`. -/
+theorem tty_mode_save_stack_serialized_exact {α : Type} [DecidableEq α]
+    (d : α) (stack : List α) (hFresh : d ∉ stack) (hNodup : stack.Nodup) :
+    (ttyStackSave d stack).Nodup ∧
+    (ttyStackSave d stack).length = stack.length + 1 ∧
+    ttyStackRemove d (ttyStackSave d stack) = stack := by
+  refine ⟨List.nodup_cons.mpr ⟨hFresh, hNodup⟩, rfl, ?_⟩
+  simp only [ttyStackRemove, ttyStackSave, List.filter_cons, ne_eq, not_true_eq_false,
+    decide_false, Bool.false_eq_true, ↓reduceIte]
+  induction stack with
+  | nil => rfl
+  | cons x xs ih =>
+    have hNe : x ≠ d := fun hEq => hFresh (by rw [hEq]; exact List.mem_cons_self ..)
+    have hFreshXs : d ∉ xs := fun hMem => hFresh (List.mem_cons_of_mem x hMem)
+    have hNodupXs : xs.Nodup := (List.nodup_cons.mp hNodup).2
+    simp only [List.filter_cons, ne_eq, hNe, not_false_eq_true, decide_true, ↓reduceIte]
+    exact congrArg (List.cons x) (ih hFreshXs hNodupXs)
+
+/-! ## 23. Scheduler Break-Frame Stack-Limit Poll Bound (`##thread-resume-execution!`) -/
+
+/-- Unbounded stack-msection pointer step across consecutive thread context switches:
+    Each `___THREAD_SAVE` pushes `frameWords` (`___BREAK_FRAME_SPACE = 4`) words downward
+    from `msectionWords` toward `0`. With a stack-limit poll at `##thread-resume-execution!`,
+    whenever remaining words `rem < fudge` (with `frameWords ≤ fudge < msectionWords`),
+    `___stack_limit` refills a fresh msection (`rem := msectionWords`). -/
+def schedStackStep (msectionWords fudge frameWords rem : Nat) : Nat :=
+  let afterSave := rem - frameWords
+  if afterSave < fudge then msectionWords else afterSave
+
+/-- For ANY unbounded number of consecutive thread switches `k : Nat` (even with zero
+    user-code polls between `thread-join!`/`thread-end!`/`thread-reschedule!`), polling
+    `stack_limit` at `##thread-resume-execution!` guarantees `rem ≥ fudge ≥ frameWords > 0`,
+    so `___ps->stack_break` NEVER underflows `alloc_stack_limit` or smashes `msection->next`. -/
+theorem scheduler_context_switch_stack_bounded
+    (msectionWords fudge frameWords : Nat)
+    (hFrame : 0 < frameWords)
+    (hFudge : frameWords ≤ fudge)
+    (hSec : fudge ≤ msectionWords) :
+    ∀ k : Nat, fudge ≤ Nat.repeat (schedStackStep msectionWords fudge frameWords) k msectionWords := by
+  intro k
+  induction k with
+  | zero => exact hSec
+  | succ k ih =>
+    simp only [Nat.repeat, schedStackStep]
+    split
+    · exact hSec
+    · omega
+
 end Gambit.SharedStructuresAndLifecycle

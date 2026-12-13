@@ -235,6 +235,26 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
     if "___SIGNAL_SAFE_MEMORY_BARRIER" not in body_raise:
         errors.append("[SIGNAL-SAFE] ___raise_interrupt_pstate missing ___SIGNAL_SAFE_MEMORY_BARRIER")
 
+    os_tty = root / "lib" / "os_tty.c"
+    if os_tty.is_file():
+        body_tty_sig = strip_c_comments(
+            extract_c_function_body(os_tty.read_text(encoding="utf-8", errors="replace"), "tty_signal_handler")
+        )
+        forbidden_tty_sig = [
+            (r"\bmode_save_stack\b", "SIGWINCH must not traverse mutable mode_save_stack inside signal context"),
+            (r"\b___device_tty_mode_restore\b", "SIGCONT must not call ___device_tty_mode_restore directly in signal context"),
+            (r"\b___MUTEX_LOCK\b", "___MUTEX_LOCK is not async-signal-safe"),
+            (r"\b___FETCH_AND_ADD_WORD\b", "___FETCH_AND_ADD_WORD acquires hashed mutex under ___USE_emulated_sync; use ___SIGNAL_SAFE_WORD_INC"),
+            (r"\b___COMPARE_AND_SWAP_WORD\b", "___COMPARE_AND_SWAP_WORD acquires hashed mutex under ___USE_emulated_sync"),
+            (r"\b___SHARED_MEMORY_BARRIER\b", "___SHARED_MEMORY_BARRIER acquires mutex under ___USE_emulated_sync"),
+            (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE or ___SIGNAL_SAFE_WORD_INC"),
+        ]
+        for rx, reason in forbidden_tty_sig:
+            if re.search(rx, body_tty_sig):
+                errors.append(f"[SIGNAL-SAFE] tty_signal_handler violates async-signal safety: {reason}")
+        if "___SIGNAL_SAFE_WORD_INC" not in body_tty_sig:
+            errors.append("[SIGNAL-SAFE] tty_signal_handler missing ___SIGNAL_SAFE_WORD_INC for SIGWINCH/SIGCONT epochs")
+
     return errors
 
 
@@ -246,6 +266,10 @@ def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
         ("lib/os_io.c", r"\bdevice_group_lock\s*\([^)]*\)", r"\bdevice_group_unlock\s*\([^)]*\)"),
         ("lib/os_io.c", r"\bdevice_process_status_lock\s*\([^)]*\)", r"\bdevice_process_status_unlock\s*\([^)]*\)"),
         ("lib/mem.c", r"\bGLOBAL_MEM_LOCK\s*\(\s*\)", r"\bGLOBAL_MEM_UNLOCK\s*\(\s*\)"),
+        ("lib/os_tty.c", r"\b___MUTEX_LOCK\s*\(\s*___tty_mod\.mode_save_stack_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___tty_mod\.mode_save_stack_mut\s*\)"),
+        ("lib/os_time.c", r"\b___MUTEX_LOCK\s*\(\s*___time_mod\.heartbeat_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___time_mod\.heartbeat_mut\s*\)"),
+        ("lib/os_files.c", r"\b___MUTEX_LOCK\s*\(\s*___files_mod\.cwd_mut\s*\)", r"\b___MUTEX_UNLOCK\s*\(\s*___files_mod\.cwd_mut\s*\)"),
+        ("lib/os_setup.c", r"\b___MUTEX_LOCK\s*\(\s*___setup_mod\.os_db_locks\[", r"\b___MUTEX_UNLOCK\s*\(\s*___setup_mod\.os_db_locks\["),
     ]
     gc_alloc_rx = re.compile(
         r"\b(?:___[A-Z0-9_]*_to_SCMOBJ|___alloc_scmobj|___make_pair|___garbage_collect(?:_pstate)?)\s*\("
@@ -330,6 +354,14 @@ def run_self_tests() -> None:
             "void h(void) {\n  GLOBAL_MEM_LOCK();\n  c++;\n  GLOBAL_MEM_UNLOCK();\n}\n",
             encoding="utf-8",
         )
+        (base / "lib" / "os_tty.c").write_text(
+            "void tty_signal_handler (int sig)\n{\n"
+            "  ___SIGNAL_SAFE_WORD_INC (&___tty_mod.sigwinch_epoch);\n}\n",
+            encoding="utf-8",
+        )
+        (base / "lib" / "os_time.c").write_text("void t(void) {}\n", encoding="utf-8")
+        (base / "lib" / "os_files.c").write_text("void f2(void) {}\n", encoding="utf-8")
+        (base / "lib" / "os_setup.c").write_text("void s2(void) {}\n", encoding="utf-8")
 
         baseline_errs = run_all_gates(base)
         assert not baseline_errs, f"Clean self-test fixture failed: {baseline_errs}"
@@ -368,6 +400,20 @@ def run_self_tests() -> None:
         assert any("SIGNAL-SAFE" in e for e in e2b), f"Self-test 2b failed: {e2b}"
         setup_p.write_text(orig_setup, encoding="utf-8")
         print("PASS [SELF-TEST 2b]: Caught non-signal-safe barrier/store-release in ___raise_interrupt_pstate")
+
+        # Self-test 2c: unsafe mode_save_stack walk / direct mode_restore in tty_signal_handler
+        tty_p = base / "lib" / "os_tty.c"
+        orig_tty = tty_p.read_text(encoding="utf-8")
+        tty_p.write_text(
+            "void tty_signal_handler (int sig)\n{\n"
+            "  ___device_tty *p = ___tty_mod.mode_save_stack;\n"
+            "  ___device_tty_mode_restore (NULL, 0);\n}\n",
+            encoding="utf-8",
+        )
+        e2c = check_signal_handler_async_safety(base)
+        assert len(e2c) >= 2, f"Self-test 2c failed to catch unsafe tty_signal_handler: {e2c}"
+        tty_p.write_text(orig_tty, encoding="utf-8")
+        print("PASS [SELF-TEST 2c]: Caught mode_save_stack walk and direct mode_restore in tty_signal_handler")
 
         # Self-test 3: ___NONNULLCHARSTRINGLIST_to_SCMOBJ inside shell_environ_lock()
         sh_p = base / "lib" / "os_shell.c"

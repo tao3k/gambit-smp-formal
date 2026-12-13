@@ -24,12 +24,15 @@ mod ffi-roots-and-oldgen-reclaim
 mod multishot-replay-and-capabilities
 mod asymmetric-gc-handshake
 mod binding-read-activation
+mod cache-ready-publication
+mod atomic-owner-outcomes
+mod capacity-charge-and-cohorts
 
-# Run full Modern Design verification gate (common + 21 modular domain folders)
+# Run full Modern Design verification gate (common + 24 modular domain folders)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 21 domain modules) succeeded."
+    @echo "[MODERN-DESIGN-PASS] Modern Design formal verification gate (common + 24 domain modules) succeeded."
 
-# Verify all unbounded Lean 4 + LeanPoo proofs (common + 21 modern-design domains) & axiom purity via Lake
+# Verify all unbounded Lean 4 + LeanPoo proofs (common + 24 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
     "{{LAKE}}" --dir .. build GambitCommon GambitModern
@@ -57,6 +60,9 @@ verify-quint-tlc-only:
     @just multishot-replay-and-capabilities verify-quint-tlc
     @just asymmetric-gc-handshake verify-quint-tlc
     @just binding-read-activation verify-quint-tlc
+    @just cache-ready-publication verify-quint-tlc
+    @just atomic-owner-outcomes verify-quint-tlc
+    @just capacity-charge-and-cohorts verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -77,6 +83,9 @@ verify-quint-apalache-only:
     @just multishot-replay-and-capabilities verify-quint-apalache
     @just asymmetric-gc-handshake verify-quint-apalache
     @just binding-read-activation verify-quint-apalache
+    @just cache-ready-publication verify-quint-apalache
+    @just atomic-owner-outcomes verify-quint-apalache
+    @just capacity-charge-and-cohorts verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -136,6 +145,9 @@ verify-mutants-only:
     @just multishot-replay-and-capabilities verify-mutants
     @just asymmetric-gc-handshake verify-mutants
     @just binding-read-activation verify-mutants
+    @just cache-ready-publication verify-mutants
+    @just atomic-owner-outcomes verify-mutants
+    @just capacity-charge-and-cohorts verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

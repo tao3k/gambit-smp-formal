@@ -616,6 +616,65 @@
         "liveness_or_bounded_progress": "Atomic nesting counter guarantees heartbeats re-enable as soon as all masking processors exit (zero permanent disable under overlapping masks).",
         "platform_macro_or_startup": "Compiles cleanly across POSIX setitimer, Win32 CreateThread, ___SINGLE_THREADED_VMS, and ___USE_emulated_sync."
       }
+    },
+    {
+      "domain": "tty_mode_stack_and_signal_safety",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/quint/tty_mode_stack_and_signals_interleaving.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/os_tty.h", "lib/os_tty.c"],
+      "symbol_patterns": [
+        "mode_save_stack_mut|sigwinch_epoch|sigcont_epoch|___device_tty_mode_restore_locked|___device_tty_flush_sigcont|tty_signal_handler"
+      ],
+      "expected_sites": [
+        {"file": "lib/os_tty.h", "scope": "___device_tty_struct", "role": "per_tty_winch_epoch_field", "modeled_in": ["signal_epoch_handshake_no_lost_event"]},
+        {"file": "lib/os_tty.h", "scope": "___tty_module_struct", "role": "tty_mutex_and_signal_epochs_decl", "modeled_in": ["signal_epoch_handshake_no_lost_event", "tty_mode_save_stack_serialized_exact"]},
+        {"file": "lib/os_tty.c", "scope": "___device_tty_mode_save", "role": "locked_mode_stack_push", "modeled_in": ["tty_mode_save_stack_serialized_exact", "MUTANT_TTY_STACK_UNLOCKED_REVERSAL"]},
+        {"file": "lib/os_tty.c", "scope": "<file-scope>", "role": "tty_restore_locked_definition", "modeled_in": ["tty_mode_save_stack_serialized_exact", "MUTANT_TTY_STACK_UNLOCKED_REVERSAL"]},
+        {"file": "lib/os_tty.c", "scope": "___device_tty_mode_restore", "role": "mutex_wrapper_for_mode_restore", "modeled_in": ["tty_mode_save_stack_serialized_exact"]},
+        {"file": "lib/os_tty.c", "scope": "___device_tty_flush_sigcont", "role": "deferred_locked_sigcont_drain", "modeled_in": ["signal_epoch_handshake_no_lost_event", "MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL"]},
+        {"file": "lib/os_tty.c", "scope": "___device_tty_mode_set", "role": "atomic_mode_fields_and_restore", "modeled_in": ["tty_mode_save_stack_serialized_exact"]},
+        {"file": "lib/os_tty.c", "scope": "___device_tty_update_size", "role": "epoch_snapshot_before_ioctl_commit_after", "modeled_in": ["signal_epoch_handshake_no_lost_event", "MUTANT_SIGWINCH_WALKS_REVERSING_STACK"]},
+        {"file": "lib/os_tty.c", "scope": "console_event_handler", "role": "force_open_flush_sigcont_and_check_winch_epoch", "modeled_in": ["signal_epoch_handshake_no_lost_event"]},
+        {"file": "lib/os_tty.c", "scope": "lineeditor_set_terminal_type", "role": "init_per_tty_winch_epoch", "modeled_in": ["signal_epoch_handshake_no_lost_event"]},
+        {"file": "lib/os_tty.c", "scope": "tty_signal_handler", "role": "async_signal_safe_epoch_bumps", "modeled_in": ["signal_epoch_handshake_no_lost_event", "MUTANT_SIGWINCH_WALKS_REVERSING_STACK", "MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL"]},
+        {"file": "lib/os_tty.c", "scope": "___setup_user_interrupt_handling", "role": "signal_handler_install", "modeled_in": ["signal_epoch_handshake_no_lost_event"]},
+        {"file": "lib/os_tty.c", "scope": "___setup_tty_module", "role": "init_tty_mutex_and_epochs", "modeled_in": ["tty_mode_save_stack_serialized_exact"]},
+        {"file": "lib/os_tty.c", "scope": "___cleanup_tty_module", "role": "destroy_tty_mutex_after_signal_teardown", "modeled_in": ["tty_mode_save_stack_serialized_exact"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary concurrent TTY devices opened, reconfigured, reset, and closed across SMP cores while SIGWINCH and SIGCONT arrive asynchronously.",
+        "non_local_or_error_flow": "___device_tty_mode_restore_locked checks curr != NULL before dereferencing so concurrent mode_reset + mode_set never segfaults; setup_tty_module destroys mode_save_stack_mut on init failure.",
+        "external_observers": "tty_signal_handler never traverses mode_save_stack or calls ___device_tty_mode_restore; it only bumps lock-free monotonic epochs.",
+        "liveness_or_bounded_progress": "Snapshot-before-ioctl/restore and commit-after guarantees zero lost SIGWINCH/SIGCONT events even when signals arrive mid-operation.",
+        "platform_macro_or_startup": "___SIGNAL_SAFE_WORD_INC uses hardware FAA under SMP and plain increment under ___USE_emulated_sync; mode_save_stack_mut elides under ___SINGLE_THREADED_VMS."
+      }
+    },
+    {
+      "domain": "scheduler_stack_poll_on_resume",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/quint/scheduler_stack_poll_interleaving.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/_thread.scm"],
+      "symbol_patterns": [
+        "##thread-resume-execution!"
+      ],
+      "expected_sites": [
+        {"file": "lib/_thread.scm", "scope": "##thread-resume-execution!", "role": "smp_and_nonsmp_resume_stack_poll", "modeled_in": ["scheduler_context_switch_stack_bounded", "MUTANT_THREAD_RESUME_NO_STACK_POLL"]},
+        {"file": "lib/_thread.scm", "scope": "##thread-schedule-with-acquired-processor!", "role": "smp_scheduler_resume_caller", "modeled_in": ["scheduler_context_switch_stack_bounded"]},
+        {"file": "lib/_thread.scm", "scope": "##thread-schedule!", "role": "nonsmp_scheduler_resume_caller", "modeled_in": ["scheduler_context_switch_stack_bounded"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Arbitrary unbounded chains of consecutive thread switches (___THREAD_SAVE break frames) in join/end workloads without intervening user-code polls.",
+        "non_local_or_error_flow": "Interrupts and stack-limit refills occur strictly after releasing both current-processor and current-thread low-level locks.",
+        "external_observers": "Pending STW GC or heartbeat interrupts are observed promptly at the thread-resume boundary while honoring the resumed thread's restored intr_mask.",
+        "liveness_or_bounded_progress": "Each ___THREAD_SAVE consumes ___BREAK_FRAME_SPACE words and the resume poll triggers ___stack_limit before stack_break can cross alloc_stack_limit.",
+        "platform_macro_or_startup": "Pure Scheme (##declare (interrupts-enabled)) poll with zero ##c-code, portable across C, JS, and all universal targets as well as SMP and non-SMP builds."
+      }
     }
   ]
 }

@@ -699,5 +699,87 @@ int main(void) {
     assert(!set_committed || proc_cwd == 2);
   }
 
+  /* 27. TTY mode_save_stack serialization under mode_save_stack_mut */
+  {
+    int active_reversers = 0;
+    int max_concurrent_reversers = 0;
+#ifdef MUTANT_TTY_STACK_UNLOCKED_REVERSAL
+    /* Two cores reverse mode_save_stack pointers simultaneously */
+    active_reversers++;
+    active_reversers++;
+    if (active_reversers > max_concurrent_reversers)
+      max_concurrent_reversers = active_reversers;
+    active_reversers--;
+    active_reversers--;
+#else
+    /* Serialized by mode_save_stack_mut */
+    active_reversers++;
+    if (active_reversers > max_concurrent_reversers)
+      max_concurrent_reversers = active_reversers;
+    active_reversers--;
+    active_reversers++;
+    if (active_reversers > max_concurrent_reversers)
+      max_concurrent_reversers = active_reversers;
+    active_reversers--;
+#endif
+    assert(max_concurrent_reversers <= 1);
+    assert(active_reversers == 0);
+  }
+
+  /* 28. Async-signal-safe SIGWINCH & SIGCONT monotonic epoch handshake */
+  {
+    int list_mid_reversal = 1;
+    int mode_stack_mut_held = 1;
+    int sigwinch_epoch = 0;
+    int dev_last_winch = 0;
+    int sigcont_epoch = 0;
+    int last_sigcont = 0;
+    int signal_touched_stack = 0;
+    int signal_reentered_lock = 0;
+
+    /* SIGWINCH fires while a core is mid-reversal */
+#ifdef MUTANT_SIGWINCH_WALKS_REVERSING_STACK
+    if (list_mid_reversal) signal_touched_stack = 1;
+#else
+    sigwinch_epoch++;
+#endif
+
+    /* SIGCONT fires while a core holds mode_save_stack_mut */
+#ifdef MUTANT_SIGCONT_DIRECT_RESTORE_IN_SIGNAL
+    if (mode_stack_mut_held) signal_reentered_lock = 1;
+#else
+    sigcont_epoch++;
+#endif
+
+    /* Consumer snapshots before ioctl; a second SIGWINCH arrives mid-ioctl */
+    int snap = sigwinch_epoch;
+    sigwinch_epoch++;
+    dev_last_winch = snap;
+
+    assert(signal_touched_stack == 0);
+    assert(signal_reentered_lock == 0);
+    /* Second SIGWINCH is NOT lost because sigwinch_epoch != dev_last_winch */
+    assert(dev_last_winch != sigwinch_epoch);
+    assert(last_sigcont != sigcont_epoch);
+  }
+
+  /* 29. Scheduler context-switch break-frame stack-limit poll (##thread-resume-execution!) */
+  {
+    const int MSECTION_WORDS = 32;
+    const int FUDGE_WORDS = 8;
+    const int BREAK_FRAME_WORDS = 4;
+    int stack_break = MSECTION_WORDS;
+    for (int sw = 0; sw < 12; sw++) {
+      stack_break -= BREAK_FRAME_WORDS;
+      assert(stack_break >= 0); /* must never smash stack_msection->next below base[0] */
+#ifndef MUTANT_THREAD_RESUME_NO_STACK_POLL
+      if (stack_break < FUDGE_WORDS) {
+        stack_break = MSECTION_WORDS; /* ___stack_limit allocates fresh stack msection */
+      }
+#endif
+    }
+    assert(stack_break >= 0);
+  }
+
   return 0;
 }

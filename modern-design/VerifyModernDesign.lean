@@ -1,12 +1,13 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 21 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 24 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
 -- fiber-nurseries, parallel-futures, generators-and-unwind,
 -- concurrent-tables-and-queues, heterogeneous-parker-and-affinity,
 -- ffi-roots-and-oldgen-reclaim, multishot-replay-and-capabilities,
--- asymmetric-gc-handshake, and binding-read-activation).
+-- asymmetric-gc-handshake, binding-read-activation, cache-ready-publication,
+-- atomic-owner-outcomes, and capacity-charge-and-cohorts).
 
 import PooContracts
 import PooObjectSystem
@@ -34,6 +35,9 @@ import OldGenPartitionAndReclaimLaws
 import SnapshotAndCapabilityLaws
 import AsymmetricHandshakeLaws
 import BindingActivationLaws
+import CacheReadyPublicationLaws
+import AtomicOwnerOutcomeLaws
+import CapacityChargeAndCohortLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -314,3 +318,22 @@ import BindingActivationLaws
 #print axioms Gambit.ModernDesign.BindingActivationLaws.freeze_blocks_fast_read
 #print axioms Gambit.ModernDesign.BindingActivationLaws.safeClose_preserves_wellFormed
 #print axioms Gambit.ModernDesign.BindingActivationLaws.binding_mop_dispatch_sound
+
+-- Modern Design: Cache-ready publication, rollback & snapshot pin laws (LeanPoo product)
+#print axioms Gambit.ModernDesign.CacheReadyPublication.publication_and_prepublish_rollback_sound
+#print axioms Gambit.ModernDesign.CacheReadyPublication.diagnostic_pin_blocks_reclaim_unbounded
+#print axioms Gambit.ModernDesign.CacheReadyPublication.cache_publication_trace_sound
+#print axioms Gambit.ModernDesign.CacheReadyPublication.dual_cache_shard_product_sound
+
+-- Modern Design: Atomic owner CAS outcomes & observation-floor coherence (LeanPoo reuse)
+#print axioms Gambit.ModernDesign.AtomicOwnerOutcomes.native_vs_legacy_strong_cas_agree
+#print axioms Gambit.ModernDesign.AtomicOwnerOutcomes.legacy_refines_strong_and_weak_cas
+#print axioms Gambit.ModernDesign.AtomicOwnerOutcomes.observation_floor_monotone_rejects_stale
+#print axioms Gambit.ModernDesign.AtomicOwnerOutcomes.single_winner_claim_exclusive
+#print axioms Gambit.ModernDesign.AtomicOwnerOutcomes.atomic_owner_registry_patch_preserves
+
+-- Modern Design: Capacity charge conservation & cohort admission/retirement (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.capacity_charge_conservation_unbounded
+#print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.cohort_class_partition_complete
+#print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.cohort_emission_extension_preserves
+#print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.capacity_cohort_guarded_trace_sound

@@ -907,6 +907,121 @@ int main(void) {{
 """
 
 
+def build_tty_signal_and_restore_harness(tty_sig_fn: str, restore_locked_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define ___HIDDEN static
+#define ___P(ansi, kr) ansi
+#define ___BOOL int
+#define ___SCMOBJ int64_t
+#define ___WORD int64_t
+#define ___VOLATILE volatile
+#define ___NO_ERR 0
+#define ___FIX(x) ((___SCMOBJ)(x))
+#define TTY_STAGE_MODE_NOT_SAVED 2
+#define TTY_STAGE_MODE_NOT_SET   3
+
+#define SIGINT   2
+#define SIGTERM  15
+#define SIGWINCH 28
+#define SIGCONT  19
+
+typedef struct ___device_tty_struct {{
+  struct ___device_tty_struct *mode_save_stack_next;
+  int stage;
+  int id;
+  int updates;
+  int gets;
+}} ___device_tty;
+
+static int g_user_intr = 0;
+static int g_term_intr = 0;
+static int g_in_signal_handler = 0;
+static int g_signal_called_restore = 0;
+
+static void mock_user_intr(void) {{ g_user_intr++; }}
+static void mock_term_intr(void) {{ g_term_intr++; }}
+
+typedef struct {{
+  ___device_tty *mode_save_stack;
+  void (*user_interrupt_handler)(void);
+  void (*terminate_interrupt_handler)(void);
+  ___VOLATILE ___WORD sigwinch_epoch;
+  ___VOLATILE ___WORD sigcont_epoch;
+}} ___tty_module;
+
+static ___tty_module ___tty_mod = {{
+  NULL, mock_user_intr, mock_term_intr, 0, 0
+}};
+
+#define ___SIGNAL_SAFE_WORD_INC(p) do {{ (*(p))++; }} while (0)
+
+static ___SCMOBJ ___device_tty_mode_get(___device_tty *d) {{
+  assert(d != NULL);
+  d->gets++;
+  return ___FIX(___NO_ERR);
+}}
+
+static ___SCMOBJ ___device_tty_mode_update(___device_tty *d, ___BOOL undo) {{
+  (void)undo;
+  assert(d != NULL);
+  d->updates++;
+  return ___FIX(___NO_ERR);
+}}
+
+/* === VERBATIM FROM lib/os_tty.c === */
+{restore_locked_fn}
+
+static ___SCMOBJ ___device_tty_mode_restore(___device_tty *self, ___BOOL remove) {{
+  if (g_in_signal_handler) g_signal_called_restore = 1;
+  return ___device_tty_mode_restore_locked(self, remove);
+}}
+
+{tty_sig_fn}
+
+int main(void) {{
+  ___device_tty d1 = {{ NULL, TTY_STAGE_MODE_NOT_SET, 1, 0, 0 }};
+  ___device_tty d2 = {{ &d1,  TTY_STAGE_MODE_NOT_SET, 2, 0, 0 }};
+  ___device_tty d_absent = {{ NULL, TTY_STAGE_MODE_NOT_SAVED, 3, 0, 0 }};
+  ___tty_mod.mode_save_stack = &d2;
+
+  /* 1. Async-signal-safe SIGWINCH and SIGCONT bump monotonic epochs without calling mode_restore */
+  g_in_signal_handler = 1;
+  tty_signal_handler(SIGWINCH);
+  tty_signal_handler(SIGCONT);
+  g_in_signal_handler = 0;
+  assert(___tty_mod.sigwinch_epoch == 1);
+  assert(___tty_mod.sigcont_epoch == 1);
+  assert(g_signal_called_restore == 0);
+  assert(___tty_mod.mode_save_stack == &d2);
+  assert(d2.mode_save_stack_next == &d1);
+  assert(d1.mode_save_stack_next == NULL);
+
+  /* 2. Concurrent mode_reset + mode_set: restoring an absent device must NOT NULL-deref and must preserve stack */
+  ___SCMOBJ e1 = ___device_tty_mode_restore_locked(&d_absent, 1);
+  assert(e1 == ___FIX(___NO_ERR));
+  assert(___tty_mod.mode_save_stack == &d2);
+  assert(d2.mode_save_stack_next == &d1);
+  assert(d1.mode_save_stack_next == NULL);
+
+  /* 3. Removing bottom node d1 leaves d2 cleanly at top */
+  ___SCMOBJ e2 = ___device_tty_mode_restore_locked(&d1, 1);
+  assert(e2 == ___FIX(___NO_ERR));
+  assert(___tty_mod.mode_save_stack == &d2);
+  assert(d2.mode_save_stack_next == NULL);
+
+  /* 4. Full reset (NULL, 1) empties stack */
+  ___SCMOBJ e3 = ___device_tty_mode_restore_locked(NULL, 1);
+  assert(e3 == ___FIX(___NO_ERR));
+  assert(___tty_mod.mode_save_stack == NULL);
+  return 0;
+}}
+"""
+
+
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
     mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
@@ -914,6 +1029,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     os_io_c = (gambit_src / "lib" / "os_io.c").read_text(encoding="utf-8", errors="replace")
     os_dyn_c = (gambit_src / "lib" / "os_dyn.c").read_text(encoding="utf-8", errors="replace")
     os_shell_c = (gambit_src / "lib" / "os_shell.c").read_text(encoding="utf-8", errors="replace")
+    os_tty_c = (gambit_src / "lib" / "os_tty.c").read_text(encoding="utf-8", errors="replace")
 
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
@@ -931,6 +1047,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     mark_globals_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+mark_global_variables\b")
     sigchld_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+void\s+sigchld_signal_handler\b")
     proc_poll_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___device_process_status_poll\b")
+    tty_sig_fn = extract_c_function(os_tty_c, r"^void\s+tty_signal_handler\b")
+    tty_restore_fn = extract_c_function(os_tty_c, r"^___HIDDEN\s+___SCMOBJ\s+___device_tty_mode_restore_locked\b")
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -965,6 +1083,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("___os_environ_gc_safe_snapshot", build_os_environ_snapshot_harness(os_environ_fn), base_flags),
             ("mark_global_variables_multivm_snapshot", build_multivm_mark_globals_harness(mark_globals_fn), base_flags),
             ("sigchld_and_process_status_poll", build_process_poll_and_sigchld_harness(sigchld_fn, proc_poll_fn), base_flags),
+            ("tty_signal_handler_and_mode_restore_locked", build_tty_signal_and_restore_harness(tty_sig_fn, tty_restore_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -1033,6 +1152,20 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct waitpid(-1) mutant on sigchld_signal_handler", file=sys.stderr)
             return 1
 
+        mut_tty_restore_null = tty_restore_fn.replace("while (curr != NULL && curr != d)", "while (curr != d)", 1)
+        if mut_tty_restore_null == tty_restore_fn:
+            print("FAIL: could not construct missing-NULL-guard mutant on ___device_tty_mode_restore_locked", file=sys.stderr)
+            return 1
+
+        mut_tty_sigcont = tty_sig_fn.replace(
+            "___SIGNAL_SAFE_WORD_INC (&___tty_mod.sigcont_epoch);",
+            "___device_tty_mode_restore (NULL, 0);",
+            1,
+        )
+        if mut_tty_sigcont == tty_sig_fn:
+            print("FAIL: could not construct direct-restore mutant on tty_signal_handler", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
@@ -1044,6 +1177,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_os_environ_lock_across_gc", build_os_environ_snapshot_harness(mut_os_env), base_flags),
             ("src_multivm_mark_globals_live_count", build_multivm_mark_globals_harness(mut_mark_glo), base_flags),
             ("src_sigchld_waitpid_any_steal", build_process_poll_and_sigchld_harness(mut_sigchld, proc_poll_fn), base_flags),
+            ("src_tty_restore_missing_null_guard", build_tty_signal_and_restore_harness(tty_sig_fn, mut_tty_restore_null), base_flags),
+            ("src_tty_sigcont_direct_restore", build_tty_signal_and_restore_harness(mut_tty_sigcont, tty_restore_fn), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -1053,7 +1188,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 10/10 verbatim production C functions verified + 10/10 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 11/11 verbatim production C functions verified + 12/12 mutants caught.")
     return 0
 
 
