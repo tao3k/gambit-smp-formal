@@ -8,7 +8,7 @@ CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bound
 
 # Run full official-gambit verification gate (common + official-gambit)
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-    @echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + 50 mutants) succeeded."
+    @echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + red-team mutants) succeeded."
 
 # Verify unbounded Lean 4 proofs (common + official-gambit) and axiom purity
 verify-lean:
@@ -28,7 +28,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -43,6 +43,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/global_perm_symkey_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): process_reap_and_multivm_gc_contracts (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/process_reap_and_multivm_gc_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): will_cleanup_and_user_intr_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/will_cleanup_and_user_intr_contracts.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -76,6 +78,10 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED -DMUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_MULTIVM_GC_LIVE_GLO_COUNT -DMUTANT_MULTIVM_GC_LIVE_GLO_COUNT --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC -DMUTANT_SHELL_ENVIRON_LOCK_HELD_ACROSS_GC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_WILL_EXECUTE_NONATOMIC -DMUTANT_WILL_EXECUTE_NONATOMIC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP -DMUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_EXIT_CLEANUP_NONATOMIC -DMUTANT_EXIT_CLEANUP_NONATOMIC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_USER_INTR_BLIND_CLEAR -DMUTANT_USER_INTR_BLIND_CLEAR --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -111,6 +117,10 @@ verify-quint-mutants:
     check_qnt "sigchld waitpid(-1) steals unregistered child" 's/val defer_reap_to_per_pid = true/val defer_reap_to_per_pid = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_sigchld_steal.qnt; \
     check_qnt "sigchld handler acquires emulated mutex" 's/val handler_signal_safe = true/val handler_signal_safe = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_sigchld_mut.qnt; \
     check_qnt "multivm gc unsynchronized global count skips slot" 's/val use_snapshot = true/val use_snapshot = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_multivm_glo.qnt; \
-    check_qnt "shell environ lock held across STW GC" 's/val unlock_before_scm_alloc = true/val unlock_before_scm_alloc = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_shell_gc.qnt
+    check_qnt "shell environ lock held across STW GC" 's/val unlock_before_scm_alloc = true/val unlock_before_scm_alloc = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_shell_gc.qnt; \
+    check_qnt "non-atomic will-execute double runs action" 's/val use_cas_claim = true/val use_cas_claim = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_will_exec.qnt; \
+    check_qnt "final-will registry take-all gap drops live will on exit" 's/val use_cas_compaction = true/val use_cas_compaction = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_final_will_gap.qnt; \
+    check_qnt "non-atomic exit-cleanup runs twice" 's/val use_cas_cleanup = true/val use_cas_cleanup = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_exit_cleanup.qnt; \
+    check_qnt "blind user-interrupt clear loses concurrent deferral" 's/val use_cas_user_intr = true/val use_cas_user_intr = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_user_intr_loss.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

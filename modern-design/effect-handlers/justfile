@@ -1,0 +1,49 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[EFFECT-HANDLERS-PASS] Algebraic effect handlers, dynamic-wind barriers & tail-resume verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (modern-design/effect-handlers): EffectHandlersAndDynwindBarriers ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/EffectHandlersAndDynwindBarriers.olean" lean/EffectHandlersAndDynwindBarriers.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (modern-design/effect-handlers): effect_handlers_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/effect_handlers_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/effect-handlers): effect_handlers_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=8 quint/effect_handlers_contracts.qnt
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Test Mutants (modern-design/effect-handlers): 2 mutants ==="
+    "{{QUINT}}" test quint/effect_handlers_contracts.qnt
+
+verify-cbmc:
+    @echo "=== [POS] CBMC (modern-design/effect-handlers): effect_handlers_cbmc ==="
+    "{{CBMC}}" --unwind 7 cbmc/effect_handlers_cbmc.c
+
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc MUTANT_DESTRUCTIVE_RECLAIM_ON_EFFECT_HANDLER -DMUTANT_DESTRUCTIVE_RECLAIM_ON_EFFECT_HANDLER --unwind 7 cbmc/effect_handlers_cbmc.c; \
+    check_cbmc MUTANT_TAIL_RESUME_SKIP_DENV_LOCAL_CHECK -DMUTANT_TAIL_RESUME_SKIP_DENV_LOCAL_CHECK --unwind 7 cbmc/effect_handlers_cbmc.c; \
+    check_cbmc MUTANT_TAIL_RESUME_SKIP_BREAK_CHECK -DMUTANT_TAIL_RESUME_SKIP_BREAK_CHECK --unwind 7 cbmc/effect_handlers_cbmc.c; \
+    check_cbmc MUTANT_TAIL_HANDLER_SKIP_DENV_RESTORE -DMUTANT_TAIL_HANDLER_SKIP_DENV_RESTORE --unwind 7 cbmc/effect_handlers_cbmc.c; \
+    check_cbmc MUTANT_TAIL_HANDLER_SKIP_CONTINUABLE_RESTORE -DMUTANT_TAIL_HANDLER_SKIP_CONTINUABLE_RESTORE --unwind 7 cbmc/effect_handlers_cbmc.c; \
+    check_cbmc MUTANT_SCOPED_HANDLER_OVERWRITE_CACHE -DMUTANT_SCOPED_HANDLER_OVERWRITE_CACHE --unwind 7 cbmc/effect_handlers_cbmc.c
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants

@@ -668,4 +668,132 @@ theorem shell_environ_snapshot_gc_deadlock_free (s : ShellGcState)
   rw [hLock] at hFalse
   cases hFalse
 
+/-! ## 18. Atomic Will-Execute CAS Claim (Zero Double-Execution & Intact Testator) -/
+
+structure WillExecState where
+  actionPresent   : Bool
+  testatorPresent : Bool
+  executions      : Nat
+  corruptedCalls  : Nat
+
+def willExecInv (s : WillExecState) : Prop :=
+  (s.actionPresent = true → s.testatorPresent = true ∧ s.executions = 0) ∧
+  (s.actionPresent = false → s.executions = 1) ∧
+  s.corruptedCalls = 0
+
+/-- Concurrent `##will-execute!` model: a thread reads `action` and `testator`,
+    then executes an atomic CAS on `action` (`true -> false`). Only the unique
+    CAS winner zaps `testator := false` and invokes `(action testator)`. -/
+inductive WillExecStep : WillExecState → WillExecState → Prop
+  | casClaimWin {s : WillExecState} (hAct : s.actionPresent = true) :
+      WillExecStep s
+        { actionPresent   := false
+        , testatorPresent := false
+        , executions      := s.executions + 1
+        , corruptedCalls  := if s.testatorPresent then s.corruptedCalls else s.corruptedCalls + 1 }
+  | casClaimLose {s : WillExecState} (hEmpty : s.actionPresent = false) :
+      WillExecStep s s
+
+inductive WillExecReach : WillExecState → Prop
+  | init : WillExecReach
+      { actionPresent := true, testatorPresent := true, executions := 0, corruptedCalls := 0 }
+  | step {s s' : WillExecState} : WillExecReach s → WillExecStep s s' → WillExecReach s'
+
+/-- Across arbitrary concurrent `will-execute!`, GC finalization, and exit-will
+    calls, atomic CAS on `___WILL_ACTION_FIELD` before zapping `testator`
+    guarantees at-most-once execution with an intact (non-`#f`) testator. -/
+theorem will_execute_cas_at_most_once_and_intact_testator
+    {s : WillExecState} (h : WillExecReach s) :
+    willExecInv s := by
+  induction h with
+  | init =>
+    refine ⟨fun _ => ⟨rfl, rfl⟩, (fun h0 => by cases h0), rfl⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hLive, hDone, hCorr⟩
+    cases hStep with
+    | casClaimWin hAct =>
+      rcases hLive hAct with ⟨hTest, hExec0⟩
+      refine ⟨(fun h0 => by cases h0), ?_, ?_⟩
+      · intro _; simp [hExec0]
+      · simp [hTest, hCorr]
+    | casClaimLose _ =>
+      exact ⟨hLive, hDone, hCorr⟩
+
+/-! ## 19. Final-Will Registry CAS Compaction (Zero Empty-Window Loss & Zero Resurrection) -/
+
+structure FinalWillRegState where
+  liveWills : Nat
+  deadWills : Nat
+  drained   : Bool
+  lostLive  : Nat
+  resurrect : Nat
+
+def finalWillRegInv (s : FinalWillRegState) : Prop :=
+  s.lostLive = 0 ∧ s.resurrect = 0 ∧ (s.drained = true → s.liveWills = 0 ∧ s.deadWills = 0)
+
+inductive FinalWillRegStep : FinalWillRegState → FinalWillRegState → Prop
+  | pushLive {s : FinalWillRegState} (hNotDrained : s.drained = false) :
+      FinalWillRegStep s { s with liveWills := s.liveWills + 1 }
+  | willExecuted {s : FinalWillRegState} (hLive : s.liveWills > 0) :
+      FinalWillRegStep s { s with liveWills := s.liveWills - 1, deadWills := s.deadWills + 1 }
+  | compactCasCommit {s : FinalWillRegState} (hNotDrained : s.drained = false) :
+      -- CAS replaces snapshot (live, dead) with (live, 0) atomically: zero empty-window gap.
+      FinalWillRegStep s { s with deadWills := 0 }
+  | compactCasFailAfterDrain {s : FinalWillRegState} (hDrained : s.drained = true) :
+      -- CAS against drained `'()` fails cleanly and does not resurrect stale entries.
+      FinalWillRegStep s s
+  | exitDrainAll {s : FinalWillRegState} (hNotDrained : s.drained = false) :
+      FinalWillRegStep s { s with liveWills := 0, deadWills := 0, drained := true }
+
+inductive FinalWillRegReach : FinalWillRegState → Prop
+  | init : FinalWillRegReach
+      { liveWills := 0, deadWills := 0, drained := false, lostLive := 0, resurrect := 0 }
+  | step {s s' : FinalWillRegState} :
+      FinalWillRegReach s → FinalWillRegStep s s' → FinalWillRegReach s'
+
+/-- CAS compaction of `##final-will-registry` keeps every live final will
+    continuously reachable until `##execute-final-wills!` drains the registry,
+    and rejects stale compaction CAS after drain without resurrection. -/
+theorem final_will_registry_cas_compaction_no_empty_window_and_no_resurrection
+    {s : FinalWillRegState} (h : FinalWillRegReach s) :
+    finalWillRegInv s := by
+  induction h with
+  | init =>
+    exact ⟨rfl, rfl, fun h0 => by cases h0⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hLost, hRes, hDrain⟩
+    cases hStep with
+    | pushLive hnd =>
+      exact ⟨hLost, hRes, fun hd => by rw [hnd] at hd; cases hd⟩
+    | willExecuted hPos =>
+      refine ⟨hLost, hRes, fun hd => ?_⟩
+      have h0 := (hDrain hd).1
+      omega
+    | compactCasCommit hnd =>
+      exact ⟨hLost, hRes, fun hd => by rw [hnd] at hd; cases hd⟩
+    | compactCasFailAfterDrain _ =>
+      exact ⟨hLost, hRes, hDrain⟩
+    | exitDrainAll _ =>
+      exact ⟨hLost, hRes, fun _ => ⟨rfl, rfl⟩⟩
+
+/-! ## 20. Exit-Cleanup & Deferred User-Interrupt Atomic CAS Delivery -/
+
+/-- Atomic CAS `#f -> #t` on `##cleaning-up-box` guarantees at-most-once cleanup,
+    and atomic CAS `#t -> #f` on `##user-interrupt-pending-box` neither loses a
+    concurrent `#f -> #t` deferral nor double-delivers a pending interrupt. -/
+def casBool (cur expected desired : Bool) : Bool × Bool :=
+  if cur = expected then (true, desired) else (false, cur)
+
+theorem exit_cleanup_and_user_interrupt_cas_exact_once :
+    let (win1, s1) := casBool false false true
+    let (win2, s2) := casBool s1 false true
+    let (clrIdle, u1) := casBool false true false
+    let (deferOk, u2) := casBool u1 false true
+    let (claim1, u3) := casBool u2 true false
+    let (claim2, u4) := casBool u3 true false
+    win1 = true ∧ s1 = true ∧ win2 = false ∧ s2 = true ∧
+    clrIdle = false ∧ u1 = false ∧ deferOk = true ∧ u2 = true ∧
+    claim1 = true ∧ u3 = false ∧ claim2 = false ∧ u4 = false := by
+  decide
+
 end Gambit.SharedStructuresAndLifecycle

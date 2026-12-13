@@ -1,0 +1,50 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[FIBER-NURSERIES-PASS] Structured nurseries, unwind guards, timers & select verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (modern-design/fiber-nurseries): FiberNurseriesAndUnwindGuards ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/FiberNurseriesAndUnwindGuards.olean" lean/FiberNurseriesAndUnwindGuards.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (modern-design/fiber-nurseries): fiber_nursery_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=safety quint/fiber_nursery_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/fiber-nurseries): fiber_nursery_contracts (max-steps=8) ==="
+    "{{QUINT}}" verify --invariant=safety --max-steps=8 quint/fiber_nursery_contracts.qnt
+
+verify-quint-mutants:
+    @echo "=== [NEG] Quint Test Mutants (modern-design/fiber-nurseries): 2 mutants ==="
+    "{{QUINT}}" test quint/fiber_nursery_contracts.qnt
+
+verify-cbmc:
+    @echo "=== [POS] CBMC PSO (modern-design/fiber-nurseries): fiber_timers_and_select_cbmc ==="
+    "{{CBMC}}" --mm pso cbmc/fiber_timers_and_select_cbmc.c
+
+verify-cbmc-mutants:
+    @check_cbmc() { \
+      local label="$1"; shift; \
+      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
+      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
+        echo "FAIL: $label escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_cbmc MUTANT_TIMER_NONATOMIC_FIRE -DMUTANT_TIMER_NONATOMIC_FIRE --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_TIMER_SKIP_TRYLOCK -DMUTANT_TIMER_SKIP_TRYLOCK --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_SELECT_EARLY_WAKE -DMUTANT_SELECT_EARLY_WAKE --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_SELECT_SKIP_UNREGISTER -DMUTANT_SELECT_SKIP_UNREGISTER --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_BLOCKPOOL_DROP_FENCE -DMUTANT_BLOCKPOOL_DROP_FENCE --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_VMPROC_SKIP_EVICT -DMUTANT_VMPROC_SKIP_EVICT --mm pso cbmc/fiber_timers_and_select_cbmc.c; \
+    check_cbmc MUTANT_VMPROC_PARK_WITHOUT_CHECK -DMUTANT_VMPROC_PARK_WITHOUT_CHECK --mm pso cbmc/fiber_timers_and_select_cbmc.c
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants

@@ -7,8 +7,8 @@ write barriers, per-core allocators, fibers, and modern C runtime contracts).
 All GC-agnostic Gambit SMP concurrency protocols (atomic primitives, checked
 `vector-inc!`, thread lock hierarchy and three-stage exit visibility, scheduler
 and promise-chain publication, and interrupt delivery) live in
-[`../common/`](../common/) and are shared by both `make verify-official` and
-`make verify-modern-design`.
+[`../common/`](../common/) and are shared by both `just verify-official` and
+`just verify-modern-design`.
 
 ## Verification Completeness Gates (Mandatory for New Modules)
 

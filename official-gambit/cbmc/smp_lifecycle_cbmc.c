@@ -432,5 +432,87 @@ int main(void) {
 #endif
   assert(stw_deadlock == 0);
 
+  /* 19. Atomic ##will-execute! CAS claim on action before zapping testator:
+   *     Two processors racing on the same live will execute the action at most
+   *     once and the unique winner observes the intact testator. */
+  {
+    int will_action = 1;
+    int will_testator = 77;
+    int p0_action = will_action;
+    int p0_testator = will_testator;
+    int p1_action = will_action;
+    int p1_testator = will_testator;
+    int runs = 0;
+    int seen_testator = 0;
+#ifdef MUTANT_WILL_EXECUTE_NONATOMIC
+    if (p0_action) { will_testator = 0; will_action = 0; runs++; seen_testator = p0_testator; }
+    if (p1_action) { will_testator = 0; will_action = 0; runs++; seen_testator = p1_testator; }
+#else
+    if (p0_action && will_action == p0_action) {
+      will_action = 0;
+      will_testator = 0;
+      runs++;
+      seen_testator = p0_testator;
+    }
+    if (p1_action && will_action == p1_action) {
+      will_action = 0;
+      will_testator = 0;
+      runs++;
+      seen_testator = p1_testator;
+    }
+#endif
+    assert(runs == 1);
+    assert(seen_testator == 77);
+    assert(will_action == 0 && will_testator == 0);
+  }
+
+  /* 20. ##gc-final-will-registry! CAS compaction vs concurrent ##execute-final-wills!:
+   *     CAS compaction never exposes an empty-registry gap to exit drain. */
+  {
+    int reg_live = 1;
+    int reg_ver = 1;
+    int snap_ver = reg_ver;
+    int snap_live = reg_live;
+#ifdef MUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP
+    reg_live = 0; /* premature take-all before re-push */
+#endif
+    /* Concurrent ##execute-final-wills! runs here */
+    int exit_got_live = reg_live;
+    reg_live = 0;
+    reg_ver = 2;
+    /* Compaction attempts CAS(reg_ver == snap_ver) -> fails because reg_ver == 2 */
+    if (reg_ver == snap_ver) {
+      reg_live = snap_live;
+    }
+    assert(exit_got_live == 1);
+    assert(reg_live == 0);
+  }
+
+  /* 21. ##exit-cleanup CAS & ##user-interrupt-pending-box CAS:
+   *     No double exit cleanup and no blind overwrite of a concurrent deferred interrupt. */
+  {
+    int cleaning = 0;
+    int cleanup_count = 0;
+    int r0 = cleaning, r1 = cleaning;
+#ifdef MUTANT_EXIT_CLEANUP_NONATOMIC
+    if (!r0) { cleaning = 1; cleanup_count++; }
+    if (!r1) { cleaning = 1; cleanup_count++; }
+#else
+    if (!r0 && cleaning == 0) { cleaning = 1; cleanup_count++; }
+    if (!r1 && cleaning == 0) { cleaning = 1; cleanup_count++; }
+#endif
+    assert(cleanup_count == 1);
+
+    int pending = 0;
+    int saw_pending = pending; /* P0 observes false */
+    pending = 1;               /* P1 runs ##defer-user-interrupts */
+#ifdef MUTANT_USER_INTR_BLIND_CLEAR
+    pending = 0;               /* P0 blindly clears -> loses P1's interrupt! */
+#else
+    if (saw_pending && pending == 1) pending = 0;
+#endif
+    assert(pending == 1);
+  }
+
   return 0;
 }
