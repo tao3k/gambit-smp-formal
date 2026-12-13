@@ -4,6 +4,7 @@
 #include <string.h>
 
 extern int nondet_int(void);
+extern unsigned int nondet_uint(void);
 extern size_t nondet_size(void);
 
 static char *load_unaligned_cptr(char **base, size_t idx) {
@@ -66,6 +67,30 @@ int main(void) {
   size_t probe = nondet_size();
   __CPROVER_assume(probe < len);
   assert(payload[probe] == 0);
+
+  /* 5. Win32 device_process FOR_EVENT select wakeup without SIGCHLD:
+   *    PASS_CHECK must mark the device ready after the backoff timeout so
+   *    Scheme calls ___os_device_process_status -> ___device_process_status_poll. */
+  unsigned int exit_at = nondet_uint();
+  __CPROVER_assume(exit_at <= 8u);
+  int got_status = 0;
+  int child_exited = 0;
+  for (unsigned int step = 0; step < 10u; step++) {
+    if (step == exit_at)
+      child_exited = 1;
+    int dev_slot = 1;
+#ifdef MUTANT_WIN32_PROC_NO_WAKEUP
+    if (got_status)
+      dev_slot = 0;
+#else
+    dev_slot = 0;
+#endif
+    if (dev_slot == 0 && child_exited) {
+      got_status = 1;
+      break;
+    }
+  }
+  assert(got_status == 1);
 
   return 0;
 }

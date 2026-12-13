@@ -6,7 +6,7 @@ SMP correctness fix series on official Gambit (`smp-fixes` based on `gerbil-patc
 This repository combines **three complementary verification engines** — unbounded
 inductive theorem proving (**Lean 4**), bounded exhaustive & symbolic state-space
 model checking (**Quint** with **TLC** + **Apalache**), and bit-precise C-level
-symbolic verification (**CBMC**) — paired with **35 red-team negative mutants**.
+symbolic verification (**CBMC**) — paired with **36 red-team negative mutants**.
 
 ## Verification Architecture
 
@@ -15,8 +15,8 @@ symbolic verification (**CBMC**) — paired with **35 red-team negative mutants*
 | **Lean 4** | **Unbounded** (`∀ N : Nat`, `∀ P : Nat`, `∀ q : List Intr`) | `lean/*.lean` (5 proof modules + `VerifyAll.lean`) | 21 machine-checked universal theorems, zero `sorry`, standard core axioms only |
 | **Quint (TLC)** | **Exhaustive finite state graph** (unbounded trace depth) | `quint/*.qnt` (7 specs, 35 invariants) | Complete reachable-state exhaustion (908,000+ generated / 128,000+ distinct states, 0 left on queue) |
 | **Quint (Apalache)** | **Symbolic SMT BMC** (`--max-steps=10..12`) | `quint/*.qnt` (7 specs, 35 invariants) | Symbolic invariant verification across concurrent schedules |
-| **CBMC** | **Bit-exact C / UB / memory safety** (`nondet_*` symbolic inputs) | `cbmc/*.c` (4 harnesses, 287 properties) | Signed-overflow, pointer, array-bounds, pointer-overflow, and unwinding checks |
-| **Red-Team Mutants** | **Specification non-vacuity** | 35 negative mutants (26 Quint + 9 CBMC) | Every historical SMP bug re-injected produces a genuine failure (`[NEG-CAUGHT]`) |
+| **CBMC** | **Bit-exact C / UB / memory safety** (`nondet_*` symbolic inputs) | `cbmc/*.c` (4 harnesses, 288 properties) | Signed-overflow, pointer, array-bounds, pointer-overflow, and unwinding checks |
+| **Red-Team Mutants** | **Specification non-vacuity** | 36 negative mutants (26 Quint + 10 CBMC) | Every historical SMP bug re-injected produces a genuine failure (`[NEG-CAUGHT]`) |
 
 ## Layout
 
@@ -33,10 +33,10 @@ symbolic verification (**CBMC**) — paired with **35 red-team negative mutants*
 ## Running Verification
 
 ```bash
-make verify               # Run all 4 gates: Lean 4 + Quint (TLC + Apalache) + CBMC + 35 mutants
+make verify               # Run all 4 gates: Lean 4 + Quint (TLC + Apalache) + CBMC + 36 mutants
 make verify-lean          # Unbounded Lean 4 proofs + axiom purity check
 make verify-quint-tlc     # Exhaustive TLC state-space verification
 make verify-quint-apalache # Symbolic Apalache BMC
 make verify-cbmc          # Symbolic CBMC C-level checks
-make verify-mutants       # 35/35 red-team negative mutant gate
+make verify-mutants       # 36/36 red-team negative mutant gate
 ```

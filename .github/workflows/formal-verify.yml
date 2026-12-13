@@ -71,9 +71,10 @@ jobs:
           check_mut MUTANT_INTR_NO_REARM  -DMUTANT_INTR_NO_REARM  --unwind 20 cbmc/smp_interrupt_cbmc.c
           check_mut MUTANT_SIGNED_TICKET  -DMUTANT_SIGNED_TICKET  --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c
           check_mut MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
+          check_mut MUTANT_WIN32_PROC_NO_WAKEUP  -DMUTANT_WIN32_PROC_NO_WAKEUP  --unwind 20 cbmc/smp_lifecycle_cbmc.c
 
   quint-tlc-and-mutants:
-    name: "Quint (TLC Exhaustive + Apalache BMC + 35 Mutants)"
+    name: "Quint (TLC Exhaustive + Apalache BMC + 36 Mutants)"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -101,5 +102,5 @@ jobs:
       - name: Run symbolic Apalache BMC
         run: make verify-quint-apalache
 
-      - name: Run full 35 red-team mutant gate
+      - name: Run full 36 red-team mutant gate
         run: make verify-mutants

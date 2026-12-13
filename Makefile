@@ -7,7 +7,7 @@ CBMC_FLAGS := --signed-overflow-check --pointer-check --bounds-check --pointer-o
 .PHONY: verify verify-lean verify-quint verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
-	@echo "[ALL-PASS] Official Gambit SMP formal verification gate (Lean 4 unbounded + Quint TLC/Apalache + CBMC + 35 mutants) succeeded."
+	@echo "[ALL-PASS] Official Gambit SMP formal verification gate (Lean 4 unbounded + Quint TLC/Apalache + CBMC + 36 mutants) succeeded."
 
 verify-lean:
 	@echo "=== [POS] Lean 4 Unbounded Proofs ==="
@@ -261,3 +261,7 @@ verify-mutants:
 	@if $(CBMC) -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c >/dev/null 2>&1; then \
 	  echo "FAIL: MUTANT_GCHT_ALLOW_REHASH_PIN escaped!"; exit 1; \
 	else echo "PASS [NEG-CAUGHT]: MUTANT_GCHT_ALLOW_REHASH_PIN"; fi
+	@echo "=== [NEG 36] CBMC mutant: Win32 device_process PASS_CHECK omits wakeup without SIGCHLD ==="
+	@if $(CBMC) -DMUTANT_WIN32_PROC_NO_WAKEUP --unwind 20 cbmc/smp_lifecycle_cbmc.c >/dev/null 2>&1; then \
+	  echo "FAIL: MUTANT_WIN32_PROC_NO_WAKEUP escaped!"; exit 1; \
+	else echo "PASS [NEG-CAUGHT]: MUTANT_WIN32_PROC_NO_WAKEUP"; fi
