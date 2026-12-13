@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/exit-domain-drain-and-emission) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/exit_domain_drain_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/exit-domain-drain-and-emission) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/exit_domain_drain_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "retire_key_with_live_lookup_pin|s/val require_zero_pins_for_key_retire = true/val require_zero_pins_for_key_retire = false/" \
+      "free_tsd_before_slot_detach|s/val require_slot_detach_before_free = true/val require_slot_detach_before_free = false/" \
+      "drain_while_unknown_callback_active|s/val require_unknown_resolved_before_drain = true/val require_unknown_resolved_before_drain = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_edd_${lbl}.qnt"; \
+      sed "$expr" quint/exit_domain_drain_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/exit_domain_drain_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

@@ -153,6 +153,26 @@ srcDir = "modern-design/capacity-charge-and-cohorts/lean"
 roots = ["CapacityChargeAndCohortLaws"]
 
 [[lean_lib]]
+name = "ControlWordLifecycleLaws"
+srcDir = "modern-design/control-word-lifecycle/lean"
+roots = ["ControlWordLifecycleLaws"]
+
+[[lean_lib]]
+name = "DispatchJointCustodyLaws"
+srcDir = "modern-design/dispatch-joint-and-custody/lean"
+roots = ["DispatchJointCustodyLaws"]
+
+[[lean_lib]]
+name = "ExitDomainDrainAndEmissionLaws"
+srcDir = "modern-design/exit-domain-drain-and-emission/lean"
+roots = ["ExitDomainDrainAndEmissionLaws"]
+
+[[lean_lib]]
+name = "CatcherSettlementAndEscrowLaws"
+srcDir = "modern-design/catcher-settlement-and-escrow/lean"
+roots = ["CatcherSettlementAndEscrowLaws"]
+
+[[lean_lib]]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["VerifyModernDesign"]

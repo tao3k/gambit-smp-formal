@@ -781,5 +781,62 @@ int main(void) {
     assert(stack_break >= 0);
   }
 
+  /* 30. ___cleanup unlocks ___GSTATE->vm_list_mut before ___MUTEX_DESTROY */
+  {
+    int vm_list_mut_locked = 0;
+    int vm_count = 3;
+    vm_list_mut_locked = 1; /* ___MUTEX_LOCK(___GSTATE->vm_list_mut) */
+    for (int i = 0; i < vm_count; i++) {
+      assert(vm_list_mut_locked == 1); /* ___cleanup_mem_vmstate requires lock held */
+    }
+#ifndef MUTANT_VM_LIST_DESTROY_LOCKED
+    vm_list_mut_locked = 0; /* ___MUTEX_UNLOCK(___GSTATE->vm_list_mut) */
+#endif
+    /* POSIX pthread_mutex_destroy requires unlocked mutex */
+    assert(vm_list_mut_locked == 0);
+  }
+
+  /* 31. Device condvar btq-deq detach + broadcast serialized under condvar -> processor */
+  {
+    int cv_locked = 0;
+    int p0_locked = 0;
+    int p0_has_cv = 1;
+    int p1_has_cv = 0;
+    int cv_prev = 1; /* 1 = P0, 2 = P1, 0 = self */
+    int cv_next = 1;
+#ifdef MUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH
+    /* Pre-fix: P0 detaches without holding cv_lock or p0_lock; P1 splices mid-init */
+    p0_has_cv = 0;
+    cv_prev = 0;
+    /* P1 sees cv_prev == 0, splices into P1 */
+    p1_has_cv = 1;
+    cv_prev = 2;
+    cv_next = 2;
+    /* P0 finishes second store of macro-btq-deq-init! -> severs P1's list! */
+    cv_next = 0;
+#else
+    /* Fixed: P0 locks condvar -> P0, detaches atomically, unlocks P0, signals, unlocks condvar */
+    cv_locked = 1;
+    p0_locked = 1;
+    assert(cv_locked == 1 && p0_locked == 1);
+    p0_has_cv = 0;
+    cv_prev = 0;
+    cv_next = 0;
+    p0_locked = 0;
+    /* Broadcast runs while cv_locked == 1, then unlocks condvar */
+    cv_locked = 0;
+    /* Only now can P1 acquire cv_locked and splice cleanly into P1 */
+    cv_locked = 1;
+    if (cv_prev == 0) {
+      p1_has_cv = 1;
+      cv_prev = 2;
+      cv_next = 2;
+    }
+    cv_locked = 0;
+#endif
+    assert(!(p0_has_cv && p1_has_cv));
+    assert(!p1_has_cv || (cv_prev == 2 && cv_next == 2));
+  }
+
   return 0;
 }

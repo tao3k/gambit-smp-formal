@@ -1022,6 +1022,74 @@ int main(void) {{
 """
 
 
+def build_cleanup_vm_list_mutex_harness(cleanup_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+
+#define ___EXP_FUNC(t, name) t name
+#define ___PVOID (void)
+#define ___FAL 0
+#define ___PSP
+
+typedef struct vm_state_s {{
+  struct vm_state_s *prev;
+  int processor_count;
+}} vm_state_t;
+typedef vm_state_t *___virtual_machine_state;
+typedef void *___processor_state;
+
+typedef struct {{
+  int setup_state;
+  int vm_list_mut_locked;
+  int vm_list_mut_destroyed;
+  vm_state_t vmstate0;
+}} gstate_t;
+
+static vm_state_t g_vm1;
+static gstate_t g_gstate_obj;
+static gstate_t *___GSTATE = &g_gstate_obj;
+static void *___PSTATE = 0;
+static int g_cleaned_vms = 0;
+
+#define vm_list_mut vm_list_mut_locked
+#define ___MUTEX_LOCK(m) do {{ assert((m) == 0); (m) = 1; }} while (0)
+#define ___MUTEX_UNLOCK(m) do {{ assert((m) == 1); (m) = 0; }} while (0)
+#define ___MUTEX_DESTROY(m) do {{ assert((m) == 0); g_gstate_obj.vm_list_mut_destroyed = 1; }} while (0)
+
+static void ___cleanup_all_interrupt_handling(void) {{}}
+static void ___current_vm_resize(int x, int n) {{ (void)x; (void)n; }}
+static void ___cleanup_pstate(___processor_state ps) {{ (void)ps; }}
+static void ___cleanup_vmstate(___virtual_machine_state vms) {{
+  (void)vms;
+  /* ___cleanup_mem_vmstate requires vm_list_mut held during list unlink */
+  assert(g_gstate_obj.vm_list_mut_locked == 1);
+  g_cleaned_vms++;
+}}
+static void cleanup_os_and_mem(void) {{}}
+
+/* === VERBATIM FROM lib/setup.c === */
+{cleanup_fn}
+
+int main(void) {{
+  g_gstate_obj.setup_state = 1;
+  g_gstate_obj.vm_list_mut_locked = 0;
+  g_gstate_obj.vm_list_mut_destroyed = 0;
+  g_gstate_obj.vmstate0.processor_count = 2;
+  g_gstate_obj.vmstate0.prev = &g_vm1;
+  g_vm1.processor_count = 1;
+  g_vm1.prev = &g_gstate_obj.vmstate0;
+
+  ___cleanup();
+
+  assert(g_cleaned_vms == 2);
+  assert(g_gstate_obj.vm_list_mut_locked == 0);
+  assert(g_gstate_obj.vm_list_mut_destroyed == 1);
+  return 0;
+}}
+"""
+
+
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
     mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
@@ -1049,6 +1117,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     proc_poll_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___device_process_status_poll\b")
     tty_sig_fn = extract_c_function(os_tty_c, r"^void\s+tty_signal_handler\b")
     tty_restore_fn = extract_c_function(os_tty_c, r"^___HIDDEN\s+___SCMOBJ\s+___device_tty_mode_restore_locked\b")
+    cleanup_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(void,___cleanup\)")
 
     # Also statically verify ack-before-drain order in ___service_interrupts_pstate
     svc_intr_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___SCMOBJ,___service_interrupts_pstate\)")
@@ -1084,6 +1153,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("mark_global_variables_multivm_snapshot", build_multivm_mark_globals_harness(mark_globals_fn), base_flags),
             ("sigchld_and_process_status_poll", build_process_poll_and_sigchld_harness(sigchld_fn, proc_poll_fn), base_flags),
             ("tty_signal_handler_and_mode_restore_locked", build_tty_signal_and_restore_harness(tty_sig_fn, tty_restore_fn), base_flags),
+            ("cleanup_vm_list_mut_unlock_before_destroy", build_cleanup_vm_list_mutex_harness(cleanup_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -1166,6 +1236,15 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct direct-restore mutant on tty_signal_handler", file=sys.stderr)
             return 1
 
+        mut_cleanup_locked_destroy = cleanup_fn.replace(
+            "___MUTEX_UNLOCK(___GSTATE->vm_list_mut);",
+            "/* MUTANT: unlock removed before destroy */",
+            1,
+        )
+        if mut_cleanup_locked_destroy == cleanup_fn:
+            print("FAIL: could not construct locked-destroy mutant on ___cleanup", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
@@ -1179,6 +1258,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_sigchld_waitpid_any_steal", build_process_poll_and_sigchld_harness(mut_sigchld, proc_poll_fn), base_flags),
             ("src_tty_restore_missing_null_guard", build_tty_signal_and_restore_harness(tty_sig_fn, mut_tty_restore_null), base_flags),
             ("src_tty_sigcont_direct_restore", build_tty_signal_and_restore_harness(mut_tty_sigcont, tty_restore_fn), base_flags),
+            ("src_vm_list_destroy_while_locked", build_cleanup_vm_list_mutex_harness(mut_cleanup_locked_destroy), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -1188,7 +1268,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 11/11 verbatim production C functions verified + 12/12 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 12/12 verbatim production C functions verified + 13/13 mutants caught.")
     return 0
 
 

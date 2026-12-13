@@ -314,11 +314,44 @@ def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
     return errors
 
 
+def check_mutex_unlock_before_destroy(root: pathlib.Path) -> list[str]:
+    """Gate 4: Every ___MUTEX_DESTROY(m) must not destroy a mutex still locked in the same function."""
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+    lock_re = re.compile(r"\b___MUTEX_LOCK\s*\(\s*([^)]+?)\s*\)")
+    unlock_re = re.compile(r"\b___MUTEX_UNLOCK\s*\(\s*([^)]+?)\s*\)")
+    destroy_re = re.compile(r"\b___MUTEX_DESTROY\s*\(\s*([^)]+?)\s*\)")
+    for p in sorted(lib_dir.glob("*.c")):
+        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        locked: dict[str, int] = {}
+        for lineno, line in enumerate(src.splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith("#define "):
+                continue
+            if line.startswith("}"):
+                locked.clear()
+            for m in lock_re.finditer(line):
+                locked[re.sub(r"\s+", "", m.group(1))] = lineno
+            for m in unlock_re.finditer(line):
+                locked.pop(re.sub(r"\s+", "", m.group(1)), None)
+            for m in destroy_re.finditer(line):
+                key = re.sub(r"\s+", "", m.group(1))
+                if key in locked:
+                    errors.append(
+                        f"[MUTEX-DESTROY-LOCKED] lib/{p.name}:{lineno}: "
+                        f"___MUTEX_DESTROY({m.group(1).strip()}) while still locked from line {locked[key]}"
+                    )
+    return errors
+
+
 def run_all_gates(root: pathlib.Path) -> list[str]:
     errors: list[str] = []
     errors.extend(check_universal_target_c_code(root))
     errors.extend(check_signal_handler_async_safety(root))
     errors.extend(check_c_locks_no_gc_safepoint(root))
+    errors.extend(check_mutex_unlock_before_destroy(root))
     return errors
 
 
@@ -429,6 +462,19 @@ def run_self_tests() -> None:
         sh_p.write_text(orig_sh, encoding="utf-8")
         print("PASS [SELF-TEST 3]: Caught GC-capable *_to_SCMOBJ inside held C lock")
 
+        # Self-test 4: ___MUTEX_DESTROY while mutex is still locked
+        setup_p = base / "lib" / "setup.c"
+        orig_setup2 = setup_p.read_text(encoding="utf-8")
+        setup_p.write_text(
+            "void cleanup(void) {\n  ___MUTEX_LOCK(g->vm_list_mut);\n"
+            "  ___MUTEX_DESTROY(g->vm_list_mut);\n}\n",
+            encoding="utf-8",
+        )
+        e4 = check_mutex_unlock_before_destroy(base)
+        assert any("MUTEX-DESTROY-LOCKED" in e for e in e4), f"Self-test 4 failed: {e4}"
+        setup_p.write_text(orig_setup2, encoding="utf-8")
+        print("PASS [SELF-TEST 4]: Caught ___MUTEX_DESTROY on a still-locked mutex")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -447,7 +493,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 3 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 4 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

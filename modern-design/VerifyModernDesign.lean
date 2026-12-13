@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 24 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 28 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -7,7 +7,9 @@
 -- concurrent-tables-and-queues, heterogeneous-parker-and-affinity,
 -- ffi-roots-and-oldgen-reclaim, multishot-replay-and-capabilities,
 -- asymmetric-gc-handshake, binding-read-activation, cache-ready-publication,
--- atomic-owner-outcomes, and capacity-charge-and-cohorts).
+-- atomic-owner-outcomes, capacity-charge-and-cohorts, control-word-lifecycle,
+-- dispatch-joint-and-custody, exit-domain-drain-and-emission, and
+-- catcher-settlement-and-escrow).
 
 import PooContracts
 import PooObjectSystem
@@ -38,6 +40,10 @@ import BindingActivationLaws
 import CacheReadyPublicationLaws
 import AtomicOwnerOutcomeLaws
 import CapacityChargeAndCohortLaws
+import ControlWordLifecycleLaws
+import DispatchJointCustodyLaws
+import ExitDomainDrainAndEmissionLaws
+import CatcherSettlementAndEscrowLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -337,3 +343,25 @@ import CapacityChargeAndCohortLaws
 #print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.cohort_class_partition_complete
 #print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.cohort_emission_extension_preserves
 #print axioms Gambit.ModernDesign.CapacityChargeAndCohorts.capacity_cohort_guarded_trace_sound
+
+-- Modern Design: Control-word bit-packing, release-acquire handoff & lifecycle (LeanPoo)
+#print axioms Gambit.ModernDesign.ControlWordLifecycle.control_word_encoding_injective
+#print axioms Gambit.ModernDesign.ControlWordLifecycle.control_word_release_acquire_handoff
+#print axioms Gambit.ModernDesign.ControlWordLifecycle.stale_cas_commit_rejected
+#print axioms Gambit.ModernDesign.ControlWordLifecycle.control_word_guard_mixin_trace_sound
+#print axioms Gambit.ModernDesign.ControlWordLifecycle.control_word_authorized_trace_sound
+
+-- Modern Design: Dispatch joint & access custody laws (LeanPoo Proof.Reuse)
+#print axioms Gambit.ModernDesign.DispatchJointAndCustody.live_scopes_and_unknown_retain_custody
+#print axioms Gambit.ModernDesign.DispatchJointAndCustody.at_most_once_joint_release
+#print axioms Gambit.ModernDesign.DispatchJointAndCustody.dispatch_joint_registry_patch_preserves
+
+-- Modern Design: Exit-domain drain & emission-pipe algebra (LeanPoo product)
+#print axioms Gambit.ModernDesign.ExitDomainDrainAndEmission.live_lookup_and_unknown_prevent_key_retirement
+#print axioms Gambit.ModernDesign.ExitDomainDrainAndEmission.emission_pipe_chunk_conservation
+#print axioms Gambit.ModernDesign.ExitDomainDrainAndEmission.exit_domain_product_trace_sound
+
+-- Modern Design: Catcher settlement, escrow & GC descriptor grace (LeanPoo)
+#print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_descriptor_requires_grace_and_zero_refs
+#print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_escrow_authorized_trace_sound
+#print axioms Gambit.ModernDesign.CatcherSettlementAndEscrow.catcher_escrow_registry_patch_preserves

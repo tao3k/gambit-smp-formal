@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/catcher-settlement-and-escrow) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/catcher_settlement_escrow_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/catcher-settlement-and-escrow) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/catcher_settlement_escrow_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "retire_descriptor_before_grace|s/val require_grace_before_descriptor_retire = true/val require_grace_before_descriptor_retire = false/" \
+      "outer_release_before_inner_commit|s/val require_inner_done_before_outer_commit = true/val require_inner_done_before_outer_commit = false/" \
+      "gc_retire_roots_while_admission_open|s/val require_admission_closed_before_retire_roots = true/val require_admission_closed_before_retire_roots = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_cse_${lbl}.qnt"; \
+      sed "$expr" quint/catcher_settlement_escrow_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/catcher_settlement_escrow_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

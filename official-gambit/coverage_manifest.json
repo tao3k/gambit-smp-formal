@@ -675,6 +675,35 @@
         "liveness_or_bounded_progress": "Each ___THREAD_SAVE consumes ___BREAK_FRAME_SPACE words and the resume poll triggers ___stack_limit before stack_break can cross alloc_stack_limit.",
         "platform_macro_or_startup": "Pure Scheme (##declare (interrupts-enabled)) poll with zero ##c-code, portable across C, JS, and all universal targets as well as SMP and non-SMP builds."
       }
+    },
+    {
+      "domain": "device_condvar_btq_deq_and_vm_list_cleanup",
+      "formal_artifacts": [
+        "official-gambit/lean/SharedStructuresAndLifecycle.lean",
+        "official-gambit/quint/device_condvar_btq_deq_interleaving.qnt",
+        "official-gambit/cbmc/smp_lifecycle_cbmc.c"
+      ],
+      "scan_files": ["lib/_thread.scm", "lib/setup.c"],
+      "symbol_patterns": [
+        "##device-condvar-broadcast-no-reschedule!|##condvar-signal-locked-no-reschedule!|vm_list_mut"
+      ],
+      "expected_sites": [
+        {"file": "lib/_thread.scm", "scope": "##thread-check-devices!", "role": "device_ready_poll_loop", "modeled_in": ["device_condvar_broadcast_atomic_ownership_and_no_lost_wakeup"]},
+        {"file": "lib/_thread.scm", "scope": "##device-condvar-broadcast-no-reschedule!", "role": "locked_btq_deq_detach_and_broadcast", "modeled_in": ["device_condvar_broadcast_atomic_ownership_and_no_lost_wakeup", "MUTANT_DEVICE_CONDVAR_UNLOCKED_DETACH"]},
+        {"file": "lib/_thread.scm", "scope": "##condvar-signal-no-reschedule!", "role": "condvar_signal_lock_wrapper", "modeled_in": ["device_condvar_broadcast_atomic_ownership_and_no_lost_wakeup"]},
+        {"file": "lib/_thread.scm", "scope": "##condvar-signal-locked-no-reschedule!", "role": "locked_condvar_waiter_drain", "modeled_in": ["device_condvar_broadcast_atomic_ownership_and_no_lost_wakeup"]},
+        {"file": "lib/_thread.scm", "scope": "##thread-schedule!", "role": "nonsmp_device_ready_caller", "modeled_in": ["device_condvar_broadcast_atomic_ownership_and_no_lost_wakeup"]},
+        {"file": "lib/setup.c", "scope": "___raise_interrupt", "role": "signal_safe_vm_list_walk_comment", "modeled_in": ["vm_list_mutex_unlock_before_destroy"]},
+        {"file": "lib/setup.c", "scope": "___cleanup", "role": "vm_list_mut_unlock_before_destroy", "modeled_in": ["vm_list_mutex_unlock_before_destroy", "MUTANT_VM_LIST_DESTROY_LOCKED"]},
+        {"file": "lib/setup.c", "scope": "___setup", "role": "vm_list_mut_init", "modeled_in": ["vm_list_mutex_unlock_before_destroy"]}
+      ],
+      "dimensions": {
+        "multi_hop_or_scale": "Unbounded SMP processors sharing device condvars and arbitrary VM counts torn down under vm_list_mut.",
+        "non_local_or_error_flow": "Idempotent btq-deq detach check (##not (##eq? (macro-btq-deq-prev condvar) condvar)) prevents double unlink; vm_list_mut always unlocks before destroy.",
+        "external_observers": "Concurrent ##wait-for-io! on another processor never observes torn btq-deq-next/prev stores or a window between detach and broadcast.",
+        "liveness_or_bounded_progress": "Strict condvar -> thread -> processor lock order guarantees acyclicity and zero lost I/O wakeups.",
+        "platform_macro_or_startup": "Pure Scheme locking in lib/_thread.scm works identically across C and JS universal targets; ___cleanup mutex unlock/destroy compiles cleanly under both --enable-multiple-vms and --disable-multiple-vms."
+      }
     }
   ]
 }
