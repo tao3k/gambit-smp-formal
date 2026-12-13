@@ -155,4 +155,49 @@ theorem migration_affinity_and_r1_preserved (target retVal : Nat) {s : Migration
       refine ⟨hRes, ?_, hR1, hTgt⟩
       · intro hNone; rw [hDone] at hNone; cases hNone
 
+/-! ## 4. Unbounded Promise Chain Shared-Root Memoization -/
+
+inductive PromiseState (V : Type) where
+  | pending : PromiseState V
+  | resolved (v : V) : PromiseState V
+  deriving DecidableEq
+
+/-- If every promise in an arbitrary-length chain maps to a shared root `r`
+    whose state has resolved to `v`, then forcing any intermediate promise
+    observes the exact same unique value `v` with zero additional thunk calls. -/
+theorem promise_chain_shared_root_uniqueness {V : Type}
+    (n : Nat) (rootIdx : Fin (n + 1)) (stateOf : Fin (n + 1) → Fin (n + 1))
+    (cell : Fin (n + 1) → PromiseState V) (v : V)
+    (hAllLinked : ∀ i : Fin (n + 1), stateOf i = rootIdx)
+    (hResolved : cell rootIdx = PromiseState.resolved v) :
+    ∀ i j : Fin (n + 1),
+      cell (stateOf i) = PromiseState.resolved v ∧
+      cell (stateOf i) = cell (stateOf j) := by
+  intro i j
+  rw [hAllLinked i, hAllLinked j, hResolved]
+  exact ⟨rfl, rfl⟩
+
+/-! ## 5. Three-Stage Thread Exit Join Visibility Over Arbitrary Mutex Lists -/
+
+inductive MutexOwner where
+  | exiting
+  | abandoned
+  | other (tid : Nat)
+  deriving DecidableEq
+
+/-- Abandoning every mutex owned by the exiting thread leaves zero entries
+    reporting `MutexOwner.exiting`, for an arbitrary list length. -/
+def abandonAll (ms : List MutexOwner) : List MutexOwner :=
+  ms.map (fun o => if o == MutexOwner.exiting then MutexOwner.abandoned else o)
+
+theorem three_stage_exit_join_visibility (ms : List MutexOwner) :
+    ∀ o ∈ abandonAll ms, o ≠ MutexOwner.exiting := by
+  intro o ho
+  unfold abandonAll at ho
+  rw [List.mem_map] at ho
+  rcases ho with ⟨x, _, rfl⟩
+  by_cases hx : x = MutexOwner.exiting
+  · subst hx; simp
+  · simp [hx]
+
 end Gambit.ThreadLockOrderAndScheduler

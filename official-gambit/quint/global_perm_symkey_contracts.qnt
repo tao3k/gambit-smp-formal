@@ -12,13 +12,15 @@ module global_perm_symkey_contracts {
   var a2_stage: int
   var a3_stage: int
 
-  // --- 2. Symbol interning check-then-insert (2 racers on same name) ---
+  // --- 2. Symbol interning check-then-insert & snapshot foldl under rehash ---
   var sym_table_entry: int      // 0=absent, 1=sym1, 2=sym2
   var sym_lock: str             // "none" | "s1" | "s2"
   var s1_stage: int             // 0=idle, 1=missed, 2=done
   var s2_stage: int
   var s1_sym: int
   var s2_sym: int
+  var sym_fold_stage: int       // 0=idle, 1=walking_unlocked, 2=snapshotted_done
+  var sym_fold_missed: bool
 
   // --- 3. Global variable creation & multi-VM slot index (2 racers on same sym) ---
   var glo_lock: str             // "none" | "g1" | "g2"
@@ -54,6 +56,7 @@ module global_perm_symkey_contracts {
     sym_lock' = "none",
     s1_stage' = 0, s2_stage' = 0,
     s1_sym' = 0, s2_sym' = 0,
+    sym_fold_stage' = 0, sym_fold_missed' = false,
 
     glo_lock' = "none",
     sym_glo' = 0,
@@ -85,6 +88,7 @@ module global_perm_symkey_contracts {
       a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
       g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
       still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -103,6 +107,7 @@ module global_perm_symkey_contracts {
     a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -123,6 +128,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
       g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
       still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -141,6 +147,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -160,6 +167,7 @@ module global_perm_symkey_contracts {
       s1_stage' = if (sym_table_entry == 0) 1 else 2,
       sym_table_entry' = sym_table_entry,
       s2_stage' = s2_stage, s2_sym' = s2_sym,
+      sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
       a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
@@ -178,6 +186,10 @@ module global_perm_symkey_contracts {
     s1_sym' = 1,
     sym_lock' = if (sym_lock == "s1") "none" else sym_lock,
     s1_stage' = 2,
+    // Concurrent table growth/rehash rewrites bucket NEXT links in place; an
+    // unlocked foldl (stage == 1) loses pre-existing symbols!
+    sym_fold_missed' = (sym_fold_missed or sym_fold_stage == 1),
+    sym_fold_stage' = sym_fold_stage,
     s2_stage' = s2_stage, s2_sym' = s2_sym,
     perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
     a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
@@ -190,6 +202,26 @@ module global_perm_symkey_contracts {
     rehash_snap_cursors' = rehash_snap_cursors, rehash_stage' = rehash_stage, unpin_done' = unpin_done,
   }
 
+  action sym_fold_begin = {
+    val use_snapshot = true
+    all {
+      sym_fold_stage == 0,
+      sym_fold_stage' = if (use_snapshot) 2 else 1,
+      sym_fold_missed' = sym_fold_missed,
+      sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
+      s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+      perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
+      a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
+      a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
+      glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
+      g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
+      still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
+      rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
+      gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
+      rehash_snap_cursors' = rehash_snap_cursors, rehash_stage' = rehash_stage, unpin_done' = unpin_done,
+    }
+  }
+
   action s2_lookup = {
     val use_sym_lock = true
     all {
@@ -200,6 +232,7 @@ module global_perm_symkey_contracts {
       s2_stage' = if (sym_table_entry == 0) 1 else 2,
       sym_table_entry' = sym_table_entry,
       s1_stage' = s1_stage, s1_sym' = s1_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
       a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
@@ -219,6 +252,7 @@ module global_perm_symkey_contracts {
     sym_lock' = if (sym_lock == "s2") "none" else sym_lock,
     s2_stage' = 2,
     s1_stage' = s1_stage, s1_sym' = s1_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     perm_lock' = perm_lock, palloc_ptr' = palloc_ptr,
     a1_base' = a1_base, a2_base' = a2_base, a3_base' = a3_base,
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
@@ -246,6 +280,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
       rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -266,6 +301,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
     rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -287,6 +323,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
       rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -307,6 +344,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
     rc_inc_snap' = rc_inc_snap, rc_dec_snap' = rc_dec_snap,
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -324,6 +362,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -342,6 +381,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
       g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -359,6 +399,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -377,6 +418,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
       g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -395,6 +437,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -413,6 +456,7 @@ module global_perm_symkey_contracts {
     a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
     sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
     s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
     glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
     g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
     still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -433,6 +477,7 @@ module global_perm_symkey_contracts {
       a1_stage' = a1_stage, a2_stage' = a2_stage, a3_stage' = a3_stage,
       sym_table_entry' = sym_table_entry, sym_lock' = sym_lock,
       s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
       glo_lock' = glo_lock, sym_glo' = sym_glo, glo_count' = glo_count,
       g1_stage' = g1_stage, g2_stage' = g2_stage, g1_seen' = g1_seen, g2_seen' = g2_seen,
       still_rc' = still_rc, rc_inc_stage' = rc_inc_stage, rc_dec_stage' = rc_dec_stage,
@@ -442,7 +487,7 @@ module global_perm_symkey_contracts {
 
   action step = any {
     a1_begin, a1_commit, a2_begin, a2_commit,
-    s1_lookup, s1_insert, s2_lookup, s2_insert,
+    s1_lookup, s1_insert, s2_lookup, s2_insert, sym_fold_begin,
     g1_check, g1_publish, g2_check, g2_publish,
     still_rc_inc_load, still_rc_inc_commit,
     still_rc_dec_load, still_rc_dec_commit,
@@ -464,9 +509,13 @@ module global_perm_symkey_contracts {
   val inv_gcht_no_cursor_leak =
     (rehash_stage == 2 and unpin_done) implies (gcht_cursors == 0)
 
+  val inv_symkey_foldl_no_missed =
+    not(sym_fold_missed)
+
   val inv_all = and {
     inv_perm_alloc_disjoint,
     inv_symkey_unique,
+    inv_symkey_foldl_no_missed,
     inv_global_var_unique,
     inv_still_rc_exact,
     inv_gcht_no_cursor_leak,

@@ -47,6 +47,14 @@ module interrupt_delivery_contracts {
   var caller_leaked_mutex: bool
   var intr_api_done: bool
 
+  // =========================================================================
+  // 5. Procedural Interrupt Queue: Ack-Before-Drain vs Concurrent Producer
+  // =========================================================================
+  var proc_q: int
+  var proc_intr_other: bool
+  var proc_prod_done: bool
+  var proc_cons_stage: int          // 0=ready, 1=drained, 2=finished
+
   action init = all {
     // 3 interrupts queued on P1: 1 (for T1) -> 2 (for T2) -> 3 (for T1) -> 0
     next_link' = Map(1 -> 2, 2 -> 3, 3 -> 0),
@@ -72,6 +80,11 @@ module interrupt_delivery_contracts {
     idle_proc_raised' = false,
     caller_leaked_mutex' = false,
     intr_api_done' = false,
+
+    proc_q' = 1,
+    proc_intr_other' = true,
+    proc_prod_done' = false,
+    proc_cons_stage' = 0,
   }
 
   // -------------------------------------------------------------------------
@@ -97,6 +110,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -117,6 +132,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -138,6 +155,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -160,6 +179,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -184,6 +205,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -201,6 +224,8 @@ module interrupt_delivery_contracts {
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -222,6 +247,8 @@ module interrupt_delivery_contracts {
       intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -237,6 +264,8 @@ module interrupt_delivery_contracts {
       intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -254,6 +283,8 @@ module interrupt_delivery_contracts {
       intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -271,6 +302,8 @@ module interrupt_delivery_contracts {
       intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -287,6 +320,8 @@ module interrupt_delivery_contracts {
       intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
       idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
       intr_api_done' = intr_api_done,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
     }
   }
 
@@ -308,6 +343,68 @@ module interrupt_delivery_contracts {
       intr_flag_mem' = intr_flag_mem, stack_trip_mem' = stack_trip_mem,
       p1_trip_off_buffered' = p1_trip_off_buffered, p1_service_pc' = p1_service_pc,
       p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
+      proc_q' = proc_q, proc_intr_other' = proc_intr_other,
+      proc_prod_done' = proc_prod_done, proc_cons_stage' = proc_cons_stage,
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Submodel 5: Procedural Interrupts Ack-Before-Drain vs Concurrent Producer
+  // -------------------------------------------------------------------------
+  action proc_cons_ack_and_drain = {
+    val ack_before_drain = true
+    all {
+      proc_cons_stage == 0,
+      proc_intr_other,
+      proc_intr_other' = if (ack_before_drain) false else proc_intr_other,
+      proc_q' = 0,
+      proc_cons_stage' = 1,
+      proc_prod_done' = proc_prod_done,
+      next_link' = next_link, p_head' = p_head, p_tail' = p_tail,
+      t1_head' = t1_head, t1_tail' = t1_tail, p_in_flight' = p_in_flight,
+      exec_count' = exec_count, wrong_target' = wrong_target,
+      intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
+      intr_flag_mem' = intr_flag_mem, stack_trip_mem' = stack_trip_mem,
+      p1_trip_off_buffered' = p1_trip_off_buffered, p1_service_pc' = p1_service_pc,
+      p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
+      idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
+      intr_api_done' = intr_api_done,
+    }
+  }
+
+  action proc_prod_enqueue = all {
+    not(proc_prod_done),
+    proc_q' = proc_q + 1,
+    proc_intr_other' = true,
+    proc_prod_done' = true,
+    proc_cons_stage' = proc_cons_stage,
+    next_link' = next_link, p_head' = p_head, p_tail' = p_tail,
+    t1_head' = t1_head, t1_tail' = t1_tail, p_in_flight' = p_in_flight,
+    exec_count' = exec_count, wrong_target' = wrong_target,
+    intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
+    intr_flag_mem' = intr_flag_mem, stack_trip_mem' = stack_trip_mem,
+    p1_trip_off_buffered' = p1_trip_off_buffered, p1_service_pc' = p1_service_pc,
+    p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
+    idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
+    intr_api_done' = intr_api_done,
+  }
+
+  action proc_cons_finish_clear = {
+    val ack_before_drain = true
+    all {
+      proc_cons_stage == 1,
+      proc_intr_other' = if (ack_before_drain) proc_intr_other else false,
+      proc_cons_stage' = 2,
+      proc_q' = proc_q, proc_prod_done' = proc_prod_done,
+      next_link' = next_link, p_head' = p_head, p_tail' = p_tail,
+      t1_head' = t1_head, t1_tail' = t1_tail, p_in_flight' = p_in_flight,
+      exec_count' = exec_count, wrong_target' = wrong_target,
+      intr_other_flag' = intr_other_flag, in_other_loop' = in_other_loop, other_q_len' = other_q_len,
+      intr_flag_mem' = intr_flag_mem, stack_trip_mem' = stack_trip_mem,
+      p1_trip_off_buffered' = p1_trip_off_buffered, p1_service_pc' = p1_service_pc,
+      p2_raise_pc' = p2_raise_pc, p3_raise_pc' = p3_raise_pc,
+      idle_proc_raised' = idle_proc_raised, caller_leaked_mutex' = caller_leaked_mutex,
+      intr_api_done' = intr_api_done,
     }
   }
 
@@ -324,6 +421,9 @@ module interrupt_delivery_contracts {
     p3_raise_interrupt,
     p1_flush_buffered_trip_off,
     check_intr_api_paths,
+    proc_cons_ack_and_drain,
+    proc_prod_enqueue,
+    proc_cons_finish_clear,
   }
 
   // =========================================================================
@@ -350,6 +450,9 @@ module interrupt_delivery_contracts {
   val inv_no_sync_result_mutex_leak =
     not(caller_leaked_mutex)
 
+  val inv_proc_intr_no_lost_wakeup =
+    (proc_cons_stage == 2 and proc_q > 0) implies proc_intr_other
+
   val inv_all = and {
     inv_no_duplicate_delivery,
     inv_no_cross_thread_delivery,
@@ -357,5 +460,6 @@ module interrupt_delivery_contracts {
     inv_no_lost_stack_trip,
     inv_no_idle_processor_async_raise,
     inv_no_sync_result_mutex_leak,
+    inv_proc_intr_no_lost_wakeup,
   }
 }

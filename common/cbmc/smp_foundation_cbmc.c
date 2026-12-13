@@ -83,5 +83,50 @@ int main(void) {
   ___WORD v = fp[-(___SSIZE_T)(fpo)];
 #endif
   assert(v == (___WORD)((top - fpo) * 10));
+
+  /* 4. Checked vector-inc! CAS loop vs concurrent non-fixnum write:
+   *    Tag 0 (low 2 bits == 0) denotes fixnum; nonzero low bits denote non-fixnum. */
+  ___WORD init_fix = (___WORD)((___UWORD)nondet_intptr() & ~(___UWORD)3u);
+  ___WORD delta_fix = (___WORD)((___UWORD)nondet_intptr() & ~(___UWORD)3u);
+  ___WORD non_fix = (___WORD)(((___UWORD)nondet_intptr() & ~(___UWORD)3u) | 1u);
+  ___WORD slot = init_fix;
+  int mutate = nondet_int() ? 1 : 0;
+  ___WORD res = -1;
+#ifdef MUTANT_UNCHECKED_REF_THEN_FAA
+  /* Buggy pattern: non-atomic check followed by blind fetch-add */
+  if ((((___UWORD)slot) & 3u) == 0u) {
+    if (mutate)
+      slot = non_fix; /* concurrent writer stored non-fixnum! */
+    ___WORD old = slot;
+    slot = (___WORD)((___UWORD)old + (___UWORD)delta_fix);
+    res = old;
+  }
+#else
+  ___WORD old = slot;
+  for (int attempt = 0; attempt < 2; attempt++) {
+    if ((((___UWORD)old) & 3u) != 0u) {
+      res = -1;
+      break;
+    }
+    ___WORD next = (___WORD)((___UWORD)old + (___UWORD)delta_fix);
+    if (attempt == 0 && mutate)
+      slot = non_fix;
+    ___WORD prev = slot;
+    if (prev == old) {
+      slot = next;
+      res = old;
+      break;
+    }
+    old = prev;
+  }
+#endif
+  if (mutate) {
+    assert(res == -1);
+    assert(slot == non_fix);
+  } else {
+    assert(res == init_fix);
+    assert((((___UWORD)slot) & 3u) == 0u);
+  }
+
   return 0;
 }

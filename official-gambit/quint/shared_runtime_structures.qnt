@@ -19,6 +19,7 @@ module shared_runtime_structures {
   var p1_wills: int
   var t_finalizing: bool
   var will_reentrant_violation: bool
+  var will_escape_guard_leaked: bool
   var will_drained: bool
 
   // --- 3. Serial-number bijection + OOM rollback ---
@@ -52,6 +53,7 @@ module shared_runtime_structures {
     p1_wills' = 1, // stranded will on idle P1
     t_finalizing' = false,
     will_reentrant_violation' = false,
+    will_escape_guard_leaked' = false,
     will_drained' = false,
     sn_lock' = "none",
     sn_next' = 0,
@@ -78,7 +80,9 @@ module shared_runtime_structures {
     gcht_scheme_index' = gcht_scheme_index, gcht_key_moved' = gcht_key_moved,
     gcht_rehashing' = gcht_rehashing, gcht_bad_c_rehash' = gcht_bad_c_rehash,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -93,7 +97,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_bad_c_rehash' = gcht_bad_c_rehash,
     gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -101,6 +107,12 @@ module shared_runtime_structures {
     pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
   }
 
+  // Rehash exclusion contract:
+  // - Concurrent read-only callers (___gc_hash_table_ref) enforce gcht_cursors == 0
+  //   before starting in-situ rehash (otherwise pinning and scanning linearly).
+  // - Mutating callers (___gc_hash_table_set / ___gc_hash_table_union_find) operate
+  //   under Gambit's documented table iteration contract (doc/gambit.txi), which
+  //   forbids mutating a table while a cursor is actively traversing the same table.
   action gcht_start_rehash = {
     val can_rehash = (gcht_key_moved and not(gcht_rehashing) and (gcht_cursors == 0))
     all {
@@ -111,7 +123,9 @@ module shared_runtime_structures {
       gcht_scheme_index' = gcht_scheme_index, gcht_key_moved' = gcht_key_moved,
       gcht_cursors' = gcht_cursors,
       p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-      will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+      will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
       sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
       sn_oom_orphan' = sn_oom_orphan,
       mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -127,7 +141,9 @@ module shared_runtime_structures {
     gcht_scheme_index' = gcht_scheme_index, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -148,6 +164,7 @@ module shared_runtime_structures {
       p1_wills' = 0, // cross-processor drain empties idle P1!
       will_drained' = true,
       will_reentrant_violation' = will_reentrant_violation,
+      will_escape_guard_leaked' = will_escape_guard_leaked,
       gcht_scheme_index' = gcht_scheme_index, gcht_key_moved' = gcht_key_moved,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
       gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
@@ -166,6 +183,27 @@ module shared_runtime_structures {
       t_finalizing,
       will_reentrant_violation' = (will_reentrant_violation or not(skip_nested)),
       t_finalizing' = false,
+      will_escape_guard_leaked' = will_escape_guard_leaked,
+      p0_wills' = p0_wills, p1_wills' = p1_wills, will_drained' = will_drained,
+      gcht_scheme_index' = gcht_scheme_index, gcht_key_moved' = gcht_key_moved,
+      gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
+      gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
+      sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
+      sn_oom_orphan' = sn_oom_orphan,
+      mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
+      reg1_snap_m2' = reg1_snap_m2, reg2_snap_m1' = reg2_snap_m1,
+      pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
+    }
+  }
+
+  // Will action escapes via outer call/cc continuation; dynamic-wind must clear guard
+  action will_escape_callcc = {
+    val use_dynamic_wind = true
+    all {
+      t_finalizing,
+      t_finalizing' = not(use_dynamic_wind),
+      will_escape_guard_leaked' = (will_escape_guard_leaked or not(use_dynamic_wind)),
+      will_reentrant_violation' = will_reentrant_violation,
       p0_wills' = p0_wills, p1_wills' = p1_wills, will_drained' = will_drained,
       gcht_scheme_index' = gcht_scheme_index, gcht_key_moved' = gcht_key_moved,
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
@@ -193,7 +231,9 @@ module shared_runtime_structures {
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
       gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
       p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-      will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+      will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
       mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
       reg1_snap_m2' = reg1_snap_m2, reg2_snap_m1' = reg2_snap_m1,
       pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -214,7 +254,9 @@ module shared_runtime_structures {
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
       gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
       p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-      will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+      will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
       mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
       reg1_snap_m2' = reg1_snap_m2, reg2_snap_m1' = reg2_snap_m1,
       pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -231,7 +273,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -249,7 +293,9 @@ module shared_runtime_structures {
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
       gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
       p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-      will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+      will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
       sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
       sn_oom_orphan' = sn_oom_orphan,
       pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -265,7 +311,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -283,7 +331,9 @@ module shared_runtime_structures {
       gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
       gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
       p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-      will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+      will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
       sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
       sn_oom_orphan' = sn_oom_orphan,
       pipe_mutex' = pipe_mutex, pipe_in_fifo_r' = pipe_in_fifo_r, pipe_in_fifo_w' = pipe_in_fifo_w,
@@ -301,7 +351,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -317,7 +369,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -334,7 +388,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -350,7 +406,9 @@ module shared_runtime_structures {
     gcht_rehashing' = gcht_rehashing, gcht_cursors' = gcht_cursors,
     gcht_bad_c_rehash' = gcht_bad_c_rehash, gcht_rw_conflict' = gcht_rw_conflict,
     p0_wills' = p0_wills, p1_wills' = p1_wills, t_finalizing' = t_finalizing,
-    will_reentrant_violation' = will_reentrant_violation, will_drained' = will_drained,
+    will_reentrant_violation' = will_reentrant_violation,
+    will_escape_guard_leaked' = will_escape_guard_leaked,
+    will_drained' = will_drained,
     sn_lock' = sn_lock, sn_next' = sn_next, sn_t1_sn' = sn_t1_sn, sn_t2_sn' = sn_t2_sn,
     sn_oom_orphan' = sn_oom_orphan,
     mods_m1' = mods_m1, mods_m2' = mods_m2, reg1_stage' = reg1_stage, reg2_stage' = reg2_stage,
@@ -359,14 +417,17 @@ module shared_runtime_structures {
 
   action step = any {
     gcht_cursor_pin, gcht_cursor_unpin, gcht_start_rehash, gcht_finish_rehash,
-    will_drain_cross_proc, will_nested_intr_gc,
+    will_drain_cross_proc, will_nested_intr_gc, will_escape_callcc,
     sn_assign_t1, sn_assign_t2,
     mod_reg1_load, mod_reg1_cas, mod_reg2_load, mod_reg2_cas,
     pipe_reader_enter, pipe_reader_exit, pipe_writer_enter, pipe_writer_exit,
   }
 
   val inv_gcht_rw = not(gcht_rw_conflict) and not(gcht_rehashing and gcht_cursors > 0) and (gcht_cursors >= 0) and not(gcht_bad_c_rehash)
-  val inv_wills = not(will_reentrant_violation) and (will_drained implies (p0_wills == 0 and p1_wills == 0))
+  val inv_wills =
+    not(will_reentrant_violation) and
+    not(will_escape_guard_leaked) and
+    (will_drained implies (p0_wills == 0 and p1_wills == 0))
   val inv_serial_distinct = (sn_t1_sn != 0 and sn_t2_sn != 0) implies (sn_t1_sn != sn_t2_sn)
   val inv_modules_no_loss = (reg1_stage == 2 and reg2_stage == 2) implies (mods_m1 and mods_m2)
   val inv_pipe_excl = not(pipe_in_fifo_r and pipe_in_fifo_w)

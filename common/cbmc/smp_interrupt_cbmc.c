@@ -119,5 +119,28 @@ int main(void) {
   uint32_t next_ticket = cur_ticket + 1u;
   assert((uint32_t)(next_ticket - cur_ticket) == 1u);
 #endif
+
+  /* 4. Procedural interrupt callback error: single unlock & INTR_OTHER re-arm */
+  int proc_mut = 1; /* locked */
+  int proc_err = 0;
+  int proc_intr_other = 0; /* ack before drain */
+  int proc_q = (int)(nondet_uint32() % 4u) + 1;
+  while (proc_q > 0) {
+    proc_q--;
+    proc_mut--; /* unlock before callback */
+    assert(proc_mut == 0);
+    proc_err = -1;
+#ifdef MUTANT_PROC_DOUBLE_UNLOCK
+    break; /* falls through to second unlock! */
+#else
+    proc_intr_other = 1; /* re-arm for remaining requests */
+    goto proc_done;
+#endif
+  }
+  proc_mut--; /* final unlock */
+  assert(proc_mut == 0);
+proc_done:
+  assert(proc_err == -1);
+  assert(proc_intr_other == 1);
   return 0;
 }

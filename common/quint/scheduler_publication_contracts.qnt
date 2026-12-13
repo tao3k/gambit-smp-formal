@@ -2,7 +2,7 @@
 // 1. Thread-group locked enumeration vs concurrent thread-end! unlink
 // 2. Cross-core C-return migration target pinning & R1 preservation
 // 3. Lazy mailbox double-checked locked single-identity publication
-// 4. Promise force atomic CAS single-winner publication
+// 4. Multi-hop promise chain (root -> middle -> leaf) memoization & atomic CAS publication
 module scheduler_publication_contracts {
   // --- 1. Thread-group enumeration vs unlink ---
   // node_linked: true while in tgroup circular deque; false after thread-end! self-loops node
@@ -26,9 +26,11 @@ module scheduler_publication_contracts {
   var s1_stage: int           // 0=idle, 1=allocated, 2=done
   var s2_stage: int
 
-  // --- 4. Promise force atomic CAS publication ---
+  // --- 4. Promise chain (root -> middle -> leaf) atomic CAS & shared-root memoization ---
   // 0=undetermined, 10=val_from_f1, 20=val_from_f2
   var promise_cell: int
+  var mid_linked: bool        // true once f1 merges middle's state cell into root
+  var mid_reeval_after_resolve: bool
   var f1_ret: int
   var f2_ret: int
   var f1_stage: int           // 0=idle, 1=computed, 2=done
@@ -49,6 +51,8 @@ module scheduler_publication_contracts {
     s1_stage' = 0,
     s2_stage' = 0,
     promise_cell' = 0,
+    mid_linked' = false,
+    mid_reeval_after_resolve' = false,
     f1_ret' = 0,
     f2_ret' = 0,
     f1_stage' = 0,
@@ -66,8 +70,9 @@ module scheduler_publication_contracts {
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
     published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
     s1_stage' = s1_stage, s2_stage' = s2_stage,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action tgroup_ender_unlink = all {
@@ -81,8 +86,9 @@ module scheduler_publication_contracts {
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
     published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
     s1_stage' = s1_stage, s2_stage' = s2_stage,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action tgroup_enum_finish = all {
@@ -94,8 +100,9 @@ module scheduler_publication_contracts {
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
     published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
     s1_stage' = s1_stage, s2_stage' = s2_stage,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   // --- 2. Migration actions ---
@@ -110,8 +117,9 @@ module scheduler_publication_contracts {
     enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
     published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
     s1_stage' = s1_stage, s2_stage' = s2_stage,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action migrate_dequeue = {
@@ -128,8 +136,9 @@ module scheduler_publication_contracts {
       enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
       published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
       s1_stage' = s1_stage, s2_stage' = s2_stage,
-      promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-      f1_stage' = f1_stage, f2_stage' = f2_stage,
+      promise_cell' = promise_cell, mid_linked' = mid_linked,
+      mid_reeval_after_resolve' = mid_reeval_after_resolve,
+      f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
     }
   }
 
@@ -144,8 +153,9 @@ module scheduler_publication_contracts {
     enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
     mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action mb_s1_commit = {
@@ -160,8 +170,9 @@ module scheduler_publication_contracts {
       enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
       mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
       mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-      promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-      f1_stage' = f1_stage, f2_stage' = f2_stage,
+      promise_cell' = promise_cell, mid_linked' = mid_linked,
+      mid_reeval_after_resolve' = mid_reeval_after_resolve,
+      f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
     }
   }
 
@@ -175,8 +186,9 @@ module scheduler_publication_contracts {
     enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
     mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action mb_s2_commit = {
@@ -191,23 +203,29 @@ module scheduler_publication_contracts {
       enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
       mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
       mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-      promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-      f1_stage' = f1_stage, f2_stage' = f2_stage,
+      promise_cell' = promise_cell, mid_linked' = mid_linked,
+      mid_reeval_after_resolve' = mid_reeval_after_resolve,
+      f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
     }
   }
 
-  // --- 4. Promise CAS actions ---
-  action promise_f1_compute = all {
-    f1_stage == 0,
-    promise_cell == 0,
-    f1_stage' = 1,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret, f2_stage' = f2_stage,
-    tgroup_lock' = tgroup_lock, node_linked' = node_linked,
-    enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
-    mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
-    mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-    published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
-    s1_stage' = s1_stage, s2_stage' = s2_stage,
+  // --- 4. Promise chain (root -> middle -> leaf) CAS & shared-root memoization ---
+  action promise_f1_compute = {
+    val merge_middle = true
+    all {
+      f1_stage == 0,
+      promise_cell == 0,
+      mid_linked' = merge_middle, // union-find links intermediate `middle` to shared root
+      f1_stage' = 1,
+      promise_cell' = promise_cell, mid_reeval_after_resolve' = mid_reeval_after_resolve,
+      f1_ret' = f1_ret, f2_ret' = f2_ret, f2_stage' = f2_stage,
+      tgroup_lock' = tgroup_lock, node_linked' = node_linked,
+      enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
+      mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
+      mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
+      published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
+      s1_stage' = s1_stage, s2_stage' = s2_stage,
+    }
   }
 
   action promise_f1_cas = {
@@ -217,6 +235,7 @@ module scheduler_publication_contracts {
       promise_cell' = winner,
       f1_ret' = winner,
       f1_stage' = 2,
+      mid_linked' = mid_linked, mid_reeval_after_resolve' = mid_reeval_after_resolve,
       f2_ret' = f2_ret, f2_stage' = f2_stage,
       tgroup_lock' = tgroup_lock, node_linked' = node_linked,
       enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
@@ -227,17 +246,25 @@ module scheduler_publication_contracts {
     }
   }
 
-  action promise_f2_compute = all {
-    f2_stage == 0,
-    promise_cell == 0,
-    f2_stage' = 1,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage,
-    tgroup_lock' = tgroup_lock, node_linked' = node_linked,
-    enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
-    mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
-    mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
-    published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
-    s1_stage' = s1_stage, s2_stage' = s2_stage,
+  // f2 forces `middle` either concurrently with f1 (promise_cell == 0) or after f1 resolved root
+  action promise_f2_compute = {
+    val already_memoized = (promise_cell != 0 and mid_linked)
+    all {
+      f2_stage == 0,
+      f2_stage' = if (already_memoized) 2 else 1,
+      f2_ret' = if (already_memoized) promise_cell else f2_ret,
+      // If root already resolved but middle was NOT merged, f2 re-runs middle's thunk!
+      mid_reeval_after_resolve' =
+        (mid_reeval_after_resolve or (promise_cell != 0 and not(mid_linked))),
+      promise_cell' = promise_cell, mid_linked' = mid_linked,
+      f1_ret' = f1_ret, f1_stage' = f1_stage,
+      tgroup_lock' = tgroup_lock, node_linked' = node_linked,
+      enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
+      mig_pinned_proc' = mig_pinned_proc, mig_in_btq' = mig_in_btq,
+      mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
+      published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
+      s1_stage' = s1_stage, s2_stage' = s2_stage,
+    }
   }
 
   action promise_f2_cas = {
@@ -247,6 +274,7 @@ module scheduler_publication_contracts {
       promise_cell' = winner,
       f2_ret' = winner,
       f2_stage' = 2,
+      mid_linked' = mid_linked, mid_reeval_after_resolve' = mid_reeval_after_resolve,
       f1_ret' = f1_ret, f1_stage' = f1_stage,
       tgroup_lock' = tgroup_lock, node_linked' = node_linked,
       enum_stage' = enum_stage, enum_saw_self_loop' = enum_saw_self_loop,
@@ -271,8 +299,9 @@ module scheduler_publication_contracts {
     mig_resumed_proc' = mig_resumed_proc, mig_r1_val' = mig_r1_val,
     published_mb' = published_mb, s1_seen_mb' = s1_seen_mb, s2_seen_mb' = s2_seen_mb,
     s1_stage' = s1_stage, s2_stage' = s2_stage,
-    promise_cell' = promise_cell, f1_ret' = f1_ret, f2_ret' = f2_ret,
-    f1_stage' = f1_stage, f2_stage' = f2_stage,
+    promise_cell' = promise_cell, mid_linked' = mid_linked,
+    mid_reeval_after_resolve' = mid_reeval_after_resolve,
+    f1_ret' = f1_ret, f2_ret' = f2_ret, f1_stage' = f1_stage, f2_stage' = f2_stage,
   }
 
   action step = any {
@@ -288,6 +317,7 @@ module scheduler_publication_contracts {
   val inv_r1_preserved = (mig_r1_val == 42)
   val inv_single_mailbox = (s1_stage == 2 and s2_stage == 2) implies (s1_seen_mb == s2_seen_mb and s1_seen_mb == published_mb)
   val inv_single_promise = (f1_stage == 2 and f2_stage == 2) implies (f1_ret == f2_ret and f1_ret == promise_cell)
+  val inv_promise_chain_memoized = not(mid_reeval_after_resolve)
 
   val inv_all = and {
     inv_no_self_loop_spin,
@@ -295,5 +325,6 @@ module scheduler_publication_contracts {
     inv_r1_preserved,
     inv_single_mailbox,
     inv_single_promise,
+    inv_promise_chain_memoized,
   }
 }

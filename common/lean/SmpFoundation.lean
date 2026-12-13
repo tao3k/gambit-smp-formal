@@ -216,4 +216,18 @@ theorem cas_set_bit_all_preserved (bits : List Nat) (init : Nat → Bool) :
     | tail _ hIn =>
       exact ih (casSetBit init hd) b hIn
 
+/-! ## 5. Checked `vector-inc!` Fixnum-Tag Preservation Under Unsigned Add -/
+
+/-- Fixnum tagging in Gambit: low 2 tag bits are `00` (`x % 4 = 0`).
+    Adding any two tagged fixnums modulo `2^w` (`w ≥ 2`) preserves low tag `00`. -/
+theorem checked_vector_inc_preserves_fixnum_tag (w : Nat) (hw : 2 ≤ w)
+    (old delta : Nat) (hOld : old % 4 = 0) (hDelta : delta % 4 = 0) :
+    ((old + delta) % (2 ^ w)) % 4 = 0 := by
+  have h4 : 4 ∣ 2 ^ w := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hw
+    rw [Nat.pow_add]
+    exact Nat.dvd_mul_right 4 (2 ^ k)
+  rw [Nat.mod_mod_of_dvd _ h4]
+  omega
+
 end Gambit.SmpFoundation

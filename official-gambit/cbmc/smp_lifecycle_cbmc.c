@@ -92,5 +92,15 @@ int main(void) {
   }
   assert(got_status == 1);
 
+  /* 6. select_abort fd bitmap sizing for inherited high fds */
+  int reading_fd = (int)(nondet_uint() % 2048u);
+  int fdset_size = 1024;
+#ifndef MUTANT_NO_ABORT_FD_RESIZE
+  if (reading_fd >= fdset_size) {
+    fdset_size = ((reading_fd + 1) + 63) & ~63;
+  }
+#endif
+  assert(reading_fd >= 0 && reading_fd < fdset_size);
+
   return 0;
 }

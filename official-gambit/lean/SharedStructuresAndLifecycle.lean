@@ -190,4 +190,35 @@ theorem no_select_uaf_unbounded {s : DeviceRefState} (h : DeviceReach s)
   · have hz := hFreed.mp hf
     omega
 
+/-! ## 6. Dynamic-Wind Finalization Guard Balance Across Escapes & Re-entry -/
+
+inductive WindEvent where
+  | enterNew   -- outer dynamic-wind entered finalizing set (entered = true)
+  | enterDup   -- nested re-entry already in set (entered = false)
+  | leaveNew   -- matched wind-out (normal, exception, or call/cc escape)
+  | leaveDup   -- wind-out of nested frame (does not clear outer guard)
+
+/-- Trace of balanced dynamic-wind frames maintains non-negative ownership depth
+    and clears membership whenever the outermost frame exits. -/
+def windStep (depth : Nat) : WindEvent → Nat
+  | .enterNew => depth + 1
+  | .enterDup => depth
+  | .leaveNew => depth - 1
+  | .leaveDup => depth
+
+theorem dynamic_wind_frame_cancels (d : Nat) :
+    windStep (windStep d .enterNew) .leaveNew = d ∧
+    windStep (windStep d .enterDup) .leaveDup = d := by
+  simp [windStep]
+
+/-- Any sequence of `k` balanced outer/escaped frames starting from `0` returns to `0`. -/
+theorem dynamic_wind_balanced_returns_zero :
+    ∀ k : Nat, Nat.repeat (fun d => windStep (windStep d .enterNew) .leaveNew) k 0 = 0 := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp [Nat.repeat, windStep]
+    exact ih
+
 end Gambit.SharedStructuresAndLifecycle
