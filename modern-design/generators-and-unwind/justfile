@@ -1,0 +1,38 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LAKE := env("LAKE", "lake")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
+    @echo "[GENERATORS-AND-UNWIND-PASS] Generators & two-phase winding guards domain verified."
+
+verify-lean:
+    @echo "--- Lean 4 (modern-design/generators-and-unwind): GeneratorsAndWindingGuards ---"
+    "{{LAKE}}" --dir ../.. build GeneratorsAndUnwind
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC Exhaustive (modern-design/generators-and-unwind): generators_and_unwind_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/generators_and_unwind_contracts.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/generators-and-unwind): generators_and_unwind_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/generators_and_unwind_contracts.qnt
+
+verify-quint-mutants:
+    @check_qnt() { \
+      local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
+      echo "=== [NEG] Quint mutant: $label ==="; \
+      sed "$expr" "$src" > "$tmp"; \
+      if cmp -s "$src" "$tmp"; then \
+        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
+      fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
+    }; \
+    check_qnt "effect continuation double-resume without CAS" 's/val enforce_oneshot_cas = true/val enforce_oneshot_cas = false/' quint/generators_and_unwind_contracts.qnt mut_ec_double.qnt; \
+    check_qnt "generator mutates frozen pframe in place" 's/val cow_frozen_pframe = true/val cow_frozen_pframe = false/' quint/generators_and_unwind_contracts.qnt mut_gen_cow.qnt; \
+    check_qnt "single-phase winding leaks guard frame on caller unwind fault" 's/val split_two_phase_guard = true/val split_two_phase_guard = false/' quint/generators_and_unwind_contracts.qnt mut_gen_mc_leak.qnt
+
+verify-mutants: verify-quint-mutants

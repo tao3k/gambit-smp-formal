@@ -27,12 +27,13 @@ jobs:
 
       - name: Install Lean 4 via elan
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain stable
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Verify Lean 4 unbounded theorems and axiom purity
+      - name: Verify Lean 4 + LeanPoo unbounded theorems and axiom purity (Lake)
         run: |
           lean --version
+          lake --version
           just verify-lean-common
           just verify-lean-official
           just verify-lean-modern-design

@@ -1,10 +1,12 @@
--- Master verification entrypoint importing all unbounded Lean 4 proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 13 modular
+-- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
+-- the next-generation Modern Design runtime (common SMP protocols + 16 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
--- and fiber-nurseries).
+-- fiber-nurseries, parallel-futures, generators-and-unwind, and
+-- concurrent-tables-and-queues).
 
+import PooContracts
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -21,6 +23,9 @@ import GcPacingRefcAndPackedLocks
 import EffectHandlersAndDynwindBarriers
 import AdaptiveHeapScalingAndSafepoints
 import FiberNurseriesAndUnwindGuards
+import ParallelFuturesAndPoolShutdown
+import GeneratorsAndWindingGuards
+import ConcurrentQueuesAndWeakTables
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -227,3 +232,31 @@ import FiberNurseriesAndUnwindGuards
 #print axioms Gambit.ModernDesign.FiberNurseriesAndUnwindGuards.nursery_teardown_idempotent_on_multishot
 #print axioms Gambit.ModernDesign.FiberNurseriesAndUnwindGuards.with_finally_exact_once_across_escapes_and_suspends
 #print axioms Gambit.ModernDesign.FiberNurseriesAndUnwindGuards.close_guard_prevents_post_close_fast_slot_park
+
+-- Modern Design: Parallel futures, SATB thunk clearing & pool shutdown (LeanPoo)
+#print axioms Gambit.ModernDesign.ParallelFuturesAndPoolShutdown.future_authorized_trace_preserves_inv
+#print axioms Gambit.ModernDesign.ParallelFuturesAndPoolShutdown.future_before_guard_blocks_all_reentry_after_done
+#print axioms Gambit.ModernDesign.ParallelFuturesAndPoolShutdown.pool_shutdown_authorized_trace_preserves_inv
+#print axioms Gambit.ModernDesign.ParallelFuturesAndPoolShutdown.pool_dekker_seq_cst_no_lost_wakeup
+#print axioms Gambit.ModernDesign.ParallelFuturesAndPoolShutdown.parallel_future_patch_reuses_pool_certificate
+
+-- Modern Design: Zero-closure effects, 4-state generators & two-phase winding guards (LeanPoo)
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.ec_authorized_trace_preserves_inv
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.generator_authorized_trace_preserves_mutual_exclusion
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.frozen_pframe_cow_safety
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.denv_guard_preserves_dynamic_wind
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.unwind_stage_caller_after_raise_leaks_zero_frames
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.unwind_stage_fault_transitions_gen_to_done
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.unwind_stage_suspending_effect_preserves_running
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.rewind_stage_before_raise_routes_to_resumer_and_cleans_gen
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.two_phase_lca_no_before_skips_guard_frame
+#print axioms Gambit.ModernDesign.GeneratorsAndWindingGuards.generator_linear_state_transitions_assoc
+
+-- Modern Design: Lock-free segmented queues, Chase-Lev deques & weak-table overflow (LeanPoo)
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.lfq_unlinked_next_returns_empty_lockfree
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.ws_pop_t_lt_b_disjoint_from_thief_steal
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.concurrent_table_size_always_nonnegative
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.concurrent_table_size_exact_at_quiescence
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.next_pow2_wrap_guard_terminates_cleanly
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.weak_table_authorized_trace_preserves_inv
+#print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.weak_table_patch_reuses_size_counter_certificate

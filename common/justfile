@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 QUINT := env("QUINT", "quint")
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
+LAKE := env("LAKE", "lake")
 TMPDIR := env("TMPDIR", "/tmp")
 CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20")
 
@@ -18,16 +19,14 @@ build-lean-oleans out_dir:
       LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/$m.olean" "lean/$m.lean"; \
     done
 
-# Verify unbounded common Lean 4 proofs and axiom purity
+# Verify unbounded common Lean 4 + LeanPoo proofs and axiom purity via Lake
 verify-lean:
-    @echo "=== [POS] Lean 4 Unbounded Proofs (common) ==="
-    @trap 'rm -rf .lean-build' EXIT; \
-      just build-lean-oleans "$PWD/.lean-build"; \
-      echo "--- Lean 4: VerifyCommon (axiom purity gate) ---"; \
-      OUT="$(LEAN_PATH=.lean-build "{{LEAN}}" lean/VerifyCommon.lean)"; \
+    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common) ==="
+    "{{LAKE}}" --dir .. build GambitCommon
+    @OUT="$("{{LAKE}}" --dir .. env lean lean/VerifyCommon.lean)"; \
       echo "$OUT"; \
-      if echo "$OUT" | grep -q "sorryAx"; then \
-        echo "FAIL: sorryAx detected in common Lean 4 proofs!"; exit 1; \
+      if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
+        echo "FAIL: sorryAx or native_decide detected in common Lean 4 proofs!"; exit 1; \
       fi
 
 # Exhaustive TLC verification for common Quint contracts

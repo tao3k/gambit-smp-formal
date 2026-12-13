@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 QUINT := env("QUINT", "quint")
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
+LAKE := env("LAKE", "lake")
 TMPDIR := env("TMPDIR", "/tmp")
 CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20")
 
@@ -10,25 +11,19 @@ CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bound
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[OFFICIAL-PASS] Official Gambit SMP formal verification gate (common + official-gambit: Lean 4 + Quint TLC/Apalache + CBMC + red-team mutants) succeeded."
 
-# Verify unbounded Lean 4 proofs (common + official-gambit) and axiom purity
+# Verify unbounded Lean 4 + LeanPoo proofs (common + official-gambit) and axiom purity via Lake
 verify-lean:
-    @echo "=== [POS] Lean 4 Unbounded Proofs (common + official-gambit) ==="
-    @trap 'rm -rf .lean-build' EXIT; \
-      just -f ../common/justfile build-lean-oleans "$PWD/.lean-build"; \
-      for m in SharedStructuresAndLifecycle GlobalPermAndSymkey; do \
-        echo "--- Lean 4 (official-gambit): $m ---"; \
-        LEAN_PATH=.lean-build "{{LEAN}}" -o ".lean-build/$m.olean" "lean/$m.lean"; \
-      done; \
-      echo "--- Lean 4: VerifyAll (axiom purity gate) ---"; \
-      OUT="$(LEAN_PATH=.lean-build "{{LEAN}}" lean/VerifyAll.lean)"; \
+    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + official-gambit) ==="
+    "{{LAKE}}" --dir .. build GambitCommon GambitOfficial
+    @OUT="$("{{LAKE}}" --dir .. env lean lean/VerifyAll.lean)"; \
       echo "$OUT"; \
-      if echo "$OUT" | grep -q "sorryAx"; then \
-        echo "FAIL: sorryAx detected in official-gambit Lean 4 proofs!"; exit 1; \
+      if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
+        echo "FAIL: sorryAx or native_decide detected in official-gambit Lean 4 proofs!"; exit 1; \
       fi
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts global_perm_symkey_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -45,6 +40,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/process_reap_and_multivm_gc_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): will_cleanup_and_user_intr_contracts (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/will_cleanup_and_user_intr_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): cache_handler_and_os_db_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/cache_handler_and_os_db_contracts.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -82,6 +79,10 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP -DMUTANT_FINAL_WILL_REGISTRY_TAKE_ALL_GAP --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_EXIT_CLEANUP_NONATOMIC -DMUTANT_EXIT_CLEANUP_NONATOMIC --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_USER_INTR_BLIND_CLEAR -DMUTANT_USER_INTR_BLIND_CLEAR --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_RCACHE_CAS_BEFORE_DYNWIND -DMUTANT_RCACHE_CAS_BEFORE_DYNWIND --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_RCACHE_PRECISION_DOWNGRADE -DMUTANT_RCACHE_PRECISION_DOWNGRADE --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_HANDLER_TABLE_UNLOCKED -DMUTANT_HANDLER_TABLE_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
+    check_cbmc MUTANT_OS_USER_NAME_UNLOCKED -DMUTANT_OS_USER_NAME_UNLOCKED --unwind 20 cbmc/smp_lifecycle_cbmc.c; \
     check_cbmc MUTANT_GCHT_ALLOW_REHASH_PIN -DMUTANT_GCHT_ALLOW_REHASH_PIN --unwind 20 cbmc/smp_global_mem_cbmc.c
 
 verify-quint-mutants:
@@ -121,6 +122,10 @@ verify-quint-mutants:
     check_qnt "non-atomic will-execute double runs action" 's/val use_cas_claim = true/val use_cas_claim = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_will_exec.qnt; \
     check_qnt "final-will registry take-all gap drops live will on exit" 's/val use_cas_compaction = true/val use_cas_compaction = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_final_will_gap.qnt; \
     check_qnt "non-atomic exit-cleanup runs twice" 's/val use_cas_cleanup = true/val use_cas_cleanup = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_exit_cleanup.qnt; \
-    check_qnt "blind user-interrupt clear loses concurrent deferral" 's/val use_cas_user_intr = true/val use_cas_user_intr = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_user_intr_loss.qnt
+    check_qnt "blind user-interrupt clear loses concurrent deferral" 's/val use_cas_user_intr = true/val use_cas_user_intr = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_user_intr_loss.qnt; \
+    check_qnt "reciprocal cache CAS before dynwind leaks box on abort" 's/val arm_before_cas = true/val arm_before_cas = false/' quint/cache_handler_and_os_db_contracts.qnt mut_rcache_leak.qnt; \
+    check_qnt "reciprocal cache blind write downgrades precision" 's/val check_monotonic = true/val check_monotonic = false/' quint/cache_handler_and_os_db_contracts.qnt mut_rcache_down.qnt; \
+    check_qnt "unlocked handler table concurrent rehash race" 's/val use_handler_lock = true/val use_handler_lock = false/' quint/cache_handler_and_os_db_contracts.qnt mut_htbl_race.qnt; \
+    check_qnt "unlocked os_user_name races with os_user_info on static passwd" 's/val uname_uses_user_lock = true/val uname_uses_user_lock = false/' quint/cache_handler_and_os_db_contracts.qnt mut_os_uname_race.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

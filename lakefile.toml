@@ -1,0 +1,117 @@
+name = "GambitSmpFormal"
+version = "0.2.0"
+defaultTargets = ["GambitCommon", "GambitOfficial", "GambitModern"]
+
+[[require]]
+name = "LeanPoo"
+git = "https://github.com/tao3k/lean-poo.git"
+rev = "d8adf138948c854e7564234bc046387b4a5ee63b"
+
+# GC-agnostic shared SMP protocol & LeanPoo proof-reuse / functional contract layer
+[[lean_lib]]
+name = "GambitCommon"
+srcDir = "common/lean"
+roots = [
+  "PooContracts",
+  "SmpFoundation",
+  "ThreadLockOrderAndScheduler",
+  "InterruptDelivery",
+  "VerifyCommon",
+]
+
+# Official Gambit SMP runtime proofs & LeanPoo subsystem certificate reuse
+[[lean_lib]]
+name = "GambitOfficial"
+srcDir = "official-gambit/lean"
+roots = [
+  "SharedStructuresAndLifecycle",
+  "GlobalPermAndSymkey",
+  "PooRuntimeReuse",
+  "VerifyAll",
+]
+
+# Modular Modern Design domain libraries
+[[lean_lib]]
+name = "GenerationalNursery"
+srcDir = "modern-design/generational-nursery/lean"
+roots = ["GenerationalNurseryAndBarrier"]
+
+[[lean_lib]]
+name = "ConcurrentMajor"
+srcDir = "modern-design/concurrent-major/lean"
+roots = ["ConcurrentMajorSatbAndHandshake"]
+
+[[lean_lib]]
+name = "LxrImmix"
+srcDir = "modern-design/lxr-immix/lean"
+roots = ["ImmixEvacuationAndSlab"]
+
+[[lean_lib]]
+name = "DynamicDomains"
+srcDir = "modern-design/dynamic-domains/lean"
+roots = ["DynamicVmDomainsAndPacing"]
+
+[[lean_lib]]
+name = "IoReactor"
+srcDir = "modern-design/io-reactor/lean"
+roots = ["EventedIoReactorAndSplitRefcount"]
+
+[[lean_lib]]
+name = "Srfi230"
+srcDir = "modern-design/srfi-230/lean"
+roots = ["Srfi230AtomicsAndNursery"]
+
+[[lean_lib]]
+name = "Srfi226Fibers"
+srcDir = "modern-design/srfi-226-fibers/lean"
+roots = ["FiberWaiterAndOneshotContinuations"]
+
+[[lean_lib]]
+name = "FiberChannels"
+srcDir = "modern-design/fiber-channels/lean"
+roots = ["FiberChannelsAndSyncPrimitives"]
+
+[[lean_lib]]
+name = "WorkStealing"
+srcDir = "modern-design/work-stealing/lean"
+roots = ["ParallelWorkStealingAndDeque"]
+
+[[lean_lib]]
+name = "GcPacingAndRefc"
+srcDir = "modern-design/gc-pacing-and-refc/lean"
+roots = ["GcPacingRefcAndPackedLocks"]
+
+[[lean_lib]]
+name = "EffectHandlers"
+srcDir = "modern-design/effect-handlers/lean"
+roots = ["EffectHandlersAndDynwindBarriers"]
+
+[[lean_lib]]
+name = "AdaptiveHeapScaling"
+srcDir = "modern-design/adaptive-heap-scaling/lean"
+roots = ["AdaptiveHeapScalingAndSafepoints"]
+
+[[lean_lib]]
+name = "FiberNurseries"
+srcDir = "modern-design/fiber-nurseries/lean"
+roots = ["FiberNurseriesAndUnwindGuards"]
+
+[[lean_lib]]
+name = "ParallelFutures"
+srcDir = "modern-design/parallel-futures/lean"
+roots = ["ParallelFuturesAndPoolShutdown"]
+
+[[lean_lib]]
+name = "GeneratorsAndUnwind"
+srcDir = "modern-design/generators-and-unwind/lean"
+roots = ["GeneratorsAndWindingGuards"]
+
+[[lean_lib]]
+name = "ConcurrentTablesAndQueues"
+srcDir = "modern-design/concurrent-tables-and-queues/lean"
+roots = ["ConcurrentQueuesAndWeakTables"]
+
+[[lean_lib]]
+name = "GambitModern"
+srcDir = "modern-design"
+roots = ["VerifyModernDesign"]

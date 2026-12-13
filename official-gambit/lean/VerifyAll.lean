@@ -1,11 +1,13 @@
 -- Master verification entrypoint importing all unbounded Lean 4 proofs for
 -- official Gambit SMP correctness contracts and auditing axiom purity.
 
+import PooContracts
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import SharedStructuresAndLifecycle
 import InterruptDelivery
 import GlobalPermAndSymkey
+import PooRuntimeReuse
 
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
 #print axioms Gambit.SmpFoundation.unsigned_faa_reversible
@@ -38,6 +40,15 @@ import GlobalPermAndSymkey
 #print axioms Gambit.SharedStructuresAndLifecycle.will_execute_cas_at_most_once_and_intact_testator
 #print axioms Gambit.SharedStructuresAndLifecycle.final_will_registry_cas_compaction_no_empty_window_and_no_resurrection
 #print axioms Gambit.SharedStructuresAndLifecycle.exit_cleanup_and_user_interrupt_cas_exact_once
+#print axioms Gambit.SharedStructuresAndLifecycle.reciprocal_cache_cas_ownership_mutual_exclusion_and_monotonic_precision
+#print axioms Gambit.SharedStructuresAndLifecycle.handler_table_cas_spinlock_and_outside_callback_no_deadlock
+#print axioms Gambit.SharedStructuresAndLifecycle.os_db_per_family_mutex_isolation_and_single_exit_release
+#print axioms Gambit.Official.PooRuntimeReuse.reciprocal_cache_patch_preserves_full_runtime_certificate
+#print axioms Gambit.Official.PooRuntimeReuse.os_db_patch_preserves_full_runtime_certificate
+#print axioms Gambit.Official.PooRuntimeReuse.reciprocal_cache_authorized_trace_preserves_inv
+#print axioms Gambit.Official.PooRuntimeReuse.target_c4_merge_precedence_exact
+#print axioms Gambit.Official.PooRuntimeReuse.runtime_sync_mop_concrete_dispatch_exact
+#print axioms Gambit.Official.PooRuntimeReuse.runtime_sync_mop_dispatch_sound
 #print axioms Gambit.InterruptDelivery.unbounded_detached_queue_safety
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip

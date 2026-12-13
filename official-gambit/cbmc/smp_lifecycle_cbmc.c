@@ -514,5 +514,103 @@ int main(void) {
     assert(pending == 1);
   }
 
+  /* 22. ##reciprocal-cache-box non-blocking CAS exclusive ownership & monotonic precision:
+   *     Acquiring inside dynwind prevents cache leak on async abort, and storing only
+   *     higher-precision reciprocals prevents stale downgrade. */
+  {
+    int box_has_table = 1;
+    int dynwind_armed = 0;
+    int owned = 0;
+#ifdef MUTANT_RCACHE_CAS_BEFORE_DYNWIND
+    if (box_has_table) { box_has_table = 0; owned = 1; }
+    /* Async thread-terminate! fires before dynwind frame is installed -> leak! */
+    if (dynwind_armed && owned) { owned = 0; box_has_table = 1; }
+#else
+    dynwind_armed = 1;
+    if (box_has_table) { box_has_table = 0; owned = 1; }
+    if (dynwind_armed && owned) { owned = 0; box_has_table = 1; }
+#endif
+    assert(box_has_table == 1);
+
+    int cached_bits = 200;
+    int stale_bits = 50;
+#ifdef MUTANT_RCACHE_PRECISION_DOWNGRADE
+    cached_bits = stale_bits;
+#else
+    if (cached_bits < stale_bits) cached_bits = stale_bits;
+#endif
+    assert(cached_bits == 200);
+  }
+
+  /* 23. Runtime handler-table CAS spinlock:
+   *     Prevents concurrent ##table-ref / ##table-set! (and ##table-rehash!) races. */
+  {
+    int lock = 0;
+    int active = 0;
+    int race = 0;
+#ifdef MUTANT_HANDLER_TABLE_UNLOCKED
+    active++;
+    if (active > 1) race = 1;
+    active++;
+    if (active > 1) race = 1;
+#else
+    if (lock == 0) {
+      lock = 1;
+      active++;
+      if (active > 1) race = 1;
+      active--;
+      lock = 0;
+    }
+    if (lock == 0) {
+      lock = 1;
+      active++;
+      if (active > 1) race = 1;
+      active--;
+      lock = 0;
+    }
+#endif
+    assert(race == 0);
+    assert(lock == 0);
+  }
+
+  /* 24. Per-family OS database leaf mutexes:
+   *     Both ___os_user_info and ___os_user_name share user_info_mut and unlock on error/OOM. */
+  {
+    int user_mut = 0;
+    int active_passwd_readers = 0;
+    int passwd_race = 0;
+    int oom_err = nondet_int() & 1;
+
+    /* Thread 0: ___os_user_info acquires user_info_mut */
+    user_mut = 1;
+    active_passwd_readers++;
+
+#ifdef MUTANT_OS_USER_NAME_UNLOCKED
+    /* Thread 1: ___os_user_name calls getpwuid() without user_info_mut! */
+    active_passwd_readers++;
+    if (active_passwd_readers > 1) passwd_race = 1;
+    active_passwd_readers--;
+#else
+    /* Thread 1 waits until user_mut == 0 before calling getpwuid(). */
+#endif
+
+    /* Thread 0 reaches single done: exit path (normal or OOM error) */
+    active_passwd_readers--;
+    if (oom_err || !oom_err) {
+      user_mut = 0;
+    }
+
+    /* Thread 1 now acquires user_info_mut cleanly */
+    if (user_mut == 0) {
+      user_mut = 1;
+      active_passwd_readers++;
+      if (active_passwd_readers > 1) passwd_race = 1;
+      active_passwd_readers--;
+      user_mut = 0;
+    }
+    assert(passwd_race == 0);
+    assert(user_mut == 0);
+  }
+
   return 0;
 }

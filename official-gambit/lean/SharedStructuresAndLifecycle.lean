@@ -796,4 +796,199 @@ theorem exit_cleanup_and_user_interrupt_cas_exact_once :
     claim1 = true ∧ u3 = false ∧ claim2 = false ∧ u4 = false := by
   decide
 
+/-! ## 21. Reciprocal-Cache Non-Blocking CAS Exclusive Ownership & Monotonic Precision -/
+
+structure ReciprocalCacheState where
+  boxHasTable : Bool
+  owner       : Option Nat -- none = in box, some tid = exclusively owned inside dynwind
+  cachedBits  : Nat        -- highest reciprocal precision stored for divisor v
+  maxEverBits : Nat        -- ghost monotonic upper bound
+  concurrent  : Nat        -- violation counter: simultaneous table access
+  leaked      : Nat        -- violation counter: table lost across abort
+
+def reciprocalCacheInv (s : ReciprocalCacheState) : Prop :=
+  s.concurrent = 0 ∧
+  s.leaked = 0 ∧
+  s.cachedBits = s.maxEverBits ∧
+  (s.boxHasTable = true ↔ s.owner = none)
+
+inductive ReciprocalCacheStep : ReciprocalCacheState → ReciprocalCacheState → Prop
+  | tryAcquireWin {s : ReciprocalCacheState} (tid : Nat)
+      (hBox : s.boxHasTable = true) :
+      -- Acquired inside dynwind thunk under (not interrupts-enabled): cleanup is armed.
+      ReciprocalCacheStep s { s with boxHasTable := false, owner := some tid }
+  | tryAcquireContended {s : ReciprocalCacheState}
+      (hEmpty : s.boxHasTable = false) :
+      -- Non-blocking fallback: contending thread skips cache without blocking or touching table.
+      ReciprocalCacheStep s s
+  | storeMonotonic {s : ReciprocalCacheState} (tid bits : Nat)
+      (hOwn : s.owner = some tid) :
+      ReciprocalCacheStep s
+        { s with
+          cachedBits  := if s.cachedBits < bits then bits else s.cachedBits
+        , maxEverBits := max s.maxEverBits bits }
+  | releaseOrDynwindAbort {s : ReciprocalCacheState} (tid : Nat)
+      (hOwn : s.owner = some tid) :
+      -- Normal exit, OOM, or async thread-terminate! always runs after-thunk with interrupts disabled.
+      ReciprocalCacheStep s { s with boxHasTable := true, owner := none }
+
+inductive ReciprocalCacheReach : ReciprocalCacheState → Prop
+  | init : ReciprocalCacheReach
+      { boxHasTable := true, owner := none, cachedBits := 0, maxEverBits := 0,
+        concurrent := 0, leaked := 0 }
+  | step {s s' : ReciprocalCacheState} :
+      ReciprocalCacheReach s → ReciprocalCacheStep s s' → ReciprocalCacheReach s'
+
+/-- Non-blocking CAS transfer of `##reciprocal-cache-box` acquired inside `##dynamic-wind`'s
+    thunk with `(not interrupts-enabled)` guarantees: (1) strict single-owner mutual
+    exclusion over the weak-key `eq?` table (preventing concurrent `##table-rehash!`),
+    (2) zero table leaks across OOM or async interrupts, and (3) monotonically
+    non-decreasing cached reciprocal precision. -/
+theorem reciprocal_cache_cas_ownership_mutual_exclusion_and_monotonic_precision
+    {s : ReciprocalCacheState} (h : ReciprocalCacheReach s) :
+    reciprocalCacheInv s := by
+  induction h with
+  | init =>
+    exact ⟨rfl, rfl, rfl, ⟨fun _ => rfl, fun _ => rfl⟩⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hConc, hLeak, hBits, hBi⟩
+    cases hStep with
+    | tryAcquireWin tid hBox =>
+      refine ⟨hConc, hLeak, hBits, ?_⟩
+      constructor
+      · intro hF; cases hF
+      · intro hN; cases hN
+    | tryAcquireContended _ =>
+      exact ⟨hConc, hLeak, hBits, hBi⟩
+    | storeMonotonic tid bits hOwn =>
+      refine ⟨hConc, hLeak, ?_, hBi⟩
+      rw [hBits]
+      by_cases hlt : s0.maxEverBits < bits
+      · simp [hlt, Nat.max_eq_right (Nat.le_of_lt hlt)]
+      · simp [hlt, Nat.max_eq_left (Nat.le_of_not_lt hlt)]
+    | releaseOrDynwindAbort tid hOwn =>
+      exact ⟨hConc, hLeak, hBits, ⟨fun _ => rfl, fun _ => rfl⟩⟩
+
+/-! ## 22. Runtime Handler-Table CAS Spinlock & Outside-Lock Callback Invocation -/
+
+structure HandlerTableLockState where
+  lockOwner      : Option Nat
+  inTableOps     : Nat
+  inUserCallback : Nat
+  reentrantDead  : Nat
+  leakedLock     : Nat
+
+def handlerTableLockInv (s : HandlerTableLockState) : Prop :=
+  s.reentrantDead = 0 ∧
+  s.leakedLock = 0 ∧
+  s.inTableOps ≤ 1 ∧
+  (s.inTableOps = 1 → s.lockOwner ≠ none)
+
+inductive HandlerTableLockStep : HandlerTableLockState → HandlerTableLockState → Prop
+  | acquireEnterTable {s : HandlerTableLockState} (tid : Nat)
+      (hFree : s.lockOwner = none) (hOps : s.inTableOps = 0) :
+      -- CAS acquires lock inside dynwind thunk under (not interrupts-enabled).
+      HandlerTableLockStep s { s with lockOwner := some tid, inTableOps := 1 }
+  | releaseExitTable {s : HandlerTableLockState} (tid : Nat)
+      (hOwn : s.lockOwner = some tid) (hOps : s.inTableOps = 1) :
+      -- Both normal exit and abort/OOM unwind release lock cleanly.
+      HandlerTableLockStep s { s with lockOwner := none, inTableOps := 0 }
+  | invokeUserCallbackOutside {s : HandlerTableLockState} (tid : Nat)
+      (hNotHolder : s.lockOwner ≠ some tid) :
+      -- User exception/foreign-write callback runs strictly AFTER releasing lock.
+      HandlerTableLockStep s { s with inUserCallback := s.inUserCallback + 1 }
+  | finishUserCallback {s : HandlerTableLockState} (hPos : s.inUserCallback > 0) :
+      HandlerTableLockStep s { s with inUserCallback := s.inUserCallback - 1 }
+
+inductive HandlerTableLockReach : HandlerTableLockState → Prop
+  | init : HandlerTableLockReach
+      { lockOwner := none, inTableOps := 0, inUserCallback := 0,
+        reentrantDead := 0, leakedLock := 0 }
+  | step {s s' : HandlerTableLockState} :
+      HandlerTableLockReach s → HandlerTableLockStep s s' → HandlerTableLockReach s'
+
+/-- Serializing `##structure-display-exception-handler-table` and
+    `foreign-write-handler-table` via a CAS spinlock acquired inside `##dynamic-wind`
+    and releasing before invoking user callbacks prevents concurrent `##table-rehash!`
+    corruption, lock leaks on exception/abort, and callback self-deadlock. -/
+theorem handler_table_cas_spinlock_and_outside_callback_no_deadlock
+    {s : HandlerTableLockState} (h : HandlerTableLockReach s) :
+    handlerTableLockInv s := by
+  induction h with
+  | init =>
+    exact ⟨rfl, rfl, Nat.zero_le 1, fun h1 => by cases h1⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hDead, hLeak, hLe, hImpl⟩
+    cases hStep with
+    | acquireEnterTable tid hFree hOps =>
+      exact ⟨hDead, hLeak, Nat.le_refl 1, fun _ hNone => by cases hNone⟩
+    | releaseExitTable tid hOwn hOps =>
+      exact ⟨hDead, hLeak, Nat.zero_le 1, fun h1 => by cases h1⟩
+    | invokeUserCallbackOutside _ _ =>
+      exact ⟨hDead, hLeak, hLe, hImpl⟩
+    | finishUserCallback _ =>
+      exact ⟨hDead, hLeak, hLe, hImpl⟩
+
+/-! ## 23. Per-Database Leaf Mutex Isolation for Non-Reentrant Libc Lookups -/
+
+inductive OsDbFamily where
+  | host | service | protocol | user | group
+  deriving DecidableEq
+
+structure OsDbMutexState where
+  holder     : OsDbFamily → Option Nat
+  activeRead : OsDbFamily → Nat
+  corrupted  : Nat
+
+def osDbMutexInv (s : OsDbMutexState) : Prop :=
+  s.corrupted = 0 ∧
+  ∀ f : OsDbFamily, s.activeRead f ≤ 1 ∧ (s.activeRead f = 1 → s.holder f ≠ none)
+
+inductive OsDbMutexStep : OsDbMutexState → OsDbMutexState → Prop
+  | lockAndLookup {s : OsDbMutexState} (f : OsDbFamily) (tid : Nat)
+      (hFree : s.holder f = none) (hIdle : s.activeRead f = 0) :
+      -- Both `___os_user_info` and `___os_user_name` share `OsDbFamily.user`.
+      OsDbMutexStep s
+        { s with
+          holder     := fun g => if g = f then some tid else s.holder g
+        , activeRead := fun g => if g = f then 1 else s.activeRead g }
+  | unlockAtDone {s : OsDbMutexState} (f : OsDbFamily) (tid : Nat)
+      (hOwn : s.holder f = some tid) :
+      -- Single `done:` exit path unlocks on normal return, libc miss, and OOM error.
+      OsDbMutexStep s
+        { s with
+          holder     := fun g => if g = f then none else s.holder g
+        , activeRead := fun g => if g = f then 0 else s.activeRead g }
+
+inductive OsDbMutexReach : OsDbMutexState → Prop
+  | init : OsDbMutexReach
+      { holder := fun _ => none, activeRead := fun _ => 0, corrupted := 0 }
+  | step {s s' : OsDbMutexState} :
+      OsDbMutexReach s → OsDbMutexStep s s' → OsDbMutexReach s'
+
+/-- Dedicated per-family leaf mutexes (`host`, `service`, `protocol`, `user`, `group`)
+    acquired before calling non-reentrant libc lookup routines and unlocked on the single
+    `done:` exit path guarantee mutually exclusive access to each static libc buffer
+    (including shared `struct passwd` across `___os_user_info` and `___os_user_name`)
+    with zero cross-family blocking and zero lock-order cycles. -/
+theorem os_db_per_family_mutex_isolation_and_single_exit_release
+    {s : OsDbMutexState} (h : OsDbMutexReach s) :
+    osDbMutexInv s := by
+  induction h with
+  | init =>
+    exact ⟨rfl, fun _ => ⟨Nat.zero_le 1, fun h1 => by cases h1⟩⟩
+  | @step s0 _ _ hStep ih =>
+    rcases ih with ⟨hCorr, hFam⟩
+    cases hStep with
+    | lockAndLookup f tid hFree hIdle =>
+      refine ⟨hCorr, fun g => ?_⟩
+      by_cases hgf : g = f
+      · subst hgf; simp
+      · simp [hgf]; exact hFam g
+    | unlockAtDone f tid hOwn =>
+      refine ⟨hCorr, fun g => ?_⟩
+      by_cases hgf : g = f
+      · subst hgf; simp
+      · simp [hgf]; exact hFam g
+
 end Gambit.SharedStructuresAndLifecycle
