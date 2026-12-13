@@ -612,5 +612,92 @@ int main(void) {
     assert(user_mut == 0);
   }
 
+  /* 25. Win32 heartbeat mask atomic nesting counter & heartbeat_mut interval consistency */
+  {
+    int p1_masked = 0;
+    int p2_masked = 0;
+    int mask_count = 0;
+    int bool_enabled = 1;
+    int s1 = 1, s2 = 1;
+
+    /* Overlapping mask begin on P1 then P2, end on P1 then P2 */
+    p1_masked = 1;
+#ifdef MUTANT_WIN32_HEARTBEAT_BOOL_MASK
+    s1 = bool_enabled; bool_enabled = 0;
+#else
+    mask_count++;
+#endif
+    p2_masked = 1;
+#ifdef MUTANT_WIN32_HEARTBEAT_BOOL_MASK
+    s2 = bool_enabled; bool_enabled = 0;
+#else
+    mask_count++;
+#endif
+    p1_masked = 0;
+#ifdef MUTANT_WIN32_HEARTBEAT_BOOL_MASK
+    bool_enabled = s1;
+#else
+    mask_count--;
+#endif
+    /* While P2 is still masked, heartbeat MUST remain suppressed */
+#ifdef MUTANT_WIN32_HEARTBEAT_BOOL_MASK
+    assert(bool_enabled == 0);
+#else
+    assert(mask_count > 0);
+#endif
+    p2_masked = 0;
+#ifdef MUTANT_WIN32_HEARTBEAT_BOOL_MASK
+    bool_enabled = s2;
+    assert(bool_enabled == 1);
+#else
+    mask_count--;
+    assert(mask_count == 0);
+#endif
+
+    /* Interval update serialization under heartbeat_mut */
+    int kernel_iv = 1;
+    int cached_iv = 1;
+    int v1 = 1, v2 = 2;
+#ifdef MUTANT_HEARTBEAT_INTERVAL_UNLOCKED
+    kernel_iv = v1;
+    kernel_iv = v2;
+    cached_iv = v2;
+    cached_iv = v1;
+#else
+    /* Serialized by heartbeat_mut */
+    kernel_iv = v1;
+    cached_iv = v1;
+    kernel_iv = v2;
+    cached_iv = v2;
+#endif
+    assert(kernel_iv == cached_iv);
+  }
+
+  /* 26. Process CWD serialization under cwd_mut (path_normalize vs set_current_directory) */
+  {
+    int proc_cwd = 0;
+    int saved = 0;
+    int norm_res = -1;
+    int set_committed = 0;
+#ifdef MUTANT_SET_CWD_UNLOCKED
+    saved = proc_cwd;
+    proc_cwd = 1;           /* normalize chdir(tmpA) */
+    proc_cwd = 2;           /* unlocked set_current_directory(dirB)! */
+    set_committed = 1;
+    norm_res = proc_cwd;    /* corrupted: observes dirB instead of tmpA */
+    proc_cwd = saved;       /* clobbers dirB back to 0! */
+#else
+    /* Serialized under cwd_mut: normalize finishes before set_current_directory */
+    saved = proc_cwd;
+    proc_cwd = 1;
+    norm_res = proc_cwd;
+    proc_cwd = saved;
+    proc_cwd = 2;
+    set_committed = 1;
+#endif
+    assert(norm_res == 1);
+    assert(!set_committed || proc_cwd == 2);
+  }
+
   return 0;
 }

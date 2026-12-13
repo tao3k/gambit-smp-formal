@@ -13,6 +13,7 @@ name = "GambitCommon"
 srcDir = "common/lean"
 roots = [
   "PooContracts",
+  "PooObjectSystem",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
@@ -110,6 +111,21 @@ roots = ["GeneratorsAndWindingGuards"]
 name = "ConcurrentTablesAndQueues"
 srcDir = "modern-design/concurrent-tables-and-queues/lean"
 roots = ["ConcurrentQueuesAndWeakTables"]
+
+[[lean_lib]]
+name = "HeterogeneousSchedulingLaws"
+srcDir = "modern-design/heterogeneous-parker-and-affinity/lean"
+roots = ["HeterogeneousSchedulingLaws"]
+
+[[lean_lib]]
+name = "OldGenPartitionAndReclaimLaws"
+srcDir = "modern-design/ffi-roots-and-oldgen-reclaim/lean"
+roots = ["OldGenPartitionAndReclaimLaws"]
+
+[[lean_lib]]
+name = "SnapshotAndCapabilityLaws"
+srcDir = "modern-design/multishot-replay-and-capabilities/lean"
+roots = ["SnapshotAndCapabilityLaws"]
 
 [[lean_lib]]
 name = "GambitModern"

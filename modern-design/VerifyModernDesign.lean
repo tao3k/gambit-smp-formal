@@ -1,12 +1,14 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 16 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 19 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
--- fiber-nurseries, parallel-futures, generators-and-unwind, and
--- concurrent-tables-and-queues).
+-- fiber-nurseries, parallel-futures, generators-and-unwind,
+-- concurrent-tables-and-queues, heterogeneous-parker-and-affinity,
+-- ffi-roots-and-oldgen-reclaim, and multishot-replay-and-capabilities).
 
 import PooContracts
+import PooObjectSystem
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -26,6 +28,9 @@ import FiberNurseriesAndUnwindGuards
 import ParallelFuturesAndPoolShutdown
 import GeneratorsAndWindingGuards
 import ConcurrentQueuesAndWeakTables
+import HeterogeneousSchedulingLaws
+import OldGenPartitionAndReclaimLaws
+import SnapshotAndCapabilityLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -260,3 +265,33 @@ import ConcurrentQueuesAndWeakTables
 #print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.next_pow2_wrap_guard_terminates_cleanly
 #print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.weak_table_authorized_trace_preserves_inv
 #print axioms Gambit.ModernDesign.ConcurrentQueuesAndWeakTables.weak_table_patch_reuses_size_counter_certificate
+
+-- Modern Design: Heterogeneous scheduling unbounded laws & LeanPoo proof reuse
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.max_searching_always_positive
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.max_searching_at_most_half
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.permit_acquire_release_exact
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.straggler_lifo_spill_conserves_tasks
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.uniform_qos_no_stw_priority_inversion
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.steal_then_spill_resource_budget_exact
+#print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.sched_policy_patch_reuses_untouched_certificate
+
+-- Modern Design: Old-gen Chez/Immix partitioning, reclaim alignment & worker prefix laws
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.chez_owner_routing_disjoint
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.multi_hole_immix_disjoint
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.parallel_init_mark_partition_complete
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.roundDown_le
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.le_roundUp
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.reclaim_interior_bounds_and_disjoint_from_header
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.reclaim_disjoint_from_destination_half
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.aggregate_dead_fromspace_bounded
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.contiguous_prefix_all_healthy
+#print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.oldgen_policy_patch_reuses_reclaim_certificate
+
+-- Modern Design: Multishot snapshot immutability, frozen prefix & capability nesting laws
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.cow_fork_preserves_active_readers
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.frozen_prefix_excludes_inplace_rewind
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.frozen_prefix_append_closed
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.capability_nesting_transitive
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.region_exit_strict_dominance
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.multishot_linear_pipeline_assoc
+#print axioms Gambit.ModernDesign.SnapshotAndCapabilityLaws.continuation_mop_dispatch_sound

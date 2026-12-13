@@ -2,24 +2,31 @@ import LeanPoo.Proof.Reuse
 import LeanPoo.Functional.TransformationResources
 import LeanPoo.Functional.ContractJoin
 import LeanPoo.Prototype.LinearState
+import LeanPoo.Prototype.MVP
+import LeanPoo.Deriving.DictionaryCompiler
 import LeanPoo.Object.MultimethodSemantics
 import LeanPoo.Object.MultimethodCombination
 import LeanPoo.C4.Linearize
 
 /-!
-  Shared LeanPoo-powered verification combinators for Gambit SMP formal models.
+  Shared LeanPoo-powered verification combinators and record-style protocol
+  prototypes for Gambit SMP formal models.
 
-  Builds directly on LeanPoo's:
-    1. `LeanPoo.Proof.Reuse` — modular `ProofObject` / `Obligation` / `Patch`
-       certificate transport so independent runtime subsystem fixes reuse
-       untouched proofs without re-verification.
-    2. `LeanPoo.Functional.TransformationResources` — state-indexed
-       `EffectSystem` / `AuthorizedTrace` invariant induction and composable
-       affine `ResourceContract` cost/size budgets.
-    3. `LeanPoo.Functional.ContractJoin` / `ContractConsequence` — zero-rebuild
-       functional `Certified` contract conjunction and implication.
-    4. `LeanPoo.Prototype.LinearState` — associative checked linear-state
-       transition composition.
+  Builds directly on LeanPoo's public APIs:
+    1. `LeanPoo.Deriving.DictionaryCompiler` (`derive_dictionary`) +
+       `LeanPoo.Prototype.Proto` — record-style `SmpProtocol` prototype class
+       with composable mixins (`strengthenInvMixin`, `guardMixin`, `product`)
+       and kernel-proven `DictionaryBridge.toPrototype_compose` laws.
+    2. `LeanPoo.Functional.TransformationResources` — generic `SmpProtocol.trace_sound`
+       eliminating per-file `AuthorizedTrace` induction boilerplate, plus
+       composable affine `ResourceContract` cost/size budgets.
+    3. `LeanPoo.Proof.Reuse` — generic `registry_patch_preserves_certificate`
+       eliminating manual per-subsystem case splits on `ProofObject` patches.
+    4. `LeanPoo.Functional.ContractJoin` — zero-rebuild `Certified` contract
+       conjunction and entailment.
+    5. `LeanPoo.Prototype.LinearState` — associative linear-state pipelines.
+    6. `LeanPoo.Object.MultimethodSemantics` / `MultimethodCombination` —
+       single- and multiple-dispatch MOP cache soundness & reference equivalence.
 -/
 
 namespace Gambit.PooContracts
@@ -64,7 +71,126 @@ theorem authorized_trace_compose_preserves_invariant
   authorized_trace_preserves_invariant Inv hStep hInit
     (authorized_trace_append h1 h2)
 
-/-! ## 2. Modular Single-Key Subsystem Obligations & Proof Reuse -/
+/-! ## 2. Record-Style `SmpProtocol` Prototype Class (`derive_dictionary` + Mixins) -/
+
+/-- Record-style prototype specification of an unbounded SMP concurrency protocol.
+    Compiled via LeanPoo's `derive_dictionary` into dependent fields with a
+    kernel-proven `DictionaryBridge` that commutes with `Prototype.compose`. -/
+class SmpProtocol (State Effect : Type) where
+  inv        : State → Prop
+  authorized : State → Effect → Prop
+  transition : State → Effect → State → Prop
+  step_sound : ∀ s e s', inv s → authorized s e → transition s e s' → inv s'
+
+derive_dictionary SmpProtocol
+
+/-- Convert any record-style `SmpProtocol` into a LeanPoo `EffectSystem`. -/
+def SmpProtocol.toEffectSystem {State Effect : Type} (P : SmpProtocol State Effect) :
+    EffectSystem where
+  State      := State
+  Effect     := Effect
+  Authorized := P.authorized
+  Transition := P.transition
+
+/-- Single universal theorem: EVERY `SmpProtocol` automatically preserves its
+    invariant across arbitrary unbounded `AuthorizedTrace`s without duplicating
+    trace induction in domain files. -/
+theorem SmpProtocol.trace_sound
+    {State Effect : Type} (P : SmpProtocol State Effect)
+    {s0 s1 : State} {tr : List Effect}
+    (hInit : P.inv s0)
+    (hTr : AuthorizedTrace P.toEffectSystem s0 tr s1) :
+    P.inv s1 :=
+  authorized_trace_preserves_invariant (S := P.toEffectSystem) P.inv P.step_sound hInit hTr
+
+/-- Prototype mixin: tighten a protocol's authorization guard while preserving
+    `step_sound` automatically (analogous to Scheme POO inherited method wrapping). -/
+@[instance_reducible] def guardMixin {State Effect : Type} (extraGuard : State → Effect → Prop) :
+    Proto (SmpProtocol State Effect) (SmpProtocol State Effect) (SmpProtocol State Effect) :=
+  fun _ inherited =>
+    { inv        := inherited.inv
+      authorized := fun s e => inherited.authorized s e ∧ extraGuard s e
+      transition := inherited.transition
+      step_sound := fun s e s' hInv hAuth hTr =>
+        inherited.step_sound s e s' hInv hAuth.1 hTr }
+
+/-- Prototype mixin: conjoin an additional inductive invariant `extraInv` onto
+    any inherited `SmpProtocol`, narrowing transitions with `stepFilter` so
+    `extraInv` is preserved automatically without repeating base proofs. -/
+@[instance_reducible] def strengthenInvMixin
+    {State Effect : Type}
+    (extraInv : State → Prop)
+    (stepFilter : State → Effect → State → Prop)
+    (hExtra : ∀ s e s', extraInv s → stepFilter s e s' → extraInv s') :
+    Proto (SmpProtocol State Effect) (SmpProtocol State Effect) (SmpProtocol State Effect) :=
+  fun _ inherited =>
+    { inv        := fun s => inherited.inv s ∧ extraInv s
+      authorized := inherited.authorized
+      transition := fun s e s' => inherited.transition s e s' ∧ stepFilter s e s'
+      step_sound := fun s e s' hInv hAuth hTr =>
+        ⟨inherited.step_sound s e s' hInv.1 hAuth hTr.1,
+         hExtra s e s' hInv.2 hTr.2⟩ }
+
+/-- Guard-only mixin composition commutes with LeanPoo's generated dictionary
+    field representation via `DictionaryBridge.toPrototype_compose`. -/
+theorem guard_mixin_dictionary_commutes
+    {State Effect : Type}
+    (g1 g2 : State → Effect → Prop) :
+    let bridge := SmpProtocol.dictionaryBridge (State := State) (Effect := Effect)
+    bridge.toPrototype bridge bridge (compose (guardMixin g2) (guardMixin g1)) =
+      compose (bridge.toPrototype bridge bridge (guardMixin g2))
+              (bridge.toPrototype bridge bridge (guardMixin g1)) :=
+  DictionaryBridge.toPrototype_compose _ _ _ _ _ _
+
+/-- Composing two guard mixins onto a base `SmpProtocol` preserves the base
+    invariant across all unbounded traces whose steps satisfy both guards. -/
+theorem guard_mixin_compose_trace_sound
+    {State Effect : Type}
+    (base : SmpProtocol State Effect)
+    (g1 g2 : State → Effect → Prop)
+    {s0 s1 : State} {tr : List Effect}
+    (hInit : base.inv s0)
+    (hTr : AuthorizedTrace
+      ((compose (guardMixin g2) (guardMixin g1)) base base).toEffectSystem s0 tr s1) :
+    base.inv s1 :=
+  ((compose (guardMixin g2) (guardMixin g1)) base base).trace_sound hInit hTr
+
+/-- Independent product combinator: composes two `SmpProtocol` records over
+    disjoint state spaces into a single joint `SmpProtocol` with automatic
+    conjunctive invariant preservation and zero proof duplication. -/
+@[instance_reducible] def SmpProtocol.product
+    {S1 E1 S2 E2 : Type}
+    (P1 : SmpProtocol S1 E1) (P2 : SmpProtocol S2 E2) :
+    SmpProtocol (S1 × S2) (E1 ⊕ E2) where
+  inv := fun s => P1.inv s.1 ∧ P2.inv s.2
+  authorized := fun s e =>
+    match e with
+    | .inl e1 => P1.authorized s.1 e1
+    | .inr e2 => P2.authorized s.2 e2
+  transition := fun s e s' =>
+    match e with
+    | .inl e1 => P1.transition s.1 e1 s'.1 ∧ s'.2 = s.2
+    | .inr e2 => P2.transition s.2 e2 s'.2 ∧ s'.1 = s.1
+  step_sound := by
+    intro s e s' hInv hAuth hTr
+    cases e with
+    | inl e1 =>
+      exact ⟨P1.step_sound s.1 e1 s'.1 hInv.1 hAuth hTr.1, hTr.2 ▸ hInv.2⟩
+    | inr e2 =>
+      exact ⟨hTr.2 ▸ hInv.1, P2.step_sound s.2 e2 s'.2 hInv.2 hAuth hTr.1⟩
+
+/-- Product of two `SmpProtocol`s automatically preserves both subsystem
+    invariants over arbitrary interleaved traces. -/
+theorem SmpProtocol.product_trace_sound
+    {S1 E1 S2 E2 : Type}
+    (P1 : SmpProtocol S1 E1) (P2 : SmpProtocol S2 E2)
+    {s0 s1 : S1 × S2} {tr : List (E1 ⊕ E2)}
+    (hInit : P1.inv s0.1 ∧ P2.inv s0.2)
+    (hTr : AuthorizedTrace (P1.product P2).toEffectSystem s0 tr s1) :
+    P1.inv s1.1 ∧ P2.inv s1.2 :=
+  (P1.product P2).trace_sound hInit hTr
+
+/-! ## 3. Modular Single-Key Subsystem Obligations & Generic Registry Proof Reuse -/
 
 /-- Construct a `LeanPoo.Proof.Obligation` depending exclusively on a single
     runtime subsystem key `k`. Stability under frame-preserving patches is
@@ -107,7 +233,40 @@ theorem subsystem_patch_reuses_untouched_obligation
   reuse obj (Patch.set kPatch v) cert (singleSubsystemObligation kObs P) hMem
     (single_subsystem_unaffected kObs kPatch P v hNe)
 
-/-! ## 3. Functional Composable Resource Budgets & Contract Conjunction -/
+/-- Build a uniform list of single-key obligations for any finite subsystem
+    registry. -/
+def registryObligations
+    {Key : Type u} {Value : Key → Type v}
+    (keys : List Key) (invs : ∀ k, Value k → Prop) :
+    List (Obligation Key Value) :=
+  keys.map fun k => singleSubsystemObligation k (invs k)
+
+/-- Universal zero-boilerplate certificate transport for ANY `N`-subsystem
+    registry: patching any single key `kPatch` with a valid `nextVal` reuses
+    every untouched subsystem's proof via `LeanPoo.Proof.close` with ZERO
+    per-subsystem case splits. -/
+theorem registry_patch_preserves_certificate
+    {Key : Type u} {Value : Key → Type v} [DecidableEq Key]
+    (keys : List Key) (invs : ∀ k, Value k → Prop)
+    (obj : ProofObject Key Value)
+    (hObls : obj.obligations = registryObligations keys invs)
+    (cert : Certificate obj)
+    (kPatch : Key) (nextVal : Value kPatch)
+    (hNextInv : invs kPatch nextVal) :
+    Certificate (append obj (Patch.set kPatch nextVal)) := by
+  apply close obj (Patch.set kPatch nextVal) cert
+  · intro obl hMem hAff
+    rw [hObls, registryObligations, List.mem_map] at hMem
+    rcases hMem with ⟨k, _, rfl⟩
+    by_cases hEq : k = kPatch
+    · subst hEq
+      simpa [singleSubsystemObligation, append, Patch.set] using hNextInv
+    · exact False.elim
+        (hAff (single_subsystem_unaffected (Value := Value) k kPatch (invs k) nextVal hEq))
+  · intro obl hAdded
+    simp [Patch.set] at hAdded
+
+/-! ## 4. Functional Composable Resource Budgets & Contract Conjunction -/
 
 /-- Exact cost bound for a two-stage SMP protocol whose stages carry
     `LeanPoo.Functional.Transformation.ResourceContract` budgets. -/
@@ -142,7 +301,7 @@ theorem join_and_entail_preserves_factories
     (joinAndEntailCertified cLeft cRight hSame hDerive).factories = cLeft.factories :=
   rfl
 
-/-! ## 4. Prototype Linear-State Composition Associativity -/
+/-! ## 5. Prototype Linear-State Composition Associativity -/
 
 /-- Checked three-stage linear-state transitions compose associatively via
     `LeanPoo.Prototype.LinearState.compose_assoc`. -/
@@ -153,7 +312,7 @@ theorem linear_state_pipeline_assoc
       LinearState.compose t3 (LinearState.compose t2 t1) s0 :=
   LinearState.compose_assoc t3 t2 t1 s0
 
-/-! ## 5. MOP Single- & Multiple-Dispatch Cache Soundness & Reference Equivalence -/
+/-! ## 6. MOP Single- & Multiple-Dispatch Cache Soundness & Reference Equivalence -/
 
 /-- Any MOP generic (single-dispatch `arity = 1` or multiple-dispatch `arity ≥ 2`)
     with a sound shape cache produces the exact same result as uncached

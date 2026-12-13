@@ -1,19 +1,28 @@
 -- Axiom purity audit for GC-agnostic common SMP Lean 4 proofs.
 
 import PooContracts
+import PooObjectSystem
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
 
 #print axioms Gambit.PooContracts.authorized_trace_preserves_invariant
 #print axioms Gambit.PooContracts.authorized_trace_compose_preserves_invariant
+#print axioms Gambit.PooContracts.SmpProtocol.trace_sound
+#print axioms Gambit.PooContracts.guard_mixin_dictionary_commutes
+#print axioms Gambit.PooContracts.guard_mixin_compose_trace_sound
+#print axioms Gambit.PooContracts.SmpProtocol.product_trace_sound
 #print axioms Gambit.PooContracts.single_subsystem_unaffected
 #print axioms Gambit.PooContracts.subsystem_patch_reuses_untouched_obligation
+#print axioms Gambit.PooContracts.registry_patch_preserves_certificate
 #print axioms Gambit.PooContracts.two_stage_resource_budget_exact
 #print axioms Gambit.PooContracts.join_and_entail_preserves_factories
 #print axioms Gambit.PooContracts.linear_state_pipeline_assoc
 #print axioms Gambit.PooContracts.mop_dispatch_cached_eq_reference_and_preserves_soundness
 #print axioms Gambit.PooContracts.mop_register_preserves_cache_soundness
+#print axioms Gambit.PooObjectSystem.runtime_profile_closed_unique
+#print axioms Gambit.PooObjectSystem.full_modern_diamond_c4_merge_exact
+#print axioms Gambit.PooObjectSystem.unified_mop_dispatch_official_modern_js_exact
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
 #print axioms Gambit.SmpFoundation.unsigned_faa_reversible
 #print axioms Gambit.SmpFoundation.multi_vm_cell_isolation

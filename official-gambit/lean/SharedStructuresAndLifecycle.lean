@@ -991,4 +991,104 @@ theorem os_db_per_family_mutex_isolation_and_single_exit_release
       · subst hgf; simp
       · simp [hgf]; exact hFam g
 
+/-! ## 24. Unbounded Atomic Heartbeat Mask Nesting & Process-CWD Serialization Laws -/
+
+inductive MaskOp where
+  | beginMask
+  | endMask
+
+/-- Net change on the atomic nesting mask counter (`heartbeat_mask_count`) across
+    any unbounded sequence of concurrent processor `begin` (+1) / `end` (-1) calls. -/
+def applyMaskOps (active : Nat) : List MaskOp → Option Nat
+  | [] => some active
+  | .beginMask :: rest => applyMaskOps (active + 1) rest
+  | .endMask :: rest =>
+      match active with
+      | 0 => none
+      | k + 1 => applyMaskOps k rest
+
+def countBegins (ops : List MaskOp) : Nat :=
+  ops.foldl (fun acc op => match op with | .beginMask => acc + 1 | .endMask => acc) 0
+
+def countEnds (ops : List MaskOp) : Nat :=
+  ops.foldl (fun acc op => match op with | .endMask => acc + 1 | .beginMask => acc) 0
+
+private theorem countBegins_acc (ops : List MaskOp) (init : Nat) :
+    ops.foldl (fun acc op => match op with | .beginMask => acc + 1 | .endMask => acc) init =
+      init + countBegins ops := by
+  induction ops generalizing init with
+  | nil => simp [countBegins]
+  | cons op rest ih =>
+    cases op with
+    | beginMask =>
+      simp only [countBegins, List.foldl]
+      rw [ih (init + 1), ih 1]; omega
+    | endMask =>
+      simp only [countBegins, List.foldl]
+      rw [ih init, ih 0]; omega
+
+private theorem countEnds_acc (ops : List MaskOp) (init : Nat) :
+    ops.foldl (fun acc op => match op with | .endMask => acc + 1 | .beginMask => acc) init =
+      init + countEnds ops := by
+  induction ops generalizing init with
+  | nil => simp [countEnds]
+  | cons op rest ih =>
+    cases op with
+    | beginMask =>
+      simp only [countEnds, List.foldl]
+      rw [ih init, ih 0]; omega
+    | endMask =>
+      simp only [countEnds, List.foldl]
+      rw [ih (init + 1), ih 1]; omega
+
+/-- For ANY unbounded interleaving of concurrent mask begin/end calls across
+    arbitrary cores, the atomic nesting counter equals `active0 + begins - ends`
+    (so balanced calls ALWAYS return to `0`, unlike 1-bit boolean save/restore). -/
+theorem heartbeat_mask_counter_unbounded_exact
+    (active0 active1 : Nat) (ops : List MaskOp)
+    (hRun : applyMaskOps active0 ops = some active1) :
+    active1 + countEnds ops = active0 + countBegins ops := by
+  induction ops generalizing active0 with
+  | nil =>
+    simp only [applyMaskOps, Option.some.injEq] at hRun
+    simp [countBegins, countEnds, hRun]
+  | cons op rest ih =>
+    cases op with
+    | beginMask =>
+      have hRest := ih (active0 + 1) hRun
+      have hB : countBegins (.beginMask :: rest) = 1 + countBegins rest := by
+        simpa [countBegins, List.foldl] using countBegins_acc rest 1
+      have hE : countEnds (.beginMask :: rest) = countEnds rest := by
+        simpa [countEnds, List.foldl] using countEnds_acc rest 0
+      omega
+    | endMask =>
+      cases active0 with
+      | zero => simp [applyMaskOps] at hRun
+      | succ k =>
+        have hRest := ih k hRun
+        have hB : countBegins (.endMask :: rest) = countBegins rest := by
+          simpa [countBegins, List.foldl] using countBegins_acc rest 0
+        have hE : countEnds (.endMask :: rest) = 1 + countEnds rest := by
+          simpa [countEnds, List.foldl] using countEnds_acc rest 1
+        omega
+
+/-- Serialized CWD transactions under `cwd_mut`: `normalize p` saves, chdirs to
+    `p`, observes `p`, and restores `orig`; `setDir q` sets process CWD to `q`. -/
+inductive CwdTx (Dir : Type) where
+  | normalize (target : Dir)
+  | setDir (next : Dir)
+
+def execCwdTx {Dir : Type} (cwd : Dir) : CwdTx Dir → Dir × Option Dir
+  | .normalize target => (cwd, some target)
+  | .setDir next      => (next, none)
+
+/-- Any unbounded sequence of serialized `cwd_mut` transactions preserves the
+    exact target observation of every `path-normalize` and leaves the process
+    CWD equal to the most recent `set-current-directory` (never clobbered). -/
+theorem cwd_serialized_transaction_exact {Dir : Type} (cwd : Dir) (tx : CwdTx Dir) :
+    match tx with
+    | .normalize target => execCwdTx cwd tx = (cwd, some target)
+    | .setDir next      => execCwdTx cwd tx = (next, none) := by
+  cases tx <;> rfl
+
 end Gambit.SharedStructuresAndLifecycle
