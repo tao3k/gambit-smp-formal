@@ -450,3 +450,80 @@ int main(void) {{
   return 0;
 }}
 """
+
+
+def build_tcp_server_close_cas_harness(tcp_close_fn: str) -> str:
+    return f"""
+#include <assert.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define ___P(ansi, kr) ansi
+#define ___HIDDEN static
+#define ___CAST(t, x) ((t)(x))
+#define ___FIX(x) (x)
+#define ___NO_ERR 0
+#define ___DIRECTION_RD 1
+#define ___STAGE_OPEN 1
+#define ___STAGE_CLOSED 2
+#define ___VOLATILE volatile
+#define ERR_CODE_FROM_SOCKET_CALL (-9)
+
+typedef intptr_t ___SCMOBJ;
+typedef intptr_t ___WORD;
+
+typedef struct {{
+  ___VOLATILE ___WORD read_stage;
+  ___VOLATILE ___WORD write_stage;
+  int close_direction;
+}} ___device;
+
+typedef struct {{
+  ___device base;
+  int s;
+}} ___device_tcp_server;
+
+static int g_socket_closed = 0;
+static int g_close_calls = 0;
+
+/* Exact Gambit ___COMPARE_AND_SWAP_WORD(p, oldval, newval) semantics */
+static ___WORD mock_cas_word(volatile ___WORD *p, ___WORD oldval, ___WORD newval) {{
+  ___WORD prev = *p;
+  if (prev == oldval)
+    *p = newval;
+  return prev;
+}}
+#define ___COMPARE_AND_SWAP_WORD(p, oldval, newval) mock_cas_word((p), (oldval), (newval))
+
+static int mock_close_socket(int s) {{
+  (void)s;
+  g_close_calls++;
+  if (g_socket_closed)
+    return -1; /* EBADF on double close! */
+  g_socket_closed = 1;
+  return 0;
+}}
+#define CLOSE_SOCKET(s) mock_close_socket((s))
+
+/* === VERBATIM FROM lib/os_io.c === */
+{tcp_close_fn}
+
+int main(void) {{
+  ___device_tcp_server srv;
+  srv.base.read_stage = ___STAGE_OPEN;
+  srv.base.write_stage = ___STAGE_CLOSED;
+  srv.base.close_direction = ___DIRECTION_RD;
+  srv.s = 7;
+
+  /* First close transitions OPEN -> CLOSED and closes socket exactly once. */
+  assert(___device_tcp_server_close_virt(&srv.base, ___DIRECTION_RD) == ___FIX(___NO_ERR));
+  assert(srv.base.read_stage == ___STAGE_CLOSED);
+  assert(g_close_calls == 1 && g_socket_closed == 1);
+
+  /* Concurrent/repeated close MUST be an idempotent no-op (never EBADF). */
+  assert(___device_tcp_server_close_virt(&srv.base, ___DIRECTION_RD) == ___FIX(___NO_ERR));
+  assert(srv.base.read_stage == ___STAGE_CLOSED);
+  assert(g_close_calls == 1);
+  return 0;
+}}
+"""

@@ -38,7 +38,7 @@ def run_self_tests() -> None:
         )
         (base / "lib" / "os_io.c").write_text(
             "___HIDDEN void sigchld_signal_handler ___P((int sig),(sig) int sig;)\n"
-            "{\n  sigchld_pending = 1;\n}\n"
+            "{\n  ___SIGNAL_SAFE_WORD_STORE_RELEASE (&sigchld_pending, 1);\n}\n"
             "void f(void) {\n  device_group_lock(g);\n  g->list = 0;\n  device_group_unlock(g);\n}\n",
             encoding="utf-8",
         )
@@ -566,6 +566,59 @@ def run_self_tests() -> None:
         tty_p13.write_text(orig_tty13, encoding="utf-8")
         scm_p13.unlink()
         print("PASS [SELF-TEST 13a]: Whole-codebase AST laws caught os_tty raw FOREIGN_PTR, bare mutex, CAS spinlock, and unpaired plain read")
+
+        # 13b. AST-LAW6: swapped STAGE_CLOSED/STAGE_OPEN CAS and unlocked effective-priority-set!
+        io_p13b = base / "lib" / "os_io.c"
+        orig_io13b = io_p13b.read_text(encoding="utf-8")
+        io_p13b.write_text(
+            "int bad_close(void) { return ___COMPARE_AND_SWAP_WORD(&d->read_stage, ___STAGE_CLOSED, ___STAGE_OPEN); }\n",
+            encoding="utf-8",
+        )
+        th_p13b = base / "lib" / "_thread.scm"
+        orig_th13b = th_p13b.read_text(encoding="utf-8")
+        th_p13b.write_text(
+            "(define-prim (##thread-effective-priority-downgrade! thread)\n"
+            "  (macro-effective-priority-set! (macro-thread-floats thread) 0.0))\n",
+            encoding="utf-8",
+        )
+        e13b = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW6[swapped-stage-cas]" in e for e in e13b) \
+            and any("AST-LAW6[unlocked-effective-priority]" in e for e in e13b), \
+            f"Self-test 13b (AST-LAW6) failed: {e13b}"
+        io_p13b.write_text(orig_io13b, encoding="utf-8")
+        th_p13b.write_text(orig_th13b, encoding="utf-8")
+        print("PASS [SELF-TEST 13b]: AST-LAW6 caught swapped STAGE_CLOSED/STAGE_OPEN CAS and unlocked macro-effective-priority-set!")
+
+        # 13c. AST-LAW7: C atomic-pairing X-ray (plain read_stage in os_tty.c, plain sigchld_pending, plain stack_start write)
+        tty_p13c = base / "lib" / "os_tty.c"
+        orig_tty13c = tty_p13c.read_text(encoding="utf-8")
+        tty_p13c.write_text(
+            "int bad_tty(void *self) {\n"
+            "  if (d->base.base.read_stage != ___STAGE_OPEN) return -1;\n"
+            "  ___ps->stack_start = alloc_stack_start;\n"
+            "  return 0;\n}\n",
+            encoding="utf-8",
+        )
+        e13c = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW7[unpaired-c-atomic]" in e for e in e13c) \
+            and any("AST-LAW7[unpaired-c-atomic-write]" in e for e in e13c), \
+            f"Self-test 13c (AST-LAW7) failed: {e13c}"
+        tty_p13c.write_text(orig_tty13c, encoding="utf-8")
+        print("PASS [SELF-TEST 13c]: AST-LAW7 caught plain read_stage access in os_tty.c and plain stack_start write")
+
+        # 13d. AST-LAW7: plain ___GCHASHTABLE_FLAGS read in gc_hash_table_rehash_in_situ
+        mem_p13d = base / "lib" / "mem.c"
+        orig_mem13d = mem_p13d.read_text(encoding="utf-8")
+        mem_p13d.write_text(
+            "___HIDDEN void gc_hash_table_rehash_in_situ(___SCMOBJ ht) {\n"
+            "  if (body[___GCHASHTABLE_FLAGS]) return;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e13d = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW7[unpaired-gcht-flags]" in e for e in e13d), f"Self-test 13d failed: {e13d}"
+        mem_p13d.write_text(orig_mem13d, encoding="utf-8")
+        print("PASS [SELF-TEST 13d]: AST-LAW7 caught plain ___GCHASHTABLE_FLAGS read in gc_hash_table_rehash_in_situ")
 
 
 def main() -> int:

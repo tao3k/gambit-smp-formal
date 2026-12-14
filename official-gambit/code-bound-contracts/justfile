@@ -1,0 +1,27 @@
+# Modular verification recipes for Official Gambit SMP Real-Code Contracts
+# (Lean.Data.Json manifest loader + external empirical receipt + Quint ITF diff + S-grade scorecard).
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+LAKE := env_var_or_default("LAKE", "lake")
+GAMBIT_SRC := env_var_or_default("GAMBIT_SRC", "../../../../.data/worktrees/gambit-smp-fixes")
+TSAN_BUILD := env_var_or_default("TSAN_BUILD", "../../../../.cache/tasks/route1-tsan")
+ASAN_BUILD := env_var_or_default("ASAN_BUILD", "../../../../.cache/tasks/route1-asan")
+
+default: verify
+
+verify: verify-lean verify-schema
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build GambitOfficialCodeBound gambit-manifest-verify
+
+verify-schema:
+    "{{LAKE}}" --dir ../.. exe gambit-manifest-verify --formal-root ../.. --schema-only
+
+# Full live Reverse Bug Hunter pipeline (external receipts + Quint ITF live gsi diff + TSan/ASan + Scorecard)
+hunt: verify-lean
+    python3 ../../scripts/run_empirical_hunter.py \
+      --formal-root ../.. \
+      --gambit-src "{{GAMBIT_SRC}}" \
+      --tsan-build "{{TSAN_BUILD}}" \
+      --asan-build "{{ASAN_BUILD}}"

@@ -27,4 +27,5 @@ from .setup_and_errfmt_harnesses import (
     build_foreign_release_and_proc_signal_harness,
     build_setup_params_release_acquire_harness,
     build_signal_and_fork_reset_harness,
+    build_tcp_server_close_cas_harness,
 )

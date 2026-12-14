@@ -279,11 +279,16 @@ def build_process_poll_and_sigchld_harness(sigchld_fn: str, poll_no_sweep_fn: st
 #define WIFEXITED(s) (((s) & 0x7f) == 0)
 #define WIFSIGNALED(s) (0)
 typedef int64_t ___SCMOBJ;
+typedef int64_t ___WORD;
 typedef int pid_t;
 typedef int sig_atomic_t;
+#define ___VOLATILE volatile
+#define ___SIGNAL_SAFE_WORD_STORE_RELEASE(p, v) (*(p) = (v))
+#define ___WORD_LOAD_ACQUIRE(p) (*(p))
+#define ___WORD_STORE_RELEASE(p, v) (*(p) = (v))
 
 static int errno = 0;
-static volatile sig_atomic_t sigchld_pending = 0;
+static ___VOLATILE ___WORD sigchld_pending = 0;
 static int g_orphan_sweeps = 0;
 static int g_status_lock_held = 0;
 static int g_child_exited_unreaped = 1;

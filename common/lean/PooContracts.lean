@@ -2,8 +2,17 @@ import LeanPoo.Proof.Protocol
 import LeanPoo.Proof.Refinement
 import LeanPoo.Proof.Registry
 import LeanPoo.Proof.DispatchProtocol
+import LeanPoo.Proof.EmpiricalRefinement
+import LeanPoo.Proof.CodeBoundObject
 import LeanPoo.Object.MOP
+import LeanPoo.Object.CodeBoundMOP
+import LeanPoo.Object.CodeBoundModule
+import LeanPoo.Object.CodeContractSyntax
+import LeanPoo.Quint.ProbeAttestation
+import LeanPoo.Quint.ReceiptBridge
 import LeanPoo.Functional.ContractJoin
+import LeanPoo.Functional.EmpiricalRefutation
+import LeanPoo.Functional.ObjectContractEmpirical
 import LeanPoo.Prototype.LinearState
 
 /-!
@@ -200,5 +209,55 @@ theorem mop_register_preserves_cache_soundness
     (hReg : generic.register specs m = .ok updated) :
     updated.CacheSound :=
   generic.register_sound updated specs m hArity hReg
+
+/-! ## 7. Native Real-Code Contract Algebra, C4 MOP & Slot Invalidation -/
+
+export LeanPoo.Functional.EmpiricalRefutation (
+  AdversarialProbeKind
+  CodeSubject
+  AdversarialProbe
+  ProbeObservation
+  RefutationReceipt
+  RefutationObligation
+)
+
+export LeanPoo.Functional.ObjectContract (
+  CodeBinding
+  CodeBindingDetail
+  refineWithCodeRefutation
+  refineWithCodeRefutation_accepts_iff
+  refineWithCodeRefutation_rejects_mental_model
+  refineWithCodeRefutation_rejects_digest_drift
+  refineWithCodeRefutation_rejects_vacuous_oracle
+)
+
+export LeanPoo.Object (
+  CodeContractFamily
+  CodeBoundEntry
+)
+
+export LeanPoo.Object.CodeBoundEntry (
+  CodeSlotKey
+  CodeSlotVal
+  standardCodeSlotObligation
+)
+
+export LeanPoo.Quint (
+  parseAttestedProbeLine
+  parseAttestedProbes
+  parseDomainProofBindings
+  auditDomainProofBindings
+  isPlaceholderDigest
+)
+
+export LeanPoo.Proof (
+  CodeBoundProtocol
+  CertifiedEmpiricalProtocol
+  realCodeSlotObligation
+  digest_patch_invalidates_realCodeSlotObligation
+  subject_patch_invalidates_realCodeSlotObligation
+  probes_patch_invalidates_realCodeSlotObligation
+  unrelated_patch_preserves_empirical_obligation
+)
 
 end Gambit.PooContracts

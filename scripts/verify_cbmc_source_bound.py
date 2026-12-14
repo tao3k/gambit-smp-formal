@@ -37,6 +37,7 @@ from source_bound_checks import (
     build_error_number_to_string_r_harness,
     build_signal_and_fork_reset_harness,
     build_foreign_release_and_proc_signal_harness,
+    build_tcp_server_close_cas_harness,
 )
 
 
@@ -159,6 +160,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("error_number_to_string_r_reentrant", build_error_number_to_string_r_harness(err_num_r_fn), ["--signed-overflow-check", "--pointer-check", "--bounds-check", "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "24"]),
             ("signal_interrupt_and_fork_heartbeat_reset", build_signal_and_fork_reset_harness(raise_sig_fn, fork_reset_hb_fn), base_flags),
             ("foreign_release_and_process_signal", build_foreign_release_and_proc_signal_harness(release_foreign_fn, borrow_foreign_fn, proc_signal_fn, proc_status_fn), base_flags),
+            ("tcp_server_close_atomic_cas", build_tcp_server_close_cas_harness(extract_c_function(os_io_c, "___device_tcp_server_close_virt")), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -219,8 +221,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             return 1
 
         mut_sigchld = sigchld_fn.replace(
-            "sigchld_pending = 1;",
-            "{ int _st; ___waitpid_no_EINTR(-1, &_st, WNOHANG); sigchld_pending = 1; }",
+            "___SIGNAL_SAFE_WORD_STORE_RELEASE (&sigchld_pending, 1);",
+            "{ int _st; ___waitpid_no_EINTR(-1, &_st, WNOHANG); ___SIGNAL_SAFE_WORD_STORE_RELEASE (&sigchld_pending, 1); }",
             1,
         )
         if mut_sigchld == sigchld_fn:
@@ -375,6 +377,17 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct missing-NULL-guard mutant on ___os_device_process_signal", file=sys.stderr)
             return 1
 
+        tcp_close_fn = extract_c_function(os_io_c, "___device_tcp_server_close_virt")
+        mut_tcp_close_swapped_cas = re.sub(
+            r"___COMPARE_AND_SWAP_WORD\s*\(\s*&d->base\.read_stage\s*,\s*___STAGE_OPEN\s*,\s*___STAGE_CLOSED\s*\)",
+            "___COMPARE_AND_SWAP_WORD (&d->base.read_stage, ___STAGE_CLOSED, ___STAGE_OPEN)",
+            tcp_close_fn,
+            count=1,
+        )
+        if mut_tcp_close_swapped_cas == tcp_close_fn:
+            print("FAIL: could not construct swapped-CAS mutant on ___device_tcp_server_close_virt", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
@@ -402,6 +415,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_foreign_release_nolock", build_foreign_release_and_proc_signal_harness(mut_foreign_rel_nolock, borrow_foreign_fn, proc_signal_fn, proc_status_fn), base_flags),
             ("src_foreign_borrow_no_refcount_uaf", build_foreign_release_and_proc_signal_harness(release_foreign_fn, mut_borrow_no_ref, proc_signal_fn, proc_status_fn), base_flags),
             ("src_proc_signal_null_deref", build_foreign_release_and_proc_signal_harness(release_foreign_fn, borrow_foreign_fn, mut_proc_sig_nonull, proc_status_fn), base_flags),
+            ("src_tcp_server_close_swapped_cas_ebadf", build_tcp_server_close_cas_harness(mut_tcp_close_swapped_cas), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -411,7 +425,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 20/20 verbatim production C checks verified + 26/26 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 21/21 verbatim production C checks verified + 27/27 mutants caught.")
     return 0
 
 

@@ -53,6 +53,15 @@ module fiber_parker_inflight_wake_coalescing_smp {
   def anyShardReady: bool =
     SHARDS.exists(s => shard_ready.get(s) > 0)
 
+  def freeShardCount: int =
+    SHARDS.filter(s => shard_owner.get(s) == -1).size()
+
+  def anyFreeShardReady: bool =
+    SHARDS.exists(s => shard_owner.get(s) == -1 and shard_ready.get(s) > 0)
+
+  def activeOtherCount(w: int): int =
+    WORKERS.filter(u => u != w and c_state.get(u) == 0).size()
+
   action init = all {
     c_state' = WORKERS.mapBy(_ => 0),
     saved_seq' = WORKERS.mapBy(_ => 0),
@@ -362,11 +371,14 @@ module fiber_parker_inflight_wake_coalescing_smp {
   }
 
   // 9. Idle carrier begins parker wait: snapshot seq, increment waiters (seq_cst).
+  //    Driver-reservation invariant: never park on ulock unless enough other
+  //    active carriers remain to cover all unowned I/O shards and no free shard
+  //    already has ready events.
   action beginParkerWait(w: int): bool = all {
     c_state.get(w) == 0,
     not(anyWorkVisible),
-    // Only park on ulock if no free shard has ready work
-    not(SHARDS.exists(s => shard_owner.get(s) == -1 and shard_ready.get(s) > 0)),
+    not(anyFreeShardReady),
+    activeOtherCount(w) >= freeShardCount,
     c_state' = c_state.set(w, 1),
     saved_seq' = saved_seq.set(w, seq),
     waiters' = waiters + 1,
@@ -382,12 +394,13 @@ module fiber_parker_inflight_wake_coalescing_smp {
     last_wake_overshoot' = false,
   }
 
-  // 10. Carrier in CHECKING sees work or shutdown -> abort_wait:
+  // 10. Carrier in CHECKING sees work, unowned-shard deficit, ready free shard,
+  //     or shutdown -> abort_wait:
   //     consumes 1 in-flight waking token (if waking > 0) so an aborting
   //     carrier can NEVER leave its wake token stranded on a newer sleeper!
   action abortParkerWait(w: int): bool = all {
     c_state.get(w) == 1,
-    anyWorkVisible or shutdown,
+    anyWorkVisible or anyFreeShardReady or activeOtherCount(w) < freeShardCount or shutdown,
     val nw = waiters - 1
     val nk = if (waking > 0) waking - 1 else 0
     all {
@@ -407,11 +420,14 @@ module fiber_parker_inflight_wake_coalescing_smp {
     }
   }
 
-  // 11. Carrier in CHECKING sees no work and enters __ulock_wait(saved_seq).
+  // 11. Carrier in CHECKING re-checks work and I/O shard driver coverage
+  //     (Dekker post-fence re-check) before entering __ulock_wait(saved_seq).
   //     If seq != saved_seq already, kernel returns immediately -> EXITING (3).
   action enterParkerSleep(w: int): bool = all {
     c_state.get(w) == 1,
     not(anyWorkVisible),
+    not(anyFreeShardReady),
+    activeOtherCount(w) >= freeShardCount,
     not(shutdown),
     c_state' = c_state.set(w, if (saved_seq.get(w) == seq) 2 else 3),
     saved_seq' = saved_seq,

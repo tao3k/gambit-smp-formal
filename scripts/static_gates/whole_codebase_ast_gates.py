@@ -661,14 +661,188 @@ def check_c_process_registration_unification(root: pathlib.Path) -> list[str]:
     return errors
 
 
+# ---------------------------------------------------------------------------
+# 8. Law 6: C Stage-CAS Argument Order & Scheme Priority-Lock Discipline
+# ---------------------------------------------------------------------------
+
+def check_c_stage_cas_and_priority_lock_discipline(root: pathlib.Path) -> list[str]:
+    """Law 6:
+    1) ___COMPARE_AND_SWAP_WORD(p, oldval, newval) must never swap STAGE_CLOSED
+       (oldval) -> STAGE_OPEN (newval) on a close path.
+    2) In the SMP branch of lib/_thread.scm, macro-effective-priority-set! must
+       only appear inside ##thread-effective-priority-sync! (which holds both
+       btq and toq container locks before mutating effective-priority).
+    """
+    errors: list[str] = []
+    # Part A: C stage CAS argument order across all handwritten lib/*.c
+    cas_stage_re = re.compile(
+        r"___COMPARE_AND_SWAP_WORD\s*\(\s*[^,]+,\s*___STAGE_CLOSED\s*,\s*___STAGE_OPEN\s*\)"
+    )
+    for path in _handwritten_c_files(root):
+        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        for m in cas_stage_re.finditer(cleaned):
+            lineno = cleaned.count("\n", 0, m.start()) + 1
+            errors.append(
+                f"AST-LAW6[swapped-stage-cas] lib/{path.name}:{lineno}: "
+                f"___COMPARE_AND_SWAP_WORD(p, ___STAGE_CLOSED, ___STAGE_OPEN) has swapped "
+                f"(oldval, newval) arguments (causes double-close EBADF); expected (___STAGE_OPEN, ___STAGE_CLOSED)"
+            )
+
+    # Part B: Scheme SMP effective-priority mutation discipline in lib/_thread.scm
+    th_scm = root / "lib" / "_thread.scm"
+    if th_scm.is_file():
+        src = th_scm.read_text(encoding="utf-8", errors="ignore")
+        # Only inspect the SMP branch (before the single-threaded `(else` fallback around line 5000+)
+        lines = src.splitlines()
+        smp_cutoff = len(lines)
+        for idx, ln in enumerate(lines, start=1):
+            if idx > 3000 and ln.strip() == "(else" and idx + 5 < len(lines):
+                smp_cutoff = idx
+                break
+        smp_forms = parse_scheme_file("\n".join(lines[:smp_cutoff]))
+
+        def check_prio(node: Any, anc: tuple[Any, ...]) -> None:
+            if _head_name(node) == "macro-effective-priority-set!":
+                owner = _enclosing_define_name(anc)
+                if owner != "##thread-effective-priority-sync!":
+                    errors.append(
+                        f"AST-LAW6[unlocked-effective-priority] lib/_thread.scm:{node.line} ({owner}): "
+                        f"macro-effective-priority-set! outside ##thread-effective-priority-sync! "
+                        f"(races with concurrent ##btq-insert!/##toq-insert!)"
+                    )
+
+        for form in smp_forms:
+            _walk_sexprs(form, check_prio)
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# 9. Law 7: Whole-Codebase C Atomic-Pairing X-Ray (Zero-Whitelist)
+# ---------------------------------------------------------------------------
+
+_C_ATOMIC_LINE_RE = re.compile(
+    r"___WORD_LOAD_ACQUIRE|___WORD_STORE_RELEASE|___PTR_LOAD_ACQUIRE|___PTR_STORE_RELEASE|"
+    r"___SIGNAL_SAFE_|___COMPARE_AND_SWAP_WORD|___WORD_CAS_ACQUIRE|___FETCH_AND_ADD_WORD|"
+    r"DEVICE_STAGE_LOAD|DEVICE_STAGE_STORE|__atomic_|__sync_|#define|typedef|struct |volatile |___VOLATILE"
+)
+
+# Fields/globals that are shared concurrently across threads/signals and MUST
+# NEVER be accessed non-atomically in any runtime path (except single-threaded
+# `#ifdef ___SINGLE_THREADED_VMS` / `#else` fallback blocks or one-time module
+# zero-init).
+_C_STRICT_ATOMIC_SYMBOLS = (
+    "read_stage",
+    "write_stage",
+    "sigchld_pending",
+    "openssl_initialized",
+)
+
+# Owner-written / cross-thread-read fields where ANY plain WRITE is a C11 data race.
+_C_STRICT_ATOMIC_WRITE_FIELDS = (
+    "stack_start",
+)
+
+
+def check_whole_c_atomic_pairing(root: pathlib.Path) -> list[str]:
+    """Law 7: Auto-verify zero plain C accesses to cross-thread atomic fields/globals
+    across 100% of handwritten lib/*.c (catches os_tty.c read_stage/write_stage,
+    mem.c stack_start plain writes, os_io.c sigchld_pending plain accesses, etc.)."""
+    errors: list[str] = []
+    sym_pats = [
+        (sym, re.compile(rf"(?:->|\.|(?<![A-Za-z0-9_]))\b{re.escape(sym)}\b"))
+        for sym in _C_STRICT_ATOMIC_SYMBOLS
+    ]
+    write_pats = [
+        (fld, re.compile(rf"(?:->|\.)\b{re.escape(fld)}\s*=(?!=)"))
+        for fld in _C_STRICT_ATOMIC_WRITE_FIELDS
+    ]
+    for path in _handwritten_c_files(root):
+        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        lines = cleaned.splitlines()
+        in_st_fallback = False
+        st_depth = 0
+        for idx, ln in enumerate(lines, start=1):
+            stripped = ln.strip()
+            if re.match(r"#\s*ifndef\s+___SINGLE_THREADED_VMS\b", stripped):
+                st_depth += 1
+            elif st_depth > 0 and re.match(r"#\s*else\b", stripped):
+                in_st_fallback = True
+            elif st_depth > 0 and re.match(r"#\s*endif\b", stripped):
+                in_st_fallback = False
+                st_depth -= 1
+            if in_st_fallback:
+                continue
+            prev = lines[idx - 2] if idx >= 2 else ""
+            if _C_ATOMIC_LINE_RE.search(ln) or _C_ATOMIC_LINE_RE.search(prev):
+                continue
+            for sym, pat in sym_pats:
+                if pat.search(ln):
+                    errors.append(
+                        f"AST-LAW7[unpaired-c-atomic] lib/{path.name}:{idx}: "
+                        f"plain non-atomic access to cross-thread atomic `{sym}`: {stripped}"
+                    )
+            for fld, pat in write_pats:
+                if pat.search(ln):
+                    errors.append(
+                        f"AST-LAW7[unpaired-c-atomic-write] lib/{path.name}:{idx}: "
+                        f"plain non-atomic write to cross-thread atomic `{fld}`: {stripped}"
+                    )
+        # Also verify mutator-context GC hash table rehash functions in mem.c never
+        # perform plain non-atomic reads of ___GCHASHTABLE_FLAGS (races with cursor-pin CAS).
+        if path.name == "mem.c":
+            for fn_name in ("gc_hash_table_rehash_in_situ", "___gc_hash_table_rehash"):
+                m_fn = re.search(rf"\b{re.escape(fn_name)}\b", cleaned)
+                if not m_fn:
+                    continue
+                brace_open = cleaned.find("{", m_fn.end())
+                if brace_open < 0:
+                    continue
+                depth = 0
+                end_pos = brace_open
+                for pos in range(brace_open, len(cleaned)):
+                    c = cleaned[pos]
+                    if c == "{":
+                        depth += 1
+                    elif c == "}":
+                        depth -= 1
+                        if depth == 0:
+                            end_pos = pos
+                            break
+                fn_body = cleaned[brace_open:end_pos + 1]
+                fn_start_line = cleaned.count("\n", 0, brace_open) + 1
+                fn_lines = fn_body.splitlines()
+                st_d = 0
+                in_st = False
+                for rel_idx, fln in enumerate(fn_lines):
+                    s = fln.strip()
+                    if re.match(r"#\s*ifndef\s+___SINGLE_THREADED_VMS\b", s):
+                        st_d += 1
+                    elif st_d > 0 and re.match(r"#\s*else\b", s):
+                        in_st = True
+                    elif st_d > 0 and re.match(r"#\s*endif\b", s):
+                        in_st = False
+                        st_d -= 1
+                    if in_st:
+                        continue
+                    prev_f = fn_lines[rel_idx - 1] if rel_idx >= 1 else ""
+                    if "___GCHASHTABLE_FLAGS" in fln and not (_C_ATOMIC_LINE_RE.search(fln) or _C_ATOMIC_LINE_RE.search(prev_f)):
+                        errors.append(
+                            f"AST-LAW7[unpaired-gcht-flags] lib/mem.c:{fn_start_line + rel_idx} ({fn_name}): "
+                            f"plain non-atomic ___GCHASHTABLE_FLAGS access races with cursor-pin CAS: {s}"
+                        )
+    return errors
+
+
 def check_whole_codebase_ast_invariants(root: pathlib.Path) -> list[str]:
-    """Run all 5 whole-codebase AST structural laws."""
+    """Run all 7 whole-codebase AST structural laws."""
     errors: list[str] = []
     errors.extend(check_whole_c_foreign_borrow_discipline(root))
     errors.extend(check_whole_scheme_scoped_mutexes(root))
     errors.extend(check_whole_scheme_no_spin_waits(root))
     errors.extend(check_whole_scheme_atomic_pairing(root))
     errors.extend(check_c_process_registration_unification(root))
+    errors.extend(check_c_stage_cas_and_priority_lock_discipline(root))
+    errors.extend(check_whole_c_atomic_pairing(root))
     return errors
 
 

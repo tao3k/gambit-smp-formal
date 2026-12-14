@@ -13,13 +13,14 @@ verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mu
 
 # Verify unbounded Lean 4 + LeanPoo proofs (common + official-gambit) and axiom purity via Lake
 verify-lean:
-    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + official-gambit) ==="
-    "{{LAKE}}" --dir .. build GambitCommon GambitOfficial
+    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + official-gambit + code-bound) ==="
+    "{{LAKE}}" --dir .. build GambitCommon GambitOfficialCodeBound GambitOfficial
     @OUT="$("{{LAKE}}" --dir .. env lean lean/VerifyAll.lean)"; \
       echo "$OUT"; \
       if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
         echo "FAIL: sorryAx or native_decide detected in official-gambit Lean 4 proofs!"; exit 1; \
       fi
+    "{{LAKE}}" --dir .. exe gambit-manifest-verify --formal-root .. --schema-only
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:

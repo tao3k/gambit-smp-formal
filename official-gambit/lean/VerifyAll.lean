@@ -10,6 +10,11 @@ import InterruptDelivery
 import GlobalPermAndSymkey
 import PooRuntimeReuse
 import PooRuntimeRefinements
+import ManifestCodeSubject
+import CodeBoundGovernance
+import EmpiricalReceiptJson
+import ItfDifferential
+import ReverseBugHunterScore
 
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
 #print axioms Gambit.SmpFoundation.unsigned_faa_reversible
@@ -111,3 +116,29 @@ import PooRuntimeRefinements
 #print axioms Gambit.GlobalPermAndSymkey.gcht_masked_cas_pin_exact
 #print axioms Gambit.GlobalPermAndSymkey.gcht_cas_clear_preserves_cursors
 #print axioms Gambit.GlobalPermAndSymkey.symkey_snapshot_geometric_convergence
+#print axioms Gambit.Official.ManifestCodeSubject.empty_scan_files_not_bound
+#print axioms Gambit.Official.ManifestCodeSubject.wellformed_manifest_bound_to_real_code
+#print axioms Gambit.Official.ManifestCodeSubject.manifest_probes_has_conformance
+#print axioms Gambit.Official.ManifestCodeSubject.manifest_probes_has_refutation_kill
+#print axioms Gambit.Official.ManifestCodeSubject.sample_device_manifest_protocol_trace_sound
+#print axioms Gambit.Official.CodeBoundGovernance.gambitSmokeSuite_all_admitted
+#print axioms Gambit.Official.CodeBoundGovernance.gambitSmokeSuite_all_slots_hold
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_entry_rejects_empty_sources
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_entry_rejects_digest_drift
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_entry_rejects_unattested_probe
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_c4_manifest_no_child_bypass
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_c4_manifest_preserves_all_sources
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_c4_manifest_preserves_all_probes
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_certified_object_invalidated_on_digest_patch
+#print axioms Gambit.Official.CodeBoundGovernance.gambit_certified_object_reused_on_tag_patch
+#print axioms Gambit.Official.EmpiricalReceiptJson.missing_provenance_cannot_satisfy
+#print axioms Gambit.Official.ItfDifferential.checkStepAlignment_catches_runtime_error
+#print axioms Gambit.Official.ItfDifferential.checkStepAlignment_catches_var_divergence
+#print axioms Gambit.Official.ItfDifferential.compareItf_rejects_empty_trace
+#print axioms Gambit.Official.ItfDifferential.compareItf_rejects_vacuous_vars
+#print axioms Gambit.Official.ReverseBugHunterScore.total_score_le_100
+#print axioms Gambit.Official.ReverseBugHunterScore.veto_forces_zero_score
+#print axioms Gambit.Official.ReverseBugHunterScore.self_certified_vetoed
+#print axioms Gambit.Official.ReverseBugHunterScore.digest_drift_vetoed
+#print axioms Gambit.Official.ReverseBugHunterScore.escaped_mutant_vetoed
+#print axioms Gambit.Official.ReverseBugHunterScore.s_grade_implies_zero_vetoes_and_90
