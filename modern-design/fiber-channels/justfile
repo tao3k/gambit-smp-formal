@@ -3,8 +3,11 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
-verify: verify-lean-standalone verify-cbmc verify-mutants
+verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants
     @echo "[FIBER-CHANNELS-PASS] Fiber channels, sync primitives & nursery pool verification succeeded."
+
+verify-quint:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/fiber-channels/quint --root ../..
 
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/fiber-channels): FiberChannelsAndSyncPrimitives ---"

@@ -38,26 +38,14 @@ module atomic_owner_claim_interleaving {
     observer_floor' = (current_epoch + 1),
     claim_winner' = 0,
     active_claimants' = 0,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action worker_weak_cas_spurious_fail: bool = all {
     (activation_word == 1),
     parent_holds_custody' = parent_holds_custody,
-    activation_word' = activation_word,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    activation_word' = activation_word, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch,
+    w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w1_claim: bool = all {
@@ -69,11 +57,7 @@ module atomic_owner_claim_interleaving {
     active_claimants' = (active_claimants + 1),
     w1_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w2_claim: bool = all {
@@ -85,11 +69,7 @@ module atomic_owner_claim_interleaving {
     active_claimants' = (active_claimants + 1),
     w2_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action winner_complete: bool = all {
@@ -99,28 +79,15 @@ module atomic_owner_claim_interleaving {
     active_claimants' = 0,
     claim_winner' = 0,
     parent_holds_custody' = true,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
     stale_commit_accepted' = stale_commit_accepted,
   }
 
   action stale_worker_commit_attempt: bool = all {
     (observer_floor > 1),
     stale_commit_accepted' = stale_commit_accepted,
-    activation_word' = activation_word,
-    parent_holds_custody' = parent_holds_custody,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    activation_word' = activation_word, parent_holds_custody' = parent_holds_custody, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
   }
 
   action step = any {
@@ -181,26 +148,15 @@ module neg_weak_cas_releases_parent {
     observer_floor' = (current_epoch + 1),
     claim_winner' = 0,
     active_claimants' = 0,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action worker_weak_cas_spurious_fail: bool = all {
     (activation_word == 1),
     parent_holds_custody' = false,
     orphaned_parent_custody' = (orphaned_parent_custody or (claim_winner == 0)),
-    activation_word' = activation_word,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    activation_word' = activation_word, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch,
+    w2_commit_epoch' = w2_commit_epoch, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w1_claim: bool = all {
@@ -212,11 +168,7 @@ module neg_weak_cas_releases_parent {
     active_claimants' = (active_claimants + 1),
     w1_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w2_claim: bool = all {
@@ -228,11 +180,7 @@ module neg_weak_cas_releases_parent {
     active_claimants' = (active_claimants + 1),
     w2_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action winner_complete: bool = all {
@@ -242,28 +190,15 @@ module neg_weak_cas_releases_parent {
     active_claimants' = 0,
     claim_winner' = 0,
     parent_holds_custody' = true,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
     stale_commit_accepted' = stale_commit_accepted,
   }
 
   action stale_worker_commit_attempt: bool = all {
     (observer_floor > 1),
     stale_commit_accepted' = stale_commit_accepted,
-    activation_word' = activation_word,
-    parent_holds_custody' = parent_holds_custody,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    activation_word' = activation_word, parent_holds_custody' = parent_holds_custody, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
   }
 
   action step = any {
@@ -324,26 +259,14 @@ module neg_dual_worker_claim_race {
     observer_floor' = (current_epoch + 1),
     claim_winner' = 0,
     active_claimants' = 0,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action worker_weak_cas_spurious_fail: bool = all {
     (activation_word == 1),
     parent_holds_custody' = parent_holds_custody,
-    activation_word' = activation_word,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    activation_word' = activation_word, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch,
+    w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w1_claim: bool = all {
@@ -355,11 +278,7 @@ module neg_dual_worker_claim_race {
     active_claimants' = (active_claimants + 1),
     w1_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w2_claim: bool = all {
@@ -371,11 +290,7 @@ module neg_dual_worker_claim_race {
     active_claimants' = (active_claimants + 1),
     w2_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action winner_complete: bool = all {
@@ -385,28 +300,15 @@ module neg_dual_worker_claim_race {
     active_claimants' = 0,
     claim_winner' = 0,
     parent_holds_custody' = true,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
     stale_commit_accepted' = stale_commit_accepted,
   }
 
   action stale_worker_commit_attempt: bool = all {
     (observer_floor > 1),
     stale_commit_accepted' = stale_commit_accepted,
-    activation_word' = activation_word,
-    parent_holds_custody' = parent_holds_custody,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    activation_word' = activation_word, parent_holds_custody' = parent_holds_custody, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
   }
 
   action step = any {
@@ -467,26 +369,14 @@ module neg_stale_commit_bypasses_floor {
     observer_floor' = (current_epoch + 1),
     claim_winner' = 0,
     active_claimants' = 0,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action worker_weak_cas_spurious_fail: bool = all {
     (activation_word == 1),
     parent_holds_custody' = parent_holds_custody,
-    activation_word' = activation_word,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
-    stale_commit_accepted' = stale_commit_accepted,
+    activation_word' = activation_word, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch,
+    w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w1_claim: bool = all {
@@ -498,11 +388,7 @@ module neg_stale_commit_bypasses_floor {
     active_claimants' = (active_claimants + 1),
     w1_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action w2_claim: bool = all {
@@ -514,11 +400,7 @@ module neg_stale_commit_bypasses_floor {
     active_claimants' = (active_claimants + 1),
     w2_commit_epoch' = current_epoch,
     dual_claim_violation' = (dual_claim_violation or (active_claimants > 0)),
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    stale_commit_accepted' = stale_commit_accepted,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, stale_commit_accepted' = stale_commit_accepted,
   }
 
   action winner_complete: bool = all {
@@ -528,28 +410,15 @@ module neg_stale_commit_bypasses_floor {
     active_claimants' = 0,
     claim_winner' = 0,
     parent_holds_custody' = true,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    current_epoch' = current_epoch, observer_floor' = observer_floor, w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
     stale_commit_accepted' = stale_commit_accepted,
   }
 
   action stale_worker_commit_attempt: bool = all {
     (observer_floor > 1),
     stale_commit_accepted' = true,
-    activation_word' = activation_word,
-    parent_holds_custody' = parent_holds_custody,
-    claim_winner' = claim_winner,
-    active_claimants' = active_claimants,
-    current_epoch' = current_epoch,
-    observer_floor' = observer_floor,
-    w1_commit_epoch' = w1_commit_epoch,
-    w2_commit_epoch' = w2_commit_epoch,
-    orphaned_parent_custody' = orphaned_parent_custody,
-    dual_claim_violation' = dual_claim_violation,
+    activation_word' = activation_word, parent_holds_custody' = parent_holds_custody, claim_winner' = claim_winner, active_claimants' = active_claimants, current_epoch' = current_epoch, observer_floor' = observer_floor,
+    w1_commit_epoch' = w1_commit_epoch, w2_commit_epoch' = w2_commit_epoch, orphaned_parent_custody' = orphaned_parent_custody, dual_claim_violation' = dual_claim_violation,
   }
 
   action step = any {

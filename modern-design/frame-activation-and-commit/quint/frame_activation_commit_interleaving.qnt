@@ -27,24 +27,14 @@ module frame_activation_commit_interleaving {
     not(runtime_gate),
     not(gc_active),
     runtime_gate' = true,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action leave_runtime: bool = all {
     runtime_gate,
     runtime_gate' = false,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -53,12 +43,7 @@ module frame_activation_commit_interleaving {
     (copy_ops == 0),
     copy_ops' = (copy_ops + 1),
     copy_rev' = revision,
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action commit_split: bool = all {
@@ -67,12 +52,7 @@ module frame_activation_commit_interleaving {
     (local_grants == 0),
     (decision == "undecided"),
     decision' = "committed",
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     remote_grants' = remote_grants,
   }
 
@@ -80,12 +60,7 @@ module frame_activation_commit_interleaving {
     runtime_gate,
     ((decision != "committed") and ((local_grants + remote_grants) == 0)),
     local_grants' = (local_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -94,12 +69,7 @@ module frame_activation_commit_interleaving {
     (decision == "committed"),
     ((local_grants + remote_grants) == 0),
     remote_grants' = (remote_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     decision' = decision,
   }
 
@@ -107,12 +77,7 @@ module frame_activation_commit_interleaving {
     not(gc_active),
     not(runtime_gate),
     gc_active' = true,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -121,35 +86,19 @@ module frame_activation_commit_interleaving {
     (revision < 3),
     revision' = (revision + 1),
     copy_rev' = (if ((copy_ops == 1)) (revision + 1) else copy_rev),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action leave_gc: bool = all {
     gc_active,
     gc_active' = false,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action stutter: bool = all {
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
+    remote_grants' = remote_grants, decision' = decision,
   }
 
   action step = any {
@@ -203,24 +152,14 @@ module neg_fc_dual_grant {
     not(runtime_gate),
     not(gc_active),
     runtime_gate' = true,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action leave_runtime: bool = all {
     runtime_gate,
     runtime_gate' = false,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -229,12 +168,7 @@ module neg_fc_dual_grant {
     (copy_ops == 0),
     copy_ops' = (copy_ops + 1),
     copy_rev' = revision,
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action commit_split: bool = all {
@@ -243,12 +177,7 @@ module neg_fc_dual_grant {
     (local_grants == 0),
     (decision == "undecided"),
     decision' = "committed",
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     remote_grants' = remote_grants,
   }
 
@@ -256,12 +185,7 @@ module neg_fc_dual_grant {
     runtime_gate,
     (local_grants < 2),
     local_grants' = (local_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -270,12 +194,7 @@ module neg_fc_dual_grant {
     (decision == "committed"),
     (remote_grants < 2),
     remote_grants' = (remote_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     decision' = decision,
   }
 
@@ -283,12 +202,7 @@ module neg_fc_dual_grant {
     not(gc_active),
     not(runtime_gate),
     gc_active' = true,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -297,35 +211,19 @@ module neg_fc_dual_grant {
     (revision < 3),
     revision' = (revision + 1),
     copy_rev' = (if ((copy_ops == 1)) (revision + 1) else copy_rev),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action leave_gc: bool = all {
     gc_active,
     gc_active' = false,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action stutter: bool = all {
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
+    remote_grants' = remote_grants, decision' = decision,
   }
 
   action step = any {
@@ -378,24 +276,14 @@ module neg_fc_gc_race {
   action enter_runtime: bool = all {
     not(runtime_gate),
     runtime_gate' = true,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action leave_runtime: bool = all {
     runtime_gate,
     runtime_gate' = false,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -404,12 +292,7 @@ module neg_fc_gc_race {
     (copy_ops == 0),
     copy_ops' = (copy_ops + 1),
     copy_rev' = revision,
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action commit_split: bool = all {
@@ -418,12 +301,7 @@ module neg_fc_gc_race {
     (local_grants == 0),
     (decision == "undecided"),
     decision' = "committed",
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     remote_grants' = remote_grants,
   }
 
@@ -431,12 +309,7 @@ module neg_fc_gc_race {
     runtime_gate,
     ((decision != "committed") and ((local_grants + remote_grants) == 0)),
     local_grants' = (local_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -445,24 +318,14 @@ module neg_fc_gc_race {
     (decision == "committed"),
     ((local_grants + remote_grants) == 0),
     remote_grants' = (remote_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     decision' = decision,
   }
 
   action enter_gc: bool = all {
     not(gc_active),
     gc_active' = true,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -471,35 +334,19 @@ module neg_fc_gc_race {
     (revision < 3),
     revision' = (revision + 1),
     copy_rev' = (if ((copy_ops == 1)) (revision + 1) else copy_rev),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action leave_gc: bool = all {
     gc_active,
     gc_active' = false,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action stutter: bool = all {
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
+    remote_grants' = remote_grants, decision' = decision,
   }
 
   action step = any {
@@ -553,24 +400,14 @@ module neg_fc_recopy {
     not(runtime_gate),
     not(gc_active),
     runtime_gate' = true,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action leave_runtime: bool = all {
     runtime_gate,
     runtime_gate' = false,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -579,12 +416,7 @@ module neg_fc_recopy {
     (copy_ops < 2),
     copy_ops' = (copy_ops + 1),
     copy_rev' = revision,
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action commit_split: bool = all {
@@ -593,12 +425,7 @@ module neg_fc_recopy {
     (local_grants == 0),
     (decision == "undecided"),
     decision' = "committed",
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     remote_grants' = remote_grants,
   }
 
@@ -606,12 +433,7 @@ module neg_fc_recopy {
     runtime_gate,
     ((decision != "committed") and ((local_grants + remote_grants) == 0)),
     local_grants' = (local_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -620,12 +442,7 @@ module neg_fc_recopy {
     (decision == "committed"),
     ((local_grants + remote_grants) == 0),
     remote_grants' = (remote_grants + 1),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
     decision' = decision,
   }
 
@@ -633,12 +450,7 @@ module neg_fc_recopy {
     not(gc_active),
     not(runtime_gate),
     gc_active' = true,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
@@ -647,35 +459,19 @@ module neg_fc_recopy {
     (revision < 3),
     revision' = (revision + 1),
     copy_rev' = (if ((copy_ops == 1)) (revision + 1) else copy_rev),
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, local_grants' = local_grants, remote_grants' = remote_grants, decision' = decision,
   }
 
   action leave_gc: bool = all {
     gc_active,
     gc_active' = false,
-    runtime_gate' = runtime_gate,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
+    runtime_gate' = runtime_gate, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants, remote_grants' = remote_grants,
     decision' = decision,
   }
 
   action stutter: bool = all {
-    runtime_gate' = runtime_gate,
-    gc_active' = gc_active,
-    copy_ops' = copy_ops,
-    copy_rev' = copy_rev,
-    revision' = revision,
-    local_grants' = local_grants,
-    remote_grants' = remote_grants,
-    decision' = decision,
+    runtime_gate' = runtime_gate, gc_active' = gc_active, copy_ops' = copy_ops, copy_rev' = copy_rev, revision' = revision, local_grants' = local_grants,
+    remote_grants' = remote_grants, decision' = decision,
   }
 
   action step = any {

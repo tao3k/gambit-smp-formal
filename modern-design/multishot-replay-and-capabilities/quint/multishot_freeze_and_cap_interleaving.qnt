@@ -30,11 +30,7 @@ module multishot_freeze_and_cap_interleaving {
     cont_state' = 1,
     t1_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t2_resumed' = t2_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t2_resumed' = t2_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action t2_cas_oneshot: bool = all {
@@ -43,82 +39,47 @@ module multishot_freeze_and_cap_interleaving {
     cont_state' = 1,
     t2_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t1_resumed' = t1_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action cas_freeze_promote: bool = all {
     (cont_state == 0),
     cont_state' = 2,
     inplace_writes' = 0,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action concurrent_replay: bool = all {
     (cont_state == 2),
     (replay_count < 3),
     replay_count' = (replay_count + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, inplace_writes' = inplace_writes, region_depth' = region_depth,
     active_cap_max' = active_cap_max,
   }
 
   action stutter: bool = all {
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
+    region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action enter_region: bool = all {
     (region_depth < 3),
     region_depth' = (region_depth + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
   action mint_capability: bool = all {
     (region_depth > 0),
     active_cap_max' = region_depth,
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
   action revoke_top_capability: bool = all {
     (active_cap_max > 0),
     active_cap_max' = (active_cap_max - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
@@ -126,12 +87,7 @@ module multishot_freeze_and_cap_interleaving {
     (region_depth > 0),
     (active_cap_max < region_depth),
     region_depth' = (region_depth - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
@@ -185,11 +141,7 @@ module neg_mf_double_oneshot_resume {
     cont_state' = 1,
     t1_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t2_resumed' = t2_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t2_resumed' = t2_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action t2_cas_oneshot: bool = all {
@@ -197,82 +149,47 @@ module neg_mf_double_oneshot_resume {
     cont_state' = 1,
     t2_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t1_resumed' = t1_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action cas_freeze_promote: bool = all {
     (cont_state == 0),
     cont_state' = 2,
     inplace_writes' = 0,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action concurrent_replay: bool = all {
     (cont_state == 2),
     (replay_count < 3),
     replay_count' = (replay_count + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, inplace_writes' = inplace_writes, region_depth' = region_depth,
     active_cap_max' = active_cap_max,
   }
 
   action stutter: bool = all {
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
+    region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action enter_region: bool = all {
     (region_depth < 3),
     region_depth' = (region_depth + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
   action mint_capability: bool = all {
     (region_depth > 0),
     active_cap_max' = region_depth,
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
   action revoke_top_capability: bool = all {
     (active_cap_max > 0),
     active_cap_max' = (active_cap_max - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
@@ -280,12 +197,7 @@ module neg_mf_double_oneshot_resume {
     (region_depth > 0),
     (active_cap_max < region_depth),
     region_depth' = (region_depth - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
@@ -339,11 +251,7 @@ module neg_mf_inplace_rewind_on_frozen {
     cont_state' = 1,
     t1_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t2_resumed' = t2_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t2_resumed' = t2_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action t2_cas_oneshot: bool = all {
@@ -352,82 +260,47 @@ module neg_mf_inplace_rewind_on_frozen {
     cont_state' = 1,
     t2_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t1_resumed' = t1_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action cas_freeze_promote: bool = all {
     (cont_state == 0),
     cont_state' = 2,
     inplace_writes' = 0,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action concurrent_replay: bool = all {
     (cont_state == 2),
     (replay_count < 3),
     replay_count' = (replay_count + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, inplace_writes' = inplace_writes, region_depth' = region_depth,
     active_cap_max' = active_cap_max,
   }
 
   action stutter: bool = all {
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
+    region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action enter_region: bool = all {
     (region_depth < 3),
     region_depth' = (region_depth + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
   action mint_capability: bool = all {
     (region_depth > 0),
     active_cap_max' = region_depth,
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
   action revoke_top_capability: bool = all {
     (active_cap_max > 0),
     active_cap_max' = (active_cap_max - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
@@ -435,24 +308,14 @@ module neg_mf_inplace_rewind_on_frozen {
     (region_depth > 0),
     (active_cap_max < region_depth),
     region_depth' = (region_depth - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
   action mutant_inplace_rewind_on_frozen: bool = all {
     (cont_state == 2),
     inplace_writes' = (inplace_writes + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    region_depth' = region_depth,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, region_depth' = region_depth,
     active_cap_max' = active_cap_max,
   }
 
@@ -507,11 +370,7 @@ module neg_mf_capability_escapes_region {
     cont_state' = 1,
     t1_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t2_resumed' = t2_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t2_resumed' = t2_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action t2_cas_oneshot: bool = all {
@@ -520,94 +379,54 @@ module neg_mf_capability_escapes_region {
     cont_state' = 1,
     t2_resumed' = true,
     oneshot_wins' = (oneshot_wins + 1),
-    t1_resumed' = t1_resumed,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, replay_count' = replay_count, inplace_writes' = inplace_writes, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action cas_freeze_promote: bool = all {
     (cont_state == 0),
     cont_state' = 2,
     inplace_writes' = 0,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action concurrent_replay: bool = all {
     (cont_state == 2),
     (replay_count < 3),
     replay_count' = (replay_count + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, inplace_writes' = inplace_writes, region_depth' = region_depth,
     active_cap_max' = active_cap_max,
   }
 
   action stutter: bool = all {
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
-    region_depth' = region_depth,
-    active_cap_max' = active_cap_max,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
+    region_depth' = region_depth, active_cap_max' = active_cap_max,
   }
 
   action enter_region: bool = all {
     (region_depth < 3),
     region_depth' = (region_depth + 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 
   action mint_capability: bool = all {
     (region_depth > 0),
     active_cap_max' = region_depth,
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
   action revoke_top_capability: bool = all {
     (active_cap_max > 0),
     active_cap_max' = (active_cap_max - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     region_depth' = region_depth,
   }
 
   action exit_region: bool = all {
     (region_depth > 0),
     region_depth' = (region_depth - 1),
-    cont_state' = cont_state,
-    t1_resumed' = t1_resumed,
-    t2_resumed' = t2_resumed,
-    oneshot_wins' = oneshot_wins,
-    replay_count' = replay_count,
-    inplace_writes' = inplace_writes,
+    cont_state' = cont_state, t1_resumed' = t1_resumed, t2_resumed' = t2_resumed, oneshot_wins' = oneshot_wins, replay_count' = replay_count, inplace_writes' = inplace_writes,
     active_cap_max' = active_cap_max,
   }
 

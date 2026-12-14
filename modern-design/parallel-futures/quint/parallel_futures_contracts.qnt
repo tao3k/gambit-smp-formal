@@ -46,15 +46,8 @@ module parallel_futures_contracts {
     f_state' = F_RUNNING,
     f_winner' = r,
     f_runs' = (f_runs + 1),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action clear_thunk_with_satb(r: int): bool = all {
@@ -64,15 +57,8 @@ module parallel_futures_contracts {
     f_thunk_alive' = false,
     f_satb_shaded_thunk' = true,
     f_cleared_thunk' = true,
-    f_state' = f_state,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_runs' = f_runs, f_winner' = f_winner, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action publish_future_result(r: int, isErr: bool): bool = all {
@@ -80,34 +66,16 @@ module parallel_futures_contracts {
     (f_winner == r),
     f_cleared_thunk,
     f_state' = (if (isErr) F_DONE_ERR else F_DONE_OK),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action observe_future(r: int): bool = all {
     ((f_state == F_DONE_OK) or (f_state == F_DONE_ERR)),
     (f_observed_val.get(r) == -1),
     f_observed_val' = f_observed_val.set(r, (if ((f_state == F_DONE_OK)) 0 else 1)),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_claim_and_join(c: int): bool = all {
@@ -116,15 +84,8 @@ module parallel_futures_contracts {
     p_shut_state' = P_SHUTTING_DOWN,
     p_join_calls' = (p_join_calls + 1),
     p_workers_alive' = false,
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_complete(c: int): bool = all {
@@ -134,15 +95,8 @@ module parallel_futures_contracts {
     p_shut_state' = P_SHUTDOWN_DONE,
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action shutdown_waiter_return(c: int): bool = all {
@@ -150,31 +104,13 @@ module parallel_futures_contracts {
     not(p_caller_returned.get(c)),
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action stutter_quiescent: bool = all {
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action step = any {
@@ -270,15 +206,8 @@ module neg_pfut_publish_without_clear {
     f_state' = F_RUNNING,
     f_winner' = r,
     f_runs' = (f_runs + 1),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action clear_thunk_with_satb(r: int): bool = all {
@@ -288,49 +217,24 @@ module neg_pfut_publish_without_clear {
     f_thunk_alive' = false,
     f_satb_shaded_thunk' = true,
     f_cleared_thunk' = true,
-    f_state' = f_state,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_runs' = f_runs, f_winner' = f_winner, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action publish_future_result(r: int, isErr: bool): bool = all {
     (f_state == F_RUNNING),
     (f_winner == r),
     f_state' = (if (isErr) F_DONE_ERR else F_DONE_OK),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action observe_future(r: int): bool = all {
     ((f_state == F_DONE_OK) or (f_state == F_DONE_ERR)),
     (f_observed_val.get(r) == -1),
     f_observed_val' = f_observed_val.set(r, (if ((f_state == F_DONE_OK)) 0 else 1)),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_claim_and_join(c: int): bool = all {
@@ -339,15 +243,8 @@ module neg_pfut_publish_without_clear {
     p_shut_state' = P_SHUTTING_DOWN,
     p_join_calls' = (p_join_calls + 1),
     p_workers_alive' = false,
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_complete(c: int): bool = all {
@@ -357,15 +254,8 @@ module neg_pfut_publish_without_clear {
     p_shut_state' = P_SHUTDOWN_DONE,
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action shutdown_waiter_return(c: int): bool = all {
@@ -373,31 +263,13 @@ module neg_pfut_publish_without_clear {
     not(p_caller_returned.get(c)),
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action stutter_quiescent: bool = all {
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action step = any {
@@ -493,15 +365,8 @@ module neg_pool_dup_join {
     f_state' = F_RUNNING,
     f_winner' = r,
     f_runs' = (f_runs + 1),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action clear_thunk_with_satb(r: int): bool = all {
@@ -511,15 +376,8 @@ module neg_pool_dup_join {
     f_thunk_alive' = false,
     f_satb_shaded_thunk' = true,
     f_cleared_thunk' = true,
-    f_state' = f_state,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_runs' = f_runs, f_winner' = f_winner, f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls,
+    p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action publish_future_result(r: int, isErr: bool): bool = all {
@@ -527,34 +385,16 @@ module neg_pool_dup_join {
     (f_winner == r),
     f_cleared_thunk,
     f_state' = (if (isErr) F_DONE_ERR else F_DONE_OK),
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk, f_observed_val' = f_observed_val,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action observe_future(r: int): bool = all {
     ((f_state == F_DONE_OK) or (f_state == F_DONE_ERR)),
     (f_observed_val.get(r) == -1),
     f_observed_val' = f_observed_val.set(r, (if ((f_state == F_DONE_OK)) 0 else 1)),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_claim_and_join(c: int): bool = all {
@@ -563,15 +403,8 @@ module neg_pool_dup_join {
     p_shut_state' = P_SHUTTING_DOWN,
     p_join_calls' = (p_join_calls + 1),
     p_workers_alive' = false,
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action shutdown_complete(c: int): bool = all {
@@ -581,15 +414,8 @@ module neg_pool_dup_join {
     p_shut_state' = P_SHUTDOWN_DONE,
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action shutdown_waiter_return(c: int): bool = all {
@@ -597,31 +423,13 @@ module neg_pool_dup_join {
     not(p_caller_returned.get(c)),
     p_caller_returned' = p_caller_returned.set(c, true),
     p_caller_saw_alive_on_return' = (p_caller_saw_alive_on_return or p_workers_alive),
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive,
   }
 
   action stutter_quiescent: bool = all {
-    f_state' = f_state,
-    f_thunk_alive' = f_thunk_alive,
-    f_satb_shaded_thunk' = f_satb_shaded_thunk,
-    f_runs' = f_runs,
-    f_winner' = f_winner,
-    f_cleared_thunk' = f_cleared_thunk,
-    f_observed_val' = f_observed_val,
-    p_shut_state' = p_shut_state,
-    p_join_calls' = p_join_calls,
-    p_workers_alive' = p_workers_alive,
-    p_caller_returned' = p_caller_returned,
-    p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
+    f_state' = f_state, f_thunk_alive' = f_thunk_alive, f_satb_shaded_thunk' = f_satb_shaded_thunk, f_runs' = f_runs, f_winner' = f_winner, f_cleared_thunk' = f_cleared_thunk,
+    f_observed_val' = f_observed_val, p_shut_state' = p_shut_state, p_join_calls' = p_join_calls, p_workers_alive' = p_workers_alive, p_caller_returned' = p_caller_returned, p_caller_saw_alive_on_return' = p_caller_saw_alive_on_return,
   }
 
   action step = any {

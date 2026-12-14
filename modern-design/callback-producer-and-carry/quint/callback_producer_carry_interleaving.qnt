@@ -23,31 +23,19 @@ module callback_producer_carry_interleaving {
     roots_open,
     (pending_children < 2),
     pending_children' = (pending_children + 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action child_landed: bool = all {
     (pending_children > 0),
     pending_children' = (pending_children - 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action close_roots: bool = all {
     roots_open,
     roots_open' = false,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action seal_producer: bool = all {
@@ -55,54 +43,33 @@ module callback_producer_carry_interleaving {
     not(sealed),
     (pending_children == 0),
     sealed' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action publish_result: bool = all {
     not(result_published),
     sealed,
     result_published' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action settle_result_release: bool = all {
     result_published,
     not(release_settled),
     release_settled' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, domain_retired' = domain_retired,
   }
 
   action retire_domain: bool = all {
     not(domain_retired),
     release_settled,
     domain_retired' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled,
   }
 
   action stutter: bool = all {
     domain_retired,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -148,85 +115,52 @@ module neg_callback_seal_with_live_child {
     roots_open,
     (pending_children < 2),
     pending_children' = (pending_children + 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action child_landed: bool = all {
     (pending_children > 0),
     pending_children' = (pending_children - 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action close_roots: bool = all {
     roots_open,
     roots_open' = false,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action seal_producer: bool = all {
     not(roots_open),
     not(sealed),
     sealed' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action publish_result: bool = all {
     not(result_published),
     sealed,
     result_published' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action settle_result_release: bool = all {
     result_published,
     not(release_settled),
     release_settled' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, domain_retired' = domain_retired,
   }
 
   action retire_domain: bool = all {
     not(domain_retired),
     release_settled,
     domain_retired' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled,
   }
 
   action stutter: bool = all {
     domain_retired,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -272,31 +206,19 @@ module neg_callback_publish_before_seal {
     roots_open,
     (pending_children < 2),
     pending_children' = (pending_children + 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action child_landed: bool = all {
     (pending_children > 0),
     pending_children' = (pending_children - 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action close_roots: bool = all {
     roots_open,
     roots_open' = false,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action seal_producer: bool = all {
@@ -304,54 +226,33 @@ module neg_callback_publish_before_seal {
     not(sealed),
     (pending_children == 0),
     sealed' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action publish_result: bool = all {
     not(result_published),
     not(roots_open),
     result_published' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action settle_result_release: bool = all {
     result_published,
     not(release_settled),
     release_settled' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, domain_retired' = domain_retired,
   }
 
   action retire_domain: bool = all {
     not(domain_retired),
     release_settled,
     domain_retired' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled,
   }
 
   action stutter: bool = all {
     domain_retired,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -397,31 +298,19 @@ module neg_callback_retire_before_settled {
     roots_open,
     (pending_children < 2),
     pending_children' = (pending_children + 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action child_landed: bool = all {
     (pending_children > 0),
     pending_children' = (pending_children - 1),
-    roots_open' = roots_open,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action close_roots: bool = all {
     roots_open,
     roots_open' = false,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action seal_producer: bool = all {
@@ -429,54 +318,33 @@ module neg_callback_retire_before_settled {
     not(sealed),
     (pending_children == 0),
     sealed' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action publish_result: bool = all {
     not(result_published),
     sealed,
     result_published' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action settle_result_release: bool = all {
     result_published,
     not(release_settled),
     release_settled' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, domain_retired' = domain_retired,
   }
 
   action retire_domain: bool = all {
     not(domain_retired),
     result_published,
     domain_retired' = true,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled,
   }
 
   action stutter: bool = all {
     domain_retired,
-    roots_open' = roots_open,
-    pending_children' = pending_children,
-    sealed' = sealed,
-    result_published' = result_published,
-    release_settled' = release_settled,
-    domain_retired' = domain_retired,
+    roots_open' = roots_open, pending_children' = pending_children, sealed' = sealed, result_published' = result_published, release_settled' = release_settled, domain_retired' = domain_retired,
   }
 
   action step = any {

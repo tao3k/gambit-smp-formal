@@ -29,26 +29,15 @@ module will_cut_drain_interleaving {
     not(cut_classified),
     not(strong_marked),
     strong_marked' = true,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided,
+    worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action classify_cut: bool = all {
     not(cut_classified),
     cut_classified' = true,
     cut_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -57,12 +46,7 @@ module will_cut_drain_interleaving {
     cut_classified,
     weak_marked' = true,
     strong_marked' = strong_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -71,12 +55,7 @@ module will_cut_drain_interleaving {
     cut_classified,
     worker_a_decided' = true,
     worker_a_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -85,12 +64,7 @@ module will_cut_drain_interleaving {
     cut_classified,
     worker_b_decided' = true,
     worker_b_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
     drained' = drained,
   }
 
@@ -98,26 +72,13 @@ module will_cut_drain_interleaving {
     not(drained),
     (cut_classified and (worker_a_decided and worker_b_decided)),
     drained' = true,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
   }
 
   action stutter: bool = all {
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action step = any {
@@ -168,26 +129,15 @@ module neg_wcd_decide_before_cut {
     not(cut_classified),
     not(strong_marked),
     strong_marked' = true,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided,
+    worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action classify_cut: bool = all {
     not(cut_classified),
     cut_classified' = true,
     cut_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -196,12 +146,7 @@ module neg_wcd_decide_before_cut {
     cut_classified,
     weak_marked' = true,
     strong_marked' = strong_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -209,12 +154,7 @@ module neg_wcd_decide_before_cut {
     not(worker_a_decided),
     worker_a_decided' = true,
     worker_a_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -222,12 +162,7 @@ module neg_wcd_decide_before_cut {
     not(worker_b_decided),
     worker_b_decided' = true,
     worker_b_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
     drained' = drained,
   }
 
@@ -235,26 +170,13 @@ module neg_wcd_decide_before_cut {
     not(drained),
     (cut_classified and (worker_a_decided and worker_b_decided)),
     drained' = true,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
   }
 
   action stutter: bool = all {
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action step = any {
@@ -305,26 +227,15 @@ module neg_wcd_weak_mark_corrupts_cut {
     not(cut_classified),
     not(strong_marked),
     strong_marked' = true,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided,
+    worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action classify_cut: bool = all {
     not(cut_classified),
     cut_classified' = true,
     cut_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -332,12 +243,7 @@ module neg_wcd_weak_mark_corrupts_cut {
     not(weak_marked),
     weak_marked' = true,
     strong_marked' = true,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -346,12 +252,7 @@ module neg_wcd_weak_mark_corrupts_cut {
     cut_classified,
     worker_a_decided' = true,
     worker_a_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -360,12 +261,7 @@ module neg_wcd_weak_mark_corrupts_cut {
     cut_classified,
     worker_b_decided' = true,
     worker_b_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
     drained' = drained,
   }
 
@@ -373,26 +269,13 @@ module neg_wcd_weak_mark_corrupts_cut {
     not(drained),
     (cut_classified and (worker_a_decided and worker_b_decided)),
     drained' = true,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
   }
 
   action stutter: bool = all {
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action step = any {
@@ -443,26 +326,15 @@ module neg_wcd_drain_before_consensus {
     not(cut_classified),
     not(strong_marked),
     strong_marked' = true,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided,
+    worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action classify_cut: bool = all {
     not(cut_classified),
     cut_classified' = true,
     cut_alive' = strong_marked,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -471,12 +343,7 @@ module neg_wcd_drain_before_consensus {
     cut_classified,
     weak_marked' = true,
     strong_marked' = strong_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -485,12 +352,7 @@ module neg_wcd_drain_before_consensus {
     cut_classified,
     worker_a_decided' = true,
     worker_a_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
     drained' = drained,
   }
 
@@ -499,38 +361,20 @@ module neg_wcd_drain_before_consensus {
     cut_classified,
     worker_b_decided' = true,
     worker_b_alive' = cut_alive,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
     drained' = drained,
   }
 
   action drain_wills: bool = all {
     not(drained),
     drained' = true,
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive,
   }
 
   action stutter: bool = all {
-    strong_marked' = strong_marked,
-    weak_marked' = weak_marked,
-    cut_classified' = cut_classified,
-    cut_alive' = cut_alive,
-    worker_a_decided' = worker_a_decided,
-    worker_a_alive' = worker_a_alive,
-    worker_b_decided' = worker_b_decided,
-    worker_b_alive' = worker_b_alive,
-    drained' = drained,
+    strong_marked' = strong_marked, weak_marked' = weak_marked, cut_classified' = cut_classified, cut_alive' = cut_alive, worker_a_decided' = worker_a_decided, worker_a_alive' = worker_a_alive,
+    worker_b_decided' = worker_b_decided, worker_b_alive' = worker_b_alive, drained' = drained,
   }
 
   action step = any {

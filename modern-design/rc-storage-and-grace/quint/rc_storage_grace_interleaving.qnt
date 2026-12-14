@@ -27,36 +27,21 @@ module rc_storage_grace_interleaving {
     not(admission_closed),
     (active_descendants < 2),
     active_descendants' = (active_descendants + 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action finish_desc: bool = all {
     (active_descendants > 0),
     active_descendants' = (active_descendants - 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action close_admission: bool = all {
     not(admission_closed),
     admission_closed' = true,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -65,12 +50,7 @@ module rc_storage_grace_interleaving {
     (active_descendants == 0),
     not(cohort_drained),
     cohort_drained' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -78,24 +58,14 @@ module rc_storage_grace_interleaving {
     not(admission_closed),
     (active_lookups < 2),
     active_lookups' = (active_lookups + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action complete_lookup: bool = all {
     (active_lookups > 0),
     active_lookups' = (active_lookups - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -103,24 +73,14 @@ module rc_storage_grace_interleaving {
     not(node_unlinked),
     (active_scans < 2),
     active_scans' = (active_scans + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action end_scan: bool = all {
     (active_scans > 0),
     active_scans' = (active_scans - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -128,24 +88,14 @@ module rc_storage_grace_interleaving {
     not(domain_retired),
     (diag_borrowed < 2),
     diag_borrowed' = (diag_borrowed + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action return_diag: bool = all {
     (diag_borrowed > 0),
     diag_borrowed' = (diag_borrowed - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -156,12 +106,7 @@ module rc_storage_grace_interleaving {
     (active_scans == 0),
     not(node_unlinked),
     node_unlinked' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     domain_retired' = domain_retired,
   }
 
@@ -170,24 +115,13 @@ module rc_storage_grace_interleaving {
     (diag_borrowed == 0),
     not(domain_retired),
     domain_retired' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     node_unlinked' = node_unlinked,
   }
 
   action stutter: bool = all {
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
-    domain_retired' = domain_retired,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
+    node_unlinked' = node_unlinked, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -242,36 +176,21 @@ module neg_rc_unlink_active_lookup {
     not(admission_closed),
     (active_descendants < 2),
     active_descendants' = (active_descendants + 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action finish_desc: bool = all {
     (active_descendants > 0),
     active_descendants' = (active_descendants - 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action close_admission: bool = all {
     not(admission_closed),
     admission_closed' = true,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -280,12 +199,7 @@ module neg_rc_unlink_active_lookup {
     (active_descendants == 0),
     not(cohort_drained),
     cohort_drained' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -293,24 +207,14 @@ module neg_rc_unlink_active_lookup {
     not(admission_closed),
     (active_lookups < 2),
     active_lookups' = (active_lookups + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action complete_lookup: bool = all {
     (active_lookups > 0),
     active_lookups' = (active_lookups - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -318,24 +222,14 @@ module neg_rc_unlink_active_lookup {
     not(node_unlinked),
     (active_scans < 2),
     active_scans' = (active_scans + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action end_scan: bool = all {
     (active_scans > 0),
     active_scans' = (active_scans - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -343,24 +237,14 @@ module neg_rc_unlink_active_lookup {
     not(domain_retired),
     (diag_borrowed < 2),
     diag_borrowed' = (diag_borrowed + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action return_diag: bool = all {
     (diag_borrowed > 0),
     diag_borrowed' = (diag_borrowed - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -370,12 +254,7 @@ module neg_rc_unlink_active_lookup {
     (active_scans == 0),
     not(node_unlinked),
     node_unlinked' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     domain_retired' = domain_retired,
   }
 
@@ -384,24 +263,13 @@ module neg_rc_unlink_active_lookup {
     (diag_borrowed == 0),
     not(domain_retired),
     domain_retired' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     node_unlinked' = node_unlinked,
   }
 
   action stutter: bool = all {
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
-    domain_retired' = domain_retired,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
+    node_unlinked' = node_unlinked, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -456,36 +324,21 @@ module neg_rc_retire_during_scan {
     not(admission_closed),
     (active_descendants < 2),
     active_descendants' = (active_descendants + 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action finish_desc: bool = all {
     (active_descendants > 0),
     active_descendants' = (active_descendants - 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action close_admission: bool = all {
     not(admission_closed),
     admission_closed' = true,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -494,12 +347,7 @@ module neg_rc_retire_during_scan {
     (active_descendants == 0),
     not(cohort_drained),
     cohort_drained' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -507,24 +355,14 @@ module neg_rc_retire_during_scan {
     not(admission_closed),
     (active_lookups < 2),
     active_lookups' = (active_lookups + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action complete_lookup: bool = all {
     (active_lookups > 0),
     active_lookups' = (active_lookups - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -532,24 +370,14 @@ module neg_rc_retire_during_scan {
     not(node_unlinked),
     (active_scans < 2),
     active_scans' = (active_scans + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action end_scan: bool = all {
     (active_scans > 0),
     active_scans' = (active_scans - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -557,24 +385,14 @@ module neg_rc_retire_during_scan {
     not(domain_retired),
     (diag_borrowed < 2),
     diag_borrowed' = (diag_borrowed + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action return_diag: bool = all {
     (diag_borrowed > 0),
     diag_borrowed' = (diag_borrowed - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -584,12 +402,7 @@ module neg_rc_retire_during_scan {
     (active_lookups == 0),
     not(node_unlinked),
     node_unlinked' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     domain_retired' = domain_retired,
   }
 
@@ -598,24 +411,13 @@ module neg_rc_retire_during_scan {
     (diag_borrowed == 0),
     not(domain_retired),
     domain_retired' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     node_unlinked' = node_unlinked,
   }
 
   action stutter: bool = all {
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
-    domain_retired' = domain_retired,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
+    node_unlinked' = node_unlinked, domain_retired' = domain_retired,
   }
 
   action step = any {
@@ -669,36 +471,21 @@ module neg_rc_late_admit {
   action spawn_desc: bool = all {
     (active_descendants < 2),
     active_descendants' = (active_descendants + 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action finish_desc: bool = all {
     (active_descendants > 0),
     active_descendants' = (active_descendants - 1),
-    admission_closed' = admission_closed,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action close_admission: bool = all {
     not(admission_closed),
     admission_closed' = true,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -707,36 +494,21 @@ module neg_rc_late_admit {
     (active_descendants == 0),
     not(cohort_drained),
     cohort_drained' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action enter_lookup: bool = all {
     (active_lookups < 2),
     active_lookups' = (active_lookups + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action complete_lookup: bool = all {
     (active_lookups > 0),
     active_lookups' = (active_lookups - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_scans' = active_scans, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -744,24 +516,14 @@ module neg_rc_late_admit {
     not(node_unlinked),
     (active_scans < 2),
     active_scans' = (active_scans + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action end_scan: bool = all {
     (active_scans > 0),
     active_scans' = (active_scans - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, diag_borrowed' = diag_borrowed, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -769,24 +531,14 @@ module neg_rc_late_admit {
     not(domain_retired),
     (diag_borrowed < 2),
     diag_borrowed' = (diag_borrowed + 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
   action return_diag: bool = all {
     (diag_borrowed > 0),
     diag_borrowed' = (diag_borrowed - 1),
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    node_unlinked' = node_unlinked,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, node_unlinked' = node_unlinked,
     domain_retired' = domain_retired,
   }
 
@@ -797,12 +549,7 @@ module neg_rc_late_admit {
     (active_scans == 0),
     not(node_unlinked),
     node_unlinked' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     domain_retired' = domain_retired,
   }
 
@@ -811,24 +558,13 @@ module neg_rc_late_admit {
     (diag_borrowed == 0),
     not(domain_retired),
     domain_retired' = true,
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
     node_unlinked' = node_unlinked,
   }
 
   action stutter: bool = all {
-    admission_closed' = admission_closed,
-    active_descendants' = active_descendants,
-    cohort_drained' = cohort_drained,
-    active_lookups' = active_lookups,
-    active_scans' = active_scans,
-    diag_borrowed' = diag_borrowed,
-    node_unlinked' = node_unlinked,
-    domain_retired' = domain_retired,
+    admission_closed' = admission_closed, active_descendants' = active_descendants, cohort_drained' = cohort_drained, active_lookups' = active_lookups, active_scans' = active_scans, diag_borrowed' = diag_borrowed,
+    node_unlinked' = node_unlinked, domain_retired' = domain_retired,
   }
 
   action step = any {

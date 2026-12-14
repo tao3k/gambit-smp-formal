@@ -33,31 +33,16 @@ module fiber_nursery_contracts {
   action cancel_nursery: bool = all {
     not(nursery_exited),
     cancelled' = true,
-    child_state' = child_state,
-    active' = active,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited,
+    exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_complete_normal(c: int): bool = all {
     (child_state.get(c) == 0),
     child_state' = child_state.set(c, 1),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_observe_cancel_and_exit(c: int): bool = all {
@@ -65,15 +50,8 @@ module fiber_nursery_contracts {
     cancelled,
     child_state' = child_state.set(c, 2),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_abort_with_error(c: int): bool = all {
@@ -83,27 +61,15 @@ module fiber_nursery_contracts {
     cancelled' = true,
     has_err' = true,
     first_err_child' = (if (not(has_err)) c else first_err_child),
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action parent_finish_body: bool = all {
     not(parent_body_done),
     parent_body_done' = true,
     active' = (active - 1),
-    child_state' = child_state,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action nursery_exit: bool = all {
@@ -113,42 +79,20 @@ module fiber_nursery_contracts {
     nursery_exited' = true,
     exited_with_active_children' = (exited_with_active_children or (active != 0)),
     lost_error_on_cancel' = (lost_error_on_cancel or (has_err and (first_err_child == -1))),
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_yield(callerInFiber: bool): bool = all {
     crashed_null_ctx' = crashed_null_ctx,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_spawn(sameSched: bool): bool = all {
     corrupted_foreign_sched' = corrupted_foreign_sched,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx,
   }
 
   action step = any {
@@ -224,31 +168,16 @@ module neg_fn_child_abort_no_cancel {
   action cancel_nursery: bool = all {
     not(nursery_exited),
     cancelled' = true,
-    child_state' = child_state,
-    active' = active,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited,
+    exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_complete_normal(c: int): bool = all {
     (child_state.get(c) == 0),
     child_state' = child_state.set(c, 1),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_observe_cancel_and_exit(c: int): bool = all {
@@ -256,15 +185,8 @@ module neg_fn_child_abort_no_cancel {
     cancelled,
     child_state' = child_state.set(c, 2),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_abort_with_error(c: int): bool = all {
@@ -273,12 +195,7 @@ module neg_fn_child_abort_no_cancel {
     active' = (active - 1),
     has_err' = true,
     first_err_child' = (if (not(has_err)) c else first_err_child),
-    cancelled' = cancelled,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
+    cancelled' = cancelled, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx,
     corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
@@ -286,15 +203,8 @@ module neg_fn_child_abort_no_cancel {
     not(parent_body_done),
     parent_body_done' = true,
     active' = (active - 1),
-    child_state' = child_state,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action nursery_exit: bool = all {
@@ -304,42 +214,20 @@ module neg_fn_child_abort_no_cancel {
     nursery_exited' = true,
     exited_with_active_children' = (exited_with_active_children or (active != 0)),
     lost_error_on_cancel' = (lost_error_on_cancel or (has_err and (first_err_child == -1))),
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_yield(callerInFiber: bool): bool = all {
     crashed_null_ctx' = crashed_null_ctx,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_spawn(sameSched: bool): bool = all {
     corrupted_foreign_sched' = corrupted_foreign_sched,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx,
   }
 
   action step = any {
@@ -415,31 +303,16 @@ module neg_fn_exit_early_on_cancel {
   action cancel_nursery: bool = all {
     not(nursery_exited),
     cancelled' = true,
-    child_state' = child_state,
-    active' = active,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited,
+    exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_complete_normal(c: int): bool = all {
     (child_state.get(c) == 0),
     child_state' = child_state.set(c, 1),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_observe_cancel_and_exit(c: int): bool = all {
@@ -447,15 +320,8 @@ module neg_fn_exit_early_on_cancel {
     cancelled,
     child_state' = child_state.set(c, 2),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_abort_with_error(c: int): bool = all {
@@ -465,27 +331,15 @@ module neg_fn_exit_early_on_cancel {
     cancelled' = true,
     has_err' = true,
     first_err_child' = (if (not(has_err)) c else first_err_child),
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action parent_finish_body: bool = all {
     not(parent_body_done),
     parent_body_done' = true,
     active' = (active - 1),
-    child_state' = child_state,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action nursery_exit: bool = all {
@@ -493,43 +347,20 @@ module neg_fn_exit_early_on_cancel {
     (active > 0),
     nursery_exited' = true,
     exited_with_active_children' = true,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_yield(callerInFiber: bool): bool = all {
     crashed_null_ctx' = crashed_null_ctx,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_spawn(sameSched: bool): bool = all {
     corrupted_foreign_sched' = corrupted_foreign_sched,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx,
   }
 
   action step = any {
@@ -605,31 +436,16 @@ module neg_fn_yield_outside_fiber_null_ctx {
   action cancel_nursery: bool = all {
     not(nursery_exited),
     cancelled' = true,
-    child_state' = child_state,
-    active' = active,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited,
+    exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_complete_normal(c: int): bool = all {
     (child_state.get(c) == 0),
     child_state' = child_state.set(c, 1),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_observe_cancel_and_exit(c: int): bool = all {
@@ -637,15 +453,8 @@ module neg_fn_yield_outside_fiber_null_ctx {
     cancelled,
     child_state' = child_state.set(c, 2),
     active' = (active - 1),
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action child_abort_with_error(c: int): bool = all {
@@ -655,27 +464,15 @@ module neg_fn_yield_outside_fiber_null_ctx {
     cancelled' = true,
     has_err' = true,
     first_err_child' = (if (not(has_err)) c else first_err_child),
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    parent_body_done' = parent_body_done, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action parent_finish_body: bool = all {
     not(parent_body_done),
     parent_body_done' = true,
     active' = (active - 1),
-    child_state' = child_state,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children,
+    lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action nursery_exit: bool = all {
@@ -685,43 +482,21 @@ module neg_fn_yield_outside_fiber_null_ctx {
     nursery_exited' = true,
     exited_with_active_children' = (exited_with_active_children or (active != 0)),
     lost_error_on_cancel' = (lost_error_on_cancel or (has_err and (first_err_child == -1))),
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    crashed_null_ctx' = crashed_null_ctx,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    crashed_null_ctx' = crashed_null_ctx, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_yield(callerInFiber: bool): bool = all {
     not(callerInFiber),
     crashed_null_ctx' = true,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    corrupted_foreign_sched' = corrupted_foreign_sched,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, corrupted_foreign_sched' = corrupted_foreign_sched,
   }
 
   action guarded_spawn(sameSched: bool): bool = all {
     corrupted_foreign_sched' = corrupted_foreign_sched,
-    child_state' = child_state,
-    active' = active,
-    cancelled' = cancelled,
-    has_err' = has_err,
-    first_err_child' = first_err_child,
-    parent_body_done' = parent_body_done,
-    nursery_exited' = nursery_exited,
-    exited_with_active_children' = exited_with_active_children,
-    lost_error_on_cancel' = lost_error_on_cancel,
-    crashed_null_ctx' = crashed_null_ctx,
+    child_state' = child_state, active' = active, cancelled' = cancelled, has_err' = has_err, first_err_child' = first_err_child, parent_body_done' = parent_body_done,
+    nursery_exited' = nursery_exited, exited_with_active_children' = exited_with_active_children, lost_error_on_cancel' = lost_error_on_cancel, crashed_null_ctx' = crashed_null_ctx,
   }
 
   action step = any {

@@ -35,9 +35,7 @@ module scheduler_stack_poll_interleaving {
     locks_held' = 0,
     stack_ptr' = (if ((stack_ptr < 4)) 16 else stack_ptr),
     stack_break' = (if ((stack_ptr < 4)) 16 else stack_break),
-    switches' = switches,
-    msection_header_smashed' = msection_header_smashed,
-    poll_while_locked' = poll_while_locked,
+    switches' = switches, msection_header_smashed' = msection_header_smashed, poll_while_locked' = poll_while_locked,
   }
 
   action step = any {
@@ -87,9 +85,7 @@ module neg_sched_no_stack_poll_on_resume {
     locks_held' = 0,
     stack_ptr' = stack_ptr,
     stack_break' = stack_break,
-    switches' = switches,
-    msection_header_smashed' = msection_header_smashed,
-    poll_while_locked' = poll_while_locked,
+    switches' = switches, msection_header_smashed' = msection_header_smashed, poll_while_locked' = poll_while_locked,
   }
 
   action step = any {

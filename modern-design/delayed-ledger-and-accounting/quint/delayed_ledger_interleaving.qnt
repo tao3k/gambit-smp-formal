@@ -32,16 +32,8 @@ module delayed_ledger_interleaving {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action open_weak: bool = all {
@@ -49,16 +41,8 @@ module delayed_ledger_interleaving {
     not(weak_open),
     not(roots_closed),
     weak_open' = true,
-    strong_frozen' = strong_frozen,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action accept_delayed: bool = all {
@@ -67,31 +51,16 @@ module delayed_ledger_interleaving {
     (accepted < 3),
     accepted' = (accepted + 1),
     premature_accept' = (premature_accept or not(weak_open)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, closed_with_open_child' = closed_with_open_child,
   }
 
   action seal_ledger: bool = all {
     weak_open,
     not(ledger_sealed),
     ledger_sealed' = true,
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action publish_and_observe_receipt: bool = all {
@@ -99,47 +68,24 @@ module delayed_ledger_interleaving {
     not(receipts_published),
     receipts_published' = true,
     observed_unsealed' = (observed_unsealed or not(ledger_sealed)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action claim_child: bool = all {
     receipts_published,
     (claimed < accepted),
     claimed' = (claimed + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action settle_child: bool = all {
     receipts_published,
     (settled < claimed),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action close_roots: bool = all {
@@ -148,29 +94,13 @@ module delayed_ledger_interleaving {
     (settled == accepted),
     roots_closed' = true,
     closed_with_open_child' = (closed_with_open_child or (settled != accepted)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action step = any {
@@ -222,16 +152,8 @@ module neg_dl_accept_before_weak {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action open_weak: bool = all {
@@ -239,16 +161,8 @@ module neg_dl_accept_before_weak {
     not(weak_open),
     not(roots_closed),
     weak_open' = true,
-    strong_frozen' = strong_frozen,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action accept_delayed: bool = all {
@@ -256,31 +170,16 @@ module neg_dl_accept_before_weak {
     (accepted < 3),
     accepted' = (accepted + 1),
     premature_accept' = (premature_accept or not(weak_open)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, closed_with_open_child' = closed_with_open_child,
   }
 
   action seal_ledger: bool = all {
     weak_open,
     not(ledger_sealed),
     ledger_sealed' = true,
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action publish_and_observe_receipt: bool = all {
@@ -288,47 +187,24 @@ module neg_dl_accept_before_weak {
     not(receipts_published),
     receipts_published' = true,
     observed_unsealed' = (observed_unsealed or not(ledger_sealed)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action claim_child: bool = all {
     receipts_published,
     (claimed < accepted),
     claimed' = (claimed + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action settle_child: bool = all {
     receipts_published,
     (settled < claimed),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action close_roots: bool = all {
@@ -337,29 +213,13 @@ module neg_dl_accept_before_weak {
     (settled == accepted),
     roots_closed' = true,
     closed_with_open_child' = (closed_with_open_child or (settled != accepted)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action step = any {
@@ -411,16 +271,8 @@ module neg_dl_observe_unsealed {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action open_weak: bool = all {
@@ -428,16 +280,8 @@ module neg_dl_observe_unsealed {
     not(weak_open),
     not(roots_closed),
     weak_open' = true,
-    strong_frozen' = strong_frozen,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action accept_delayed: bool = all {
@@ -446,31 +290,16 @@ module neg_dl_observe_unsealed {
     (accepted < 3),
     accepted' = (accepted + 1),
     premature_accept' = (premature_accept or not(weak_open)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, closed_with_open_child' = closed_with_open_child,
   }
 
   action seal_ledger: bool = all {
     weak_open,
     not(ledger_sealed),
     ledger_sealed' = true,
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action publish_and_observe_receipt: bool = all {
@@ -478,47 +307,24 @@ module neg_dl_observe_unsealed {
     not(receipts_published),
     receipts_published' = true,
     observed_unsealed' = (observed_unsealed or not(ledger_sealed)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action claim_child: bool = all {
     receipts_published,
     (claimed < accepted),
     claimed' = (claimed + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action settle_child: bool = all {
     receipts_published,
     (settled < claimed),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action close_roots: bool = all {
@@ -527,29 +333,13 @@ module neg_dl_observe_unsealed {
     (settled == accepted),
     roots_closed' = true,
     closed_with_open_child' = (closed_with_open_child or (settled != accepted)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action step = any {
@@ -601,16 +391,8 @@ module neg_dl_close_before_settled {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action open_weak: bool = all {
@@ -618,16 +400,8 @@ module neg_dl_close_before_settled {
     not(weak_open),
     not(roots_closed),
     weak_open' = true,
-    strong_frozen' = strong_frozen,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action accept_delayed: bool = all {
@@ -636,31 +410,16 @@ module neg_dl_close_before_settled {
     (accepted < 3),
     accepted' = (accepted + 1),
     premature_accept' = (premature_accept or not(weak_open)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, closed_with_open_child' = closed_with_open_child,
   }
 
   action seal_ledger: bool = all {
     weak_open,
     not(ledger_sealed),
     ledger_sealed' = true,
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action publish_and_observe_receipt: bool = all {
@@ -668,47 +427,24 @@ module neg_dl_close_before_settled {
     not(receipts_published),
     receipts_published' = true,
     observed_unsealed' = (observed_unsealed or not(ledger_sealed)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, roots_closed' = roots_closed, accepted' = accepted, claimed' = claimed,
+    settled' = settled, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action claim_child: bool = all {
     receipts_published,
     (claimed < accepted),
     claimed' = (claimed + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action settle_child: bool = all {
     receipts_published,
     (settled < claimed),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action close_roots: bool = all {
@@ -716,29 +452,13 @@ module neg_dl_close_before_settled {
     not(roots_closed),
     roots_closed' = true,
     closed_with_open_child' = (closed_with_open_child or (settled != accepted)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, accepted' = accepted, claimed' = claimed,
+    settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    ledger_sealed' = ledger_sealed,
-    receipts_published' = receipts_published,
-    roots_closed' = roots_closed,
-    accepted' = accepted,
-    claimed' = claimed,
-    settled' = settled,
-    observed_unsealed' = observed_unsealed,
-    premature_accept' = premature_accept,
-    closed_with_open_child' = closed_with_open_child,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, ledger_sealed' = ledger_sealed, receipts_published' = receipts_published, roots_closed' = roots_closed, accepted' = accepted,
+    claimed' = claimed, settled' = settled, observed_unsealed' = observed_unsealed, premature_accept' = premature_accept, closed_with_open_child' = closed_with_open_child,
   }
 
   action step = any {

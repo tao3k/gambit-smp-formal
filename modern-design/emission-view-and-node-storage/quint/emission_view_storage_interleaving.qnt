@@ -26,23 +26,14 @@ module emission_view_storage_interleaving {
     not(storage_reclaimed),
     (readers < 2),
     readers' = (readers + 1),
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reader_exit: bool = all {
     (readers > 0),
     reader_uaf_bug' = (reader_uaf_bug or storage_reclaimed),
     readers' = (readers - 1),
-    storage_reclaimed' = storage_reclaimed,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reclaim_storage: bool = all {
@@ -51,20 +42,11 @@ module emission_view_storage_interleaving {
     (readers == 0),
     storage_reclaimed' = true,
     reader_uaf_bug' = (reader_uaf_bug or (readers > 0)),
-    readers' = readers,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action stutter: bool = all {
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
     authority_transferred' = authority_transferred,
   }
 
@@ -72,46 +54,27 @@ module emission_view_storage_interleaving {
     not(view_frozen),
     (written < 3),
     written' = (written + 1),
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action commit_window: bool = all {
     (committed < written),
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action freeze_view: bool = all {
     not(view_frozen),
     view_frozen' = true,
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, authority_transferred' = authority_transferred,
   }
 
   action transfer_authority: bool = all {
     not(authority_transferred),
     (view_frozen and (committed == written)),
     authority_transferred' = true,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
   }
 
   action step = any {
@@ -159,23 +122,14 @@ module neg_evs_transfer_before_freeze {
     not(storage_reclaimed),
     (readers < 2),
     readers' = (readers + 1),
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reader_exit: bool = all {
     (readers > 0),
     reader_uaf_bug' = (reader_uaf_bug or storage_reclaimed),
     readers' = (readers - 1),
-    storage_reclaimed' = storage_reclaimed,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reclaim_storage: bool = all {
@@ -184,20 +138,11 @@ module neg_evs_transfer_before_freeze {
     (readers == 0),
     storage_reclaimed' = true,
     reader_uaf_bug' = (reader_uaf_bug or (readers > 0)),
-    readers' = readers,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action stutter: bool = all {
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
     authority_transferred' = authority_transferred,
   }
 
@@ -205,45 +150,26 @@ module neg_evs_transfer_before_freeze {
     not(view_frozen),
     (written < 3),
     written' = (written + 1),
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action commit_window: bool = all {
     (committed < written),
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action freeze_view: bool = all {
     not(view_frozen),
     view_frozen' = true,
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, authority_transferred' = authority_transferred,
   }
 
   action transfer_authority: bool = all {
     not(authority_transferred),
     authority_transferred' = true,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
   }
 
   action step = any {
@@ -291,23 +217,14 @@ module neg_evs_emit_after_freeze {
     not(storage_reclaimed),
     (readers < 2),
     readers' = (readers + 1),
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reader_exit: bool = all {
     (readers > 0),
     reader_uaf_bug' = (reader_uaf_bug or storage_reclaimed),
     readers' = (readers - 1),
-    storage_reclaimed' = storage_reclaimed,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reclaim_storage: bool = all {
@@ -316,66 +233,38 @@ module neg_evs_emit_after_freeze {
     (readers == 0),
     storage_reclaimed' = true,
     reader_uaf_bug' = (reader_uaf_bug or (readers > 0)),
-    readers' = readers,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action stutter: bool = all {
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
     authority_transferred' = authority_transferred,
   }
 
   action emit_byte: bool = all {
     (written < 3),
     written' = (written + 1),
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action commit_window: bool = all {
     (committed < written),
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action freeze_view: bool = all {
     not(view_frozen),
     view_frozen' = true,
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, authority_transferred' = authority_transferred,
   }
 
   action transfer_authority: bool = all {
     not(authority_transferred),
     (view_frozen and (committed == written)),
     authority_transferred' = true,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
   }
 
   action step = any {
@@ -423,23 +312,14 @@ module neg_evs_reclaim_with_readers {
     not(storage_reclaimed),
     (readers < 2),
     readers' = (readers + 1),
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reader_exit: bool = all {
     (readers > 0),
     reader_uaf_bug' = (reader_uaf_bug or storage_reclaimed),
     readers' = (readers - 1),
-    storage_reclaimed' = storage_reclaimed,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    storage_reclaimed' = storage_reclaimed, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action reclaim_storage: bool = all {
@@ -447,20 +327,11 @@ module neg_evs_reclaim_with_readers {
     not(storage_reclaimed),
     storage_reclaimed' = true,
     reader_uaf_bug' = (reader_uaf_bug or (readers > 0)),
-    readers' = readers,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, written' = written, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action stutter: bool = all {
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
     authority_transferred' = authority_transferred,
   }
 
@@ -468,46 +339,27 @@ module neg_evs_reclaim_with_readers {
     not(view_frozen),
     (written < 3),
     written' = (written + 1),
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    committed' = committed,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, committed' = committed, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action commit_window: bool = all {
     (committed < written),
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    view_frozen' = view_frozen,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, view_frozen' = view_frozen, authority_transferred' = authority_transferred,
   }
 
   action freeze_view: bool = all {
     not(view_frozen),
     view_frozen' = true,
     committed' = written,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    authority_transferred' = authority_transferred,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, authority_transferred' = authority_transferred,
   }
 
   action transfer_authority: bool = all {
     not(authority_transferred),
     (view_frozen and (committed == written)),
     authority_transferred' = true,
-    readers' = readers,
-    storage_reclaimed' = storage_reclaimed,
-    reader_uaf_bug' = reader_uaf_bug,
-    written' = written,
-    committed' = committed,
-    view_frozen' = view_frozen,
+    readers' = readers, storage_reclaimed' = storage_reclaimed, reader_uaf_bug' = reader_uaf_bug, written' = written, committed' = committed, view_frozen' = view_frozen,
   }
 
   action step = any {

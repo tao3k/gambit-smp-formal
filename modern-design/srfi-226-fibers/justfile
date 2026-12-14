@@ -4,8 +4,11 @@ CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
 # Verify SRFI-226 one-shot continuations, sharded quiescence, and unified waiters standalone
-verify: verify-lean verify-cbmc verify-mutants
+verify: verify-lean verify-quint verify-cbmc verify-mutants
     @echo "[DOMAIN-PASS] modern-design/srfi-226-fibers verified."
+
+verify-quint:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/srfi-226-fibers/quint --root ../..
 
 verify-lean out_dir="":
     @echo "--- Lean 4 (srfi-226-fibers): FiberWaiterAndOneshotContinuations ---"

@@ -31,29 +31,16 @@ module control_word_lifecycle_interleaving {
     (w1_pc == "idle"),
     w1_snap_epoch' = epoch,
     w1_pc' = "snapped",
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w2_pc' = w2_pc,
   }
 
   action bump_epoch_concurrently: bool = all {
     (epoch < 2),
     not(committed),
     epoch' = (epoch + 1),
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action w1_cas_commit: bool = all {
@@ -64,12 +51,7 @@ module control_word_lifecycle_interleaving {
     epoch' = (epoch + 1),
     committed' = true,
     w1_pc' = "done",
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w2_pc' = w2_pc,
+    active_workers' = active_workers, reclaimed' = reclaimed, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w2_pc' = w2_pc,
   }
 
   action w2_activate: bool = all {
@@ -79,12 +61,7 @@ module control_word_lifecycle_interleaving {
     activated_before_commit' = (activated_before_commit or not(committed)),
     active_workers' = (active_workers + 1),
     w2_pc' = "active",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch,
     w1_pc' = w1_pc,
   }
 
@@ -93,14 +70,8 @@ module control_word_lifecycle_interleaving {
     (active_workers > 0),
     active_workers' = (active_workers - 1),
     w2_pc' = "done",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc,
   }
 
   action collector_reclaim: bool = all {
@@ -109,27 +80,13 @@ module control_word_lifecycle_interleaving {
     (active_workers == 0),
     reclaimed_while_active' = (reclaimed_while_active or (active_workers > 0)),
     reclaimed' = true,
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, w1_snap_epoch' = w1_snap_epoch,
+    w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action stutter: bool = all {
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action step = any {
@@ -182,29 +139,16 @@ module neg_cw_stale_cas_bypass {
     (w1_pc == "idle"),
     w1_snap_epoch' = epoch,
     w1_pc' = "snapped",
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w2_pc' = w2_pc,
   }
 
   action bump_epoch_concurrently: bool = all {
     (epoch < 2),
     not(committed),
     epoch' = (epoch + 1),
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action w1_cas_commit: bool = all {
@@ -214,12 +158,7 @@ module neg_cw_stale_cas_bypass {
     epoch' = (epoch + 1),
     committed' = true,
     w1_pc' = "done",
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w2_pc' = w2_pc,
+    active_workers' = active_workers, reclaimed' = reclaimed, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w2_pc' = w2_pc,
   }
 
   action w2_activate: bool = all {
@@ -229,12 +168,7 @@ module neg_cw_stale_cas_bypass {
     activated_before_commit' = (activated_before_commit or not(committed)),
     active_workers' = (active_workers + 1),
     w2_pc' = "active",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch,
     w1_pc' = w1_pc,
   }
 
@@ -243,14 +177,8 @@ module neg_cw_stale_cas_bypass {
     (active_workers > 0),
     active_workers' = (active_workers - 1),
     w2_pc' = "done",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc,
   }
 
   action collector_reclaim: bool = all {
@@ -259,27 +187,13 @@ module neg_cw_stale_cas_bypass {
     (active_workers == 0),
     reclaimed_while_active' = (reclaimed_while_active or (active_workers > 0)),
     reclaimed' = true,
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, w1_snap_epoch' = w1_snap_epoch,
+    w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action stutter: bool = all {
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action step = any {
@@ -332,29 +246,16 @@ module neg_cw_activate_before_commit {
     (w1_pc == "idle"),
     w1_snap_epoch' = epoch,
     w1_pc' = "snapped",
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w2_pc' = w2_pc,
   }
 
   action bump_epoch_concurrently: bool = all {
     (epoch < 2),
     not(committed),
     epoch' = (epoch + 1),
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action w1_cas_commit: bool = all {
@@ -365,12 +266,7 @@ module neg_cw_activate_before_commit {
     epoch' = (epoch + 1),
     committed' = true,
     w1_pc' = "done",
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w2_pc' = w2_pc,
+    active_workers' = active_workers, reclaimed' = reclaimed, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w2_pc' = w2_pc,
   }
 
   action w2_activate: bool = all {
@@ -379,12 +275,7 @@ module neg_cw_activate_before_commit {
     activated_before_commit' = (activated_before_commit or not(committed)),
     active_workers' = (active_workers + 1),
     w2_pc' = "active",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch,
     w1_pc' = w1_pc,
   }
 
@@ -393,14 +284,8 @@ module neg_cw_activate_before_commit {
     (active_workers > 0),
     active_workers' = (active_workers - 1),
     w2_pc' = "done",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc,
   }
 
   action collector_reclaim: bool = all {
@@ -409,27 +294,13 @@ module neg_cw_activate_before_commit {
     (active_workers == 0),
     reclaimed_while_active' = (reclaimed_while_active or (active_workers > 0)),
     reclaimed' = true,
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, w1_snap_epoch' = w1_snap_epoch,
+    w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action stutter: bool = all {
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action step = any {
@@ -482,29 +353,16 @@ module neg_cw_reclaim_before_drain {
     (w1_pc == "idle"),
     w1_snap_epoch' = epoch,
     w1_pc' = "snapped",
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w2_pc' = w2_pc,
   }
 
   action bump_epoch_concurrently: bool = all {
     (epoch < 2),
     not(committed),
     epoch' = (epoch + 1),
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action w1_cas_commit: bool = all {
@@ -515,12 +373,7 @@ module neg_cw_reclaim_before_drain {
     epoch' = (epoch + 1),
     committed' = true,
     w1_pc' = "done",
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w2_pc' = w2_pc,
+    active_workers' = active_workers, reclaimed' = reclaimed, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w2_pc' = w2_pc,
   }
 
   action w2_activate: bool = all {
@@ -530,12 +383,7 @@ module neg_cw_reclaim_before_drain {
     activated_before_commit' = (activated_before_commit or not(committed)),
     active_workers' = (active_workers + 1),
     w2_pc' = "active",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch,
     w1_pc' = w1_pc,
   }
 
@@ -544,14 +392,8 @@ module neg_cw_reclaim_before_drain {
     (active_workers > 0),
     active_workers' = (active_workers - 1),
     w2_pc' = "done",
-    epoch' = epoch,
-    committed' = committed,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
+    epoch' = epoch, committed' = committed, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, reclaimed_while_active' = reclaimed_while_active,
+    w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc,
   }
 
   action collector_reclaim: bool = all {
@@ -559,27 +401,13 @@ module neg_cw_reclaim_before_drain {
     not(reclaimed),
     reclaimed_while_active' = (reclaimed_while_active or (active_workers > 0)),
     reclaimed' = true,
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit, w1_snap_epoch' = w1_snap_epoch,
+    w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action stutter: bool = all {
-    epoch' = epoch,
-    committed' = committed,
-    active_workers' = active_workers,
-    reclaimed' = reclaimed,
-    stale_commit_won' = stale_commit_won,
-    activated_before_commit' = activated_before_commit,
-    reclaimed_while_active' = reclaimed_while_active,
-    w1_snap_epoch' = w1_snap_epoch,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    epoch' = epoch, committed' = committed, active_workers' = active_workers, reclaimed' = reclaimed, stale_commit_won' = stale_commit_won, activated_before_commit' = activated_before_commit,
+    reclaimed_while_active' = reclaimed_while_active, w1_snap_epoch' = w1_snap_epoch, w1_pc' = w1_pc, w2_pc' = w2_pc,
   }
 
   action step = any {

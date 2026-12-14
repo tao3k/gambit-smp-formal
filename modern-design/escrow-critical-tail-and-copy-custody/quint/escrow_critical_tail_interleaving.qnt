@@ -29,27 +29,15 @@ module escrow_critical_tail_interleaving {
     not(copy_reclaimed),
     (escape_tokens < 2),
     escape_tokens' = (escape_tokens + 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action settle_escape_token: bool = all {
     (escape_tokens > 0),
     escape_tokens' = (escape_tokens - 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reclaim_copy: bool = all {
@@ -58,25 +46,13 @@ module escrow_critical_tail_interleaving {
     (escape_tokens == 0),
     copy_reclaimed' = true,
     reclaimed_with_escape' = (reclaimed_with_escape or (escape_tokens > 0)),
-    escape_tokens' = escape_tokens,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
   action stutter: bool = all {
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    unknown_pending' = unknown_pending, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action claim_slot: bool = all {
@@ -84,12 +60,7 @@ module escrow_critical_tail_interleaving {
     not(copy_reclaimed),
     free_slots' = (free_slots - 1),
     unpub_slots' = (unpub_slots + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
@@ -99,11 +70,7 @@ module escrow_critical_tail_interleaving {
     reg_slots' = (if ((unpub_slots > 0)) reg_slots else (reg_slots - 1)),
     free_slots' = (free_slots + 1),
     released_published' = (released_published or (unpub_slots == 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unknown_pending' = unknown_pending,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unknown_pending' = unknown_pending, popped_unreconciled' = popped_unreconciled,
   }
 
   action register_unknown: bool = all {
@@ -112,25 +79,14 @@ module escrow_critical_tail_interleaving {
     unpub_slots' = (unpub_slots - 1),
     reg_slots' = (reg_slots + 1),
     unknown_pending' = (unknown_pending + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reconcile_unknown: bool = all {
     (unknown_pending > 0),
     unknown_pending' = (unknown_pending - 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action pop_known_escrow: bool = all {
@@ -139,12 +95,7 @@ module escrow_critical_tail_interleaving {
     reg_slots' = (reg_slots - 1),
     free_slots' = (free_slots + 1),
     popped_unreconciled' = (popped_unreconciled or (unknown_pending > 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unpub_slots' = unpub_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unpub_slots' = unpub_slots, unknown_pending' = unknown_pending, released_published' = released_published,
   }
 
   action step = any {
@@ -195,27 +146,15 @@ module neg_ect_release_published {
     not(copy_reclaimed),
     (escape_tokens < 2),
     escape_tokens' = (escape_tokens + 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action settle_escape_token: bool = all {
     (escape_tokens > 0),
     escape_tokens' = (escape_tokens - 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reclaim_copy: bool = all {
@@ -224,25 +163,13 @@ module neg_ect_release_published {
     (escape_tokens == 0),
     copy_reclaimed' = true,
     reclaimed_with_escape' = (reclaimed_with_escape or (escape_tokens > 0)),
-    escape_tokens' = escape_tokens,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
   action stutter: bool = all {
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    unknown_pending' = unknown_pending, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action claim_slot: bool = all {
@@ -250,12 +177,7 @@ module neg_ect_release_published {
     not(copy_reclaimed),
     free_slots' = (free_slots - 1),
     unpub_slots' = (unpub_slots + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
@@ -265,11 +187,7 @@ module neg_ect_release_published {
     reg_slots' = (if ((unpub_slots > 0)) reg_slots else (reg_slots - 1)),
     free_slots' = (free_slots + 1),
     released_published' = (released_published or (unpub_slots == 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unknown_pending' = unknown_pending,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unknown_pending' = unknown_pending, popped_unreconciled' = popped_unreconciled,
   }
 
   action register_unknown: bool = all {
@@ -278,25 +196,14 @@ module neg_ect_release_published {
     unpub_slots' = (unpub_slots - 1),
     reg_slots' = (reg_slots + 1),
     unknown_pending' = (unknown_pending + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reconcile_unknown: bool = all {
     (unknown_pending > 0),
     unknown_pending' = (unknown_pending - 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action pop_known_escrow: bool = all {
@@ -305,12 +212,7 @@ module neg_ect_release_published {
     reg_slots' = (reg_slots - 1),
     free_slots' = (free_slots + 1),
     popped_unreconciled' = (popped_unreconciled or (unknown_pending > 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unpub_slots' = unpub_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unpub_slots' = unpub_slots, unknown_pending' = unknown_pending, released_published' = released_published,
   }
 
   action step = any {
@@ -361,27 +263,15 @@ module neg_ect_pop_unreconciled {
     not(copy_reclaimed),
     (escape_tokens < 2),
     escape_tokens' = (escape_tokens + 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action settle_escape_token: bool = all {
     (escape_tokens > 0),
     escape_tokens' = (escape_tokens - 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reclaim_copy: bool = all {
@@ -390,25 +280,13 @@ module neg_ect_pop_unreconciled {
     (escape_tokens == 0),
     copy_reclaimed' = true,
     reclaimed_with_escape' = (reclaimed_with_escape or (escape_tokens > 0)),
-    escape_tokens' = escape_tokens,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
   action stutter: bool = all {
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    unknown_pending' = unknown_pending, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action claim_slot: bool = all {
@@ -416,12 +294,7 @@ module neg_ect_pop_unreconciled {
     not(copy_reclaimed),
     free_slots' = (free_slots - 1),
     unpub_slots' = (unpub_slots + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
@@ -431,11 +304,7 @@ module neg_ect_pop_unreconciled {
     reg_slots' = (if ((unpub_slots > 0)) reg_slots else (reg_slots - 1)),
     free_slots' = (free_slots + 1),
     released_published' = (released_published or (unpub_slots == 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unknown_pending' = unknown_pending,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unknown_pending' = unknown_pending, popped_unreconciled' = popped_unreconciled,
   }
 
   action register_unknown: bool = all {
@@ -444,25 +313,14 @@ module neg_ect_pop_unreconciled {
     unpub_slots' = (unpub_slots - 1),
     reg_slots' = (reg_slots + 1),
     unknown_pending' = (unknown_pending + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reconcile_unknown: bool = all {
     (unknown_pending > 0),
     unknown_pending' = (unknown_pending - 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action pop_known_escrow: bool = all {
@@ -470,12 +328,7 @@ module neg_ect_pop_unreconciled {
     reg_slots' = (reg_slots - 1),
     free_slots' = (free_slots + 1),
     popped_unreconciled' = (popped_unreconciled or (unknown_pending > 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unpub_slots' = unpub_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unpub_slots' = unpub_slots, unknown_pending' = unknown_pending, released_published' = released_published,
   }
 
   action step = any {
@@ -526,27 +379,15 @@ module neg_ect_reclaim_with_escape {
     not(copy_reclaimed),
     (escape_tokens < 2),
     escape_tokens' = (escape_tokens + 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action settle_escape_token: bool = all {
     (escape_tokens > 0),
     escape_tokens' = (escape_tokens - 1),
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reclaim_copy: bool = all {
@@ -554,25 +395,13 @@ module neg_ect_reclaim_with_escape {
     (reg_slots == 0),
     copy_reclaimed' = true,
     reclaimed_with_escape' = (reclaimed_with_escape or (escape_tokens > 0)),
-    escape_tokens' = escape_tokens,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
   action stutter: bool = all {
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    unknown_pending' = unknown_pending, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action claim_slot: bool = all {
@@ -580,12 +409,7 @@ module neg_ect_reclaim_with_escape {
     not(copy_reclaimed),
     free_slots' = (free_slots - 1),
     unpub_slots' = (unpub_slots + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    reg_slots' = reg_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, reg_slots' = reg_slots, unknown_pending' = unknown_pending, released_published' = released_published,
     popped_unreconciled' = popped_unreconciled,
   }
 
@@ -595,11 +419,7 @@ module neg_ect_reclaim_with_escape {
     reg_slots' = (if ((unpub_slots > 0)) reg_slots else (reg_slots - 1)),
     free_slots' = (free_slots + 1),
     released_published' = (released_published or (unpub_slots == 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unknown_pending' = unknown_pending,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unknown_pending' = unknown_pending, popped_unreconciled' = popped_unreconciled,
   }
 
   action register_unknown: bool = all {
@@ -608,25 +428,14 @@ module neg_ect_reclaim_with_escape {
     unpub_slots' = (unpub_slots - 1),
     reg_slots' = (reg_slots + 1),
     unknown_pending' = (unknown_pending + 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action reconcile_unknown: bool = all {
     (unknown_pending > 0),
     unknown_pending' = (unknown_pending - 1),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    free_slots' = free_slots,
-    unpub_slots' = unpub_slots,
-    reg_slots' = reg_slots,
-    released_published' = released_published,
-    popped_unreconciled' = popped_unreconciled,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, free_slots' = free_slots, unpub_slots' = unpub_slots, reg_slots' = reg_slots,
+    released_published' = released_published, popped_unreconciled' = popped_unreconciled,
   }
 
   action pop_known_escrow: bool = all {
@@ -635,12 +444,7 @@ module neg_ect_reclaim_with_escape {
     reg_slots' = (reg_slots - 1),
     free_slots' = (free_slots + 1),
     popped_unreconciled' = (popped_unreconciled or (unknown_pending > 0)),
-    escape_tokens' = escape_tokens,
-    copy_reclaimed' = copy_reclaimed,
-    reclaimed_with_escape' = reclaimed_with_escape,
-    unpub_slots' = unpub_slots,
-    unknown_pending' = unknown_pending,
-    released_published' = released_published,
+    escape_tokens' = escape_tokens, copy_reclaimed' = copy_reclaimed, reclaimed_with_escape' = reclaimed_with_escape, unpub_slots' = unpub_slots, unknown_pending' = unknown_pending, released_published' = released_published,
   }
 
   action step = any {

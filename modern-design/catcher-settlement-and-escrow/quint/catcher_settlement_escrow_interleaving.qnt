@@ -29,14 +29,8 @@ module catcher_settlement_escrow_interleaving {
   action close_root_admission: bool = all {
     admission_open,
     admission_open' = false,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_roots: bool = all {
@@ -44,12 +38,7 @@ module catcher_settlement_escrow_interleaving {
     not(admission_open),
     roots_retired_while_open' = (roots_retired_while_open or admission_open),
     roots_retired' = true,
-    admission_open' = admission_open,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
@@ -57,14 +46,8 @@ module catcher_settlement_escrow_interleaving {
     roots_retired,
     not(grace_acked),
     grace_acked' = true,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_descriptor: bool = all {
@@ -72,38 +55,20 @@ module catcher_settlement_escrow_interleaving {
     (grace_acked and ((inner_refs == 0) and (outer_refs == 0))),
     premature_descriptor_retire' = ((premature_descriptor_retire or not(grace_acked)) or ((inner_refs > 0) or (outer_refs > 0))),
     descriptor_live' = false,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
   action stutter: bool = all {
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    inner_refs' = inner_refs, outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_inner_release: bool = all {
     (inner_refs > 0),
     inner_refs' = (inner_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_outer_release: bool = all {
@@ -111,12 +76,7 @@ module catcher_settlement_escrow_interleaving {
     (inner_refs == 0),
     outer_before_inner' = (outer_before_inner or (inner_refs > 0)),
     outer_refs' = (outer_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
     inner_refs' = inner_refs,
   }
 
@@ -165,14 +125,8 @@ module neg_catcher_premature_retire {
   action close_root_admission: bool = all {
     admission_open,
     admission_open' = false,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_roots: bool = all {
@@ -180,12 +134,7 @@ module neg_catcher_premature_retire {
     not(admission_open),
     roots_retired_while_open' = (roots_retired_while_open or admission_open),
     roots_retired' = true,
-    admission_open' = admission_open,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
@@ -193,52 +142,28 @@ module neg_catcher_premature_retire {
     roots_retired,
     not(grace_acked),
     grace_acked' = true,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_descriptor: bool = all {
     descriptor_live,
     premature_descriptor_retire' = ((premature_descriptor_retire or not(grace_acked)) or ((inner_refs > 0) or (outer_refs > 0))),
     descriptor_live' = false,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
   action stutter: bool = all {
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    inner_refs' = inner_refs, outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_inner_release: bool = all {
     (inner_refs > 0),
     inner_refs' = (inner_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_outer_release: bool = all {
@@ -246,12 +171,7 @@ module neg_catcher_premature_retire {
     (inner_refs == 0),
     outer_before_inner' = (outer_before_inner or (inner_refs > 0)),
     outer_refs' = (outer_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
     inner_refs' = inner_refs,
   }
 
@@ -300,14 +220,8 @@ module neg_catcher_outer_before_inner {
   action close_root_admission: bool = all {
     admission_open,
     admission_open' = false,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_roots: bool = all {
@@ -315,12 +229,7 @@ module neg_catcher_outer_before_inner {
     not(admission_open),
     roots_retired_while_open' = (roots_retired_while_open or admission_open),
     roots_retired' = true,
-    admission_open' = admission_open,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
@@ -328,14 +237,8 @@ module neg_catcher_outer_before_inner {
     roots_retired,
     not(grace_acked),
     grace_acked' = true,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_descriptor: bool = all {
@@ -343,50 +246,27 @@ module neg_catcher_outer_before_inner {
     (grace_acked and ((inner_refs == 0) and (outer_refs == 0))),
     premature_descriptor_retire' = ((premature_descriptor_retire or not(grace_acked)) or ((inner_refs > 0) or (outer_refs > 0))),
     descriptor_live' = false,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
   action stutter: bool = all {
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    inner_refs' = inner_refs, outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_inner_release: bool = all {
     (inner_refs > 0),
     inner_refs' = (inner_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_outer_release: bool = all {
     (outer_refs > 0),
     outer_before_inner' = (outer_before_inner or (inner_refs > 0)),
     outer_refs' = (outer_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
     inner_refs' = inner_refs,
   }
 
@@ -435,26 +315,15 @@ module neg_catcher_retire_roots_while_open {
   action close_root_admission: bool = all {
     admission_open,
     admission_open' = false,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_roots: bool = all {
     not(roots_retired),
     roots_retired_while_open' = (roots_retired_while_open or admission_open),
     roots_retired' = true,
-    admission_open' = admission_open,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
@@ -462,14 +331,8 @@ module neg_catcher_retire_roots_while_open {
     roots_retired,
     not(grace_acked),
     grace_acked' = true,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action retire_descriptor: bool = all {
@@ -477,38 +340,20 @@ module neg_catcher_retire_roots_while_open {
     (grace_acked and ((inner_refs == 0) and (outer_refs == 0))),
     premature_descriptor_retire' = ((premature_descriptor_retire or not(grace_acked)) or ((inner_refs > 0) or (outer_refs > 0))),
     descriptor_live' = false,
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, roots_retired_while_open' = roots_retired_while_open, inner_refs' = inner_refs, outer_refs' = outer_refs,
     outer_before_inner' = outer_before_inner,
   }
 
   action stutter: bool = all {
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    inner_refs' = inner_refs,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    inner_refs' = inner_refs, outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_inner_release: bool = all {
     (inner_refs > 0),
     inner_refs' = (inner_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
-    outer_refs' = outer_refs,
-    outer_before_inner' = outer_before_inner,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
+    outer_refs' = outer_refs, outer_before_inner' = outer_before_inner,
   }
 
   action commit_outer_release: bool = all {
@@ -516,12 +361,7 @@ module neg_catcher_retire_roots_while_open {
     (inner_refs == 0),
     outer_before_inner' = (outer_before_inner or (inner_refs > 0)),
     outer_refs' = (outer_refs - 1),
-    admission_open' = admission_open,
-    roots_retired' = roots_retired,
-    grace_acked' = grace_acked,
-    descriptor_live' = descriptor_live,
-    premature_descriptor_retire' = premature_descriptor_retire,
-    roots_retired_while_open' = roots_retired_while_open,
+    admission_open' = admission_open, roots_retired' = roots_retired, grace_acked' = grace_acked, descriptor_live' = descriptor_live, premature_descriptor_retire' = premature_descriptor_retire, roots_retired_while_open' = roots_retired_while_open,
     inner_refs' = inner_refs,
   }
 

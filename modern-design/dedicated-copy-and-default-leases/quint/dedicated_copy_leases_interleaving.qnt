@@ -29,12 +29,7 @@ module dedicated_copy_leases_interleaving {
     not(buffer_retired),
     (lease_owner == 0),
     w1_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -48,9 +43,7 @@ module dedicated_copy_leases_interleaving {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w1_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
   }
 
   action w1_release: bool = all {
@@ -60,10 +53,7 @@ module dedicated_copy_leases_interleaving {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w1_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_check: bool = all {
@@ -71,12 +61,7 @@ module dedicated_copy_leases_interleaving {
     not(buffer_retired),
     (lease_owner == 0),
     w2_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -90,9 +75,7 @@ module dedicated_copy_leases_interleaving {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w2_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
   }
 
   action w2_fallback: bool = all {
@@ -101,12 +84,7 @@ module dedicated_copy_leases_interleaving {
     (lease_owner != 0),
     default_leases' = (default_leases + 1),
     w2_pc' = 3,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action burst_overcommit_claim: bool = all {
@@ -116,11 +94,7 @@ module dedicated_copy_leases_interleaving {
     lease_owner' = 1,
     dedicated_bytes' = (dedicated_bytes + 5),
     free_bytes' = (free_bytes - 5),
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_release: bool = all {
@@ -130,34 +104,20 @@ module dedicated_copy_leases_interleaving {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w2_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action retire_buffer: bool = all {
     not(buffer_retired),
     ((lease_owner == 0) and (dedicated_bytes == 0)),
     buffer_retired' = true,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
   action stutter: bool = all {
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
+    w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action step = any {
@@ -210,12 +170,7 @@ module neg_dcl_skip_lease_cas {
     not(buffer_retired),
     (lease_owner == 0),
     w1_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -228,9 +183,7 @@ module neg_dcl_skip_lease_cas {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w1_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
   }
 
   action w1_release: bool = all {
@@ -240,10 +193,7 @@ module neg_dcl_skip_lease_cas {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w1_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_check: bool = all {
@@ -251,12 +201,7 @@ module neg_dcl_skip_lease_cas {
     not(buffer_retired),
     (lease_owner == 0),
     w2_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -269,9 +214,7 @@ module neg_dcl_skip_lease_cas {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w2_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
   }
 
   action w2_fallback: bool = all {
@@ -280,12 +223,7 @@ module neg_dcl_skip_lease_cas {
     (lease_owner != 0),
     default_leases' = (default_leases + 1),
     w2_pc' = 3,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action burst_overcommit_claim: bool = all {
@@ -295,11 +233,7 @@ module neg_dcl_skip_lease_cas {
     lease_owner' = 1,
     dedicated_bytes' = (dedicated_bytes + 5),
     free_bytes' = (free_bytes - 5),
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_release: bool = all {
@@ -309,34 +243,20 @@ module neg_dcl_skip_lease_cas {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w2_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action retire_buffer: bool = all {
     not(buffer_retired),
     ((lease_owner == 0) and (dedicated_bytes == 0)),
     buffer_retired' = true,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
   action stutter: bool = all {
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
+    w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action step = any {
@@ -389,12 +309,7 @@ module neg_dcl_skip_capacity_cap {
     not(buffer_retired),
     (lease_owner == 0),
     w1_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -408,9 +323,7 @@ module neg_dcl_skip_capacity_cap {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w1_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
   }
 
   action w1_release: bool = all {
@@ -420,10 +333,7 @@ module neg_dcl_skip_capacity_cap {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w1_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_check: bool = all {
@@ -431,12 +341,7 @@ module neg_dcl_skip_capacity_cap {
     not(buffer_retired),
     (lease_owner == 0),
     w2_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -450,9 +355,7 @@ module neg_dcl_skip_capacity_cap {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w2_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
   }
 
   action w2_fallback: bool = all {
@@ -461,12 +364,7 @@ module neg_dcl_skip_capacity_cap {
     (lease_owner != 0),
     default_leases' = (default_leases + 1),
     w2_pc' = 3,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action burst_overcommit_claim: bool = all {
@@ -475,11 +373,7 @@ module neg_dcl_skip_capacity_cap {
     lease_owner' = 1,
     dedicated_bytes' = (dedicated_bytes + 5),
     free_bytes' = (free_bytes - 5),
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_release: bool = all {
@@ -489,34 +383,20 @@ module neg_dcl_skip_capacity_cap {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w2_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action retire_buffer: bool = all {
     not(buffer_retired),
     ((lease_owner == 0) and (dedicated_bytes == 0)),
     buffer_retired' = true,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
   action stutter: bool = all {
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
+    w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action step = any {
@@ -569,12 +449,7 @@ module neg_dcl_retire_with_active_lease {
     not(buffer_retired),
     (lease_owner == 0),
     w1_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -588,9 +463,7 @@ module neg_dcl_retire_with_active_lease {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w1_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc,
   }
 
   action w1_release: bool = all {
@@ -600,10 +473,7 @@ module neg_dcl_retire_with_active_lease {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w1_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_check: bool = all {
@@ -611,12 +481,7 @@ module neg_dcl_retire_with_active_lease {
     not(buffer_retired),
     (lease_owner == 0),
     w2_pc' = 1,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
     double_owner_bug' = double_owner_bug,
   }
 
@@ -630,9 +495,7 @@ module neg_dcl_retire_with_active_lease {
     dedicated_bytes' = (dedicated_bytes + 2),
     free_bytes' = (free_bytes - 2),
     w2_pc' = 2,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
   }
 
   action w2_fallback: bool = all {
@@ -641,12 +504,7 @@ module neg_dcl_retire_with_active_lease {
     (lease_owner != 0),
     default_leases' = (default_leases + 1),
     w2_pc' = 3,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action burst_overcommit_claim: bool = all {
@@ -656,11 +514,7 @@ module neg_dcl_retire_with_active_lease {
     lease_owner' = 1,
     dedicated_bytes' = (dedicated_bytes + 5),
     free_bytes' = (free_bytes - 5),
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action w2_release: bool = all {
@@ -670,33 +524,19 @@ module neg_dcl_retire_with_active_lease {
     dedicated_bytes' = 0,
     free_bytes' = 4,
     w2_pc' = 3,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    double_owner_bug' = double_owner_bug,
+    buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc, double_owner_bug' = double_owner_bug,
   }
 
   action retire_buffer: bool = all {
     not(buffer_retired),
     buffer_retired' = true,
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, default_leases' = default_leases, w1_pc' = w1_pc, w2_pc' = w2_pc,
     double_owner_bug' = double_owner_bug,
   }
 
   action stutter: bool = all {
-    lease_owner' = lease_owner,
-    dedicated_bytes' = dedicated_bytes,
-    free_bytes' = free_bytes,
-    buffer_retired' = buffer_retired,
-    default_leases' = default_leases,
-    w1_pc' = w1_pc,
-    w2_pc' = w2_pc,
-    double_owner_bug' = double_owner_bug,
+    lease_owner' = lease_owner, dedicated_bytes' = dedicated_bytes, free_bytes' = free_bytes, buffer_retired' = buffer_retired, default_leases' = default_leases, w1_pc' = w1_pc,
+    w2_pc' = w2_pc, double_owner_bug' = double_owner_bug,
   }
 
   action step = any {

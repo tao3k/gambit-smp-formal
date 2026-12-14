@@ -1,4 +1,5 @@
 import LeanPoo.Quint.Emit
+import LeanPoo.Quint.Loader
 import LeanPoo.Quint.Runner
 import PooQuintTraits
 import PooQuintTrackSpecs
@@ -38,6 +39,7 @@ import PooQuintModernSrfi230
 import PooQuintModernDynamicDomains
 import PooQuintModernEffectHandlers
 import PooQuintModernConcurrentMajor
+import PooQuintLoadedExtensions
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -93,6 +95,7 @@ open Gambit.Common.PooQuintModernSrfi230
 open Gambit.Common.PooQuintModernDynamicDomains
 open Gambit.Common.PooQuintModernEffectHandlers
 open Gambit.Common.PooQuintModernConcurrentMajor
+open Gambit.Common.PooQuintLoadedExtensions
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
     (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect)
@@ -262,15 +265,50 @@ private def verifyTargets : List LazyVerifyTarget :=
       "effect_handlers_contracts" 8 (fun _ => effectHandlersProjection),
     mkTarget "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt"
       "concurrent_major_satb_contracts" 6 (fun _ => concurrentMajorSatbProjection)
-      (some "concurrent_major_satb_base") ]
+      (some "concurrent_major_satb_base"),
+    -- Zero-rewrite POO extension inheriting existing on-disk .qnt via QntSpec.inheritFromFile
+    { relPath := fiberChannelWaiterBitPooExtArtifact.relPath
+      moduleName := "fiber_channel_waiter_bit_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => fiberChannelWaiterBitPooExtArtifact } ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>
     { relPath := t.relPath, moduleName := t.moduleName, artifact := t.artifact }
 
+private def directScanRoots : List String :=
+  ["common/quint", "official-gambit/quint", "modern-design"]
+
+private def findFlagVal (args : List String) (flag : String) : Option String :=
+  match args with
+  | k :: v :: rest => if k == flag then some v else findFlagVal (v :: rest) flag
+  | _ => none
+
+private def runLoadedCli (args : List String) : IO UInt32 := do
+  let hasExplicit := args.any (fun a => a == "--scan" || a == "--file")
+  if hasExplicit then
+    LeanPoo.Quint.runVerifyWithDirsCli [] [] args
+  else
+    let rootDir := (findFlagVal args "--root").getD "."
+    let projected : Std.HashSet String :=
+      verifyTargets.foldl (fun s t => s.insert t.relPath) {}
+    let mut directFiles : Array String := #[]
+    let mut seen : Std.HashSet String := {}
+    for dir in directScanRoots do
+      let found ← LeanPoo.Quint.discoverQuintPaths rootDir dir
+      for p in found do
+        if !projected.contains p && !seen.contains p then
+          seen := seen.insert p
+          directFiles := directFiles.push p
+    let fileArgs := directFiles.toList.foldl (fun acc p => acc ++ ["--file", p]) []
+    LeanPoo.Quint.runVerifyWithDirsCli [] [] (fileArgs ++ args)
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | "--verify" :: rest =>
       LeanPoo.Quint.runVerifyCli verifyTargets rest
+  | "--load" :: rest =>
+      runLoadedCli rest
   | _ =>
       LeanPoo.Quint.runLazyCli emitTargets args

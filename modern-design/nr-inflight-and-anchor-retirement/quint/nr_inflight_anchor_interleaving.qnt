@@ -25,12 +25,7 @@ module nr_inflight_anchor_interleaving {
   action prepare_escrow: bool = all {
     not(escrow_prepared),
     escrow_prepared' = true,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action pop_node: bool = all {
@@ -38,80 +33,45 @@ module nr_inflight_anchor_interleaving {
     (popped_nodes < 2),
     (not(escrow_sealed) and not(anchor_retired)),
     popped_nodes' = (popped_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action begin_token: bool = all {
     not(anchor_retired),
     (inflight_tokens < popped_nodes),
     inflight_tokens' = (inflight_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action confirm_token: bool = all {
     (confirmed_tokens < inflight_tokens),
     confirmed_tokens' = (confirmed_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action release_node: bool = all {
     (released_nodes < popped_nodes),
     (released_nodes < confirmed_tokens),
     released_nodes' = (released_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, anchor_retired' = anchor_retired,
   }
 
   action seal_escrow: bool = all {
     escrow_prepared,
     not(escrow_sealed),
     escrow_sealed' = true,
-    escrow_prepared' = escrow_prepared,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action retire_anchor: bool = all {
     not(anchor_retired),
     (escrow_sealed and ((confirmed_tokens == inflight_tokens) and (released_nodes == popped_nodes))),
     anchor_retired' = true,
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
   }
 
   action stutter: bool = all {
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
     anchor_retired' = anchor_retired,
   }
 
@@ -157,12 +117,7 @@ module neg_nria_retire_before_drain {
   action prepare_escrow: bool = all {
     not(escrow_prepared),
     escrow_prepared' = true,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action pop_node: bool = all {
@@ -170,79 +125,44 @@ module neg_nria_retire_before_drain {
     (popped_nodes < 2),
     (not(escrow_sealed) and not(anchor_retired)),
     popped_nodes' = (popped_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action begin_token: bool = all {
     not(anchor_retired),
     (inflight_tokens < popped_nodes),
     inflight_tokens' = (inflight_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action confirm_token: bool = all {
     (confirmed_tokens < inflight_tokens),
     confirmed_tokens' = (confirmed_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action release_node: bool = all {
     (released_nodes < popped_nodes),
     (released_nodes < confirmed_tokens),
     released_nodes' = (released_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, anchor_retired' = anchor_retired,
   }
 
   action seal_escrow: bool = all {
     escrow_prepared,
     not(escrow_sealed),
     escrow_sealed' = true,
-    escrow_prepared' = escrow_prepared,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action retire_anchor: bool = all {
     not(anchor_retired),
     anchor_retired' = true,
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
   }
 
   action stutter: bool = all {
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
     anchor_retired' = anchor_retired,
   }
 
@@ -288,12 +208,7 @@ module neg_nria_release_unconfirmed {
   action prepare_escrow: bool = all {
     not(escrow_prepared),
     escrow_prepared' = true,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action pop_node: bool = all {
@@ -301,79 +216,44 @@ module neg_nria_release_unconfirmed {
     (popped_nodes < 2),
     (not(escrow_sealed) and not(anchor_retired)),
     popped_nodes' = (popped_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action begin_token: bool = all {
     not(anchor_retired),
     (inflight_tokens < popped_nodes),
     inflight_tokens' = (inflight_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action confirm_token: bool = all {
     (confirmed_tokens < inflight_tokens),
     confirmed_tokens' = (confirmed_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action release_node: bool = all {
     (released_nodes < popped_nodes),
     released_nodes' = (released_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, anchor_retired' = anchor_retired,
   }
 
   action seal_escrow: bool = all {
     escrow_prepared,
     not(escrow_sealed),
     escrow_sealed' = true,
-    escrow_prepared' = escrow_prepared,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action retire_anchor: bool = all {
     not(anchor_retired),
     (escrow_sealed and ((confirmed_tokens == inflight_tokens) and (released_nodes == popped_nodes))),
     anchor_retired' = true,
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
   }
 
   action stutter: bool = all {
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
     anchor_retired' = anchor_retired,
   }
 
@@ -419,92 +299,52 @@ module neg_nria_pop_after_retire {
   action prepare_escrow: bool = all {
     not(escrow_prepared),
     escrow_prepared' = true,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action pop_node: bool = all {
     escrow_prepared,
     (popped_nodes < 2),
     popped_nodes' = (popped_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action begin_token: bool = all {
     not(anchor_retired),
     (inflight_tokens < popped_nodes),
     inflight_tokens' = (inflight_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action confirm_token: bool = all {
     (confirmed_tokens < inflight_tokens),
     confirmed_tokens' = (confirmed_tokens + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action release_node: bool = all {
     (released_nodes < popped_nodes),
     (released_nodes < confirmed_tokens),
     released_nodes' = (released_nodes + 1),
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, anchor_retired' = anchor_retired,
   }
 
   action seal_escrow: bool = all {
     escrow_prepared,
     not(escrow_sealed),
     escrow_sealed' = true,
-    escrow_prepared' = escrow_prepared,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
-    anchor_retired' = anchor_retired,
+    escrow_prepared' = escrow_prepared, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes, anchor_retired' = anchor_retired,
   }
 
   action retire_anchor: bool = all {
     not(anchor_retired),
     (escrow_sealed and ((confirmed_tokens == inflight_tokens) and (released_nodes == popped_nodes))),
     anchor_retired' = true,
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
   }
 
   action stutter: bool = all {
-    escrow_prepared' = escrow_prepared,
-    escrow_sealed' = escrow_sealed,
-    popped_nodes' = popped_nodes,
-    inflight_tokens' = inflight_tokens,
-    confirmed_tokens' = confirmed_tokens,
-    released_nodes' = released_nodes,
+    escrow_prepared' = escrow_prepared, escrow_sealed' = escrow_sealed, popped_nodes' = popped_nodes, inflight_tokens' = inflight_tokens, confirmed_tokens' = confirmed_tokens, released_nodes' = released_nodes,
     anchor_retired' = anchor_retired,
   }
 

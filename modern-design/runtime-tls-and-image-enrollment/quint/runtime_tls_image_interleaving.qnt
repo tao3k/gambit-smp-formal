@@ -24,24 +24,14 @@ module runtime_tls_image_interleaving {
   action publish_runtime: bool = all {
     not(runtime_published),
     runtime_published' = true,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_cache: bool = all {
     runtime_published,
     not(cache_published),
     cache_published' = true,
-    runtime_published' = runtime_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_fast: bool = all {
@@ -49,12 +39,7 @@ module runtime_tls_image_interleaving {
     not(fast_published),
     not(global_closing),
     fast_published' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action enroll_image: bool = all {
@@ -62,23 +47,13 @@ module runtime_tls_image_interleaving {
     (active_images < 2),
     not(global_closing),
     active_images' = (active_images + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action unload_image: bool = all {
     (active_images > 0),
     active_images' = (active_images - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action begin_global_close: bool = all {
@@ -86,11 +61,7 @@ module runtime_tls_image_interleaving {
     not(global_closing),
     global_closing' = true,
     fast_published' = false,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action derive_late_tsd: bool = all {
@@ -98,23 +69,13 @@ module runtime_tls_image_interleaving {
     not(finalizer_done),
     (late_tsd_pending < 2),
     late_tsd_pending' = (late_tsd_pending + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action drain_late_tsd: bool = all {
     (late_tsd_pending > 0),
     late_tsd_pending' = (late_tsd_pending - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action finish_finalizer: bool = all {
@@ -122,21 +83,11 @@ module runtime_tls_image_interleaving {
     not(finalizer_done),
     (((late_tsd_pending == 0) and not(fast_published)) and (active_images == 0)),
     finalizer_done' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
   }
 
   action stutter: bool = all {
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
     finalizer_done' = finalizer_done,
   }
 
@@ -184,36 +135,21 @@ module neg_rt_fast_during_close {
   action publish_runtime: bool = all {
     not(runtime_published),
     runtime_published' = true,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_cache: bool = all {
     runtime_published,
     not(cache_published),
     cache_published' = true,
-    runtime_published' = runtime_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_fast: bool = all {
     cache_published,
     not(fast_published),
     fast_published' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action enroll_image: bool = all {
@@ -221,23 +157,13 @@ module neg_rt_fast_during_close {
     (active_images < 2),
     not(global_closing),
     active_images' = (active_images + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action unload_image: bool = all {
     (active_images > 0),
     active_images' = (active_images - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action begin_global_close: bool = all {
@@ -245,11 +171,7 @@ module neg_rt_fast_during_close {
     not(global_closing),
     global_closing' = true,
     fast_published' = false,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action derive_late_tsd: bool = all {
@@ -257,23 +179,13 @@ module neg_rt_fast_during_close {
     not(finalizer_done),
     (late_tsd_pending < 2),
     late_tsd_pending' = (late_tsd_pending + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action drain_late_tsd: bool = all {
     (late_tsd_pending > 0),
     late_tsd_pending' = (late_tsd_pending - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action finish_finalizer: bool = all {
@@ -281,21 +193,11 @@ module neg_rt_fast_during_close {
     not(finalizer_done),
     (((late_tsd_pending == 0) and not(fast_published)) and (active_images == 0)),
     finalizer_done' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
   }
 
   action stutter: bool = all {
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
     finalizer_done' = finalizer_done,
   }
 
@@ -343,24 +245,14 @@ module neg_rt_enroll_after_close {
   action publish_runtime: bool = all {
     not(runtime_published),
     runtime_published' = true,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_cache: bool = all {
     runtime_published,
     not(cache_published),
     cache_published' = true,
-    runtime_published' = runtime_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_fast: bool = all {
@@ -368,35 +260,20 @@ module neg_rt_enroll_after_close {
     not(fast_published),
     not(global_closing),
     fast_published' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action enroll_image: bool = all {
     runtime_published,
     (active_images < 2),
     active_images' = (active_images + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action unload_image: bool = all {
     (active_images > 0),
     active_images' = (active_images - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action begin_global_close: bool = all {
@@ -404,11 +281,7 @@ module neg_rt_enroll_after_close {
     not(global_closing),
     global_closing' = true,
     fast_published' = false,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action derive_late_tsd: bool = all {
@@ -416,23 +289,13 @@ module neg_rt_enroll_after_close {
     not(finalizer_done),
     (late_tsd_pending < 2),
     late_tsd_pending' = (late_tsd_pending + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action drain_late_tsd: bool = all {
     (late_tsd_pending > 0),
     late_tsd_pending' = (late_tsd_pending - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action finish_finalizer: bool = all {
@@ -440,21 +303,11 @@ module neg_rt_enroll_after_close {
     not(finalizer_done),
     (((late_tsd_pending == 0) and not(fast_published)) and (active_images == 0)),
     finalizer_done' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
   }
 
   action stutter: bool = all {
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
     finalizer_done' = finalizer_done,
   }
 
@@ -502,24 +355,14 @@ module neg_rt_finalize_undrained {
   action publish_runtime: bool = all {
     not(runtime_published),
     runtime_published' = true,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_cache: bool = all {
     runtime_published,
     not(cache_published),
     cache_published' = true,
-    runtime_published' = runtime_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action publish_fast: bool = all {
@@ -527,12 +370,7 @@ module neg_rt_finalize_undrained {
     not(fast_published),
     not(global_closing),
     fast_published' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action enroll_image: bool = all {
@@ -540,23 +378,13 @@ module neg_rt_finalize_undrained {
     (active_images < 2),
     not(global_closing),
     active_images' = (active_images + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action unload_image: bool = all {
     (active_images > 0),
     active_images' = (active_images - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, finalizer_done' = finalizer_done,
   }
 
   action begin_global_close: bool = all {
@@ -564,11 +392,7 @@ module neg_rt_finalize_undrained {
     not(global_closing),
     global_closing' = true,
     fast_published' = false,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, late_tsd_pending' = late_tsd_pending, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action derive_late_tsd: bool = all {
@@ -576,44 +400,24 @@ module neg_rt_finalize_undrained {
     not(finalizer_done),
     (late_tsd_pending < 2),
     late_tsd_pending' = (late_tsd_pending + 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action drain_late_tsd: bool = all {
     (late_tsd_pending > 0),
     late_tsd_pending' = (late_tsd_pending - 1),
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    active_images' = active_images,
-    finalizer_done' = finalizer_done,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, active_images' = active_images, finalizer_done' = finalizer_done,
   }
 
   action finish_finalizer: bool = all {
     global_closing,
     not(finalizer_done),
     finalizer_done' = true,
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
   }
 
   action stutter: bool = all {
-    runtime_published' = runtime_published,
-    cache_published' = cache_published,
-    fast_published' = fast_published,
-    global_closing' = global_closing,
-    late_tsd_pending' = late_tsd_pending,
-    active_images' = active_images,
+    runtime_published' = runtime_published, cache_published' = cache_published, fast_published' = fast_published, global_closing' = global_closing, late_tsd_pending' = late_tsd_pending, active_images' = active_images,
     finalizer_done' = finalizer_done,
   }
 

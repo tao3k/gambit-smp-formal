@@ -28,7 +28,20 @@ verify-quint-emit:
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:
-    scripts/quint-runner.sh --verify --all --only "{{spec}}" --root .
+    scripts/quint-runner.sh --verify --all --only "{{spec}}" --root . --max-rss-mb 4096 --timeout-ms 120000
+
+# Fast 0-JVM Rust verification across all direct disk-loaded .qnt files via LeanPoo.Quint.Loader
+verify-quint-loaded:
+    scripts/quint-runner.sh --load --fast --root . --workers 4
+
+# Directly load and verify any .qnt file or directory on disk via LeanPoo.Quint.Loader (0 JVM, zero Lean rewrite)
+verify-quint-load path:
+    scripts/quint-runner.sh --load --fast --scan "{{path}}" --root . --workers 4
+
+# Fast 0-JVM Rust verification across all projected POO-QNT and direct disk-loaded .qnt specs
+verify-quint-fast:
+    scripts/quint-runner.sh --verify --fast --root . --workers 4 --quiet
+    scripts/quint-runner.sh --load --fast --root . --workers 4
 
 # Run GC-agnostic common SMP formal verification gate
 verify-common:
@@ -76,7 +89,7 @@ verify-quint-apalache:
     @just official-gambit verify-quint-apalache
     @just modern-design verify-quint-apalache-only
 
-verify-quint: verify-quint-tlc verify-quint-apalache
+verify-quint: verify-quint-tlc verify-quint-apalache verify-quint-loaded
 
 verify-cbmc:
     @just official-gambit verify-cbmc

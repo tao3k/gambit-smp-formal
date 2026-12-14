@@ -36,10 +36,7 @@ module cohort_admission_interleaving {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 1) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p1_leave: bool = all {
@@ -47,12 +44,7 @@ module cohort_admission_interleaving {
     p1_in_cohort' = false,
     issued' = (issued - 1),
     active' = (active - 1),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_admit_batch: bool = all {
@@ -65,10 +57,7 @@ module cohort_admission_interleaving {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 2) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_leave: bool = all {
@@ -76,25 +65,14 @@ module cohort_admission_interleaving {
     p2_in_cohort' = false,
     issued' = (issued - 2),
     active' = (active - 1),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action close_cohort: bool = all {
     not(cohort_closed),
     cohort_closed' = true,
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow,
+    admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action reclaim_cohort: bool = all {
@@ -103,25 +81,13 @@ module cohort_admission_interleaving {
     (active == 0),
     cohort_reclaimed' = true,
     reclaimed_while_active' = (reclaimed_while_active or (active > 0)),
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    budget_overflow' = budget_overflow,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, budget_overflow' = budget_overflow,
     admitted_after_close' = admitted_after_close,
   }
 
   action stutter: bool = all {
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed,
+    budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action step = any {
@@ -177,10 +143,7 @@ module neg_cohort_budget_overflow {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 1) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p1_leave: bool = all {
@@ -188,12 +151,7 @@ module neg_cohort_budget_overflow {
     p1_in_cohort' = false,
     issued' = (issued - 1),
     active' = (active - 1),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_admit_batch: bool = all {
@@ -205,10 +163,7 @@ module neg_cohort_budget_overflow {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 2) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_leave: bool = all {
@@ -216,25 +171,14 @@ module neg_cohort_budget_overflow {
     p2_in_cohort' = false,
     issued' = (issued - 2),
     active' = (active - 1),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action close_cohort: bool = all {
     not(cohort_closed),
     cohort_closed' = true,
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow,
+    admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action reclaim_cohort: bool = all {
@@ -243,25 +187,13 @@ module neg_cohort_budget_overflow {
     (active == 0),
     cohort_reclaimed' = true,
     reclaimed_while_active' = (reclaimed_while_active or (active > 0)),
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    budget_overflow' = budget_overflow,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, budget_overflow' = budget_overflow,
     admitted_after_close' = admitted_after_close,
   }
 
   action stutter: bool = all {
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed,
+    budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action step = any {
@@ -317,10 +249,7 @@ module neg_cohort_admit_after_close {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 1) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p1_leave: bool = all {
@@ -328,12 +257,7 @@ module neg_cohort_admit_after_close {
     p1_in_cohort' = false,
     issued' = (issued - 1),
     active' = (active - 1),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_admit_batch: bool = all {
@@ -345,10 +269,7 @@ module neg_cohort_admit_after_close {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 2) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_leave: bool = all {
@@ -356,25 +277,14 @@ module neg_cohort_admit_after_close {
     p2_in_cohort' = false,
     issued' = (issued - 2),
     active' = (active - 1),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action close_cohort: bool = all {
     not(cohort_closed),
     cohort_closed' = true,
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow,
+    admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action reclaim_cohort: bool = all {
@@ -383,25 +293,13 @@ module neg_cohort_admit_after_close {
     (active == 0),
     cohort_reclaimed' = true,
     reclaimed_while_active' = (reclaimed_while_active or (active > 0)),
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    budget_overflow' = budget_overflow,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, budget_overflow' = budget_overflow,
     admitted_after_close' = admitted_after_close,
   }
 
   action stutter: bool = all {
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed,
+    budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action step = any {
@@ -458,10 +356,7 @@ module neg_cohort_reclaim_while_active {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 1) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p1_leave: bool = all {
@@ -469,12 +364,7 @@ module neg_cohort_reclaim_while_active {
     p1_in_cohort' = false,
     issued' = (issued - 1),
     active' = (active - 1),
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_admit_batch: bool = all {
@@ -487,10 +377,7 @@ module neg_cohort_reclaim_while_active {
     active' = (active + 1),
     budget_overflow' = (budget_overflow or ((issued + 2) > 2)),
     admitted_after_close' = (admitted_after_close or cohort_closed),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action p2_leave: bool = all {
@@ -498,25 +385,14 @@ module neg_cohort_reclaim_while_active {
     p2_in_cohort' = false,
     issued' = (issued - 2),
     active' = (active - 1),
-    p1_in_cohort' = p1_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    p1_in_cohort' = p1_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action close_cohort: bool = all {
     not(cohort_closed),
     cohort_closed' = true,
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_reclaimed' = cohort_reclaimed, budget_overflow' = budget_overflow,
+    admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action reclaim_cohort: bool = all {
@@ -524,25 +400,13 @@ module neg_cohort_reclaim_while_active {
     not(cohort_reclaimed),
     cohort_reclaimed' = true,
     reclaimed_while_active' = (reclaimed_while_active or (active > 0)),
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    budget_overflow' = budget_overflow,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, budget_overflow' = budget_overflow,
     admitted_after_close' = admitted_after_close,
   }
 
   action stutter: bool = all {
-    issued' = issued,
-    active' = active,
-    p1_in_cohort' = p1_in_cohort,
-    p2_in_cohort' = p2_in_cohort,
-    cohort_closed' = cohort_closed,
-    cohort_reclaimed' = cohort_reclaimed,
-    budget_overflow' = budget_overflow,
-    admitted_after_close' = admitted_after_close,
-    reclaimed_while_active' = reclaimed_while_active,
+    issued' = issued, active' = active, p1_in_cohort' = p1_in_cohort, p2_in_cohort' = p2_in_cohort, cohort_closed' = cohort_closed, cohort_reclaimed' = cohort_reclaimed,
+    budget_overflow' = budget_overflow, admitted_after_close' = admitted_after_close, reclaimed_while_active' = reclaimed_while_active,
   }
 
   action step = any {

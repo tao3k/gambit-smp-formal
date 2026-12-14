@@ -27,24 +27,14 @@ module sfun_admission_leases_interleaving {
     not(section_retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -54,12 +44,7 @@ module sfun_admission_leases_interleaving {
     not(handoff_acked),
     guard_reserved' = true,
     handoff_acked' = true,
-    active_leases' = active_leases,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action alloc_marker_and_run_body: bool = all {
@@ -69,23 +54,13 @@ module sfun_admission_leases_interleaving {
     not(delivered),
     marker_held' = true,
     body_done' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action release_marker: bool = all {
     marker_held,
     marker_held' = false,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -94,12 +69,7 @@ module sfun_admission_leases_interleaving {
     not(delivered),
     not(marker_held),
     delivered' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -107,12 +77,7 @@ module sfun_admission_leases_interleaving {
     not(guard_closed),
     not(marker_held),
     guard_closed' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     section_retired' = section_retired,
   }
 
@@ -120,24 +85,13 @@ module sfun_admission_leases_interleaving {
     not(section_retired),
     ((active_leases == 0) and guard_closed),
     section_retired' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     guard_closed' = guard_closed,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
+    guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action step = any {
@@ -188,24 +142,14 @@ module neg_sf_deliver_with_marker {
     not(section_retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -215,12 +159,7 @@ module neg_sf_deliver_with_marker {
     not(handoff_acked),
     guard_reserved' = true,
     handoff_acked' = true,
-    active_leases' = active_leases,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action alloc_marker_and_run_body: bool = all {
@@ -230,23 +169,13 @@ module neg_sf_deliver_with_marker {
     not(delivered),
     marker_held' = true,
     body_done' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action release_marker: bool = all {
     marker_held,
     marker_held' = false,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -254,12 +183,7 @@ module neg_sf_deliver_with_marker {
     body_done,
     not(delivered),
     delivered' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -267,12 +191,7 @@ module neg_sf_deliver_with_marker {
     not(guard_closed),
     not(marker_held),
     guard_closed' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     section_retired' = section_retired,
   }
 
@@ -280,24 +199,13 @@ module neg_sf_deliver_with_marker {
     not(section_retired),
     ((active_leases == 0) and guard_closed),
     section_retired' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     guard_closed' = guard_closed,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
+    guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action step = any {
@@ -348,24 +256,14 @@ module neg_sf_close_guard_with_marker {
     not(section_retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -375,12 +273,7 @@ module neg_sf_close_guard_with_marker {
     not(handoff_acked),
     guard_reserved' = true,
     handoff_acked' = true,
-    active_leases' = active_leases,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action alloc_marker_and_run_body: bool = all {
@@ -390,23 +283,13 @@ module neg_sf_close_guard_with_marker {
     not(delivered),
     marker_held' = true,
     body_done' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action release_marker: bool = all {
     marker_held,
     marker_held' = false,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -415,24 +298,14 @@ module neg_sf_close_guard_with_marker {
     not(delivered),
     not(marker_held),
     delivered' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
   action close_guard: bool = all {
     not(guard_closed),
     guard_closed' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     section_retired' = section_retired,
   }
 
@@ -440,24 +313,13 @@ module neg_sf_close_guard_with_marker {
     not(section_retired),
     ((active_leases == 0) and guard_closed),
     section_retired' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     guard_closed' = guard_closed,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
+    guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action step = any {
@@ -508,24 +370,14 @@ module neg_sf_retire_with_leases {
     not(section_retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -535,12 +387,7 @@ module neg_sf_retire_with_leases {
     not(handoff_acked),
     guard_reserved' = true,
     handoff_acked' = true,
-    active_leases' = active_leases,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, marker_held' = marker_held, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action alloc_marker_and_run_body: bool = all {
@@ -550,23 +397,13 @@ module neg_sf_retire_with_leases {
     not(delivered),
     marker_held' = true,
     body_done' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, delivered' = delivered, guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action release_marker: bool = all {
     marker_held,
     marker_held' = false,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, body_done' = body_done, delivered' = delivered, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -575,12 +412,7 @@ module neg_sf_retire_with_leases {
     not(delivered),
     not(marker_held),
     delivered' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    guard_closed' = guard_closed,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, guard_closed' = guard_closed,
     section_retired' = section_retired,
   }
 
@@ -588,36 +420,20 @@ module neg_sf_retire_with_leases {
     not(guard_closed),
     not(marker_held),
     guard_closed' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     section_retired' = section_retired,
   }
 
   action retire_section: bool = all {
     not(section_retired),
     section_retired' = true,
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
     guard_closed' = guard_closed,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    guard_reserved' = guard_reserved,
-    handoff_acked' = handoff_acked,
-    marker_held' = marker_held,
-    body_done' = body_done,
-    delivered' = delivered,
-    guard_closed' = guard_closed,
-    section_retired' = section_retired,
+    active_leases' = active_leases, guard_reserved' = guard_reserved, handoff_acked' = handoff_acked, marker_held' = marker_held, body_done' = body_done, delivered' = delivered,
+    guard_closed' = guard_closed, section_retired' = section_retired,
   }
 
   action step = any {

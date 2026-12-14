@@ -21,42 +21,31 @@ module frame_cursor_roots_interleaving {
     (cursor_pos < 3),
     (cursor_pos <= 3),
     cursor_pos' = (cursor_pos + 1),
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action seal_frame: bool = all {
     not(frame_sealed),
     frame_sealed' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, scan_complete' = scan_complete,
   }
 
   action scan_one_root: bool = all {
     frame_sealed,
     (scanned_roots < cursor_pos),
     scanned_roots' = (scanned_roots + 1),
-    cursor_pos' = cursor_pos,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action finish_scan: bool = all {
     not(scan_complete),
     (frame_sealed and (scanned_roots == cursor_pos)),
     scan_complete' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed,
   }
 
   action stutter: bool = all {
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action step = any {
@@ -93,42 +82,31 @@ module neg_fcr_overflow_cursor {
     not(frame_sealed),
     (cursor_pos <= 3),
     cursor_pos' = (cursor_pos + 1),
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action seal_frame: bool = all {
     not(frame_sealed),
     frame_sealed' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, scan_complete' = scan_complete,
   }
 
   action scan_one_root: bool = all {
     frame_sealed,
     (scanned_roots < cursor_pos),
     scanned_roots' = (scanned_roots + 1),
-    cursor_pos' = cursor_pos,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action finish_scan: bool = all {
     not(scan_complete),
     (frame_sealed and (scanned_roots == cursor_pos)),
     scan_complete' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed,
   }
 
   action stutter: bool = all {
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action step = any {
@@ -165,42 +143,31 @@ module neg_fcr_push_after_seal {
     (cursor_pos < 3),
     (cursor_pos <= 3),
     cursor_pos' = (cursor_pos + 1),
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action seal_frame: bool = all {
     not(frame_sealed),
     frame_sealed' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, scan_complete' = scan_complete,
   }
 
   action scan_one_root: bool = all {
     frame_sealed,
     (scanned_roots < cursor_pos),
     scanned_roots' = (scanned_roots + 1),
-    cursor_pos' = cursor_pos,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action finish_scan: bool = all {
     not(scan_complete),
     (frame_sealed and (scanned_roots == cursor_pos)),
     scan_complete' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed,
   }
 
   action stutter: bool = all {
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action step = any {
@@ -238,41 +205,30 @@ module neg_fcr_finish_before_seal {
     (cursor_pos < 3),
     (cursor_pos <= 3),
     cursor_pos' = (cursor_pos + 1),
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action seal_frame: bool = all {
     not(frame_sealed),
     frame_sealed' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, scan_complete' = scan_complete,
   }
 
   action scan_one_root: bool = all {
     frame_sealed,
     (scanned_roots < cursor_pos),
     scanned_roots' = (scanned_roots + 1),
-    cursor_pos' = cursor_pos,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action finish_scan: bool = all {
     not(scan_complete),
     scan_complete' = true,
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed,
   }
 
   action stutter: bool = all {
-    cursor_pos' = cursor_pos,
-    scanned_roots' = scanned_roots,
-    frame_sealed' = frame_sealed,
-    scan_complete' = scan_complete,
+    cursor_pos' = cursor_pos, scanned_roots' = scanned_roots, frame_sealed' = frame_sealed, scan_complete' = scan_complete,
   }
 
   action step = any {

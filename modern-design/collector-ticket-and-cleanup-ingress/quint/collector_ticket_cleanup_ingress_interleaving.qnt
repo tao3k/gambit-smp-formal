@@ -31,101 +31,51 @@ module collector_ticket_cleanup_ingress_interleaving {
   action drain_active: bool = all {
     (active > 0),
     active' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action issue_cert: bool = all {
     (active == 0),
     (cert_layout != layout),
     cert_layout' = layout,
-    layout' = layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, active' = active, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action free_detached: bool = all {
     not(freed),
     ((cert_layout == layout) and (active == 0)),
     freed' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action stutter: bool = all {
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_child: bool = all {
     (child > 0),
     child' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_outer: bool = all {
     (outer > 0),
     (child == 0),
     outer' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action pay_debt: bool = all {
     (result_debt > 0),
     result_debt' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action retire_ingress: bool = all {
@@ -134,43 +84,22 @@ module collector_ticket_cleanup_ingress_interleaving {
     (child == 0),
     (result_debt == 0),
     retired' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, serving' = serving, ticket_head' = ticket_head,
   }
 
   action claim_ticket: bool = all {
     (ticket_head < 2),
     ticket_head' = (ticket_head + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving,
   }
 
   action serve_ticket: bool = all {
     (serving < ticket_head),
     serving' = (serving + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, ticket_head' = ticket_head,
   }
 
   action step = any {
@@ -227,101 +156,51 @@ module neg_cti_retire_with_debt {
   action drain_active: bool = all {
     (active > 0),
     active' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action issue_cert: bool = all {
     (active == 0),
     (cert_layout != layout),
     cert_layout' = layout,
-    layout' = layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, active' = active, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action free_detached: bool = all {
     not(freed),
     ((cert_layout == layout) and (active == 0)),
     freed' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action stutter: bool = all {
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_child: bool = all {
     (child > 0),
     child' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_outer: bool = all {
     (outer > 0),
     (child == 0),
     outer' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action pay_debt: bool = all {
     (result_debt > 0),
     result_debt' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action retire_ingress: bool = all {
@@ -329,43 +208,22 @@ module neg_cti_retire_with_debt {
     (outer == 0),
     (child == 0),
     retired' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, serving' = serving, ticket_head' = ticket_head,
   }
 
   action claim_ticket: bool = all {
     (ticket_head < 2),
     ticket_head' = (ticket_head + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving,
   }
 
   action serve_ticket: bool = all {
     (serving < ticket_head),
     serving' = (serving + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, ticket_head' = ticket_head,
   }
 
   action step = any {
@@ -422,100 +280,50 @@ module neg_cti_free_without_cert {
   action drain_active: bool = all {
     (active > 0),
     active' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action issue_cert: bool = all {
     (active == 0),
     (cert_layout != layout),
     cert_layout' = layout,
-    layout' = layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, active' = active, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action free_detached: bool = all {
     not(freed),
     freed' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action stutter: bool = all {
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_child: bool = all {
     (child > 0),
     child' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_outer: bool = all {
     (outer > 0),
     (child == 0),
     outer' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action pay_debt: bool = all {
     (result_debt > 0),
     result_debt' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action retire_ingress: bool = all {
@@ -524,43 +332,22 @@ module neg_cti_free_without_cert {
     (child == 0),
     (result_debt == 0),
     retired' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, serving' = serving, ticket_head' = ticket_head,
   }
 
   action claim_ticket: bool = all {
     (ticket_head < 2),
     ticket_head' = (ticket_head + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving,
   }
 
   action serve_ticket: bool = all {
     (serving < ticket_head),
     serving' = (serving + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, ticket_head' = ticket_head,
   }
 
   action step = any {
@@ -617,101 +404,51 @@ module neg_cti_serve_past_head {
   action drain_active: bool = all {
     (active > 0),
     active' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action issue_cert: bool = all {
     (active == 0),
     (cert_layout != layout),
     cert_layout' = layout,
-    layout' = layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, active' = active, freed' = freed, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action free_detached: bool = all {
     not(freed),
     ((cert_layout == layout) and (active == 0)),
     freed' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, outer' = outer, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action stutter: bool = all {
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_child: bool = all {
     (child > 0),
     child' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action settle_outer: bool = all {
     (outer > 0),
     (child == 0),
     outer' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, child' = child, result_debt' = result_debt,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action pay_debt: bool = all {
     (result_debt > 0),
     result_debt' = 0,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    retired' = retired,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    retired' = retired, serving' = serving, ticket_head' = ticket_head,
   }
 
   action retire_ingress: bool = all {
@@ -720,43 +457,22 @@ module neg_cti_serve_past_head {
     (child == 0),
     (result_debt == 0),
     retired' = true,
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    serving' = serving,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, serving' = serving, ticket_head' = ticket_head,
   }
 
   action claim_ticket: bool = all {
     (ticket_head < 2),
     ticket_head' = (ticket_head + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    serving' = serving,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, serving' = serving,
   }
 
   action serve_ticket: bool = all {
     (serving < 2),
     serving' = (serving + 1),
-    layout' = layout,
-    cert_layout' = cert_layout,
-    active' = active,
-    freed' = freed,
-    outer' = outer,
-    child' = child,
-    result_debt' = result_debt,
-    retired' = retired,
-    ticket_head' = ticket_head,
+    layout' = layout, cert_layout' = cert_layout, active' = active, freed' = freed, outer' = outer, child' = child,
+    result_debt' = result_debt, retired' = retired, ticket_head' = ticket_head,
   }
 
   action step = any {

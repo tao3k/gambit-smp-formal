@@ -30,40 +30,22 @@ module exit_domain_drain_interleaving {
     key_live,
     (lookup_pins < 2),
     lookup_pins' = (lookup_pins + 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action release_lookup_pin: bool = all {
     (lookup_pins > 0),
     lookup_pins' = (lookup_pins - 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action resolve_unknown_callback: bool = all {
     unknown_active,
     unknown_active' = false,
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action finish_callback_drain: bool = all {
@@ -71,12 +53,7 @@ module exit_domain_drain_interleaving {
     not(unknown_active),
     drained_while_unknown' = (drained_while_unknown or unknown_active),
     phase' = 2,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
     freed_while_attached' = freed_while_attached,
   }
 
@@ -86,12 +63,7 @@ module exit_domain_drain_interleaving {
     slot_attached,
     slot_attached' = false,
     phase' = 3,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached,
     drained_while_unknown' = drained_while_unknown,
   }
 
@@ -102,12 +74,7 @@ module exit_domain_drain_interleaving {
     freed_while_attached' = (freed_while_attached or slot_attached),
     tsd_data_live' = false,
     phase' = 4,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, drained_while_unknown' = drained_while_unknown,
   }
 
   action retire_key: bool = all {
@@ -117,24 +84,12 @@ module exit_domain_drain_interleaving {
     key_retired_with_pin' = (key_retired_with_pin or (lookup_pins > 0)),
     key_live' = false,
     phase' = 6,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live,
+    key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action step = any {
@@ -183,40 +138,22 @@ module neg_edd_retire_with_pin {
     key_live,
     (lookup_pins < 2),
     lookup_pins' = (lookup_pins + 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action release_lookup_pin: bool = all {
     (lookup_pins > 0),
     lookup_pins' = (lookup_pins - 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action resolve_unknown_callback: bool = all {
     unknown_active,
     unknown_active' = false,
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action finish_callback_drain: bool = all {
@@ -224,12 +161,7 @@ module neg_edd_retire_with_pin {
     not(unknown_active),
     drained_while_unknown' = (drained_while_unknown or unknown_active),
     phase' = 2,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
     freed_while_attached' = freed_while_attached,
   }
 
@@ -239,12 +171,7 @@ module neg_edd_retire_with_pin {
     slot_attached,
     slot_attached' = false,
     phase' = 3,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached,
     drained_while_unknown' = drained_while_unknown,
   }
 
@@ -255,12 +182,7 @@ module neg_edd_retire_with_pin {
     freed_while_attached' = (freed_while_attached or slot_attached),
     tsd_data_live' = false,
     phase' = 4,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, drained_while_unknown' = drained_while_unknown,
   }
 
   action retire_key: bool = all {
@@ -269,24 +191,12 @@ module neg_edd_retire_with_pin {
     key_retired_with_pin' = (key_retired_with_pin or (lookup_pins > 0)),
     key_live' = false,
     phase' = 6,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live,
+    key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action step = any {
@@ -335,40 +245,22 @@ module neg_edd_free_while_attached {
     key_live,
     (lookup_pins < 2),
     lookup_pins' = (lookup_pins + 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action release_lookup_pin: bool = all {
     (lookup_pins > 0),
     lookup_pins' = (lookup_pins - 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action resolve_unknown_callback: bool = all {
     unknown_active,
     unknown_active' = false,
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action finish_callback_drain: bool = all {
@@ -376,12 +268,7 @@ module neg_edd_free_while_attached {
     not(unknown_active),
     drained_while_unknown' = (drained_while_unknown or unknown_active),
     phase' = 2,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
     freed_while_attached' = freed_while_attached,
   }
 
@@ -391,12 +278,7 @@ module neg_edd_free_while_attached {
     slot_attached,
     slot_attached' = false,
     phase' = 3,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached,
     drained_while_unknown' = drained_while_unknown,
   }
 
@@ -406,12 +288,7 @@ module neg_edd_free_while_attached {
     freed_while_attached' = (freed_while_attached or slot_attached),
     tsd_data_live' = false,
     phase' = 4,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, drained_while_unknown' = drained_while_unknown,
   }
 
   action retire_key: bool = all {
@@ -421,24 +298,12 @@ module neg_edd_free_while_attached {
     key_retired_with_pin' = (key_retired_with_pin or (lookup_pins > 0)),
     key_live' = false,
     phase' = 6,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live,
+    key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action step = any {
@@ -487,52 +352,29 @@ module neg_edd_drain_while_unknown {
     key_live,
     (lookup_pins < 2),
     lookup_pins' = (lookup_pins + 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action release_lookup_pin: bool = all {
     (lookup_pins > 0),
     lookup_pins' = (lookup_pins - 1),
-    phase' = phase,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action resolve_unknown_callback: bool = all {
     unknown_active,
     unknown_active' = false,
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
+    freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action finish_callback_drain: bool = all {
     (phase < 2),
     drained_while_unknown' = (drained_while_unknown or unknown_active),
     phase' = 2,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin,
     freed_while_attached' = freed_while_attached,
   }
 
@@ -542,12 +384,7 @@ module neg_edd_drain_while_unknown {
     slot_attached,
     slot_attached' = false,
     phase' = 3,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, tsd_data_live' = tsd_data_live, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached,
     drained_while_unknown' = drained_while_unknown,
   }
 
@@ -558,12 +395,7 @@ module neg_edd_drain_while_unknown {
     freed_while_attached' = (freed_while_attached or slot_attached),
     tsd_data_live' = false,
     phase' = 4,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, key_live' = key_live, key_retired_with_pin' = key_retired_with_pin, drained_while_unknown' = drained_while_unknown,
   }
 
   action retire_key: bool = all {
@@ -573,24 +405,12 @@ module neg_edd_drain_while_unknown {
     key_retired_with_pin' = (key_retired_with_pin or (lookup_pins > 0)),
     key_live' = false,
     phase' = 6,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    lookup_pins' = lookup_pins,
-    unknown_active' = unknown_active,
-    slot_attached' = slot_attached,
-    tsd_data_live' = tsd_data_live,
-    key_live' = key_live,
-    key_retired_with_pin' = key_retired_with_pin,
-    freed_while_attached' = freed_while_attached,
-    drained_while_unknown' = drained_while_unknown,
+    phase' = phase, lookup_pins' = lookup_pins, unknown_active' = unknown_active, slot_attached' = slot_attached, tsd_data_live' = tsd_data_live, key_live' = key_live,
+    key_retired_with_pin' = key_retired_with_pin, freed_while_attached' = freed_while_attached, drained_while_unknown' = drained_while_unknown,
   }
 
   action step = any {

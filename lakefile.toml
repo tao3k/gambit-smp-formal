@@ -13,7 +13,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "1bd9a9a0a61f042e64ba9fa10b0cd44b838c36e4"
+rev = "f266b0ddd120fdeaef2892c5b2874aaeee47838d"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -89,6 +89,7 @@ roots = [
   "PooQuintModernDynamicDomains",
   "PooQuintModernEffectHandlers",
   "PooQuintModernConcurrentMajor",
+  "PooQuintLoadedExtensions",
 ]
 
 [[lean_lib]]

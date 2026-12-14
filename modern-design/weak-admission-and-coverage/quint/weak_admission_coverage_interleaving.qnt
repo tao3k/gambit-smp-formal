@@ -30,15 +30,8 @@ module weak_admission_coverage_interleaving {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action open_weak: bool = all {
@@ -47,14 +40,8 @@ module weak_admission_coverage_interleaving {
     not(weak_finished),
     weak_open' = true,
     premature_weak' = (premature_weak or not(strong_frozen)),
-    strong_frozen' = strong_frozen,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action admit_producer: bool = all {
@@ -63,14 +50,8 @@ module weak_admission_coverage_interleaving {
     (admitted < 3),
     admitted' = (admitted + 1),
     pending' = (pending + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, settled' = settled, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action settle_task: bool = all {
@@ -78,14 +59,8 @@ module weak_admission_coverage_interleaving {
     (pending > 0),
     pending' = (pending - 1),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action finish_weak: bool = all {
@@ -94,14 +69,8 @@ module weak_admission_coverage_interleaving {
     (pending == 0),
     weak_finished' = true,
     finished_with_pending' = (finished_with_pending or (pending > 0)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action cleanup: bool = all {
@@ -110,27 +79,13 @@ module weak_admission_coverage_interleaving {
     weak_finished,
     cleaned_up' = true,
     cleaned_before_finish' = (cleaned_before_finish or not(weak_finished)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending,
+    settled' = settled, premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action step = any {
@@ -178,15 +133,8 @@ module neg_wac_open_before_freeze {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action open_weak: bool = all {
@@ -194,14 +142,8 @@ module neg_wac_open_before_freeze {
     not(weak_finished),
     weak_open' = true,
     premature_weak' = (premature_weak or not(strong_frozen)),
-    strong_frozen' = strong_frozen,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action admit_producer: bool = all {
@@ -210,14 +152,8 @@ module neg_wac_open_before_freeze {
     (admitted < 3),
     admitted' = (admitted + 1),
     pending' = (pending + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, settled' = settled, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action settle_task: bool = all {
@@ -225,14 +161,8 @@ module neg_wac_open_before_freeze {
     (pending > 0),
     pending' = (pending - 1),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action finish_weak: bool = all {
@@ -241,14 +171,8 @@ module neg_wac_open_before_freeze {
     (pending == 0),
     weak_finished' = true,
     finished_with_pending' = (finished_with_pending or (pending > 0)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action cleanup: bool = all {
@@ -257,27 +181,13 @@ module neg_wac_open_before_freeze {
     weak_finished,
     cleaned_up' = true,
     cleaned_before_finish' = (cleaned_before_finish or not(weak_finished)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending,
+    settled' = settled, premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action step = any {
@@ -325,15 +235,8 @@ module neg_wac_finish_with_pending {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action open_weak: bool = all {
@@ -342,14 +245,8 @@ module neg_wac_finish_with_pending {
     not(weak_finished),
     weak_open' = true,
     premature_weak' = (premature_weak or not(strong_frozen)),
-    strong_frozen' = strong_frozen,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action admit_producer: bool = all {
@@ -358,14 +255,8 @@ module neg_wac_finish_with_pending {
     (admitted < 3),
     admitted' = (admitted + 1),
     pending' = (pending + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, settled' = settled, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action settle_task: bool = all {
@@ -373,14 +264,8 @@ module neg_wac_finish_with_pending {
     (pending > 0),
     pending' = (pending - 1),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action finish_weak: bool = all {
@@ -388,14 +273,8 @@ module neg_wac_finish_with_pending {
     not(weak_finished),
     weak_finished' = true,
     finished_with_pending' = (finished_with_pending or (pending > 0)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action cleanup: bool = all {
@@ -404,27 +283,13 @@ module neg_wac_finish_with_pending {
     weak_finished,
     cleaned_up' = true,
     cleaned_before_finish' = (cleaned_before_finish or not(weak_finished)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending,
+    settled' = settled, premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action step = any {
@@ -472,15 +337,8 @@ module neg_wac_cleanup_before_finish {
   action freeze_strong: bool = all {
     not(strong_frozen),
     strong_frozen' = true,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action open_weak: bool = all {
@@ -489,14 +347,8 @@ module neg_wac_cleanup_before_finish {
     not(weak_finished),
     weak_open' = true,
     premature_weak' = (premature_weak or not(strong_frozen)),
-    strong_frozen' = strong_frozen,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action admit_producer: bool = all {
@@ -505,14 +357,8 @@ module neg_wac_cleanup_before_finish {
     (admitted < 3),
     admitted' = (admitted + 1),
     pending' = (pending + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, settled' = settled, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action settle_task: bool = all {
@@ -520,14 +366,8 @@ module neg_wac_cleanup_before_finish {
     (pending > 0),
     pending' = (pending - 1),
     settled' = (settled + 1),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, premature_weak' = premature_weak,
+    finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action finish_weak: bool = all {
@@ -536,14 +376,8 @@ module neg_wac_cleanup_before_finish {
     (pending == 0),
     weak_finished' = true,
     finished_with_pending' = (finished_with_pending or (pending > 0)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action cleanup: bool = all {
@@ -551,27 +385,13 @@ module neg_wac_cleanup_before_finish {
     not(cleaned_up),
     cleaned_up' = true,
     cleaned_before_finish' = (cleaned_before_finish or not(weak_finished)),
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, admitted' = admitted, pending' = pending, settled' = settled,
+    premature_weak' = premature_weak, finished_with_pending' = finished_with_pending,
   }
 
   action stutter: bool = all {
-    strong_frozen' = strong_frozen,
-    weak_open' = weak_open,
-    weak_finished' = weak_finished,
-    cleaned_up' = cleaned_up,
-    admitted' = admitted,
-    pending' = pending,
-    settled' = settled,
-    premature_weak' = premature_weak,
-    finished_with_pending' = finished_with_pending,
-    cleaned_before_finish' = cleaned_before_finish,
+    strong_frozen' = strong_frozen, weak_open' = weak_open, weak_finished' = weak_finished, cleaned_up' = cleaned_up, admitted' = admitted, pending' = pending,
+    settled' = settled, premature_weak' = premature_weak, finished_with_pending' = finished_with_pending, cleaned_before_finish' = cleaned_before_finish,
   }
 
   action step = any {

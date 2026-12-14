@@ -28,24 +28,14 @@ module host_admission_platform_leases_interleaving {
     not(retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
@@ -53,71 +43,40 @@ module host_admission_platform_leases_interleaving {
     not(free_applied),
     free_applied' = true,
     free_family' = alloc_family,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action retire_provider: bool = all {
     not(retired),
     (active_leases == 0),
     retired' = true,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
+    cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action trigger_gc: bool = all {
     (gc_epoch < 3),
     gc_epoch' = (gc_epoch + 1),
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action reload_cursor: bool = all {
     (cursor_epoch < gc_epoch),
     cursor_epoch' = gc_epoch,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action compiled_write: bool = all {
     (cursor_epoch == gc_epoch),
     stale_write_bug' = stale_write_bug,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     cursor_epoch' = cursor_epoch,
   }
 
@@ -168,24 +127,14 @@ module neg_hapl_mismatch_free_family {
     not(retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
@@ -193,71 +142,40 @@ module neg_hapl_mismatch_free_family {
     not(free_applied),
     free_applied' = true,
     free_family' = 2,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action retire_provider: bool = all {
     not(retired),
     (active_leases == 0),
     retired' = true,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
+    cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action trigger_gc: bool = all {
     (gc_epoch < 3),
     gc_epoch' = (gc_epoch + 1),
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action reload_cursor: bool = all {
     (cursor_epoch < gc_epoch),
     cursor_epoch' = gc_epoch,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action compiled_write: bool = all {
     (cursor_epoch == gc_epoch),
     stale_write_bug' = stale_write_bug,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     cursor_epoch' = cursor_epoch,
   }
 
@@ -308,24 +226,14 @@ module neg_hapl_retire_with_leases {
     not(retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
@@ -333,70 +241,39 @@ module neg_hapl_retire_with_leases {
     not(free_applied),
     free_applied' = true,
     free_family' = alloc_family,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action retire_provider: bool = all {
     not(retired),
     retired' = true,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
+    cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action trigger_gc: bool = all {
     (gc_epoch < 3),
     gc_epoch' = (gc_epoch + 1),
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action reload_cursor: bool = all {
     (cursor_epoch < gc_epoch),
     cursor_epoch' = gc_epoch,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action compiled_write: bool = all {
     (cursor_epoch == gc_epoch),
     stale_write_bug' = stale_write_bug,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     cursor_epoch' = cursor_epoch,
   }
 
@@ -447,24 +324,14 @@ module neg_hapl_stale_compiled_write {
     not(retired),
     (active_leases < 2),
     active_leases' = (active_leases + 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action release_lease: bool = all {
     (active_leases > 0),
     active_leases' = (active_leases - 1),
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
@@ -472,70 +339,39 @@ module neg_hapl_stale_compiled_write {
     not(free_applied),
     free_applied' = true,
     free_family' = alloc_family,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, retired' = retired, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action retire_provider: bool = all {
     not(retired),
     (active_leases == 0),
     retired' = true,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, gc_epoch' = gc_epoch, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action stutter: bool = all {
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
-    cursor_epoch' = cursor_epoch,
-    stale_write_bug' = stale_write_bug,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
+    cursor_epoch' = cursor_epoch, stale_write_bug' = stale_write_bug,
   }
 
   action trigger_gc: bool = all {
     (gc_epoch < 3),
     gc_epoch' = (gc_epoch + 1),
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    cursor_epoch' = cursor_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, cursor_epoch' = cursor_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action reload_cursor: bool = all {
     (cursor_epoch < gc_epoch),
     cursor_epoch' = gc_epoch,
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     stale_write_bug' = stale_write_bug,
   }
 
   action compiled_write: bool = all {
     stale_write_bug' = (stale_write_bug or (cursor_epoch != gc_epoch)),
-    active_leases' = active_leases,
-    alloc_family' = alloc_family,
-    free_family' = free_family,
-    free_applied' = free_applied,
-    retired' = retired,
-    gc_epoch' = gc_epoch,
+    active_leases' = active_leases, alloc_family' = alloc_family, free_family' = free_family, free_applied' = free_applied, retired' = retired, gc_epoch' = gc_epoch,
     cursor_epoch' = cursor_epoch,
   }
 

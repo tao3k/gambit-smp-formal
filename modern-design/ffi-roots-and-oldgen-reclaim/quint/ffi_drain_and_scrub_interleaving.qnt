@@ -23,11 +23,7 @@ module ffi_drain_and_scrub_interleaving {
     (phase == 0),
     not(gc_active),
     phase' = 1,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action controller_finish_drain: bool = all {
@@ -35,11 +31,7 @@ module ffi_drain_and_scrub_interleaving {
     not(w1_borrowed),
     not(w2_borrowed),
     phase' = 2,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_enter_safepoint: bool = all {
@@ -48,30 +40,17 @@ module ffi_drain_and_scrub_interleaving {
     not(w1_raw_f64),
     not(w2_raw_f64),
     gc_active' = true,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_exit_safepoint: bool = all {
     gc_active,
     gc_active' = false,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_enter_ffi: bool = all {
@@ -80,32 +59,21 @@ module ffi_drain_and_scrub_interleaving {
     not(w1_borrowed),
     w1_borrowed' = true,
     w1_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_scrub_f64: bool = all {
     w1_raw_f64,
     not(gc_active),
     w1_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_exit_ffi: bool = all {
     w1_borrowed,
     not(w1_raw_f64),
     w1_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w2_enter_ffi: bool = all {
@@ -114,32 +82,21 @@ module ffi_drain_and_scrub_interleaving {
     not(w2_borrowed),
     w2_borrowed' = true,
     w2_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_scrub_f64: bool = all {
     w2_raw_f64,
     not(gc_active),
     w2_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_exit_ffi: bool = all {
     w2_borrowed,
     not(w2_raw_f64),
     w2_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action step = any {
@@ -188,11 +145,7 @@ module neg_ffi_unscrubbed_f64_at_gc {
     (phase == 0),
     not(gc_active),
     phase' = 1,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action controller_finish_drain: bool = all {
@@ -200,11 +153,7 @@ module neg_ffi_unscrubbed_f64_at_gc {
     not(w1_borrowed),
     not(w2_borrowed),
     phase' = 2,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_enter_safepoint: bool = all {
@@ -212,30 +161,17 @@ module neg_ffi_unscrubbed_f64_at_gc {
     not(gc_active),
     not(w2_raw_f64),
     gc_active' = true,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_exit_safepoint: bool = all {
     gc_active,
     gc_active' = false,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_enter_ffi: bool = all {
@@ -244,32 +180,21 @@ module neg_ffi_unscrubbed_f64_at_gc {
     not(w1_borrowed),
     w1_borrowed' = true,
     w1_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_scrub_f64: bool = all {
     w1_raw_f64,
     not(gc_active),
     w1_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_exit_ffi: bool = all {
     w1_borrowed,
     not(w1_raw_f64),
     w1_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w2_enter_ffi: bool = all {
@@ -278,32 +203,21 @@ module neg_ffi_unscrubbed_f64_at_gc {
     not(w2_borrowed),
     w2_borrowed' = true,
     w2_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_scrub_f64: bool = all {
     w2_raw_f64,
     not(gc_active),
     w2_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_exit_ffi: bool = all {
     w2_borrowed,
     not(w2_raw_f64),
     w2_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action step = any {
@@ -352,11 +266,7 @@ module neg_ffi_gc_during_drain {
     (phase == 0),
     not(gc_active),
     phase' = 1,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action controller_finish_drain: bool = all {
@@ -364,11 +274,7 @@ module neg_ffi_gc_during_drain {
     not(w1_borrowed),
     not(w2_borrowed),
     phase' = 2,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_enter_safepoint: bool = all {
@@ -376,30 +282,17 @@ module neg_ffi_gc_during_drain {
     not(w1_raw_f64),
     not(w2_raw_f64),
     gc_active' = true,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_exit_safepoint: bool = all {
     gc_active,
     gc_active' = false,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_enter_ffi: bool = all {
@@ -408,32 +301,21 @@ module neg_ffi_gc_during_drain {
     not(w1_borrowed),
     w1_borrowed' = true,
     w1_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_scrub_f64: bool = all {
     w1_raw_f64,
     not(gc_active),
     w1_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_exit_ffi: bool = all {
     w1_borrowed,
     not(w1_raw_f64),
     w1_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w2_enter_ffi: bool = all {
@@ -442,32 +324,21 @@ module neg_ffi_gc_during_drain {
     not(w2_borrowed),
     w2_borrowed' = true,
     w2_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_scrub_f64: bool = all {
     w2_raw_f64,
     not(gc_active),
     w2_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_exit_ffi: bool = all {
     w2_borrowed,
     not(w2_raw_f64),
     w2_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action step = any {
@@ -516,22 +387,14 @@ module neg_ffi_close_with_live_borrow {
     (phase == 0),
     not(gc_active),
     phase' = 1,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action controller_finish_drain: bool = all {
     (phase == 1),
     not(w2_borrowed),
     phase' = 2,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_enter_safepoint: bool = all {
@@ -540,30 +403,17 @@ module neg_ffi_close_with_live_borrow {
     not(w1_raw_f64),
     not(w2_raw_f64),
     gc_active' = true,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action gc_exit_safepoint: bool = all {
     gc_active,
     gc_active' = false,
-    phase' = phase,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_enter_ffi: bool = all {
@@ -572,32 +422,21 @@ module neg_ffi_close_with_live_borrow {
     not(w1_borrowed),
     w1_borrowed' = true,
     w1_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_scrub_f64: bool = all {
     w1_raw_f64,
     not(gc_active),
     w1_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w2_raw_f64' = w2_raw_f64,
   }
 
   action w1_exit_ffi: bool = all {
     w1_borrowed,
     not(w1_raw_f64),
     w1_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action w2_enter_ffi: bool = all {
@@ -606,32 +445,21 @@ module neg_ffi_close_with_live_borrow {
     not(w2_borrowed),
     w2_borrowed' = true,
     w2_raw_f64' = true,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_scrub_f64: bool = all {
     w2_raw_f64,
     not(gc_active),
     w2_raw_f64' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w2_borrowed' = w2_borrowed,
-    w1_raw_f64' = w1_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w2_borrowed' = w2_borrowed, w1_raw_f64' = w1_raw_f64,
   }
 
   action w2_exit_ffi: bool = all {
     w2_borrowed,
     not(w2_raw_f64),
     w2_borrowed' = false,
-    phase' = phase,
-    gc_active' = gc_active,
-    w1_borrowed' = w1_borrowed,
-    w1_raw_f64' = w1_raw_f64,
-    w2_raw_f64' = w2_raw_f64,
+    phase' = phase, gc_active' = gc_active, w1_borrowed' = w1_borrowed, w1_raw_f64' = w1_raw_f64, w2_raw_f64' = w2_raw_f64,
   }
 
   action step = any {

@@ -29,23 +29,13 @@ module converter_owner_bridge_interleaving {
     (active < 2),
     active' = (active + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action exit_active: bool = all {
     (active > 0),
     active' = (active - 1),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -55,23 +45,13 @@ module converter_owner_bridge_interleaving {
     (borrowers < 2),
     borrowers' = (borrowers + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action release_borrower: bool = all {
     (borrowers > 0),
     borrowers' = (borrowers - 1),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -82,12 +62,7 @@ module converter_owner_bridge_interleaving {
     (borrowers == 0),
     final_signed' = true,
     signed_with_borrower' = (signed_with_borrower or (borrowers > 0)),
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    owner_closed' = owner_closed,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, owner_closed' = owner_closed, closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action owner_close_local: bool = all {
@@ -96,35 +71,20 @@ module converter_owner_bridge_interleaving {
     owner_closed' = true,
     valid' = false,
     closed_before_sign' = (closed_before_sign or not(final_signed)),
-    active' = active,
-    borrowers' = borrowers,
-    final_signed' = final_signed,
-    signed_with_borrower' = signed_with_borrower,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, final_signed' = final_signed, signed_with_borrower' = signed_with_borrower, reused_after_close' = reused_after_close,
   }
 
   action late_escape_use: bool = all {
     owner_closed,
     valid,
     reused_after_close' = true,
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
     closed_before_sign' = closed_before_sign,
   }
 
   action stutter: bool = all {
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
+    closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action step = any {
@@ -176,23 +136,13 @@ module neg_cb_sign_with_live_borrower {
     (active < 2),
     active' = (active + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action exit_active: bool = all {
     (active > 0),
     active' = (active - 1),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -202,23 +152,13 @@ module neg_cb_sign_with_live_borrower {
     (borrowers < 2),
     borrowers' = (borrowers + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action release_borrower: bool = all {
     (borrowers > 0),
     borrowers' = (borrowers - 1),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -228,12 +168,7 @@ module neg_cb_sign_with_live_borrower {
     (active == 0),
     final_signed' = true,
     signed_with_borrower' = (signed_with_borrower or (borrowers > 0)),
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    owner_closed' = owner_closed,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, owner_closed' = owner_closed, closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action owner_close_local: bool = all {
@@ -242,35 +177,20 @@ module neg_cb_sign_with_live_borrower {
     owner_closed' = true,
     valid' = false,
     closed_before_sign' = (closed_before_sign or not(final_signed)),
-    active' = active,
-    borrowers' = borrowers,
-    final_signed' = final_signed,
-    signed_with_borrower' = signed_with_borrower,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, final_signed' = final_signed, signed_with_borrower' = signed_with_borrower, reused_after_close' = reused_after_close,
   }
 
   action late_escape_use: bool = all {
     owner_closed,
     valid,
     reused_after_close' = true,
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
     closed_before_sign' = closed_before_sign,
   }
 
   action stutter: bool = all {
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
+    closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action step = any {
@@ -322,23 +242,13 @@ module neg_cb_close_before_final_use {
     (active < 2),
     active' = (active + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action exit_active: bool = all {
     (active > 0),
     active' = (active - 1),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -348,23 +258,13 @@ module neg_cb_close_before_final_use {
     (borrowers < 2),
     borrowers' = (borrowers + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action release_borrower: bool = all {
     (borrowers > 0),
     borrowers' = (borrowers - 1),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -375,12 +275,7 @@ module neg_cb_close_before_final_use {
     (borrowers == 0),
     final_signed' = true,
     signed_with_borrower' = (signed_with_borrower or (borrowers > 0)),
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    owner_closed' = owner_closed,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, owner_closed' = owner_closed, closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action owner_close_local: bool = all {
@@ -388,35 +283,20 @@ module neg_cb_close_before_final_use {
     owner_closed' = true,
     valid' = false,
     closed_before_sign' = (closed_before_sign or not(final_signed)),
-    active' = active,
-    borrowers' = borrowers,
-    final_signed' = final_signed,
-    signed_with_borrower' = signed_with_borrower,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, final_signed' = final_signed, signed_with_borrower' = signed_with_borrower, reused_after_close' = reused_after_close,
   }
 
   action late_escape_use: bool = all {
     owner_closed,
     valid,
     reused_after_close' = true,
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
     closed_before_sign' = closed_before_sign,
   }
 
   action stutter: bool = all {
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
+    closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action step = any {
@@ -468,23 +348,13 @@ module neg_cb_reuse_after_owner_close {
     (active < 2),
     active' = (active + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action exit_active: bool = all {
     (active > 0),
     active' = (active - 1),
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -494,23 +364,13 @@ module neg_cb_reuse_after_owner_close {
     (borrowers < 2),
     borrowers' = (borrowers + 1),
     reused_after_close' = (reused_after_close or owner_closed),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
   }
 
   action release_borrower: bool = all {
     (borrowers > 0),
     borrowers' = (borrowers - 1),
-    active' = active,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
+    active' = active, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower, closed_before_sign' = closed_before_sign,
     reused_after_close' = reused_after_close,
   }
 
@@ -521,12 +381,7 @@ module neg_cb_reuse_after_owner_close {
     (borrowers == 0),
     final_signed' = true,
     signed_with_borrower' = (signed_with_borrower or (borrowers > 0)),
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    owner_closed' = owner_closed,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, owner_closed' = owner_closed, closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action owner_close_local: bool = all {
@@ -535,35 +390,20 @@ module neg_cb_reuse_after_owner_close {
     owner_closed' = true,
     valid' = valid,
     closed_before_sign' = (closed_before_sign or not(final_signed)),
-    active' = active,
-    borrowers' = borrowers,
-    final_signed' = final_signed,
-    signed_with_borrower' = signed_with_borrower,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, final_signed' = final_signed, signed_with_borrower' = signed_with_borrower, reused_after_close' = reused_after_close,
   }
 
   action late_escape_use: bool = all {
     owner_closed,
     valid,
     reused_after_close' = true,
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
     closed_before_sign' = closed_before_sign,
   }
 
   action stutter: bool = all {
-    active' = active,
-    borrowers' = borrowers,
-    valid' = valid,
-    final_signed' = final_signed,
-    owner_closed' = owner_closed,
-    signed_with_borrower' = signed_with_borrower,
-    closed_before_sign' = closed_before_sign,
-    reused_after_close' = reused_after_close,
+    active' = active, borrowers' = borrowers, valid' = valid, final_signed' = final_signed, owner_closed' = owner_closed, signed_with_borrower' = signed_with_borrower,
+    closed_before_sign' = closed_before_sign, reused_after_close' = reused_after_close,
   }
 
   action step = any {

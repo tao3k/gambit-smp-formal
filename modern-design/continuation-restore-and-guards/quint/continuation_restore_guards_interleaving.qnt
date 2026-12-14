@@ -33,30 +33,16 @@ module continuation_restore_guards_interleaving {
     not(frozen),
     frozen' = true,
     oversize' = false,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action freeze_oversize: bool = all {
     not(frozen),
     frozen' = true,
     oversize' = true,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot0: bool = all {
@@ -67,14 +53,8 @@ module continuation_restore_guards_interleaving {
     r0' = 4,
     cap0' = 16,
     slot0_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot1_ready' = slot1_ready,
-    r1' = r1,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot1_ready' = slot1_ready, r1' = r1, cap1' = cap1,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot1: bool = all {
@@ -85,14 +65,8 @@ module continuation_restore_guards_interleaving {
     r1' = 6,
     cap1' = 16,
     slot1_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    r0' = r0,
-    cap0' = cap0,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, r0' = r0, cap0' = cap0,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action seal_accept: bool = all {
@@ -102,76 +76,36 @@ module continuation_restore_guards_interleaving {
     slot1_ready,
     (not(oversize) and not(alloc_failed)),
     outcome' = "accepted",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action seal_reject: bool = all {
     frozen,
     (outcome == "pending"),
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action alloc_fail: bool = all {
     (outcome == "pending"),
     alloc_failed' = true,
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1,
+    cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action try_mutate: bool = all {
     frozen,
     mutated_frozen' = mutated_frozen,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome,
   }
 
   action stutter: bool = all {
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action step = any {
@@ -226,30 +160,16 @@ module neg_cr_restore_headroom {
     not(frozen),
     frozen' = true,
     oversize' = false,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action freeze_oversize: bool = all {
     not(frozen),
     frozen' = true,
     oversize' = true,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot0: bool = all {
@@ -260,14 +180,8 @@ module neg_cr_restore_headroom {
     r0' = 2,
     cap0' = 8,
     slot0_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot1_ready' = slot1_ready,
-    r1' = r1,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot1_ready' = slot1_ready, r1' = r1, cap1' = cap1,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot1: bool = all {
@@ -278,14 +192,8 @@ module neg_cr_restore_headroom {
     r1' = 10,
     cap1' = 12,
     slot1_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    r0' = r0,
-    cap0' = cap0,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, r0' = r0, cap0' = cap0,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action seal_accept: bool = all {
@@ -295,76 +203,36 @@ module neg_cr_restore_headroom {
     slot1_ready,
     (not(oversize) and not(alloc_failed)),
     outcome' = "accepted",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action seal_reject: bool = all {
     frozen,
     (outcome == "pending"),
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action alloc_fail: bool = all {
     (outcome == "pending"),
     alloc_failed' = true,
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1,
+    cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action try_mutate: bool = all {
     frozen,
     mutated_frozen' = mutated_frozen,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome,
   }
 
   action stutter: bool = all {
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action step = any {
@@ -419,30 +287,16 @@ module neg_cr_restore_oversize_accept {
     not(frozen),
     frozen' = true,
     oversize' = false,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action freeze_oversize: bool = all {
     not(frozen),
     frozen' = true,
     oversize' = true,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot0: bool = all {
@@ -452,14 +306,8 @@ module neg_cr_restore_oversize_accept {
     r0' = 4,
     cap0' = 16,
     slot0_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot1_ready' = slot1_ready,
-    r1' = r1,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot1_ready' = slot1_ready, r1' = r1, cap1' = cap1,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot1: bool = all {
@@ -469,14 +317,8 @@ module neg_cr_restore_oversize_accept {
     r1' = 6,
     cap1' = 16,
     slot1_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    r0' = r0,
-    cap0' = cap0,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, r0' = r0, cap0' = cap0,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action seal_accept: bool = all {
@@ -485,76 +327,36 @@ module neg_cr_restore_oversize_accept {
     slot0_ready,
     slot1_ready,
     outcome' = "accepted",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action seal_reject: bool = all {
     frozen,
     (outcome == "pending"),
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action alloc_fail: bool = all {
     (outcome == "pending"),
     alloc_failed' = true,
     outcome' = outcome,
-    frozen' = frozen,
-    oversize' = oversize,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1,
+    cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action try_mutate: bool = all {
     frozen,
     mutated_frozen' = mutated_frozen,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome,
   }
 
   action stutter: bool = all {
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action step = any {
@@ -609,30 +411,16 @@ module neg_cr_restore_mutate_frozen {
     not(frozen),
     frozen' = true,
     oversize' = false,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action freeze_oversize: bool = all {
     not(frozen),
     frozen' = true,
     oversize' = true,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1, cap0' = cap0,
+    cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot0: bool = all {
@@ -643,14 +431,8 @@ module neg_cr_restore_mutate_frozen {
     r0' = 4,
     cap0' = 16,
     slot0_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot1_ready' = slot1_ready,
-    r1' = r1,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot1_ready' = slot1_ready, r1' = r1, cap1' = cap1,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action prepare_slot1: bool = all {
@@ -661,14 +443,8 @@ module neg_cr_restore_mutate_frozen {
     r1' = 6,
     cap1' = 16,
     slot1_ready' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    r0' = r0,
-    cap0' = cap0,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, r0' = r0, cap0' = cap0,
+    outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action seal_accept: bool = all {
@@ -678,76 +454,36 @@ module neg_cr_restore_mutate_frozen {
     slot1_ready,
     (not(oversize) and not(alloc_failed)),
     outcome' = "accepted",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action seal_reject: bool = all {
     frozen,
     (outcome == "pending"),
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action alloc_fail: bool = all {
     (outcome == "pending"),
     alloc_failed' = true,
     outcome' = "rejected",
-    frozen' = frozen,
-    oversize' = oversize,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0, r1' = r1,
+    cap0' = cap0, cap1' = cap1, mutated_frozen' = mutated_frozen,
   }
 
   action try_mutate: bool = all {
     frozen,
     mutated_frozen' = true,
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome,
   }
 
   action stutter: bool = all {
-    frozen' = frozen,
-    oversize' = oversize,
-    alloc_failed' = alloc_failed,
-    slot0_ready' = slot0_ready,
-    slot1_ready' = slot1_ready,
-    r0' = r0,
-    r1' = r1,
-    cap0' = cap0,
-    cap1' = cap1,
-    outcome' = outcome,
-    mutated_frozen' = mutated_frozen,
+    frozen' = frozen, oversize' = oversize, alloc_failed' = alloc_failed, slot0_ready' = slot0_ready, slot1_ready' = slot1_ready, r0' = r0,
+    r1' = r1, cap0' = cap0, cap1' = cap1, outcome' = outcome, mutated_frozen' = mutated_frozen,
   }
 
   action step = any {

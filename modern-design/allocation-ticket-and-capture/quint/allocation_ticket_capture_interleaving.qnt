@@ -19,17 +19,13 @@ module allocation_ticket_capture_interleaving {
   action issue_ticket: bool = all {
     (ticket_state == "idle"),
     ticket_state' = "issued",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action capture_return: bool = all {
     (ticket_state == "issued"),
     ticket_state' = "captured",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action outcome_becomes_unknown_committed: bool = all {
@@ -44,8 +40,7 @@ module allocation_ticket_capture_interleaving {
     (ticket_state == "captured"),
     ticket_state' = "unknown",
     committed_in_index' = false,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action commit_captured: bool = all {
@@ -60,9 +55,7 @@ module allocation_ticket_capture_interleaving {
     (ticket_state == "unknown"),
     committed_in_index,
     ticket_state' = "committed",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action resolve_unknown_absent: bool = all {
@@ -70,23 +63,18 @@ module allocation_ticket_capture_interleaving {
     not(committed_in_index),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action private_free_attempt: bool = all {
     (ticket_state == "captured"),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action stutter: bool = all {
-    ticket_state' = ticket_state,
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    ticket_state' = ticket_state, committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action step = any {
@@ -126,17 +114,13 @@ module neg_at_private_free_while_unknown {
   action issue_ticket: bool = all {
     (ticket_state == "idle"),
     ticket_state' = "issued",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action capture_return: bool = all {
     (ticket_state == "issued"),
     ticket_state' = "captured",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action outcome_becomes_unknown_committed: bool = all {
@@ -151,8 +135,7 @@ module neg_at_private_free_while_unknown {
     (ticket_state == "captured"),
     ticket_state' = "unknown",
     committed_in_index' = false,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action commit_captured: bool = all {
@@ -167,9 +150,7 @@ module neg_at_private_free_while_unknown {
     (ticket_state == "unknown"),
     committed_in_index,
     ticket_state' = "committed",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action resolve_unknown_absent: bool = all {
@@ -177,23 +158,18 @@ module neg_at_private_free_while_unknown {
     not(committed_in_index),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action private_free_attempt: bool = all {
     ((ticket_state == "captured") or (ticket_state == "unknown")),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action stutter: bool = all {
-    ticket_state' = ticket_state,
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    ticket_state' = ticket_state, committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action step = any {
@@ -233,17 +209,13 @@ module neg_at_blind_commit_unknown {
   action issue_ticket: bool = all {
     (ticket_state == "idle"),
     ticket_state' = "issued",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action capture_return: bool = all {
     (ticket_state == "issued"),
     ticket_state' = "captured",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action outcome_becomes_unknown_committed: bool = all {
@@ -258,8 +230,7 @@ module neg_at_blind_commit_unknown {
     (ticket_state == "captured"),
     ticket_state' = "unknown",
     committed_in_index' = false,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action commit_captured: bool = all {
@@ -274,9 +245,7 @@ module neg_at_blind_commit_unknown {
     (ticket_state == "unknown"),
     committed_in_index,
     ticket_state' = "committed",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action resolve_unknown_absent: bool = all {
@@ -284,23 +253,18 @@ module neg_at_blind_commit_unknown {
     not(committed_in_index),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action private_free_attempt: bool = all {
     (ticket_state == "captured"),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action stutter: bool = all {
-    ticket_state' = ticket_state,
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    ticket_state' = ticket_state, committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action blind_commit_unknown: bool = all {
@@ -349,17 +313,13 @@ module neg_at_double_private_free {
   action issue_ticket: bool = all {
     (ticket_state == "idle"),
     ticket_state' = "issued",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action capture_return: bool = all {
     (ticket_state == "issued"),
     ticket_state' = "captured",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action outcome_becomes_unknown_committed: bool = all {
@@ -374,8 +334,7 @@ module neg_at_double_private_free {
     (ticket_state == "captured"),
     ticket_state' = "unknown",
     committed_in_index' = false,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action commit_captured: bool = all {
@@ -390,9 +349,7 @@ module neg_at_double_private_free {
     (ticket_state == "unknown"),
     committed_in_index,
     ticket_state' = "committed",
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action resolve_unknown_absent: bool = all {
@@ -400,31 +357,25 @@ module neg_at_double_private_free {
     not(committed_in_index),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action private_free_attempt: bool = all {
     (ticket_state == "captured"),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action stutter: bool = all {
-    ticket_state' = ticket_state,
-    committed_in_index' = committed_in_index,
-    private_free_count' = private_free_count,
-    commit_count' = commit_count,
+    ticket_state' = ticket_state, committed_in_index' = committed_in_index, private_free_count' = private_free_count, commit_count' = commit_count,
   }
 
   action duplicate_private_free: bool = all {
     (ticket_state == "freed"),
     ticket_state' = "freed",
     private_free_count' = (private_free_count + 1),
-    committed_in_index' = committed_in_index,
-    commit_count' = commit_count,
+    committed_in_index' = committed_in_index, commit_count' = commit_count,
   }
 
   action step = any {

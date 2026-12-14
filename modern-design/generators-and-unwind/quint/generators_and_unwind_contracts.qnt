@@ -24,33 +24,21 @@ module generators_and_unwind_contracts {
     (ec_state == 0),
     ec_state' = 1,
     ec_resumed_count' = (ec_resumed_count + 1),
-    pframe_frozen' = pframe_frozen,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    pframe_frozen' = pframe_frozen, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action ec_promote_multishot: bool = all {
     ((ec_state == 0) or (ec_state == 2)),
     ec_state' = 2,
     pframe_frozen' = true,
-    ec_resumed_count' = ec_resumed_count,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_resumed_count' = ec_resumed_count, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_start: bool = all {
     (gen_state == 0),
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_yield: bool = all {
@@ -58,10 +46,7 @@ module generators_and_unwind_contracts {
     gen_state' = 2,
     gen_active_threads' = (gen_active_threads - 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_resume: bool = all {
@@ -69,32 +54,21 @@ module generators_and_unwind_contracts {
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_unwind_fault: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_finish: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action step = any {
@@ -141,33 +115,21 @@ module neg_ec_double_resume {
     (ec_state != 2),
     ec_state' = 1,
     ec_resumed_count' = (ec_resumed_count + 1),
-    pframe_frozen' = pframe_frozen,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    pframe_frozen' = pframe_frozen, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action ec_promote_multishot: bool = all {
     ((ec_state == 0) or (ec_state == 2)),
     ec_state' = 2,
     pframe_frozen' = true,
-    ec_resumed_count' = ec_resumed_count,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_resumed_count' = ec_resumed_count, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_start: bool = all {
     (gen_state == 0),
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_yield: bool = all {
@@ -175,10 +137,7 @@ module neg_ec_double_resume {
     gen_state' = 2,
     gen_active_threads' = (gen_active_threads - 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_resume: bool = all {
@@ -186,32 +145,21 @@ module neg_ec_double_resume {
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_unwind_fault: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_finish: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action step = any {
@@ -258,33 +206,21 @@ module neg_gen_mutate_frozen_pframe {
     (ec_state == 0),
     ec_state' = 1,
     ec_resumed_count' = (ec_resumed_count + 1),
-    pframe_frozen' = pframe_frozen,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    pframe_frozen' = pframe_frozen, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action ec_promote_multishot: bool = all {
     ((ec_state == 0) or (ec_state == 2)),
     ec_state' = 2,
     pframe_frozen' = true,
-    ec_resumed_count' = ec_resumed_count,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_resumed_count' = ec_resumed_count, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_start: bool = all {
     (gen_state == 0),
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_yield: bool = all {
@@ -292,10 +228,7 @@ module neg_gen_mutate_frozen_pframe {
     gen_state' = 2,
     gen_active_threads' = (gen_active_threads - 1),
     pframe_mutated_while_frozen' = (pframe_mutated_while_frozen or pframe_frozen),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_resume: bool = all {
@@ -303,32 +236,21 @@ module neg_gen_mutate_frozen_pframe {
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_unwind_fault: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_finish: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action step = any {
@@ -375,33 +297,21 @@ module neg_gen_winding_leak {
     (ec_state == 0),
     ec_state' = 1,
     ec_resumed_count' = (ec_resumed_count + 1),
-    pframe_frozen' = pframe_frozen,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    pframe_frozen' = pframe_frozen, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action ec_promote_multishot: bool = all {
     ((ec_state == 0) or (ec_state == 2)),
     ec_state' = 2,
     pframe_frozen' = true,
-    ec_resumed_count' = ec_resumed_count,
-    gen_state' = gen_state,
-    gen_active_threads' = gen_active_threads,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_resumed_count' = ec_resumed_count, gen_state' = gen_state, gen_active_threads' = gen_active_threads, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_start: bool = all {
     (gen_state == 0),
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_yield: bool = all {
@@ -409,10 +319,7 @@ module neg_gen_winding_leak {
     gen_state' = 2,
     gen_active_threads' = (gen_active_threads - 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_resume: bool = all {
@@ -420,10 +327,7 @@ module neg_gen_winding_leak {
     gen_state' = 1,
     gen_active_threads' = (gen_active_threads + 1),
     pframe_frozen' = false,
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action gen_unwind_fault: bool = all {
@@ -431,21 +335,14 @@ module neg_gen_winding_leak {
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
     mc_leaked_frames' = (mc_leaked_frames + 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
   }
 
   action gen_finish: bool = all {
     (gen_state == 1),
     gen_state' = 3,
     gen_active_threads' = (gen_active_threads - 1),
-    ec_state' = ec_state,
-    ec_resumed_count' = ec_resumed_count,
-    pframe_frozen' = pframe_frozen,
-    pframe_mutated_while_frozen' = pframe_mutated_while_frozen,
-    mc_leaked_frames' = mc_leaked_frames,
+    ec_state' = ec_state, ec_resumed_count' = ec_resumed_count, pframe_frozen' = pframe_frozen, pframe_mutated_while_frozen' = pframe_mutated_while_frozen, mc_leaked_frames' = mc_leaked_frames,
   }
 
   action step = any {

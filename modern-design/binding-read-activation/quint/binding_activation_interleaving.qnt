@@ -26,22 +26,13 @@ module binding_activation_interleaving {
     (active_readers < 2),
     active_readers' = (active_readers + 1),
     stale_read' = (if (((if (fast_ready) fast_val else canonical_val) != canonical_val)) true else stale_read),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, uaf_on_close' = uaf_on_close,
   }
 
   action reader_exit: bool = all {
     (active_readers > 0),
     active_readers' = (active_readers - 1),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_invalidate_and_update: bool = all {
@@ -49,11 +40,7 @@ module binding_activation_interleaving {
     (canonical_val < 3),
     fast_ready' = false,
     canonical_val' = (canonical_val + 1),
-    phase' = phase,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_republish_fast: bool = all {
@@ -61,22 +48,14 @@ module binding_activation_interleaving {
     not(fast_ready),
     fast_val' = canonical_val,
     fast_ready' = true,
-    phase' = phase,
-    canonical_val' = canonical_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, canonical_val' = canonical_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_freeze: bool = all {
     (phase == 0),
     phase' = 1,
     fast_ready' = false,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_finish_close: bool = all {
@@ -85,20 +64,12 @@ module binding_activation_interleaving {
     phase' = 2,
     fast_ready' = false,
     uaf_on_close' = (uaf_on_close or (active_readers > 0)),
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
   }
 
   action stutter_closed: bool = all {
     (phase == 2),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
     uaf_on_close' = uaf_on_close,
   }
 
@@ -145,22 +116,13 @@ module neg_binding_stale_fast {
     (active_readers < 2),
     active_readers' = (active_readers + 1),
     stale_read' = (if (((if (fast_ready) fast_val else canonical_val) != canonical_val)) true else stale_read),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, uaf_on_close' = uaf_on_close,
   }
 
   action reader_exit: bool = all {
     (active_readers > 0),
     active_readers' = (active_readers - 1),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_invalidate_and_update: bool = all {
@@ -168,11 +130,7 @@ module neg_binding_stale_fast {
     (canonical_val < 3),
     fast_ready' = true,
     canonical_val' = (canonical_val + 1),
-    phase' = phase,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_republish_fast: bool = all {
@@ -180,22 +138,14 @@ module neg_binding_stale_fast {
     not(fast_ready),
     fast_val' = canonical_val,
     fast_ready' = true,
-    phase' = phase,
-    canonical_val' = canonical_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, canonical_val' = canonical_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_freeze: bool = all {
     (phase == 0),
     phase' = 1,
     fast_ready' = false,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_finish_close: bool = all {
@@ -204,20 +154,12 @@ module neg_binding_stale_fast {
     phase' = 2,
     fast_ready' = false,
     uaf_on_close' = (uaf_on_close or (active_readers > 0)),
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
   }
 
   action stutter_closed: bool = all {
     (phase == 2),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
     uaf_on_close' = uaf_on_close,
   }
 
@@ -264,22 +206,13 @@ module neg_binding_close_uaf {
     (active_readers < 2),
     active_readers' = (active_readers + 1),
     stale_read' = (if (((if (fast_ready) fast_val else canonical_val) != canonical_val)) true else stale_read),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, uaf_on_close' = uaf_on_close,
   }
 
   action reader_exit: bool = all {
     (active_readers > 0),
     active_readers' = (active_readers - 1),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_invalidate_and_update: bool = all {
@@ -287,11 +220,7 @@ module neg_binding_close_uaf {
     (canonical_val < 3),
     fast_ready' = false,
     canonical_val' = (canonical_val + 1),
-    phase' = phase,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_republish_fast: bool = all {
@@ -299,22 +228,14 @@ module neg_binding_close_uaf {
     not(fast_ready),
     fast_val' = canonical_val,
     fast_ready' = true,
-    phase' = phase,
-    canonical_val' = canonical_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, canonical_val' = canonical_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_freeze: bool = all {
     (phase == 0),
     phase' = 1,
     fast_ready' = false,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_finish_close: bool = all {
@@ -322,20 +243,12 @@ module neg_binding_close_uaf {
     phase' = 2,
     fast_ready' = false,
     uaf_on_close' = (uaf_on_close or (active_readers > 0)),
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
   }
 
   action stutter_closed: bool = all {
     (phase == 2),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
     uaf_on_close' = uaf_on_close,
   }
 
@@ -382,22 +295,13 @@ module neg_binding_freeze_fast {
     (active_readers < 2),
     active_readers' = (active_readers + 1),
     stale_read' = (if (((if (fast_ready) fast_val else canonical_val) != canonical_val)) true else stale_read),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, uaf_on_close' = uaf_on_close,
   }
 
   action reader_exit: bool = all {
     (active_readers > 0),
     active_readers' = (active_readers - 1),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_invalidate_and_update: bool = all {
@@ -405,11 +309,7 @@ module neg_binding_freeze_fast {
     (canonical_val < 3),
     fast_ready' = false,
     canonical_val' = (canonical_val + 1),
-    phase' = phase,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action writer_republish_fast: bool = all {
@@ -417,22 +317,14 @@ module neg_binding_freeze_fast {
     not(fast_ready),
     fast_val' = canonical_val,
     fast_ready' = true,
-    phase' = phase,
-    canonical_val' = canonical_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    phase' = phase, canonical_val' = canonical_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_freeze: bool = all {
     (phase == 0),
     phase' = 1,
     fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
-    uaf_on_close' = uaf_on_close,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read, uaf_on_close' = uaf_on_close,
   }
 
   action closer_finish_close: bool = all {
@@ -441,20 +333,12 @@ module neg_binding_freeze_fast {
     phase' = 2,
     fast_ready' = false,
     uaf_on_close' = (uaf_on_close or (active_readers > 0)),
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
   }
 
   action stutter_closed: bool = all {
     (phase == 2),
-    phase' = phase,
-    fast_ready' = fast_ready,
-    canonical_val' = canonical_val,
-    fast_val' = fast_val,
-    active_readers' = active_readers,
-    stale_read' = stale_read,
+    phase' = phase, fast_ready' = fast_ready, canonical_val' = canonical_val, fast_val' = fast_val, active_readers' = active_readers, stale_read' = stale_read,
     uaf_on_close' = uaf_on_close,
   }
 

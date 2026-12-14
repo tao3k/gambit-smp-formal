@@ -33,83 +33,43 @@ module concurrent_tables_and_queues_contracts {
     wtLive' = (wtLive + 1),
     wtCap' = (if ((wtLive < wtCap)) wtCap else (wtCap + wtCap)),
     wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision, qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
     qSpunLivelock' = qSpunLivelock,
   }
 
   action stutter: bool = all {
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action dqOwnerPopAndThiefSteal: bool = all {
     (dqBot > dqTop),
     dqBot' = (if ((dqTop < (dqBot - 1))) (dqBot - 1) else dqBot),
     dqSlotCollision' = dqSlotCollision,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, qHead' = qHead, qTail' = qTail,
+    qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqAdvanceTail: bool = all {
     (qTail < 2),
     qTail' = (qTail + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqDeqItem: bool = all {
     (qHead < qTail),
     qHead' = (qHead + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqTryDeqUnlinked: bool = all {
     (qHead == 2),
     not(qNextLinked),
     qSpunLivelock' = qSpunLivelock,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
   }
 
   action step = any {
@@ -162,83 +122,43 @@ module neg_ctq_lfq_spin_unlinked {
     wtLive' = (wtLive + 1),
     wtCap' = (if ((wtLive < wtCap)) wtCap else (wtCap + wtCap)),
     wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision, qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
     qSpunLivelock' = qSpunLivelock,
   }
 
   action stutter: bool = all {
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action dqOwnerPopAndThiefSteal: bool = all {
     (dqBot > dqTop),
     dqBot' = (if ((dqTop < (dqBot - 1))) (dqBot - 1) else dqBot),
     dqSlotCollision' = dqSlotCollision,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, qHead' = qHead, qTail' = qTail,
+    qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqAdvanceTail: bool = all {
     (qTail < 2),
     qTail' = (qTail + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqDeqItem: bool = all {
     (qHead < qTail),
     qHead' = (qHead + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqTryDeqUnlinked: bool = all {
     (qHead == 2),
     not(qNextLinked),
     qSpunLivelock' = true,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
   }
 
   action step = any {
@@ -291,83 +211,43 @@ module neg_ctq_dq_slot_collision {
     wtLive' = (wtLive + 1),
     wtCap' = (if ((wtLive < wtCap)) wtCap else (wtCap + wtCap)),
     wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision, qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
     qSpunLivelock' = qSpunLivelock,
   }
 
   action stutter: bool = all {
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action dqOwnerPopAndThiefSteal: bool = all {
     (dqBot > dqTop),
     dqBot' = (if ((dqTop < (dqBot - 1))) (dqBot - 1) else dqBot),
     dqSlotCollision' = (dqSlotCollision or (dqTop == (dqBot - 1))),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, qHead' = qHead, qTail' = qTail,
+    qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqAdvanceTail: bool = all {
     (qTail < 2),
     qTail' = (qTail + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqDeqItem: bool = all {
     (qHead < qTail),
     qHead' = (qHead + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqTryDeqUnlinked: bool = all {
     (qHead == 2),
     not(qNextLinked),
     qSpunLivelock' = qSpunLivelock,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
   }
 
   action step = any {
@@ -420,83 +300,43 @@ module neg_ctq_wt_overflow_no_grow {
     wtLive' = (wtLive + 1),
     wtCap' = wtCap,
     wtLostLive' = (wtLostLive or not((wtLive < wtCap))),
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision, qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
     qSpunLivelock' = qSpunLivelock,
   }
 
   action stutter: bool = all {
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action dqOwnerPopAndThiefSteal: bool = all {
     (dqBot > dqTop),
     dqBot' = (if ((dqTop < (dqBot - 1))) (dqBot - 1) else dqBot),
     dqSlotCollision' = dqSlotCollision,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, qHead' = qHead, qTail' = qTail,
+    qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqAdvanceTail: bool = all {
     (qTail < 2),
     qTail' = (qTail + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqDeqItem: bool = all {
     (qHead < qTail),
     qHead' = (qHead + 1),
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
-    qSpunLivelock' = qSpunLivelock,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qTail' = qTail, qNextLinked' = qNextLinked, qSpunLivelock' = qSpunLivelock,
   }
 
   action lfqTryDeqUnlinked: bool = all {
     (qHead == 2),
     not(qNextLinked),
     qSpunLivelock' = qSpunLivelock,
-    wtLive' = wtLive,
-    wtCap' = wtCap,
-    wtLostLive' = wtLostLive,
-    dqTop' = dqTop,
-    dqBot' = dqBot,
-    dqSlotCollision' = dqSlotCollision,
-    qHead' = qHead,
-    qTail' = qTail,
-    qNextLinked' = qNextLinked,
+    wtLive' = wtLive, wtCap' = wtCap, wtLostLive' = wtLostLive, dqTop' = dqTop, dqBot' = dqBot, dqSlotCollision' = dqSlotCollision,
+    qHead' = qHead, qTail' = qTail, qNextLinked' = qNextLinked,
   }
 
   action step = any {

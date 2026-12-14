@@ -28,12 +28,7 @@ module dispatch_joint_custody_interleaving {
     storage_live,
     (live_scopes < 3),
     live_scopes' = (live_scopes + 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -41,12 +36,7 @@ module dispatch_joint_custody_interleaving {
     (live_scopes > 0),
     (writer_leases == 0),
     live_scopes' = (live_scopes - 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -55,24 +45,14 @@ module dispatch_joint_custody_interleaving {
     not(frozen),
     (writer_leases < 2),
     writer_leases' = (writer_leases + 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
   action release_writer_lease: bool = all {
     (writer_leases > 0),
     writer_leases' = (writer_leases - 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -81,23 +61,13 @@ module dispatch_joint_custody_interleaving {
     (writer_leases == 0),
     freeze_violation' = (freeze_violation or (writer_leases > 0)),
     frozen' = true,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action gc_unfreeze_roots: bool = all {
     frozen,
     frozen' = false,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -108,21 +78,12 @@ module dispatch_joint_custody_interleaving {
     double_release' = (double_release or (released_count >= 1)),
     storage_live' = false,
     released_count' = (released_count + 1),
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    freeze_violation' = freeze_violation,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, freeze_violation' = freeze_violation,
   }
 
   action stutter: bool = all {
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation,
+    uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action step = any {
@@ -168,12 +129,7 @@ module neg_djc_freeze_with_active_writer {
     storage_live,
     (live_scopes < 3),
     live_scopes' = (live_scopes + 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -181,12 +137,7 @@ module neg_djc_freeze_with_active_writer {
     (live_scopes > 0),
     (writer_leases == 0),
     live_scopes' = (live_scopes - 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -195,24 +146,14 @@ module neg_djc_freeze_with_active_writer {
     not(frozen),
     (writer_leases < 2),
     writer_leases' = (writer_leases + 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
   action release_writer_lease: bool = all {
     (writer_leases > 0),
     writer_leases' = (writer_leases - 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -220,23 +161,13 @@ module neg_djc_freeze_with_active_writer {
     not(frozen),
     freeze_violation' = (freeze_violation or (writer_leases > 0)),
     frozen' = true,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action gc_unfreeze_roots: bool = all {
     frozen,
     frozen' = false,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -247,21 +178,12 @@ module neg_djc_freeze_with_active_writer {
     double_release' = (double_release or (released_count >= 1)),
     storage_live' = false,
     released_count' = (released_count + 1),
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    freeze_violation' = freeze_violation,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, freeze_violation' = freeze_violation,
   }
 
   action stutter: bool = all {
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation,
+    uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action step = any {
@@ -307,12 +229,7 @@ module neg_djc_free_with_live_scopes {
     storage_live,
     (live_scopes < 3),
     live_scopes' = (live_scopes + 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -320,12 +237,7 @@ module neg_djc_free_with_live_scopes {
     (live_scopes > 0),
     (writer_leases == 0),
     live_scopes' = (live_scopes - 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -334,24 +246,14 @@ module neg_djc_free_with_live_scopes {
     not(frozen),
     (writer_leases < 2),
     writer_leases' = (writer_leases + 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
   action release_writer_lease: bool = all {
     (writer_leases > 0),
     writer_leases' = (writer_leases - 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -360,23 +262,13 @@ module neg_djc_free_with_live_scopes {
     (writer_leases == 0),
     freeze_violation' = (freeze_violation or (writer_leases > 0)),
     frozen' = true,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action gc_unfreeze_roots: bool = all {
     frozen,
     frozen' = false,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -386,21 +278,12 @@ module neg_djc_free_with_live_scopes {
     double_release' = (double_release or (released_count >= 1)),
     storage_live' = false,
     released_count' = (released_count + 1),
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    freeze_violation' = freeze_violation,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, freeze_violation' = freeze_violation,
   }
 
   action stutter: bool = all {
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation,
+    uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action step = any {
@@ -446,12 +329,7 @@ module neg_djc_double_release {
     storage_live,
     (live_scopes < 3),
     live_scopes' = (live_scopes + 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -459,12 +337,7 @@ module neg_djc_double_release {
     (live_scopes > 0),
     (writer_leases == 0),
     live_scopes' = (live_scopes - 1),
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -473,24 +346,14 @@ module neg_djc_double_release {
     not(frozen),
     (writer_leases < 2),
     writer_leases' = (writer_leases + 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
   action release_writer_lease: bool = all {
     (writer_leases > 0),
     writer_leases' = (writer_leases - 1),
-    live_scopes' = live_scopes,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -499,23 +362,13 @@ module neg_djc_double_release {
     (writer_leases == 0),
     freeze_violation' = (freeze_violation or (writer_leases > 0)),
     frozen' = true,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action gc_unfreeze_roots: bool = all {
     frozen,
     frozen' = false,
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation, uaf_storage' = uaf_storage,
     double_release' = double_release,
   }
 
@@ -526,21 +379,12 @@ module neg_djc_double_release {
     double_release' = (double_release or (released_count >= 1)),
     storage_live' = false,
     released_count' = (released_count + 1),
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    freeze_violation' = freeze_violation,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, freeze_violation' = freeze_violation,
   }
 
   action stutter: bool = all {
-    live_scopes' = live_scopes,
-    writer_leases' = writer_leases,
-    frozen' = frozen,
-    storage_live' = storage_live,
-    released_count' = released_count,
-    freeze_violation' = freeze_violation,
-    uaf_storage' = uaf_storage,
-    double_release' = double_release,
+    live_scopes' = live_scopes, writer_leases' = writer_leases, frozen' = frozen, storage_live' = storage_live, released_count' = released_count, freeze_violation' = freeze_violation,
+    uaf_storage' = uaf_storage, double_release' = double_release,
   }
 
   action step = any {

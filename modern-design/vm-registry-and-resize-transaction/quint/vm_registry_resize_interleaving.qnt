@@ -25,10 +25,7 @@ module vm_registry_resize_interleaving {
     ((assigned + 4) <= 6),
     phase' = "reserved",
     pending_new' = 2,
-    assigned' = assigned,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action create_one_worker: bool = all {
@@ -37,9 +34,7 @@ module vm_registry_resize_interleaving {
     phase' = "creating",
     assigned' = (assigned + 2),
     created_new' = (created_new + 1),
-    pending_new' = pending_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    pending_new' = pending_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action publish_resize: bool = all {
@@ -47,32 +42,21 @@ module vm_registry_resize_interleaving {
     (created_new == pending_new),
     phase' = "published",
     published_count' = (1 + pending_new),
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new,
   }
 
   action creation_failed_rollback: bool = all {
     (phase == "creating"),
     (created_new < pending_new),
     phase' = "rolling_back",
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action join_rolled_back_worker: bool = all {
     (phase == "rolling_back"),
     (joined_new < created_new),
     joined_new' = (joined_new + 1),
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, published_count' = published_count,
   }
 
   action refund_capacity: bool = all {
@@ -81,18 +65,11 @@ module vm_registry_resize_interleaving {
     phase' = "refunded",
     assigned' = 2,
     pending_new' = 0,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action step = any {
@@ -138,10 +115,7 @@ module neg_vmr_grow_without_capacity_floor {
     ((assigned + 4) <= 6),
     phase' = "reserved",
     pending_new' = 2,
-    assigned' = assigned,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action create_one_worker: bool = all {
@@ -150,9 +124,7 @@ module neg_vmr_grow_without_capacity_floor {
     phase' = "creating",
     assigned' = (assigned + 2),
     created_new' = (created_new + 1),
-    pending_new' = pending_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    pending_new' = pending_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action publish_resize: bool = all {
@@ -160,32 +132,21 @@ module neg_vmr_grow_without_capacity_floor {
     (created_new == pending_new),
     phase' = "published",
     published_count' = (1 + pending_new),
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new,
   }
 
   action creation_failed_rollback: bool = all {
     (phase == "creating"),
     (created_new < pending_new),
     phase' = "rolling_back",
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action join_rolled_back_worker: bool = all {
     (phase == "rolling_back"),
     (joined_new < created_new),
     joined_new' = (joined_new + 1),
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, published_count' = published_count,
   }
 
   action refund_capacity: bool = all {
@@ -194,28 +155,18 @@ module neg_vmr_grow_without_capacity_floor {
     phase' = "refunded",
     assigned' = 2,
     pending_new' = 0,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action reserve_oversized_grow: bool = all {
     (phase == "idle"),
     phase' = "reserved",
     pending_new' = 3,
-    assigned' = assigned,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action step = any {
@@ -262,10 +213,7 @@ module neg_vmr_publish_before_all_created {
     ((assigned + 4) <= 6),
     phase' = "reserved",
     pending_new' = 2,
-    assigned' = assigned,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action create_one_worker: bool = all {
@@ -274,9 +222,7 @@ module neg_vmr_publish_before_all_created {
     phase' = "creating",
     assigned' = (assigned + 2),
     created_new' = (created_new + 1),
-    pending_new' = pending_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    pending_new' = pending_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action publish_resize: bool = all {
@@ -284,32 +230,21 @@ module neg_vmr_publish_before_all_created {
     (created_new > 0),
     phase' = "published",
     published_count' = (1 + pending_new),
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new,
   }
 
   action creation_failed_rollback: bool = all {
     (phase == "creating"),
     (created_new < pending_new),
     phase' = "rolling_back",
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action join_rolled_back_worker: bool = all {
     (phase == "rolling_back"),
     (joined_new < created_new),
     joined_new' = (joined_new + 1),
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, published_count' = published_count,
   }
 
   action refund_capacity: bool = all {
@@ -318,18 +253,11 @@ module neg_vmr_publish_before_all_created {
     phase' = "refunded",
     assigned' = 2,
     pending_new' = 0,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action step = any {
@@ -375,10 +303,7 @@ module neg_vmr_refund_before_join_quiescence {
     ((assigned + 4) <= 6),
     phase' = "reserved",
     pending_new' = 2,
-    assigned' = assigned,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action create_one_worker: bool = all {
@@ -387,9 +312,7 @@ module neg_vmr_refund_before_join_quiescence {
     phase' = "creating",
     assigned' = (assigned + 2),
     created_new' = (created_new + 1),
-    pending_new' = pending_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    pending_new' = pending_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action publish_resize: bool = all {
@@ -397,32 +320,21 @@ module neg_vmr_refund_before_join_quiescence {
     (created_new == pending_new),
     phase' = "published",
     published_count' = (1 + pending_new),
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new,
   }
 
   action creation_failed_rollback: bool = all {
     (phase == "creating"),
     (created_new < pending_new),
     phase' = "rolling_back",
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action join_rolled_back_worker: bool = all {
     (phase == "rolling_back"),
     (joined_new < created_new),
     joined_new' = (joined_new + 1),
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, published_count' = published_count,
   }
 
   action refund_capacity: bool = all {
@@ -430,18 +342,11 @@ module neg_vmr_refund_before_join_quiescence {
     phase' = "refunded",
     assigned' = 2,
     pending_new' = 0,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action stutter: bool = all {
-    phase' = phase,
-    assigned' = assigned,
-    pending_new' = pending_new,
-    created_new' = created_new,
-    joined_new' = joined_new,
-    published_count' = published_count,
+    phase' = phase, assigned' = assigned, pending_new' = pending_new, created_new' = created_new, joined_new' = joined_new, published_count' = published_count,
   }
 
   action step = any {

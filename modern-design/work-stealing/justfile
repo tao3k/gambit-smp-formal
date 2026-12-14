@@ -3,8 +3,11 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
-verify: verify-lean-standalone verify-cbmc verify-mutants
+verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants
     @echo "[WORK-STEALING-PASS] Work-stealing pool, Chase-Lev PSO & radix directory verification succeeded."
+
+verify-quint:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/work-stealing/quint --root ../..
 
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/work-stealing): ParallelWorkStealingAndDeque ---"

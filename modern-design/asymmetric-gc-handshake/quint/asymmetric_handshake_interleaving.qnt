@@ -24,111 +24,64 @@ module asymmetric_handshake_interleaving {
   action m1_enter_ffi: bool = all {
     (m1_mode == 0),
     m1_mode' = 1,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_exit_ffi: bool = all {
     (m1_mode == 1),
     m1_mode' = 0,
     scan_race' = (scan_race or (m1_mode == 3)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_self_handshake: bool = all {
     (m1_mode == 0),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m1: bool = all {
     (m1_mode == 1),
     m1_mode' = 3,
     scan_race' = (scan_race or (m1_mode == 0)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m1: bool = all {
     (m1_mode == 3),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_enter_ffi: bool = all {
     (m2_mode == 0),
     m2_mode' = 1,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_self_handshake: bool = all {
     (m2_mode == 0),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m2: bool = all {
     (m2_mode == 1),
     m2_mode' = 3,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m2: bool = all {
     (m2_mode == 3),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc1_cas_busy: bool = all {
     (fwd_state == 0),
     fwd_state' = 1,
     fwd_winner' = 1,
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc2_cas_busy: bool = all {
@@ -136,33 +89,21 @@ module asymmetric_handshake_interleaving {
     fwd_state' = 1,
     fwd_winner' = 2,
     double_forward' = (double_forward or (fwd_state == 1)),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr,
   }
 
   action gc_release_publish: bool = all {
     (fwd_state == 1),
     fwd_state' = 2,
     fwd_addr' = (if ((fwd_winner == 1)) 10 else 20),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_winner' = fwd_winner,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_winner' = fwd_winner, double_forward' = double_forward,
   }
 
   action stutter_done: bool = all {
     (m1_mode == 4),
     (m2_mode == 4),
     (fwd_state == 2),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr,
     double_forward' = double_forward,
   }
 
@@ -213,111 +154,64 @@ module neg_handshake_coord_scans_running {
   action m1_enter_ffi: bool = all {
     (m1_mode == 0),
     m1_mode' = 1,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_exit_ffi: bool = all {
     (m1_mode == 1),
     m1_mode' = 0,
     scan_race' = (scan_race or (m1_mode == 3)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_self_handshake: bool = all {
     (m1_mode == 0),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m1: bool = all {
     ((m1_mode == 0) or (m1_mode == 1)),
     m1_mode' = 3,
     scan_race' = (scan_race or (m1_mode == 0)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m1: bool = all {
     (m1_mode == 3),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_enter_ffi: bool = all {
     (m2_mode == 0),
     m2_mode' = 1,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_self_handshake: bool = all {
     (m2_mode == 0),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m2: bool = all {
     (m2_mode == 1),
     m2_mode' = 3,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m2: bool = all {
     (m2_mode == 3),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc1_cas_busy: bool = all {
     (fwd_state == 0),
     fwd_state' = 1,
     fwd_winner' = 1,
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc2_cas_busy: bool = all {
@@ -325,33 +219,21 @@ module neg_handshake_coord_scans_running {
     fwd_state' = 1,
     fwd_winner' = 2,
     double_forward' = (double_forward or (fwd_state == 1)),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr,
   }
 
   action gc_release_publish: bool = all {
     (fwd_state == 1),
     fwd_state' = 2,
     fwd_addr' = (if ((fwd_winner == 1)) 10 else 20),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_winner' = fwd_winner,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_winner' = fwd_winner, double_forward' = double_forward,
   }
 
   action stutter_done: bool = all {
     (m1_mode == 4),
     (m2_mode == 4),
     (fwd_state == 2),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr,
     double_forward' = double_forward,
   }
 
@@ -402,111 +284,64 @@ module neg_handshake_ffi_exit_race {
   action m1_enter_ffi: bool = all {
     (m1_mode == 0),
     m1_mode' = 1,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_exit_ffi: bool = all {
     ((m1_mode == 1) or (m1_mode == 3)),
     m1_mode' = 0,
     scan_race' = (scan_race or (m1_mode == 3)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_self_handshake: bool = all {
     (m1_mode == 0),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m1: bool = all {
     (m1_mode == 1),
     m1_mode' = 3,
     scan_race' = (scan_race or (m1_mode == 0)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m1: bool = all {
     (m1_mode == 3),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_enter_ffi: bool = all {
     (m2_mode == 0),
     m2_mode' = 1,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_self_handshake: bool = all {
     (m2_mode == 0),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m2: bool = all {
     (m2_mode == 1),
     m2_mode' = 3,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m2: bool = all {
     (m2_mode == 3),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc1_cas_busy: bool = all {
     (fwd_state == 0),
     fwd_state' = 1,
     fwd_winner' = 1,
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc2_cas_busy: bool = all {
@@ -514,33 +349,21 @@ module neg_handshake_ffi_exit_race {
     fwd_state' = 1,
     fwd_winner' = 2,
     double_forward' = (double_forward or (fwd_state == 1)),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr,
   }
 
   action gc_release_publish: bool = all {
     (fwd_state == 1),
     fwd_state' = 2,
     fwd_addr' = (if ((fwd_winner == 1)) 10 else 20),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_winner' = fwd_winner,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_winner' = fwd_winner, double_forward' = double_forward,
   }
 
   action stutter_done: bool = all {
     (m1_mode == 4),
     (m2_mode == 4),
     (fwd_state == 2),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr,
     double_forward' = double_forward,
   }
 
@@ -591,111 +414,64 @@ module neg_handshake_fwd_overwrite {
   action m1_enter_ffi: bool = all {
     (m1_mode == 0),
     m1_mode' = 1,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_exit_ffi: bool = all {
     (m1_mode == 1),
     m1_mode' = 0,
     scan_race' = (scan_race or (m1_mode == 3)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m1_self_handshake: bool = all {
     (m1_mode == 0),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m1: bool = all {
     (m1_mode == 1),
     m1_mode' = 3,
     scan_race' = (scan_race or (m1_mode == 0)),
-    m2_mode' = m2_mode,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m1: bool = all {
     (m1_mode == 3),
     m1_mode' = 4,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_enter_ffi: bool = all {
     (m2_mode == 0),
     m2_mode' = 1,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action m2_self_handshake: bool = all {
     (m2_mode == 0),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_claim_m2: bool = all {
     (m2_mode == 1),
     m2_mode' = 3,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action coord_finish_m2: bool = all {
     (m2_mode == 3),
     m2_mode' = 4,
-    m1_mode' = m1_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc1_cas_busy: bool = all {
     (fwd_state == 0),
     fwd_state' = 1,
     fwd_winner' = 1,
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr, double_forward' = double_forward,
   }
 
   action gc2_cas_busy: bool = all {
@@ -703,33 +479,21 @@ module neg_handshake_fwd_overwrite {
     fwd_state' = 1,
     fwd_winner' = 2,
     double_forward' = (double_forward or (fwd_state == 1)),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_addr' = fwd_addr,
   }
 
   action gc_release_publish: bool = all {
     (fwd_state == 1),
     fwd_state' = 2,
     fwd_addr' = (if ((fwd_winner == 1)) 10 else 20),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_winner' = fwd_winner,
-    double_forward' = double_forward,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_winner' = fwd_winner, double_forward' = double_forward,
   }
 
   action stutter_done: bool = all {
     (m1_mode == 4),
     (m2_mode == 4),
     (fwd_state == 2),
-    m1_mode' = m1_mode,
-    m2_mode' = m2_mode,
-    scan_race' = scan_race,
-    fwd_state' = fwd_state,
-    fwd_winner' = fwd_winner,
-    fwd_addr' = fwd_addr,
+    m1_mode' = m1_mode, m2_mode' = m2_mode, scan_race' = scan_race, fwd_state' = fwd_state, fwd_winner' = fwd_winner, fwd_addr' = fwd_addr,
     double_forward' = double_forward,
   }
 

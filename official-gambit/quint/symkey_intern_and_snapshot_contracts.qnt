@@ -30,11 +30,7 @@ module symkey_intern_and_snapshot_contracts {
     sym_lock' = (if ((sym_table_entry == 0)) "s1" else sym_lock),
     s1_sym' = sym_table_entry,
     s1_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s1_insert: bool = all {
@@ -44,9 +40,7 @@ module symkey_intern_and_snapshot_contracts {
     sym_lock' = (if ((sym_lock == "s1")) "none" else sym_lock),
     s1_stage' = 2,
     sym_fold_missed' = (sym_fold_missed or (sym_fold_stage == 1)),
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
+    s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage,
   }
 
   action s2_lookup: bool = all {
@@ -55,11 +49,7 @@ module symkey_intern_and_snapshot_contracts {
     sym_lock' = (if ((sym_table_entry == 0)) "s2" else sym_lock),
     s2_sym' = sym_table_entry,
     s2_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s2_insert: bool = all {
@@ -68,45 +58,26 @@ module symkey_intern_and_snapshot_contracts {
     s2_sym' = 2,
     sym_lock' = (if ((sym_lock == "s2")) "none" else sym_lock),
     s2_stage' = 2,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_begin: bool = all {
     (sym_fold_stage == 0),
     sym_fold_stage' = 2,
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_capture: bool = all {
     ((sym_fold_stage == 2) or (sym_fold_stage == 3)),
     sym_fold_stage' = (if ((sym_fold_stage == 2)) 3 else 4),
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action stutter: bool = all {
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action step = any {
@@ -156,11 +127,7 @@ module neg_symkey_unlocked {
     sym_lock' = (if ((sym_table_entry == 0)) "s1" else sym_lock),
     s1_sym' = sym_table_entry,
     s1_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s1_insert: bool = all {
@@ -170,9 +137,7 @@ module neg_symkey_unlocked {
     sym_lock' = (if ((sym_lock == "s1")) "none" else sym_lock),
     s1_stage' = 2,
     sym_fold_missed' = (sym_fold_missed or (sym_fold_stage == 1)),
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
+    s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage,
   }
 
   action s2_lookup: bool = all {
@@ -180,11 +145,7 @@ module neg_symkey_unlocked {
     sym_lock' = (if ((sym_table_entry == 0)) "s2" else sym_lock),
     s2_sym' = sym_table_entry,
     s2_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s2_insert: bool = all {
@@ -193,45 +154,26 @@ module neg_symkey_unlocked {
     s2_sym' = 2,
     sym_lock' = (if ((sym_lock == "s2")) "none" else sym_lock),
     s2_stage' = 2,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_begin: bool = all {
     (sym_fold_stage == 0),
     sym_fold_stage' = 2,
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_capture: bool = all {
     ((sym_fold_stage == 2) or (sym_fold_stage == 3)),
     sym_fold_stage' = (if ((sym_fold_stage == 2)) 3 else 4),
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action stutter: bool = all {
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action step = any {
@@ -282,11 +224,7 @@ module neg_symkey_foldl_unlocked {
     sym_lock' = (if ((sym_table_entry == 0)) "s1" else sym_lock),
     s1_sym' = sym_table_entry,
     s1_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s1_insert: bool = all {
@@ -296,9 +234,7 @@ module neg_symkey_foldl_unlocked {
     sym_lock' = (if ((sym_lock == "s1")) "none" else sym_lock),
     s1_stage' = 2,
     sym_fold_missed' = (sym_fold_missed or (sym_fold_stage == 1)),
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
+    s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage,
   }
 
   action s2_lookup: bool = all {
@@ -307,11 +243,7 @@ module neg_symkey_foldl_unlocked {
     sym_lock' = (if ((sym_table_entry == 0)) "s2" else sym_lock),
     s2_sym' = sym_table_entry,
     s2_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s2_insert: bool = all {
@@ -320,45 +252,26 @@ module neg_symkey_foldl_unlocked {
     s2_sym' = 2,
     sym_lock' = (if ((sym_lock == "s2")) "none" else sym_lock),
     s2_stage' = 2,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_begin: bool = all {
     (sym_fold_stage == 0),
     sym_fold_stage' = 1,
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_capture: bool = all {
     ((sym_fold_stage == 2) or (sym_fold_stage == 3)),
     sym_fold_stage' = (if ((sym_fold_stage == 2)) 3 else 4),
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action stutter: bool = all {
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action step = any {
@@ -409,11 +322,7 @@ module neg_symkey_exact_fit_livelock {
     sym_lock' = (if ((sym_table_entry == 0)) "s1" else sym_lock),
     s1_sym' = sym_table_entry,
     s1_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s1_insert: bool = all {
@@ -423,9 +332,7 @@ module neg_symkey_exact_fit_livelock {
     sym_lock' = (if ((sym_lock == "s1")) "none" else sym_lock),
     s1_stage' = 2,
     sym_fold_missed' = (sym_fold_missed or (sym_fold_stage == 1)),
-    s2_stage' = s2_stage,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
+    s2_stage' = s2_stage, s2_sym' = s2_sym, sym_fold_stage' = sym_fold_stage,
   }
 
   action s2_lookup: bool = all {
@@ -434,11 +341,7 @@ module neg_symkey_exact_fit_livelock {
     sym_lock' = (if ((sym_table_entry == 0)) "s2" else sym_lock),
     s2_sym' = sym_table_entry,
     s2_stage' = (if ((sym_table_entry == 0)) 1 else 2),
-    sym_table_entry' = sym_table_entry,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action s2_insert: bool = all {
@@ -447,45 +350,26 @@ module neg_symkey_exact_fit_livelock {
     s2_sym' = 2,
     sym_lock' = (if ((sym_lock == "s2")) "none" else sym_lock),
     s2_stage' = 2,
-    s1_stage' = s1_stage,
-    s1_sym' = s1_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    s1_stage' = s1_stage, s1_sym' = s1_sym, sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_begin: bool = all {
     (sym_fold_stage == 0),
     sym_fold_stage' = 2,
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action sym_fold_capture: bool = all {
     ((sym_fold_stage == 2) or (sym_fold_stage == 3)),
     sym_fold_stage' = (if ((sym_fold_stage == 2)) 3 else 5),
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
     sym_fold_missed' = sym_fold_missed,
   }
 
   action stutter: bool = all {
-    sym_table_entry' = sym_table_entry,
-    sym_lock' = sym_lock,
-    s1_stage' = s1_stage,
-    s2_stage' = s2_stage,
-    s1_sym' = s1_sym,
-    s2_sym' = s2_sym,
-    sym_fold_stage' = sym_fold_stage,
-    sym_fold_missed' = sym_fold_missed,
+    sym_table_entry' = sym_table_entry, sym_lock' = sym_lock, s1_stage' = s1_stage, s2_stage' = s2_stage, s1_sym' = s1_sym, s2_sym' = s2_sym,
+    sym_fold_stage' = sym_fold_stage, sym_fold_missed' = sym_fold_missed,
   }
 
   action step = any {

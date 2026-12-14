@@ -29,12 +29,7 @@ module cache_ready_publication_interleaving {
     (pub_phase == 0),
     pub_phase' = 1,
     entry_initialized' = true,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -42,12 +37,7 @@ module cache_ready_publication_interleaving {
     (pub_phase == 1),
     pub_phase' = 2,
     entry_visible' = true,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -57,23 +47,14 @@ module cache_ready_publication_interleaving {
     entry_visible' = false,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action pub_retire: bool = all {
     (pub_phase == 2),
     pub_phase' = 4,
     entry_visible' = false,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -83,12 +64,7 @@ module cache_ready_publication_interleaving {
     pub_phase' = 5,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, entry_visible' = entry_visible, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action r1_pin: bool = all {
@@ -98,11 +74,7 @@ module cache_ready_publication_interleaving {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r2_pinned' = r2_pinned,
   }
 
   action r1_unpin: bool = all {
@@ -110,12 +82,7 @@ module cache_ready_publication_interleaving {
     r1_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r2_pinned' = r2_pinned,
   }
 
   action r2_pin: bool = all {
@@ -125,11 +92,7 @@ module cache_ready_publication_interleaving {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r1_pinned' = r1_pinned,
   }
 
   action r2_unpin: bool = all {
@@ -137,12 +100,7 @@ module cache_ready_publication_interleaving {
     r2_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned,
   }
 
   action step = any {
@@ -195,12 +153,7 @@ module neg_publish_before_init {
     (pub_phase == 0),
     pub_phase' = 1,
     entry_initialized' = true,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -208,12 +161,7 @@ module neg_publish_before_init {
     ((pub_phase == 0) or (pub_phase == 1)),
     pub_phase' = 2,
     entry_visible' = true,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -223,23 +171,14 @@ module neg_publish_before_init {
     entry_visible' = false,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action pub_retire: bool = all {
     (pub_phase == 2),
     pub_phase' = 4,
     entry_visible' = false,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -249,12 +188,7 @@ module neg_publish_before_init {
     pub_phase' = 5,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, entry_visible' = entry_visible, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action r1_pin: bool = all {
@@ -264,11 +198,7 @@ module neg_publish_before_init {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r2_pinned' = r2_pinned,
   }
 
   action r1_unpin: bool = all {
@@ -276,12 +206,7 @@ module neg_publish_before_init {
     r1_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r2_pinned' = r2_pinned,
   }
 
   action r2_pin: bool = all {
@@ -291,11 +216,7 @@ module neg_publish_before_init {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r1_pinned' = r1_pinned,
   }
 
   action r2_unpin: bool = all {
@@ -303,12 +224,7 @@ module neg_publish_before_init {
     r2_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned,
   }
 
   action step = any {
@@ -361,12 +277,7 @@ module neg_rollback_after_publish {
     (pub_phase == 0),
     pub_phase' = 1,
     entry_initialized' = true,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -374,12 +285,7 @@ module neg_rollback_after_publish {
     (pub_phase == 1),
     pub_phase' = 2,
     entry_visible' = true,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -389,23 +295,14 @@ module neg_rollback_after_publish {
     entry_visible' = false,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action pub_retire: bool = all {
     (pub_phase == 2),
     pub_phase' = 4,
     entry_visible' = false,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -415,12 +312,7 @@ module neg_rollback_after_publish {
     pub_phase' = 5,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, entry_visible' = entry_visible, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action r1_pin: bool = all {
@@ -430,11 +322,7 @@ module neg_rollback_after_publish {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r2_pinned' = r2_pinned,
   }
 
   action r1_unpin: bool = all {
@@ -442,12 +330,7 @@ module neg_rollback_after_publish {
     r1_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r2_pinned' = r2_pinned,
   }
 
   action r2_pin: bool = all {
@@ -457,11 +340,7 @@ module neg_rollback_after_publish {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r1_pinned' = r1_pinned,
   }
 
   action r2_unpin: bool = all {
@@ -469,12 +348,7 @@ module neg_rollback_after_publish {
     r2_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned,
   }
 
   action step = any {
@@ -527,12 +401,7 @@ module neg_retire_ignoring_pins {
     (pub_phase == 0),
     pub_phase' = 1,
     entry_initialized' = true,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -540,12 +409,7 @@ module neg_retire_ignoring_pins {
     (pub_phase == 1),
     pub_phase' = 2,
     entry_visible' = true,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -555,23 +419,14 @@ module neg_retire_ignoring_pins {
     entry_visible' = false,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action pub_retire: bool = all {
     (pub_phase == 2),
     pub_phase' = 4,
     entry_visible' = false,
-    entry_initialized' = entry_initialized,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    read_after_free' = read_after_free,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
+    entry_initialized' = entry_initialized, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, read_after_free' = read_after_free, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned,
     active_pins' = active_pins,
   }
 
@@ -580,12 +435,7 @@ module neg_retire_ignoring_pins {
     pub_phase' = 5,
     entry_freed' = true,
     read_after_free' = (read_after_free or (active_pins > 0)),
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
-    r2_pinned' = r2_pinned,
-    active_pins' = active_pins,
+    entry_initialized' = entry_initialized, entry_visible' = entry_visible, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned, r2_pinned' = r2_pinned, active_pins' = active_pins,
   }
 
   action r1_pin: bool = all {
@@ -595,11 +445,7 @@ module neg_retire_ignoring_pins {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r2_pinned' = r2_pinned,
   }
 
   action r1_unpin: bool = all {
@@ -607,12 +453,7 @@ module neg_retire_ignoring_pins {
     r1_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r2_pinned' = r2_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r2_pinned' = r2_pinned,
   }
 
   action r2_pin: bool = all {
@@ -622,11 +463,7 @@ module neg_retire_ignoring_pins {
     active_pins' = (active_pins + 1),
     read_uninitialized' = (read_uninitialized or not(entry_initialized)),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, r1_pinned' = r1_pinned,
   }
 
   action r2_unpin: bool = all {
@@ -634,12 +471,7 @@ module neg_retire_ignoring_pins {
     r2_pinned' = false,
     active_pins' = (active_pins - 1),
     read_after_free' = (read_after_free or entry_freed),
-    pub_phase' = pub_phase,
-    entry_initialized' = entry_initialized,
-    entry_visible' = entry_visible,
-    entry_freed' = entry_freed,
-    read_uninitialized' = read_uninitialized,
-    r1_pinned' = r1_pinned,
+    pub_phase' = pub_phase, entry_initialized' = entry_initialized, entry_visible' = entry_visible, entry_freed' = entry_freed, read_uninitialized' = read_uninitialized, r1_pinned' = r1_pinned,
   }
 
   action step = any {

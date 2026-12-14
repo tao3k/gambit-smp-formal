@@ -3,8 +3,11 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
-verify: verify-lean-standalone verify-cbmc verify-mutants
+verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants
     @echo "[ADAPTIVE-HEAP-PASS] Adaptive heap scaling, thrash breaker & safepoint verification succeeded."
+
+verify-quint:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/adaptive-heap-scaling/quint --root ../..
 
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/adaptive-heap-scaling): AdaptiveHeapScalingAndSafepoints ---"

@@ -31,12 +31,7 @@ module dekker_parker_interleaving {
     not(work_published),
     work_published' = true,
     prod_pc' = 1,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    park_intent' = park_intent, parker_pc' = parker_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -44,12 +39,7 @@ module dekker_parker_interleaving {
     (prod_pc == 1),
     prod_pc' = 2,
     wake_signal' = (if (park_intent) true else wake_signal),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -57,12 +47,7 @@ module dekker_parker_interleaving {
     (parker_pc == 0),
     park_intent' = true,
     parker_pc' = 1,
-    work_published' = work_published,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -73,25 +58,15 @@ module dekker_parker_interleaving {
     parker_pc' = 0,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_recheck_sleep: bool = all {
     (parker_pc == 1),
     not(work_published),
     parker_pc' = 3,
-    work_published' = work_published,
-    park_intent' = park_intent,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching,
+    t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_wake_and_drain: bool = all {
@@ -102,22 +77,12 @@ module dekker_parker_interleaving {
     wake_signal' = false,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action stutter: bool = all {
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
+    t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action thief1_acquire: bool = all {
@@ -125,12 +90,7 @@ module dekker_parker_interleaving {
     (searching_cnt < 1),
     t1_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -138,12 +98,7 @@ module dekker_parker_interleaving {
     t1_searching,
     t1_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -152,12 +107,7 @@ module dekker_parker_interleaving {
     (searching_cnt < 1),
     t2_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -165,12 +115,7 @@ module dekker_parker_interleaving {
     t2_searching,
     t2_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -225,12 +170,7 @@ module neg_dp_missing_dekker_fence {
     not(work_published),
     work_published' = true,
     prod_pc' = 1,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    park_intent' = park_intent, parker_pc' = parker_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -238,12 +178,7 @@ module neg_dp_missing_dekker_fence {
     (prod_pc == 1),
     prod_pc' = 2,
     wake_signal' = (if (park_intent) true else wake_signal),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -251,12 +186,7 @@ module neg_dp_missing_dekker_fence {
     (parker_pc == 0),
     park_intent' = true,
     parker_pc' = 1,
-    work_published' = work_published,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -267,24 +197,14 @@ module neg_dp_missing_dekker_fence {
     parker_pc' = 0,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_recheck_sleep: bool = all {
     (parker_pc == 1),
     parker_pc' = 3,
-    work_published' = work_published,
-    park_intent' = park_intent,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching,
+    t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_wake_and_drain: bool = all {
@@ -295,22 +215,12 @@ module neg_dp_missing_dekker_fence {
     wake_signal' = false,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action stutter: bool = all {
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
+    t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action thief1_acquire: bool = all {
@@ -318,12 +228,7 @@ module neg_dp_missing_dekker_fence {
     (searching_cnt < 1),
     t1_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -331,12 +236,7 @@ module neg_dp_missing_dekker_fence {
     t1_searching,
     t1_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -345,12 +245,7 @@ module neg_dp_missing_dekker_fence {
     (searching_cnt < 1),
     t2_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -358,12 +253,7 @@ module neg_dp_missing_dekker_fence {
     t2_searching,
     t2_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -418,12 +308,7 @@ module neg_dp_permit_race {
     not(work_published),
     work_published' = true,
     prod_pc' = 1,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    park_intent' = park_intent, parker_pc' = parker_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -431,12 +316,7 @@ module neg_dp_permit_race {
     (prod_pc == 1),
     prod_pc' = 2,
     wake_signal' = (if (park_intent) true else wake_signal),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -444,12 +324,7 @@ module neg_dp_permit_race {
     (parker_pc == 0),
     park_intent' = true,
     parker_pc' = 1,
-    work_published' = work_published,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -460,25 +335,15 @@ module neg_dp_permit_race {
     parker_pc' = 0,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_recheck_sleep: bool = all {
     (parker_pc == 1),
     not(work_published),
     parker_pc' = 3,
-    work_published' = work_published,
-    park_intent' = park_intent,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching,
+    t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_wake_and_drain: bool = all {
@@ -489,22 +354,12 @@ module neg_dp_permit_race {
     wake_signal' = false,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action stutter: bool = all {
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
+    t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action thief1_acquire: bool = all {
@@ -512,12 +367,7 @@ module neg_dp_permit_race {
     (searching_cnt < 1),
     t1_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -525,12 +375,7 @@ module neg_dp_permit_race {
     t1_searching,
     t1_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -538,12 +383,7 @@ module neg_dp_permit_race {
     not(t2_searching),
     t2_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -551,12 +391,7 @@ module neg_dp_permit_race {
     t2_searching,
     t2_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -611,12 +446,7 @@ module neg_dp_skip_wake {
     not(work_published),
     work_published' = true,
     prod_pc' = 1,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    park_intent' = park_intent, parker_pc' = parker_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -624,12 +454,7 @@ module neg_dp_skip_wake {
     (prod_pc == 1),
     prod_pc' = 2,
     wake_signal' = false,
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -637,12 +462,7 @@ module neg_dp_skip_wake {
     (parker_pc == 0),
     park_intent' = true,
     parker_pc' = 1,
-    work_published' = work_published,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
+    work_published' = work_published, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching,
     searching_cnt' = searching_cnt,
   }
 
@@ -653,25 +473,15 @@ module neg_dp_skip_wake {
     parker_pc' = 0,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_recheck_sleep: bool = all {
     (parker_pc == 1),
     not(work_published),
     parker_pc' = 3,
-    work_published' = work_published,
-    park_intent' = park_intent,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup, t1_searching' = t1_searching,
+    t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action parker_wake_and_drain: bool = all {
@@ -682,22 +492,12 @@ module neg_dp_skip_wake {
     wake_signal' = false,
     work_published' = false,
     prod_pc' = (if ((prod_pc == 2)) 0 else prod_pc),
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    lost_wakeup' = lost_wakeup, t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action stutter: bool = all {
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
-    t1_searching' = t1_searching,
-    t2_searching' = t2_searching,
-    searching_cnt' = searching_cnt,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
+    t1_searching' = t1_searching, t2_searching' = t2_searching, searching_cnt' = searching_cnt,
   }
 
   action thief1_acquire: bool = all {
@@ -705,12 +505,7 @@ module neg_dp_skip_wake {
     (searching_cnt < 1),
     t1_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -718,12 +513,7 @@ module neg_dp_skip_wake {
     t1_searching,
     t1_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t2_searching' = t2_searching,
   }
 
@@ -732,12 +522,7 @@ module neg_dp_skip_wake {
     (searching_cnt < 1),
     t2_searching' = true,
     searching_cnt' = (searching_cnt + 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 
@@ -745,12 +530,7 @@ module neg_dp_skip_wake {
     t2_searching,
     t2_searching' = false,
     searching_cnt' = (searching_cnt - 1),
-    work_published' = work_published,
-    park_intent' = park_intent,
-    parker_pc' = parker_pc,
-    prod_pc' = prod_pc,
-    wake_signal' = wake_signal,
-    lost_wakeup' = lost_wakeup,
+    work_published' = work_published, park_intent' = park_intent, parker_pc' = parker_pc, prod_pc' = prod_pc, wake_signal' = wake_signal, lost_wakeup' = lost_wakeup,
     t1_searching' = t1_searching,
   }
 

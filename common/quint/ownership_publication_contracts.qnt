@@ -37,30 +37,16 @@ module ownership_publication_contracts {
     payload_live' = false,
     claim_count' = (claim_count + 1),
     null_call' = (null_call or not(payload_live)),
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    pub_phase' = pub_phase, active_init' = active_init, ever_published' = ever_published, base_alive' = base_alive, borrows' = borrows, reclaimed' = reclaimed,
+    reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_begin_step: bool = all {
     (pub_phase == 0),
     pub_phase' = 1,
     active_init' = (active_init + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_commit_step: bool = all {
@@ -68,48 +54,24 @@ module ownership_publication_contracts {
     pub_phase' = 2,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
     ever_published' = true,
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, base_alive' = base_alive, borrows' = borrows,
+    reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_rollback_step: bool = all {
     (pub_phase == 1),
     pub_phase' = 0,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_retain_step: bool = all {
     not(reclaimed),
     (borrows < 2),
     borrows' = (borrows + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_drop_base_step: bool = all {
@@ -117,15 +79,8 @@ module ownership_publication_contracts {
     base_alive' = false,
     reclaimed' = (if ((borrows == 0)) true else reclaimed),
     reclaim_count' = (if ((borrows == 0)) (reclaim_count + 1) else reclaim_count),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    borrows' = borrows,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, borrows' = borrows, uaf' = uaf,
   }
 
   action refcount_drop_borrow_step: bool = all {
@@ -134,14 +89,8 @@ module ownership_publication_contracts {
     reclaimed' = (if ((not(base_alive) and (borrows == 1))) true else reclaimed),
     reclaim_count' = (if ((not(base_alive) and (borrows == 1))) (reclaim_count + 1) else reclaim_count),
     uaf' = (uaf or reclaimed),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive,
   }
 
   action step = any {
@@ -217,30 +166,16 @@ module neg_ownership_double_claim {
     payload_live' = false,
     claim_count' = (claim_count + 1),
     null_call' = (null_call or not(payload_live)),
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    pub_phase' = pub_phase, active_init' = active_init, ever_published' = ever_published, base_alive' = base_alive, borrows' = borrows, reclaimed' = reclaimed,
+    reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_begin_step: bool = all {
     (pub_phase == 0),
     pub_phase' = 1,
     active_init' = (active_init + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_commit_step: bool = all {
@@ -248,48 +183,24 @@ module neg_ownership_double_claim {
     pub_phase' = 2,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
     ever_published' = true,
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, base_alive' = base_alive, borrows' = borrows,
+    reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_rollback_step: bool = all {
     (pub_phase == 1),
     pub_phase' = 0,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_retain_step: bool = all {
     not(reclaimed),
     (borrows < 2),
     borrows' = (borrows + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_drop_base_step: bool = all {
@@ -297,15 +208,8 @@ module neg_ownership_double_claim {
     base_alive' = false,
     reclaimed' = (if ((borrows == 0)) true else reclaimed),
     reclaim_count' = (if ((borrows == 0)) (reclaim_count + 1) else reclaim_count),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    borrows' = borrows,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, borrows' = borrows, uaf' = uaf,
   }
 
   action refcount_drop_borrow_step: bool = all {
@@ -314,14 +218,8 @@ module neg_ownership_double_claim {
     reclaimed' = (if ((not(base_alive) and (borrows == 1))) true else reclaimed),
     reclaim_count' = (if ((not(base_alive) and (borrows == 1))) (reclaim_count + 1) else reclaim_count),
     uaf' = (uaf or reclaimed),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive,
   }
 
   action step = any {
@@ -398,30 +296,16 @@ module neg_publication_concurrent_init {
     payload_live' = false,
     claim_count' = (claim_count + 1),
     null_call' = (null_call or not(payload_live)),
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    pub_phase' = pub_phase, active_init' = active_init, ever_published' = ever_published, base_alive' = base_alive, borrows' = borrows, reclaimed' = reclaimed,
+    reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_begin_step: bool = all {
     ((pub_phase == 0) or (pub_phase == 1)),
     pub_phase' = 1,
     active_init' = (active_init + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_commit_step: bool = all {
@@ -429,48 +313,24 @@ module neg_publication_concurrent_init {
     pub_phase' = 2,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
     ever_published' = true,
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, base_alive' = base_alive, borrows' = borrows,
+    reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_rollback_step: bool = all {
     (pub_phase == 1),
     pub_phase' = 0,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_retain_step: bool = all {
     not(reclaimed),
     (borrows < 2),
     borrows' = (borrows + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_drop_base_step: bool = all {
@@ -478,15 +338,8 @@ module neg_publication_concurrent_init {
     base_alive' = false,
     reclaimed' = (if ((borrows == 0)) true else reclaimed),
     reclaim_count' = (if ((borrows == 0)) (reclaim_count + 1) else reclaim_count),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    borrows' = borrows,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, borrows' = borrows, uaf' = uaf,
   }
 
   action refcount_drop_borrow_step: bool = all {
@@ -495,14 +348,8 @@ module neg_publication_concurrent_init {
     reclaimed' = (if ((not(base_alive) and (borrows == 1))) true else reclaimed),
     reclaim_count' = (if ((not(base_alive) and (borrows == 1))) (reclaim_count + 1) else reclaim_count),
     uaf' = (uaf or reclaimed),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive,
   }
 
   action step = any {
@@ -579,30 +426,16 @@ module neg_refcount_premature_free {
     payload_live' = false,
     claim_count' = (claim_count + 1),
     null_call' = (null_call or not(payload_live)),
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    pub_phase' = pub_phase, active_init' = active_init, ever_published' = ever_published, base_alive' = base_alive, borrows' = borrows, reclaimed' = reclaimed,
+    reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_begin_step: bool = all {
     (pub_phase == 0),
     pub_phase' = 1,
     active_init' = (active_init + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_commit_step: bool = all {
@@ -610,48 +443,24 @@ module neg_refcount_premature_free {
     pub_phase' = 2,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
     ever_published' = true,
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, base_alive' = base_alive, borrows' = borrows,
+    reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action publication_rollback_step: bool = all {
     (pub_phase == 1),
     pub_phase' = 0,
     active_init' = (if ((active_init > 0)) (active_init - 1) else 0),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    borrows' = borrows,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, ever_published' = ever_published, base_alive' = base_alive,
+    borrows' = borrows, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_retain_step: bool = all {
     not(reclaimed),
     (borrows < 2),
     borrows' = (borrows + 1),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
-    reclaimed' = reclaimed,
-    reclaim_count' = reclaim_count,
-    uaf' = uaf,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive, reclaimed' = reclaimed, reclaim_count' = reclaim_count, uaf' = uaf,
   }
 
   action refcount_drop_base_step: bool = all {
@@ -660,14 +469,8 @@ module neg_refcount_premature_free {
     reclaimed' = true,
     reclaim_count' = (reclaim_count + 1),
     uaf' = (uaf or (borrows > 0)),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    borrows' = borrows,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, borrows' = borrows,
   }
 
   action refcount_drop_borrow_step: bool = all {
@@ -676,14 +479,8 @@ module neg_refcount_premature_free {
     reclaimed' = (if ((not(base_alive) and (borrows == 1))) true else reclaimed),
     reclaim_count' = (if ((not(base_alive) and (borrows == 1))) (reclaim_count + 1) else reclaim_count),
     uaf' = (uaf or reclaimed),
-    claimable' = claimable,
-    payload_live' = payload_live,
-    claim_count' = claim_count,
-    null_call' = null_call,
-    pub_phase' = pub_phase,
-    active_init' = active_init,
-    ever_published' = ever_published,
-    base_alive' = base_alive,
+    claimable' = claimable, payload_live' = payload_live, claim_count' = claim_count, null_call' = null_call, pub_phase' = pub_phase, active_init' = active_init,
+    ever_published' = ever_published, base_alive' = base_alive,
   }
 
   action step = any {

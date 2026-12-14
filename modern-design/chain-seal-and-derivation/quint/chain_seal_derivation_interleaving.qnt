@@ -28,28 +28,16 @@ module chain_seal_derivation_interleaving {
   action do_reserve: bool = all {
     not(reserved),
     reserved' = true,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_init_copy: bool = all {
     reserved,
     not(copy_init),
     copy_init' = true,
-    reserved' = reserved,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_defer_chunk: bool = all {
@@ -58,28 +46,16 @@ module chain_seal_derivation_interleaving {
     not(cap_failed),
     (deferred < 2),
     deferred' = (deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_deferred: bool = all {
     (pub_deferred < deferred),
     not(cap_failed),
     pub_deferred' = (pub_deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_prefix: bool = all {
@@ -87,14 +63,8 @@ module chain_seal_derivation_interleaving {
     (pub_prefix < 2),
     not(cap_failed),
     pub_prefix' = (pub_prefix + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_certify_suffix: bool = all {
@@ -103,14 +73,8 @@ module chain_seal_derivation_interleaving {
     not(cap_failed),
     ((pub_prefix == 2) and (pub_deferred == deferred)),
     suffix_cert' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_seal_terminal: bool = all {
@@ -118,14 +82,8 @@ module chain_seal_derivation_interleaving {
     not(terminal_sealed),
     not(cap_failed),
     terminal_sealed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_fail_capacity: bool = all {
@@ -133,40 +91,21 @@ module chain_seal_derivation_interleaving {
     not(terminal_sealed),
     not(cap_failed),
     cap_failed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, root_retagged' = root_retagged,
   }
 
   action do_retag_root: bool = all {
     terminal_sealed,
     not(root_retagged),
     root_retagged' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed,
   }
 
   action stutter: bool = all {
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action step = any {
@@ -221,28 +160,16 @@ module neg_cs_seal_suffix_early {
   action do_reserve: bool = all {
     not(reserved),
     reserved' = true,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_init_copy: bool = all {
     reserved,
     not(copy_init),
     copy_init' = true,
-    reserved' = reserved,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_defer_chunk: bool = all {
@@ -251,28 +178,16 @@ module neg_cs_seal_suffix_early {
     not(cap_failed),
     (deferred < 2),
     deferred' = (deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_deferred: bool = all {
     (pub_deferred < deferred),
     not(cap_failed),
     pub_deferred' = (pub_deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_prefix: bool = all {
@@ -280,14 +195,8 @@ module neg_cs_seal_suffix_early {
     (pub_prefix < 2),
     not(cap_failed),
     pub_prefix' = (pub_prefix + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_certify_suffix: bool = all {
@@ -295,14 +204,8 @@ module neg_cs_seal_suffix_early {
     not(suffix_cert),
     not(cap_failed),
     suffix_cert' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_seal_terminal: bool = all {
@@ -310,14 +213,8 @@ module neg_cs_seal_suffix_early {
     not(terminal_sealed),
     not(cap_failed),
     terminal_sealed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_fail_capacity: bool = all {
@@ -325,40 +222,21 @@ module neg_cs_seal_suffix_early {
     not(terminal_sealed),
     not(cap_failed),
     cap_failed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, root_retagged' = root_retagged,
   }
 
   action do_retag_root: bool = all {
     terminal_sealed,
     not(root_retagged),
     root_retagged' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed,
   }
 
   action stutter: bool = all {
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action step = any {
@@ -413,28 +291,16 @@ module neg_cs_seal_after_cap_fail {
   action do_reserve: bool = all {
     not(reserved),
     reserved' = true,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_init_copy: bool = all {
     reserved,
     not(copy_init),
     copy_init' = true,
-    reserved' = reserved,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_defer_chunk: bool = all {
@@ -443,28 +309,16 @@ module neg_cs_seal_after_cap_fail {
     not(cap_failed),
     (deferred < 2),
     deferred' = (deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_deferred: bool = all {
     (pub_deferred < deferred),
     not(cap_failed),
     pub_deferred' = (pub_deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_prefix: bool = all {
@@ -472,14 +326,8 @@ module neg_cs_seal_after_cap_fail {
     (pub_prefix < 2),
     not(cap_failed),
     pub_prefix' = (pub_prefix + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_certify_suffix: bool = all {
@@ -487,28 +335,16 @@ module neg_cs_seal_after_cap_fail {
     not(suffix_cert),
     ((pub_prefix == 2) and (pub_deferred == deferred)),
     suffix_cert' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_seal_terminal: bool = all {
     suffix_cert,
     not(terminal_sealed),
     terminal_sealed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_fail_capacity: bool = all {
@@ -516,40 +352,21 @@ module neg_cs_seal_after_cap_fail {
     not(terminal_sealed),
     not(cap_failed),
     cap_failed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, root_retagged' = root_retagged,
   }
 
   action do_retag_root: bool = all {
     terminal_sealed,
     not(root_retagged),
     root_retagged' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed,
   }
 
   action stutter: bool = all {
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action step = any {
@@ -604,28 +421,16 @@ module neg_cs_retag_before_terminal {
   action do_reserve: bool = all {
     not(reserved),
     reserved' = true,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_init_copy: bool = all {
     reserved,
     not(copy_init),
     copy_init' = true,
-    reserved' = reserved,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_defer_chunk: bool = all {
@@ -634,28 +439,16 @@ module neg_cs_retag_before_terminal {
     not(cap_failed),
     (deferred < 2),
     deferred' = (deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_deferred: bool = all {
     (pub_deferred < deferred),
     not(cap_failed),
     pub_deferred' = (pub_deferred + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_publish_prefix: bool = all {
@@ -663,14 +456,8 @@ module neg_cs_retag_before_terminal {
     (pub_prefix < 2),
     not(cap_failed),
     pub_prefix' = (pub_prefix + 1),
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, suffix_cert' = suffix_cert, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_certify_suffix: bool = all {
@@ -679,14 +466,8 @@ module neg_cs_retag_before_terminal {
     not(cap_failed),
     ((pub_prefix == 2) and (pub_deferred == deferred)),
     suffix_cert' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, terminal_sealed' = terminal_sealed,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_seal_terminal: bool = all {
@@ -694,14 +475,8 @@ module neg_cs_retag_before_terminal {
     not(terminal_sealed),
     not(cap_failed),
     terminal_sealed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action do_fail_capacity: bool = all {
@@ -709,40 +484,21 @@ module neg_cs_retag_before_terminal {
     not(terminal_sealed),
     not(cap_failed),
     cap_failed' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, root_retagged' = root_retagged,
   }
 
   action do_retag_root: bool = all {
     copy_init,
     not(root_retagged),
     root_retagged' = true,
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed,
   }
 
   action stutter: bool = all {
-    reserved' = reserved,
-    copy_init' = copy_init,
-    deferred' = deferred,
-    pub_deferred' = pub_deferred,
-    pub_prefix' = pub_prefix,
-    suffix_cert' = suffix_cert,
-    terminal_sealed' = terminal_sealed,
-    cap_failed' = cap_failed,
-    root_retagged' = root_retagged,
+    reserved' = reserved, copy_init' = copy_init, deferred' = deferred, pub_deferred' = pub_deferred, pub_prefix' = pub_prefix, suffix_cert' = suffix_cert,
+    terminal_sealed' = terminal_sealed, cap_failed' = cap_failed, root_retagged' = root_retagged,
   }
 
   action step = any {

@@ -44,6 +44,7 @@ import PooQuintModernSrfi230
 import PooQuintModernDynamicDomains
 import PooQuintModernEffectHandlers
 import PooQuintModernConcurrentMajor
+import PooQuintLoadedExtensions
 import PooQuintEvalBridge
 import PooQuintTraitSimBridge
 import PooQuintKernelWitnesses
@@ -277,3 +278,4 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.PooQuintModernWitnesses.neg_eh_exit_tail_without_denv_restore_refuted_in_lean
 #print axioms Gambit.Common.PooQuintModernWitnesses.neg_eh_destructive_reclaim_on_return_refuted_in_lean
 #print axioms Gambit.Common.PooQuintModernWitnesses.neg_eh_unsafe_tail_resume_mismatch_refuted_in_lean
+#print axioms Gambit.Common.PooQuintLoadedExtensions.fiberChannelWaiterBitPooExt_is_extension

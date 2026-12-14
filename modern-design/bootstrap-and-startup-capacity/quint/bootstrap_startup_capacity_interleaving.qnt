@@ -29,80 +29,43 @@ module bootstrap_startup_capacity_interleaving {
   action cover_class: bool = all {
     (covered < 2),
     covered' = (covered + 1),
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action promote_self_built: bool = all {
     not(self_built),
     (covered == 2),
     self_built' = true,
-    covered' = covered,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action stutter: bool = all {
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted, unknown' = unknown,
   }
 
   action add_capacity: bool = all {
     (capacity < 6),
     capacity' = (capacity + 1),
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    granted' = granted, unknown' = unknown,
   }
 
   action set_unknown: bool = all {
     not(granted),
     not(unknown),
     unknown' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action clear_unknown: bool = all {
     unknown,
     unknown' = false,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action grant_plan: bool = all {
@@ -110,14 +73,8 @@ module bootstrap_startup_capacity_interleaving {
     not(unknown),
     (((assigned + ((if ((target > active)) (target - active) else 0) + (if ((target > active)) (target - active) else 0))) + resume) <= capacity),
     granted' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, unknown' = unknown,
   }
 
   action step = any {
@@ -167,94 +124,51 @@ module neg_bsc_grant_over_capacity {
   action cover_class: bool = all {
     (covered < 2),
     covered' = (covered + 1),
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action promote_self_built: bool = all {
     not(self_built),
     (covered == 2),
     self_built' = true,
-    covered' = covered,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action stutter: bool = all {
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted, unknown' = unknown,
   }
 
   action add_capacity: bool = all {
     (capacity < 6),
     capacity' = (capacity + 1),
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    granted' = granted, unknown' = unknown,
   }
 
   action set_unknown: bool = all {
     not(granted),
     not(unknown),
     unknown' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action clear_unknown: bool = all {
     unknown,
     unknown' = false,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action grant_plan: bool = all {
     not(granted),
     not(unknown),
     granted' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, unknown' = unknown,
   }
 
   action step = any {
@@ -304,94 +218,51 @@ module neg_bsc_grant_while_unknown {
   action cover_class: bool = all {
     (covered < 2),
     covered' = (covered + 1),
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action promote_self_built: bool = all {
     not(self_built),
     (covered == 2),
     self_built' = true,
-    covered' = covered,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action stutter: bool = all {
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted, unknown' = unknown,
   }
 
   action add_capacity: bool = all {
     (capacity < 6),
     capacity' = (capacity + 1),
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    granted' = granted, unknown' = unknown,
   }
 
   action set_unknown: bool = all {
     not(granted),
     not(unknown),
     unknown' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action clear_unknown: bool = all {
     unknown,
     unknown' = false,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action grant_plan: bool = all {
     not(granted),
     (((assigned + ((if ((target > active)) (target - active) else 0) + (if ((target > active)) (target - active) else 0))) + resume) <= capacity),
     granted' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, unknown' = unknown,
   }
 
   action step = any {
@@ -441,79 +312,42 @@ module neg_bsc_promote_partial_coverage {
   action cover_class: bool = all {
     (covered < 2),
     covered' = (covered + 1),
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action promote_self_built: bool = all {
     not(self_built),
     self_built' = true,
-    covered' = covered,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, active' = active, target' = target, assigned' = assigned, resume' = resume, capacity' = capacity,
+    granted' = granted, unknown' = unknown,
   }
 
   action stutter: bool = all {
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted, unknown' = unknown,
   }
 
   action add_capacity: bool = all {
     (capacity < 6),
     capacity' = (capacity + 1),
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    granted' = granted,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    granted' = granted, unknown' = unknown,
   }
 
   action set_unknown: bool = all {
     not(granted),
     not(unknown),
     unknown' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action clear_unknown: bool = all {
     unknown,
     unknown' = false,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    granted' = granted,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, granted' = granted,
   }
 
   action grant_plan: bool = all {
@@ -521,14 +355,8 @@ module neg_bsc_promote_partial_coverage {
     not(unknown),
     (((assigned + ((if ((target > active)) (target - active) else 0) + (if ((target > active)) (target - active) else 0))) + resume) <= capacity),
     granted' = true,
-    covered' = covered,
-    self_built' = self_built,
-    active' = active,
-    target' = target,
-    assigned' = assigned,
-    resume' = resume,
-    capacity' = capacity,
-    unknown' = unknown,
+    covered' = covered, self_built' = self_built, active' = active, target' = target, assigned' = assigned, resume' = resume,
+    capacity' = capacity, unknown' = unknown,
   }
 
   action step = any {

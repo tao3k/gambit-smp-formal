@@ -164,10 +164,11 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Verify modern-design Quint (TLC + Apalache)
+      - name: Verify modern-design Quint (Loader + TLC + Apalache)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          just -f modern-design/justfile verify-quint-loaded
           just -f modern-design/justfile verify-quint-tlc-only
           just -f modern-design/justfile verify-quint-apalache-only
 

@@ -29,12 +29,7 @@ module global_unload_module_handle_interleaving {
     not(unload_requested),
     h1_snap' = active_handles,
     h1_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h2_pc' = h2_pc, h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h1_acquire: bool = all {
@@ -43,11 +38,7 @@ module global_unload_module_handle_interleaving {
     active_handles' = (active_handles + 1),
     h1_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h1_release: bool = all {
@@ -55,11 +46,7 @@ module global_unload_module_handle_interleaving {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h1_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h2_begin: bool = all {
@@ -68,12 +55,7 @@ module global_unload_module_handle_interleaving {
     not(unload_requested),
     h2_snap' = active_handles,
     h2_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h2_acquire: bool = all {
@@ -82,11 +64,7 @@ module global_unload_module_handle_interleaving {
     active_handles' = (active_handles + 1),
     h2_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action h2_release: bool = all {
@@ -94,22 +72,13 @@ module global_unload_module_handle_interleaving {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h2_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action request_unload: bool = all {
     not(unload_requested),
     unload_requested' = true,
-    active_handles' = active_handles,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
     uaf_handle_bug' = uaf_handle_bug,
   }
 
@@ -119,23 +88,12 @@ module global_unload_module_handle_interleaving {
     (active_handles == 0),
     unloaded' = true,
     uaf_handle_bug' = ((uaf_handle_bug or (h1_pc == 2)) or (h2_pc == 2)),
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unload_requested' = unload_requested, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action stutter: bool = all {
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc,
+    h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action step = any {
@@ -187,12 +145,7 @@ module neg_gu_handle_after_unload_req {
     not(unloaded),
     h1_snap' = active_handles,
     h1_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h2_pc' = h2_pc, h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h1_acquire: bool = all {
@@ -200,11 +153,7 @@ module neg_gu_handle_after_unload_req {
     active_handles' = (active_handles + 1),
     h1_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h1_release: bool = all {
@@ -212,11 +161,7 @@ module neg_gu_handle_after_unload_req {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h1_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h2_begin: bool = all {
@@ -225,12 +170,7 @@ module neg_gu_handle_after_unload_req {
     not(unload_requested),
     h2_snap' = active_handles,
     h2_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h2_acquire: bool = all {
@@ -239,11 +179,7 @@ module neg_gu_handle_after_unload_req {
     active_handles' = (active_handles + 1),
     h2_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action h2_release: bool = all {
@@ -251,22 +187,13 @@ module neg_gu_handle_after_unload_req {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h2_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action request_unload: bool = all {
     not(unload_requested),
     unload_requested' = true,
-    active_handles' = active_handles,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
     uaf_handle_bug' = uaf_handle_bug,
   }
 
@@ -276,23 +203,12 @@ module neg_gu_handle_after_unload_req {
     (active_handles == 0),
     unloaded' = true,
     uaf_handle_bug' = ((uaf_handle_bug or (h1_pc == 2)) or (h2_pc == 2)),
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unload_requested' = unload_requested, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action stutter: bool = all {
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc,
+    h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action step = any {
@@ -345,12 +261,7 @@ module neg_gu_unload_with_active_handles {
     not(unload_requested),
     h1_snap' = active_handles,
     h1_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h2_pc' = h2_pc, h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h1_acquire: bool = all {
@@ -359,11 +270,7 @@ module neg_gu_unload_with_active_handles {
     active_handles' = (active_handles + 1),
     h1_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h1_release: bool = all {
@@ -371,11 +278,7 @@ module neg_gu_unload_with_active_handles {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h1_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h2_begin: bool = all {
@@ -384,12 +287,7 @@ module neg_gu_unload_with_active_handles {
     not(unload_requested),
     h2_snap' = active_handles,
     h2_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h2_acquire: bool = all {
@@ -398,11 +296,7 @@ module neg_gu_unload_with_active_handles {
     active_handles' = (active_handles + 1),
     h2_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action h2_release: bool = all {
@@ -410,22 +304,13 @@ module neg_gu_unload_with_active_handles {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h2_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action request_unload: bool = all {
     not(unload_requested),
     unload_requested' = true,
-    active_handles' = active_handles,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
     uaf_handle_bug' = uaf_handle_bug,
   }
 
@@ -434,23 +319,12 @@ module neg_gu_unload_with_active_handles {
     not(unloaded),
     unloaded' = true,
     uaf_handle_bug' = ((uaf_handle_bug or (h1_pc == 2)) or (h2_pc == 2)),
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unload_requested' = unload_requested, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action stutter: bool = all {
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc,
+    h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action step = any {
@@ -503,12 +377,7 @@ module neg_gu_nonatomic_handle_rc {
     not(unload_requested),
     h1_snap' = active_handles,
     h1_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h2_pc' = h2_pc, h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h1_acquire: bool = all {
@@ -517,11 +386,7 @@ module neg_gu_nonatomic_handle_rc {
     active_handles' = (h1_snap + 1),
     h1_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h1_release: bool = all {
@@ -529,11 +394,7 @@ module neg_gu_nonatomic_handle_rc {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h1_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action h2_begin: bool = all {
@@ -542,12 +403,7 @@ module neg_gu_nonatomic_handle_rc {
     not(unload_requested),
     h2_snap' = active_handles,
     h2_pc' = 1,
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action h2_acquire: bool = all {
@@ -556,11 +412,7 @@ module neg_gu_nonatomic_handle_rc {
     active_handles' = (h2_snap + 1),
     h2_pc' = 2,
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action h2_release: bool = all {
@@ -568,22 +420,13 @@ module neg_gu_nonatomic_handle_rc {
     uaf_handle_bug' = (uaf_handle_bug or unloaded),
     active_handles' = (active_handles - 1),
     h2_pc' = 3,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_snap' = h2_snap,
+    unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_snap' = h2_snap,
   }
 
   action request_unload: bool = all {
     not(unload_requested),
     unload_requested' = true,
-    active_handles' = active_handles,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
     uaf_handle_bug' = uaf_handle_bug,
   }
 
@@ -593,23 +436,12 @@ module neg_gu_nonatomic_handle_rc {
     (active_handles == 0),
     unloaded' = true,
     uaf_handle_bug' = ((uaf_handle_bug or (h1_pc == 2)) or (h2_pc == 2)),
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
+    active_handles' = active_handles, unload_requested' = unload_requested, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc, h2_snap' = h2_snap,
   }
 
   action stutter: bool = all {
-    active_handles' = active_handles,
-    unload_requested' = unload_requested,
-    unloaded' = unloaded,
-    h1_pc' = h1_pc,
-    h1_snap' = h1_snap,
-    h2_pc' = h2_pc,
-    h2_snap' = h2_snap,
-    uaf_handle_bug' = uaf_handle_bug,
+    active_handles' = active_handles, unload_requested' = unload_requested, unloaded' = unloaded, h1_pc' = h1_pc, h1_snap' = h1_snap, h2_pc' = h2_pc,
+    h2_snap' = h2_snap, uaf_handle_bug' = uaf_handle_bug,
   }
 
   action step = any {

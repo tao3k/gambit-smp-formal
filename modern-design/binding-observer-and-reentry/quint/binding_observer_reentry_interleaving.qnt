@@ -24,84 +24,51 @@ module binding_observer_reentry_interleaving {
     not(closed),
     (demand < 2),
     demand' = (demand + 1),
-    writers' = writers,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action enter_writer: bool = all {
     not(closed),
     (writers < demand),
     writers' = (writers + 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action exit_writer: bool = all {
     (writers > 0),
     writers' = (writers - 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action advance_epoch: bool = all {
     (epoch < 3),
     epoch' = (epoch + 1),
-    writers' = writers,
-    demand' = demand,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action sync_plan_epoch: bool = all {
     (writers == 0),
     (plan_epoch < epoch),
     plan_epoch' = epoch,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action observer_reenter: bool = all {
     not(closed),
     (plan_epoch == epoch),
     reentry_stale_bug' = reentry_stale_bug,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed,
   }
 
   action close_binding: bool = all {
     not(closed),
     (writers == 0),
     closed' = true,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action stutter: bool = all {
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action step = any {
@@ -145,83 +112,50 @@ module neg_bor_close_with_active_writers {
     not(closed),
     (demand < 2),
     demand' = (demand + 1),
-    writers' = writers,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action enter_writer: bool = all {
     not(closed),
     (writers < demand),
     writers' = (writers + 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action exit_writer: bool = all {
     (writers > 0),
     writers' = (writers - 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action advance_epoch: bool = all {
     (epoch < 3),
     epoch' = (epoch + 1),
-    writers' = writers,
-    demand' = demand,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action sync_plan_epoch: bool = all {
     (writers == 0),
     (plan_epoch < epoch),
     plan_epoch' = epoch,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action observer_reenter: bool = all {
     not(closed),
     (plan_epoch == epoch),
     reentry_stale_bug' = reentry_stale_bug,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed,
   }
 
   action close_binding: bool = all {
     not(closed),
     closed' = true,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action stutter: bool = all {
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action step = any {
@@ -265,83 +199,50 @@ module neg_bor_stale_epoch_reentry {
     not(closed),
     (demand < 2),
     demand' = (demand + 1),
-    writers' = writers,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action enter_writer: bool = all {
     not(closed),
     (writers < demand),
     writers' = (writers + 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action exit_writer: bool = all {
     (writers > 0),
     writers' = (writers - 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action advance_epoch: bool = all {
     (epoch < 3),
     epoch' = (epoch + 1),
-    writers' = writers,
-    demand' = demand,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action sync_plan_epoch: bool = all {
     (writers == 0),
     (plan_epoch < epoch),
     plan_epoch' = epoch,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action observer_reenter: bool = all {
     not(closed),
     reentry_stale_bug' = (reentry_stale_bug or (plan_epoch != epoch)),
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed,
   }
 
   action close_binding: bool = all {
     not(closed),
     (writers == 0),
     closed' = true,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action stutter: bool = all {
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action step = any {
@@ -385,84 +286,51 @@ module neg_bor_unregistered_writer_demand {
     not(closed),
     (demand < 2),
     demand' = (demand + 1),
-    writers' = writers,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action enter_writer: bool = all {
     not(closed),
     (writers < 2),
     writers' = (writers + 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action exit_writer: bool = all {
     (writers > 0),
     writers' = (writers - 1),
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action advance_epoch: bool = all {
     (epoch < 3),
     epoch' = (epoch + 1),
-    writers' = writers,
-    demand' = demand,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action sync_plan_epoch: bool = all {
     (writers == 0),
     (plan_epoch < epoch),
     plan_epoch' = epoch,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action observer_reenter: bool = all {
     not(closed),
     (plan_epoch == epoch),
     reentry_stale_bug' = reentry_stale_bug,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed,
   }
 
   action close_binding: bool = all {
     not(closed),
     (writers == 0),
     closed' = true,
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action stutter: bool = all {
-    writers' = writers,
-    demand' = demand,
-    epoch' = epoch,
-    plan_epoch' = plan_epoch,
-    closed' = closed,
-    reentry_stale_bug' = reentry_stale_bug,
+    writers' = writers, demand' = demand, epoch' = epoch, plan_epoch' = plan_epoch, closed' = closed, reentry_stale_bug' = reentry_stale_bug,
   }
 
   action step = any {
