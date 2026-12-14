@@ -1,0 +1,140 @@
+{
+  "domain": "device_port_seek_close_tls_and_reentrant_err",
+  "formal_artifacts": [
+    "official-gambit/lean/DevicePortSeekCloseAndErrFmt.lean",
+    "official-gambit/quint/device_port_seek_and_close_interleaving.qnt",
+    "official-gambit/quint/tls_want_op_and_err_buf_interleaving.qnt",
+    "official-gambit/cbmc/smp_scheduler_port_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_io.scm",
+    "lib/os_base.c",
+    "lib/os_io.c"
+  ],
+  "symbol_patterns": [
+    "##input-port-byte-position|##output-port-byte-position|##close-device|error_number_to_string_r|errno_to_string_r|ERR_error_string_n"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_io.scm",
+      "scope": "close-aux2",
+      "role": "device_port_close_caller",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "close",
+      "role": "device_subtype_close_callers",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##close-device",
+      "role": "close_and_broadcast_condvar",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##input-port-byte-position",
+      "role": "locked_flush_and_seek",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "input-port-byte-position",
+      "role": "public_wrapper",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##output-port-byte-position",
+      "role": "unlocked_flush_locked_recheck_seek",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants",
+        "MUTANT_PORT_SEEK_UNLOCKED_WBUF"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "output-port-byte-position",
+      "role": "public_wrapper",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##make-tcp-server-port",
+      "role": "tcp_server_close_caller",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##make-udp-port",
+      "role": "udp_close_caller",
+      "modeled_in": [
+        "device_port_seek_mutex_flush_and_close_wakeup_invariants"
+      ]
+    },
+    {
+      "file": "lib/os_base.c",
+      "scope": "<file-scope>",
+      "role": "reentrant_err_defs",
+      "modeled_in": [
+        "tcp_want_op_atomic_and_reentrant_err_buf_isolation",
+        "MUTANT_STATIC_ERR_NUM_BUF"
+      ]
+    },
+    {
+      "file": "lib/os_base.c",
+      "scope": "errno_to_string_r",
+      "role": "reentrant_strerror_r",
+      "modeled_in": [
+        "tcp_want_op_atomic_and_reentrant_err_buf_isolation"
+      ]
+    },
+    {
+      "file": "lib/os_base.c",
+      "scope": "___err_code_from_errno_debug",
+      "role": "debug_log_caller",
+      "modeled_in": [
+        "tcp_want_op_atomic_and_reentrant_err_buf_isolation"
+      ]
+    },
+    {
+      "file": "lib/os_base.c",
+      "scope": "OSErr_to_string_r",
+      "role": "macos_reentrant_err",
+      "modeled_in": [
+        "tcp_want_op_atomic_and_reentrant_err_buf_isolation"
+      ]
+    },
+    {
+      "file": "lib/os_base.c",
+      "scope": "___os_err_code_to_string",
+      "role": "reentrant_errno_and_tls_err_fmt",
+      "modeled_in": [
+        "tcp_want_op_atomic_and_reentrant_err_buf_isolation"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary concurrent readers/writers/seekers/closers on shared device ports and concurrent OS/TLS error formatting across all processors.",
+    "non_local_or_error_flow": "port-mutex is always released on both normal return and ##raise-os-io-exception paths; ##force-output runs unlocked so EAGAIN waits never self-deadlock.",
+    "external_observers": "Broadcasting rdevice-condvar/wdevice-condvar in ##close-device wakes blocked SMP waiters regardless of platform select(2) close semantics; atomic want_op avoids d->tls close races.",
+    "liveness_or_bounded_progress": "Unlocked force-output + locked wlo==whi recheck drains concurrent writes before seeking without blocking waiters indefinitely.",
+    "platform_macro_or_startup": "Supports GNU strerror_r, XSI POSIX strerror_r, Windows strerror_s, OpenSSL ERR_error_string_n, stack-local USE_syslog fallback, and both C/JS universal targets."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "domain": "dyn_dl_list",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_dyn.h",
+    "lib/os_dyn.c"
+  ],
+  "symbol_patterns": [
+    "dl_list|dyn_dl_list_push|dyn_dl_list_take_all"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_dyn.h",
+      "scope": "___dyn_module_struct",
+      "role": "declaration",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "setup_dynamic_load",
+      "role": "init",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "dyn_dl_list_push",
+      "role": "lockfree_cas_push",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once",
+        "MUTANT_DYN_DL_LIST_NONATOMIC_PUSH"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "dyn_dl_list_take_all",
+      "role": "lockfree_cas_drain",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "dynamic_load_module",
+      "role": "loader_caller",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "cleanup_dynamic_load",
+      "role": "teardown_drain",
+      "modeled_in": [
+        "dyn_dl_list_cas_push_and_drain_once"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded concurrent dynamic object loads retain every dl_entry node without lost handles.",
+    "non_local_or_error_flow": "Failed dynamic loads free their entry before pushing; repeated cleanups drain an empty list without double dlclose.",
+    "external_observers": "Concurrent loaders contend lock-free via ___COMPARE_AND_SWAP_WORD with zero global mutex overhead.",
+    "liveness_or_bounded_progress": "Lock-free CAS push and swap-to-NULL drain make system-wide progress on every step.",
+    "platform_macro_or_startup": "Compiles cleanly to plain pointer assignment under ___SINGLE_THREADED_VMS and atomic CAS under SMP."
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "domain": "device_group_lifecycle",
+  "formal_artifacts": [
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean",
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_io.h",
+    "lib/os_io.c"
+  ],
+  "symbol_patterns": [
+    "device_group_lock|device_remove_from_group_once|___device_remove_from_group|___device_group_cleanup|sigchld_signal_handler"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_io.h",
+      "scope": "<file-scope>",
+      "role": "declaration",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "macro:device_group_lock",
+      "role": "factored_mutex_lock",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_add_orphan",
+      "role": "orphan_pid_register",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_sweep_orphans",
+      "role": "orphan_pid_sweep",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_group_cleanup",
+      "role": "locked_teardown",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_add_to_group",
+      "role": "locked_insert",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_remove_from_group_once",
+      "role": "atomic_once_remove",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety",
+        "MUTANT_DEVICE_GROUP_UNSYNCHRONIZED_REMOVE"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_remove_from_group",
+      "role": "public_remove",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_cleanup",
+      "role": "cleanup_once_remove",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "sigchld_signal_handler",
+      "role": "async_signal_flag_only",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___setup_child_interrupt_handling",
+      "role": "sigchld_install",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "io_module_setup",
+      "role": "module_init",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "io_module_cleanup",
+      "role": "module_cleanup",
+      "modeled_in": [
+        "device_group_once_removal_and_sigmask_safety"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Circular doubly linked device group traversed inclusively from head under spinlock across arbitrary device counts.",
+    "non_local_or_error_flow": "Concurrent ___device_cleanup and ___device_remove_from_group race on the same device claims removal at most once.",
+    "external_observers": "SIGCHLD handler acquires dgroup->lock safely because non-signal callers mask SIGCHLD before locking.",
+    "liveness_or_bounded_progress": "Masking SIGCHLD prevents same-thread signal re-entry deadlock on dgroup->lock.",
+    "platform_macro_or_startup": "CAS spinlock compiles cleanly under SMP and elides under ___SINGLE_THREADED_VMS; POSIX sigmask guards USE_SIGNALS."
+  }
+}

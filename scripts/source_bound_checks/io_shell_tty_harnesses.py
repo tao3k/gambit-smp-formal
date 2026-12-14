@@ -264,7 +264,7 @@ int main(void) {{
 """
 
 
-def build_process_poll_and_sigchld_harness(sigchld_fn: str, poll_fn: str) -> str:
+def build_process_poll_and_sigchld_harness(sigchld_fn: str, poll_no_sweep_fn: str, poll_fn: str) -> str:
     return f"""
 #include <assert.h>
 #include <stdint.h>
@@ -319,6 +319,8 @@ static pid_t ___waitpid_no_EINTR(pid_t pid, int *st, int opts) {{
 
 /* === VERBATIM FROM lib/os_io.c === */
 {sigchld_fn}
+
+{poll_no_sweep_fn}
 
 {poll_fn}
 

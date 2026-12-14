@@ -1,0 +1,103 @@
+{
+  "domain": "device_refcount",
+  "formal_artifacts": [
+    "official-gambit/quint/lifecycle_memory_io_contracts.qnt",
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean"
+  ],
+  "scan_files": [
+    "lib/os_io.h",
+    "lib/os_io.c"
+  ],
+  "symbol_patterns": [
+    "->refcount|___device_add_ref|___device_release"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_io.h",
+      "scope": "macro:___device_release_virt",
+      "role": "virtual_dispatch",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_add_ref",
+      "role": "atomic_inc",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_release",
+      "role": "atomic_dec_free",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_cleanup",
+      "role": "owner_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_poll_and_release",
+      "role": "sweep_pin_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_stream_read_pump_proc",
+      "role": "pump_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_stream_write_pump_proc",
+      "role": "pump_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_stream_setup",
+      "role": "error_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_condvar_select",
+      "role": "select_borrow_release",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded concurrent select borrows and close races proved UAF-free in SharedStructuresAndLifecycle.lean.",
+    "non_local_or_error_flow": "Setup failure and concurrent close during select release references without double-free.",
+    "external_observers": "Concurrent closer dropping owner reference cannot free device while select holds a borrowed ref.",
+    "liveness_or_bounded_progress": "Every borrowed ref is released on select exit so final refcount reliably reaches zero.",
+    "platform_macro_or_startup": "Portable ___FETCH_AND_ADD_WORD under all multi-threaded VMs; plain inc/dec strictly under ___SINGLE_THREADED_VMS."
+  }
+}

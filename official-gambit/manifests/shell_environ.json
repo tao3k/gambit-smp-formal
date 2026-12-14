@@ -1,0 +1,144 @@
+{
+  "domain": "shell_environ",
+  "formal_artifacts": [
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_shell.h",
+    "lib/os_shell.c"
+  ],
+  "symbol_patterns": [
+    "shell_environ_lock|environ_lock|___getenv_UCS_2|___setenv_UCS_2|___unsetenv_UCS_2|___os_environ"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_shell.h",
+      "scope": "<file-scope>",
+      "role": "declaration",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.h",
+      "scope": "___shell_module_struct",
+      "role": "lock_field",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "macro:shell_environ_lock",
+      "role": "single_threaded_noop",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "shell_environ_lock",
+      "role": "cas_spinlock_acquire",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf",
+        "MUTANT_SHELL_ENVIRON_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "shell_environ_unlock",
+      "role": "cas_spinlock_release",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___getenv_UCS_2",
+      "role": "locked_reader",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___setenv_UCS_2",
+      "role": "locked_writer",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___unsetenv_UCS_2",
+      "role": "locked_writer",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___os_getenv",
+      "role": "scheme_wrapper",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___os_setenv",
+      "role": "scheme_wrapper",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___os_environ",
+      "role": "locked_snapshot",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___env_var_equal_UCS_2",
+      "role": "helper_reader",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___env_var_defined_UCS_2",
+      "role": "helper_reader",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    },
+    {
+      "file": "lib/os_shell.c",
+      "scope": "___setup_shell_module",
+      "role": "init",
+      "modeled_in": [
+        "shell_environ_lock_no_concurrent_uaf"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary concurrent getenv/setenv/unsetenv/os-environ calls across processors serialize cleanly with zero UAF on reallocated environ.",
+    "non_local_or_error_flow": "Heap allocation failure inside getenv/setenv/os-environ releases shell_environ_lock on every error return path.",
+    "external_observers": "Protects non-thread-safe POSIX getenv/setenv/unsetenv and USE_environ direct array mutation across all SMP cores.",
+    "liveness_or_bounded_progress": "Leaf CAS spinlock never triggers GC and holds the lock only across bounded C memory copy / env table update.",
+    "platform_macro_or_startup": "Zero OS-mutex initialization dependency so ___setup_base_module can invoke ___setup_shell_module before ___setup_thread_module."
+  }
+}

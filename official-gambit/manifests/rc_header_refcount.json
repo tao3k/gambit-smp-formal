@@ -1,0 +1,128 @@
+{
+  "domain": "rc_header_refcount",
+  "formal_artifacts": [
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/mem.c",
+    "lib/c_intf.c"
+  ],
+  "symbol_patterns": [
+    "___register_rc|___release_rc_dec|___release_rc_free|___release_rc|___addref_rc|___refcount_rc|___release_string_list"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/mem.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___alloc_rc",
+      "role": "alloc_and_register",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___release_rc",
+      "role": "factored_release",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___release_function",
+      "role": "release_caller",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___addref_function",
+      "role": "addref_caller",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___release_string",
+      "role": "release_caller",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___addref_string",
+      "role": "addref_caller",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___release_string_list",
+      "role": "atomic_last_ref_owner",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free",
+        "MUTANT_RC_STRING_LIST_TOCTOU"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___addref_string_list",
+      "role": "addref_caller",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___SCMOBJ_to_NONNULLSTRING",
+      "role": "error_release",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___SCMOBJ_to_NONNULLSTRINGLIST",
+      "role": "error_release",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "___make_sfun_stack_marker",
+      "role": "error_release",
+      "modeled_in": [
+        "rc_header_atomic_refcount_exact_single_free"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary concurrent addref/release counts across processors converge to exact single free at 1->0 transition.",
+    "non_local_or_error_flow": "FFI conversion error paths cleanly release partially constructed rc-tracked strings and string lists.",
+    "external_observers": "GC root traversal of rc_head stays serialized by GLOBAL_MEM_LOCK during register and final unlink.",
+    "liveness_or_bounded_progress": "Non-final addref and release are 100% lock-free atomic FAA/acquire operations with zero mutex contention.",
+    "platform_macro_or_startup": "Uses ___FETCH_AND_ADD_WORD and ___WORD_LOAD_ACQUIRE under SMP and plain increment/decrement under ___SINGLE_THREADED_VMS."
+  }
+}

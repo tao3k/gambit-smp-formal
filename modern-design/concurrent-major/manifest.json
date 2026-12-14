@@ -1,0 +1,65 @@
+{
+  "domain": "concurrent_major_satb",
+  "formal_artifacts": [
+    "modern-design/concurrent-major/lean/ConcurrentMajorSatbAndHandshake.lean",
+    "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt",
+    "modern-design/concurrent-major/cbmc/concurrent_major_satb_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_mem/concurrent-major.inc"
+  ],
+  "symbol_patterns": [
+    "major_sweep_nm"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/concurrent-major.inc",
+      "scope": "major_initial_mark_begin",
+      "role": "snapshot_boundary",
+      "modeled_in": [
+        "satb_preserves_reachability",
+        "safeStartInitialMark"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-major.inc",
+      "scope": "major_initial_mark_clear_parallel",
+      "role": "parallel_clear",
+      "modeled_in": [
+        "satb_preserves_reachability"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-major.inc",
+      "scope": "major_initial_mark_seed_static_dirty_parallel",
+      "role": "root_seeding",
+      "modeled_in": [
+        "satb_preserves_reachability"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-major.inc",
+      "scope": "major_remark_phase_b_coord",
+      "role": "remark_boundary",
+      "modeled_in": [
+        "safeRemarkDrain",
+        "MUTANT_SKIP_WEAK_CLEAR"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-major.inc",
+      "scope": "major_remark_phase_c_parallel",
+      "role": "parallel_sweep_prep",
+      "modeled_in": [
+        "safeSweepStep"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded object graph reachability preservation under SATB barriers and parallel mark/sweep in Lean 4 + Quint.",
+    "non_local_or_error_flow": "SATB buffer overflow falls back to complete remark drain without losing reachable snapshot edges.",
+    "external_observers": "Weak tables/wills are cleared atomically at STW Remark before non-moving sweep prevents resurrection UAF.",
+    "liveness_or_bounded_progress": "Work-stealing mark drain strictly decreases termination measure and never stalls on parked FFI cores.",
+    "platform_macro_or_startup": "Verified under weak-memory PSO (cbmc --mm pso) with SATB read/write barriers and local mark buffer flushes."
+  }
+}

@@ -11,6 +11,7 @@ from static_gates import (
     check_c_locks_no_gc_safepoint,
     check_cte_trace_and_module_config_invariants,
     check_device_port_seek_close_and_reentrant_err_invariants,
+    check_fork_signal_will_and_exit_invariants,
     check_mutex_unlock_before_destroy,
     check_scheduler_deq_and_start_on_invariants,
     check_signal_handler_async_safety,
@@ -38,7 +39,7 @@ def run_self_tests() -> None:
             encoding="utf-8",
         )
         (base / "lib" / "setup.c").write_text(
-            "___EXP_FUNC(void,___raise_interrupt_pstate) ___P((int a),(a) int a;)\n"
+            "___EXP_FUNC(void,___raise_interrupt_from_signal_pstate) ___P((int a),(a) int a;)\n"
             "{\n  ___SIGNAL_SAFE_WORD_STORE_RELEASE(&x, 1);\n  ___SIGNAL_SAFE_MEMORY_BARRIER();\n}\n",
             encoding="utf-8",
         )
@@ -127,18 +128,18 @@ def run_self_tests() -> None:
         io_p.write_text(orig_io, encoding="utf-8")
         print("PASS [SELF-TEST 2a]: Caught waitpid(-1) and CAS inside sigchld_signal_handler")
 
-        # Self-test 2b: raw ___SHARED_MEMORY_BARRIER in ___raise_interrupt_pstate
+        # Self-test 2b: non-signal-safe barrier/INTERRUPT_REQ in ___raise_interrupt_from_signal_pstate
         setup_p = base / "lib" / "setup.c"
         orig_setup = setup_p.read_text(encoding="utf-8")
         setup_p.write_text(
-            "___EXP_FUNC(void,___raise_interrupt_pstate) ___P((int a),(a) int a;)\n"
-            "{\n  ___WORD_STORE_RELEASE(&x, 1);\n  ___SHARED_MEMORY_BARRIER();\n}\n",
+            "___EXP_FUNC(void,___raise_interrupt_from_signal_pstate) ___P((int a),(a) int a;)\n"
+            "{\n  ___WORD_STORE_RELEASE(&x, 1);\n  ___SHARED_MEMORY_BARRIER();\n  if (___INTERRUPT_REQ(1)) ___STACK_TRIP_ON();\n}\n",
             encoding="utf-8",
         )
         e2b = check_signal_handler_async_safety(base)
         assert any("SIGNAL-SAFE" in e for e in e2b), f"Self-test 2b failed: {e2b}"
         setup_p.write_text(orig_setup, encoding="utf-8")
-        print("PASS [SELF-TEST 2b]: Caught non-signal-safe barrier/store-release in ___raise_interrupt_pstate")
+        print("PASS [SELF-TEST 2b]: Caught non-signal-safe barrier/INTERRUPT_REQ in ___raise_interrupt_from_signal_pstate")
 
         # Self-test 2c: unsafe mode_save_stack walk / direct mode_restore in tty_signal_handler
         tty_p = base / "lib" / "os_tty.c"
@@ -331,6 +332,46 @@ def run_self_tests() -> None:
         setup_p.write_text(orig_setup, encoding="utf-8")
         print("PASS [SELF-TEST 7c]: Caught unlocked module-config RMW and unfenced setup_params pointers")
 
+        # Self-test 8a: fork child calling ___cleanup_all_interrupt_handling
+        io_p8 = base / "lib" / "os_io.c"
+        orig_io8 = io_p8.read_text(encoding="utf-8")
+        io_p8.write_text("void f(void) { if (pid == 0) { ___cleanup_all_interrupt_handling (); } }\n", encoding="utf-8")
+        e8a = check_fork_signal_will_and_exit_invariants(base)
+        assert any("FORK-LOCK" in e for e in e8a), f"Self-test 8a failed: {e8a}"
+        io_p8.write_text(orig_io8, encoding="utf-8")
+        print("PASS [SELF-TEST 8a]: Caught fork child calling ___cleanup_all_interrupt_handling")
+
+        # Self-test 8b: signal handler calling ordinary ___raise_interrupt & missing fence in ordinary producer
+        os_setup_p8 = base / "lib" / "os_setup.c"
+        os_setup_p8.write_text(
+            "___HIDDEN void heartbeat_intr(void) { ___raise_interrupt(1); }\n"
+            "___HIDDEN void user_intr(void) { ___raise_interrupt_pstate(p, 1); }\n"
+            "___HIDDEN void terminate_intr(void) { ___raise_interrupt(1); }\n",
+            encoding="utf-8",
+        )
+        setup_p.write_text(
+            "___EXP_FUNC(void,___raise_interrupt_pstate)(void) { ___SIGNAL_SAFE_MEMORY_BARRIER(); }\n",
+            encoding="utf-8",
+        )
+        e8b = check_fork_signal_will_and_exit_invariants(base)
+        assert len([e for e in e8b if "SIG-INTR-SEP" in e]) == 3 and any("PROD-INTR-FENCE" in e for e in e8b), f"Self-test 8b failed: {e8b}"
+        os_setup_p8.unlink()
+        setup_p.write_text(orig_setup, encoding="utf-8")
+        print("PASS [SELF-TEST 8b]: Caught unseparated signal handlers and unfenced ordinary interrupt producer")
+
+        # Self-test 8c: plain will reads and 2-state ##exit-cleanup
+        kern_p8 = base / "lib" / "_kernel.scm"
+        kern_p8.write_text(
+            "(define-prim (##will-execute! will) (let ((a (##will-action will))) (##will-testator-set! will #f)))\n"
+            "(define-prim (##gc-final-will-registry!) (##will-action w))\n"
+            "(define-prim (##exit-cleanup) (##vector-cas! ##cleaning-up-box 0 #t #f))\n",
+            encoding="utf-8",
+        )
+        e8c = check_fork_signal_will_and_exit_invariants(base)
+        assert len([e for e in e8c if "WILL-ATOMIC" in e]) == 2 and any("EXIT-3STATE" in e for e in e8c), f"Self-test 8c failed: {e8c}"
+        kern_p8.unlink()
+        print("PASS [SELF-TEST 8c]: Caught plain will reads and 2-state ##exit-cleanup")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -349,7 +390,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 7 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 8 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

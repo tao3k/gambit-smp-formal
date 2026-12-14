@@ -1,0 +1,51 @@
+{
+  "domain": "signal_safe_interrupt_barrier",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "common/lean/InterruptDelivery.lean",
+    "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt"
+  ],
+  "scan_files": [
+    "include/gambit.h.in",
+    "lib/setup.c"
+  ],
+  "symbol_patterns": [
+    "___SIGNAL_SAFE_MEMORY_BARRIER|___SIGNAL_SAFE_WORD_STORE_RELEASE"
+  ],
+  "expected_sites": [
+    {
+      "file": "include/gambit.h.in",
+      "scope": "macro:___SIGNAL_SAFE_MEMORY_BARRIER",
+      "role": "barrier_macro",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe",
+        "dekker_no_lost_stack_trip"
+      ]
+    },
+    {
+      "file": "include/gambit.h.in",
+      "scope": "macro:___SIGNAL_SAFE_WORD_STORE_RELEASE",
+      "role": "store_release_macro",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe",
+        "dekker_no_lost_stack_trip"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "___raise_interrupt_from_signal_pstate",
+      "role": "signal_reachable_raiser",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe",
+        "dekker_no_lost_stack_trip"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Applies uniformly across all signal-reachable interrupt raisers (heartbeat, user, terminate) and all processor counts.",
+    "non_local_or_error_flow": "Never acquires emulated pthread hash_mutex when invoked asynchronously from POSIX signal context.",
+    "external_observers": "Preserves full hardware Dekker Store-Load memory barrier on all hardware-atomic builds (x86-64, ARM64, Win32).",
+    "liveness_or_bounded_progress": "Eliminates signal re-entry self-deadlock on ___USE_emulated_sync builds.",
+    "platform_macro_or_startup": "Selects hardware fences unless ___USE_emulated_sync is active."
+  }
+}

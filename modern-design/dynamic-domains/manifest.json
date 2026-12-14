@@ -1,0 +1,33 @@
+{
+  "domain": "dynamic_vm_domains",
+  "formal_artifacts": [
+    "modern-design/dynamic-domains/lean/DynamicVmDomainsAndPacing.lean",
+    "modern-design/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt",
+    "modern-design/dynamic-domains/cbmc/dynamic_vm_domains_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_setup/vm-registry.inc"
+  ],
+  "symbol_patterns": [
+    "vm_compute_processor_capacity"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_setup/vm-registry.inc",
+      "scope": "<file-scope>",
+      "role": "dynamic_capacity_calc",
+      "modeled_in": [
+        "processor_capacity_bounds",
+        "processor_capacity_covers_explicit_request",
+        "vmComputeCapacity"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Eliminates compile-time 64-core ceiling; scales dynamically up to 65,536 processors with O(live) adaptive GC copy workers.",
+    "non_local_or_error_flow": "Overflow-checked contiguous slot storage guarantees zero leaked blocks on mid-constructor OOM rollback.",
+    "external_observers": "Exclusive sync_targets custody under RUNNING state prevents concurrent overwrite during interrupt delivery.",
+    "liveness_or_bounded_progress": "Idle multi-core VMs size down to 1 copy worker while heavy heaps scale up to full active processor count.",
+    "platform_macro_or_startup": "16-byte and 64-byte cacheline alignment proved for arbitrary core counts and hardware topologies."
+  }
+}

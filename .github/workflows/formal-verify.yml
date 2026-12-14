@@ -68,8 +68,8 @@ jobs:
           just verify-cbmc
           just verify-cbmc-mutants
 
-  quint-tlc-and-mutants:
-    name: "Quint (TLC Exhaustive + Apalache BMC + All Mutants)"
+  quint-official:
+    name: "Quint Official & Common (TLC + Apalache + Mutants)"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -85,18 +85,84 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install Quint and CBMC
+      - name: Install Quint
         run: |
           npm install -g @informalsystems/quint
-          sudo apt-get update
-          sudo apt-get install -y cbmc
           quint --version
 
-      - name: Run exhaustive TLC verification
-        run: just verify-quint-tlc
+      - name: Verify common + official-gambit Quint (TLC, Apalache, Mutants)
+        run: |
+          just -f official-gambit/justfile verify-quint-tlc
+          just -f official-gambit/justfile verify-quint-apalache
+          just -f official-gambit/justfile verify-quint-mutants
 
-      - name: Run symbolic Apalache BMC
-        run: just verify-quint-apalache
+  quint-modern-verify:
+    name: "Quint Modern Design (TLC + Apalache)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
 
-      - name: Run all red-team negative mutants
-        run: just verify-mutants
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Verify modern-design Quint (TLC + Apalache)
+        run: |
+          just -f modern-design/justfile verify-quint-tlc-only
+          just -f modern-design/justfile verify-quint-apalache-only
+
+  quint-modern-mutants:
+    name: "Quint Modern Design Mutants (Shard ${{ matrix.shard }}/2)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Run modern-design Quint mutants (shard ${{ matrix.shard }}/2)
+        run: |
+          mapfile -t domains < <(find modern-design -mindepth 2 -maxdepth 2 -name justfile -exec dirname {} \; | sort)
+          total=${#domains[@]}
+          mid=$(( (total + 1) / 2 ))
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            slice=("${domains[@]:0:$mid}")
+          else
+            slice=("${domains[@]:$mid}")
+          fi
+          for d in "${slice[@]}"; do
+            if grep -q '^verify-quint-mutants:' "$d/justfile"; then
+              just -f "$d/justfile" verify-quint-mutants
+            elif grep -q '^verify-mutants:' "$d/justfile" && ! grep -q 'cbmc' "$d/justfile"; then
+              just -f "$d/justfile" verify-mutants
+            fi
+          done

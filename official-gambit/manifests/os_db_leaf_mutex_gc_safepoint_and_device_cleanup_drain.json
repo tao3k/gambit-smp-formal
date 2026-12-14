@@ -1,0 +1,270 @@
+{
+  "domain": "os_db_leaf_mutex_gc_safepoint_and_device_cleanup_drain",
+  "formal_artifacts": [
+    "official-gambit/lean/SchedulerBarrierAndResize.lean",
+    "official-gambit/quint/os_db_leaf_mutex_and_device_cleanup.qnt",
+    "official-gambit/cbmc/smp_scheduler_port_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_setup.c",
+    "lib/os_io.c",
+    "lib/setup.c",
+    "lib/_thread.scm"
+  ],
+  "symbol_patterns": [
+    "os_db_strdup|os_db_dup_strlist|os_db_free_strlist|___device_cleanup\\b|___device_group_cleanup|___vm_resize_pstate|##tcp-service-update!"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_setup.c",
+      "scope": "<file-scope>",
+      "role": "c_heap_snapshot_helpers_def",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "os_db_dup_strlist",
+      "role": "c_heap_strlist_snapshot",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_host_info",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free",
+        "MUTANT_OS_DB_LOCK_ACROSS_GC"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_service_info",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_protocol_info",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_user_info",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_user_name",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_group_info",
+      "role": "unlock_before_scm_alloc",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "device_cleanup_and_group_cleanup_defs",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain",
+        "MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_group_cleanup",
+      "role": "full_group_drain_on_error",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain",
+        "MUTANT_DEVICE_CLEANUP_EARLY_RETURN_LEAK"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_cleanup_from_ptr",
+      "role": "finalizer_wrapper",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_stream_setup",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_tcp_client_setup_from_sockaddr",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_fork",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_raw_open_from_fd",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_open_predefined",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_open_path",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_directory_open_path",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_client_open",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_server_open",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_server_read",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_open",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_event_queue_open",
+      "role": "error_path_cleanup_caller",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "io_module_setup",
+      "role": "setup_error_group_cleanup",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "io_module_cleanup",
+      "role": "shutdown_group_cleanup",
+      "modeled_in": [
+        "device_cleanup_error_path_unconditional_release_and_full_group_drain"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "<file-scope>",
+      "role": "vm_resize_pstate_def",
+      "modeled_in": [
+        "vm_resize_rollback_cleans_exact_initialized_prefix",
+        "MUTANT_VM_RESIZE_ROLLBACK_STALE_PS"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "execute_sync_op",
+      "role": "vm_resize_dispatch",
+      "modeled_in": [
+        "vm_resize_rollback_cleans_exact_initialized_prefix"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##tcp-service-update!",
+      "role": "exception_safe_mutex_unlock",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##tcp-service-register!",
+      "role": "tcp_service_update_caller",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##tcp-service-unregister!",
+      "role": "tcp_service_update_caller",
+      "modeled_in": [
+        "leaf_mutex_gc_safepoint_disjoint_deadlock_free"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary concurrent SMP processors calling OS DB primitives under GC pressure, arbitrary-length device groups draining under close errors, and arbitrary VM processor counts rolling back on partial setup failure.",
+    "non_local_or_error_flow": "All 6 OS DB functions free C-heap snapshots on every error path; ___device_cleanup always closes WR and calls ___device_release after RD error; ##tcp-service-update! unlocks ##tcp-service-mutex on exception.",
+    "external_observers": "No C leaf mutex in lib/*.c ever crosses a GC-capable Scheme allocation (mechanically enforced by Gate 3 across all lib/*.c).",
+    "liveness_or_bounded_progress": "Eliminates OS-DB-mutex vs STW-GC ABBA deadlock and prevents ___device_group_cleanup from leaking devices or dangling dgroup pointers.",
+    "platform_macro_or_startup": "C-heap snapshot helpers guard cleanly on USE_get* macros across POSIX/macOS/Linux/Win32/MSVC/MINGW64 and compile cleanly under --disable-smp."
+  }
+}

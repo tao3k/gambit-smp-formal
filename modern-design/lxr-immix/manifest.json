@@ -1,0 +1,41 @@
+{
+  "domain": "immix_evacuation_and_slab",
+  "formal_artifacts": [
+    "modern-design/lxr-immix/lean/ImmixEvacuationAndSlab.lean",
+    "modern-design/lxr-immix/quint/immix_evac_and_slab_contracts.qnt",
+    "modern-design/lxr-immix/cbmc/immix_evac_and_slab_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_mem/capacity-resize.inc"
+  ],
+  "symbol_patterns": [
+    "gc_gen_nursery_cap_sections"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/capacity-resize.inc",
+      "scope": "<file-scope>",
+      "role": "sublinear_nursery_cap",
+      "modeled_in": [
+        "gen_nursery_cap_strictly_below_linear_at_large_heaps",
+        "genNurseryHeadroomCap"
+      ]
+    },
+    {
+      "file": "lib/_mem/capacity-resize.inc",
+      "scope": "resize_heap",
+      "role": "heap_resize_caller",
+      "modeled_in": [
+        "safeResizeGenerational",
+        "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Sub-linear O(sqrt(M)) generational nursery headroom eliminates 1:1 mature-to-nursery bloat at large heap sizes.",
+    "non_local_or_error_flow": "Selective evacuation excludes active promotion tails and performs full pinned-section scan to prevent dangling refs.",
+    "external_observers": "Page-backed slab allocator protects free-bitmask and empty-chunk munmap under PSO weak memory.",
+    "liveness_or_bounded_progress": "max_heap-capped major trigger starts concurrent sweep before hitting hard heap limits.",
+    "platform_macro_or_startup": "Exact C integer isqrt and 2-bit container tagging verified without signed or shift overflow by CBMC."
+  }
+}

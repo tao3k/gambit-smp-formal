@@ -1,0 +1,100 @@
+{
+  "domain": "tree_barrier_release_acquire_and_pstate_sync_lifecycle",
+  "formal_artifacts": [
+    "official-gambit/lean/SchedulerBarrierAndResize.lean",
+    "official-gambit/quint/tree_barrier_and_pstate_sync_lifecycle.qnt",
+    "official-gambit/cbmc/smp_scheduler_port_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/setup.c",
+    "include/gambit.h.in"
+  ],
+  "symbol_patterns": [
+    "SYNC_SEND_MSG|SYNC_GET_MSG|cleanup_sync_op_pstate|cleanup_interrupts_pstate|sync_id0|sync_id1|sync_id2"
+  ],
+  "expected_sites": [
+    {
+      "file": "include/gambit.h.in",
+      "scope": "___processor_state_struct",
+      "role": "volatile_word_sync_ids",
+      "modeled_in": [
+        "tree_barrier_release_acquire_payload_visible"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "<file-scope>",
+      "role": "cleanup_interrupts_and_sync_op_defs",
+      "modeled_in": [
+        "vm_resize_failure_resets_target_and_cleans_partial_pstate",
+        "sync_condvar_signal_under_mutex_and_cleanup_handshake_no_use_after_destroy"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "macro:SYNC_GET_MSG_SPIN_TIMEOUT",
+      "role": "spin_timeout_const",
+      "modeled_in": [
+        "tree_barrier_release_acquire_payload_visible"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "macro:SYNC_GET_MSG",
+      "role": "acquire_barrier_receive",
+      "modeled_in": [
+        "tree_barrier_release_acquire_payload_visible"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "macro:SYNC_SEND_MSG",
+      "role": "release_and_signal_under_sync_mut",
+      "modeled_in": [
+        "tree_barrier_release_acquire_payload_visible",
+        "sync_condvar_signal_under_mutex_and_cleanup_handshake_no_use_after_destroy",
+        "MUTANT_SYNC_SIGNAL_OUTSIDE_MUTEX"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "barrier_sync_op",
+      "role": "tree_barrier_send_recv_order",
+      "modeled_in": [
+        "tree_barrier_release_acquire_payload_visible"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "setup_sync_op_pstate",
+      "role": "pstate_sync_init",
+      "modeled_in": [
+        "sync_condvar_signal_under_mutex_and_cleanup_handshake_no_use_after_destroy"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "___cleanup_pstate",
+      "role": "pstate_teardown_caller",
+      "modeled_in": [
+        "sync_condvar_signal_under_mutex_and_cleanup_handshake_no_use_after_destroy"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "___setup_pstate",
+      "role": "partial_setup_error_cleanup",
+      "modeled_in": [
+        "vm_resize_failure_resets_target_and_cleans_partial_pstate",
+        "MUTANT_RESIZE_TARGET_NOT_RESTORED"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary tree barrier depths/epochs across N processors and arbitrary shrink->grow VM resize cycles.",
+    "non_local_or_error_flow": "___setup_pstate destroys procedural_interrupts_mut if setup_os_and_mem_pstate fails; ___vm_resize_pstate restores target_processor_count_ to initial on failure.",
+    "external_observers": "ARM64/weak-memory receivers load-acquire sync_idK before reading sync_opK and before resetting sync_idK; cleanup_sync_op_pstate acquires sync_mut before destroying sync_cv/sync_mut.",
+    "liveness_or_bounded_progress": "Holding sync_mut across CONDVAR_SIGNAL prevents lost wakeups and eliminates shrink-vs-signal use-after-destroy without extra barriers.",
+    "platform_macro_or_startup": "Uses native ___WORD_LOAD_ACQUIRE / ___WORD_STORE_RELEASE on ___VOLATILE ___WORD sync_id0/1/2 and compiles cleanly across GCC/Clang, MSVC, emulated sync, and --disable-smp."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "domain": "will_cleanup_and_user_intr",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/quint/will_cleanup_and_user_intr_contracts.qnt",
+    "official-gambit/cbmc/smp_runtime_locks_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_kernel.scm",
+    "lib/_thread.scm"
+  ],
+  "symbol_patterns": [
+    "##will-claim-action!|##cleaning-up-box|##user-interrupt-pending-box"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-claim-action!",
+      "role": "cas_action_claim",
+      "modeled_in": [
+        "will_execute_cas_at_most_once_and_intact_testator",
+        "MUTANT_WILL_EXECUTE_NONATOMIC"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-execute!",
+      "role": "exact_once_executor",
+      "modeled_in": [
+        "will_execute_cas_at_most_once_and_intact_testator"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##cleaning-up-box",
+      "role": "shared_cas_box",
+      "modeled_in": [
+        "exit_cleanup_and_user_interrupt_cas_exact_once"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exit-cleanup",
+      "role": "single_cleanup_claimer",
+      "modeled_in": [
+        "exit_cleanup_and_user_interrupt_cas_exact_once",
+        "MUTANT_EXIT_CLEANUP_NONATOMIC"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##user-interrupt-pending-box",
+      "role": "shared_cas_box",
+      "modeled_in": [
+        "exit_cleanup_and_user_interrupt_cas_exact_once"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##defer-user-interrupts",
+      "role": "cas_deferrer",
+      "modeled_in": [
+        "exit_cleanup_and_user_interrupt_cas_exact_once"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##current-user-interrupt-handler",
+      "role": "cas_claimer",
+      "modeled_in": [
+        "exit_cleanup_and_user_interrupt_cas_exact_once",
+        "MUTANT_USER_INTR_BLIND_CLEAR"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary processors racing on will-execute!, final-will registry compaction, exit-cleanup, and deferred user interrupts.",
+    "non_local_or_error_flow": "Testator is read prior to action CAS and zapped strictly by the unique CAS winner; final-will CAS compaction rejects stale commits after drain.",
+    "external_observers": "Final-will registry keeps live wills continuously visible to concurrent ##execute-final-wills! with zero empty-window gap.",
+    "liveness_or_bounded_progress": "Lock-free CAS transitions complete in bounded steps without holding locks across Scheme actions or allocations.",
+    "platform_macro_or_startup": "##will-claim-action! isolates C atomics inside macro-case-target with clean universal-target and ___SINGLE_THREADED_VMS fallbacks."
+  }
+}

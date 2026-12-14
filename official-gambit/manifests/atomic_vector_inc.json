@@ -1,0 +1,72 @@
+{
+  "domain": "atomic_vector_inc",
+  "formal_artifacts": [
+    "common/lean/SmpFoundation.lean",
+    "common/cbmc/smp_foundation_cbmc.c"
+  ],
+  "scan_files": [
+    "gsc/_prims.scm",
+    "lib/gambit/vector/vector.scm",
+    "include/gambit.h.in"
+  ],
+  "symbol_patterns": [
+    "vector-inc!|___VECTORINC"
+  ],
+  "expected_sites": [
+    {
+      "file": "gsc/_prims.scm",
+      "scope": "prim-procs",
+      "role": "compiler_metadata",
+      "modeled_in": [
+        "checked_vector_inc_preserves_fixnum_tag"
+      ]
+    },
+    {
+      "file": "gsc/_prims.scm",
+      "scope": "setup-prim-specializers",
+      "role": "compiler_specializer",
+      "modeled_in": [
+        "checked_vector_inc_preserves_fixnum_tag"
+      ]
+    },
+    {
+      "file": "gsc/_prims.scm",
+      "scope": "setup-vector-primitives",
+      "role": "compiler_expander",
+      "modeled_in": [
+        "checked_vector_inc_preserves_fixnum_tag"
+      ]
+    },
+    {
+      "file": "lib/gambit/vector/vector.scm",
+      "scope": "##vector-inc!",
+      "role": "unchecked_prim",
+      "modeled_in": [
+        "unsigned_faa_reversible"
+      ]
+    },
+    {
+      "file": "lib/gambit/vector/vector.scm",
+      "scope": "vector-inc!",
+      "role": "safe_checked_cas",
+      "modeled_in": [
+        "checked_vector_inc_preserves_fixnum_tag"
+      ]
+    },
+    {
+      "file": "include/gambit.h.in",
+      "scope": "macro:___VECTORINC",
+      "role": "c_atomic_macro",
+      "modeled_in": [
+        "unsigned_faa_reversible"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary word width w >= 2 bitvector fixnum tag preservation proved in SmpFoundation.lean.",
+    "non_local_or_error_flow": "Safe mode raises type-exception or fixnum-overflow cleanly without corrupting non-fixnum slot values.",
+    "external_observers": "Concurrent thread flipping slot between fixnum and non-fixnum cannot cause TOCTOU corruption.",
+    "liveness_or_bounded_progress": "Lock-free CAS retry succeeds whenever slot stays fixnum without concurrent overwrite.",
+    "platform_macro_or_startup": "Both gsc/_prims.scm safe inliner and library vector-inc! enforce checked atomic CAS; unsafe keeps ___VECTORINC."
+  }
+}

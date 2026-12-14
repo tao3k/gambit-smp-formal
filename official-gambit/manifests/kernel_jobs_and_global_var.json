@@ -1,0 +1,152 @@
+{
+  "domain": "kernel_jobs_and_global_var",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/lean/GlobalPermAndSymkey.lean",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_kernel.scm"
+  ],
+  "symbol_patterns": [
+    "##make-jobs|##add-job!|##add-job-at-tail!|##execute-jobs!|##execute-and-clear-jobs!|##clear-jobs!|##global-var\\?"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##make-jobs",
+      "role": "constructor",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##add-job-at-tail!",
+      "role": "lockfree_cas_append",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##add-job!",
+      "role": "lockfree_cas_prepend",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job",
+        "MUTANT_JOBS_NONATOMIC_FIFO_PUSH"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##execute-jobs!",
+      "role": "immutable_snapshot_exec",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##execute-and-clear-jobs!",
+      "role": "atomic_drain_exec",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##clear-jobs!",
+      "role": "atomic_clear",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-interrupt-jobs",
+      "role": "shared_jobs_instance",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##add-gc-interrupt-job!",
+      "role": "gc_job_producer",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##clear-gc-interrupt-jobs!",
+      "role": "gc_job_clear",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##handle-gc-interrupt!",
+      "role": "gc_job_consumer",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##global-var?",
+      "role": "acquire_predicate",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##global-var-table-foldl",
+      "role": "global_var_observer",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exit-jobs",
+      "role": "shared_jobs_instance",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##add-exit-job!",
+      "role": "exit_job_producer",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##clear-exit-jobs!",
+      "role": "exit_job_clear",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exit-cleanup",
+      "role": "exit_job_consumer",
+      "modeled_in": [
+        "jobs_cas_list_exact_drain_and_no_lost_job"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded concurrent job insertions preserve every job and atomic swap-to-empty executes each drained job at most once.",
+    "non_local_or_error_flow": "Immutable list snapshots ensure concurrent ##clear-jobs! or ##add-job! never corrupts in-flight ##execute-jobs! iteration.",
+    "external_observers": "Acquire load in ##global-var? pairs with release publication in ___make_global_var on ARM64.",
+    "liveness_or_bounded_progress": "Lock-free ##vector-cas! loops eliminate FIFO tail-pointer corruption and deadlock under GC/exit interrupts.",
+    "platform_macro_or_startup": "enable-smp cond-expand uses lock-free vector CAS with zero new global symbols; non-SMP retains zero-overhead macro-fifo."
+  }
+}

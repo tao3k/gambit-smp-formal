@@ -1,0 +1,168 @@
+{
+  "domain": "cache_handler_and_os_db",
+  "formal_artifacts": [
+    "official-gambit/lean/CachesHandlersAndOsLocks.lean",
+    "official-gambit/lean/PooRuntimeReuse.lean",
+    "official-gambit/quint/cache_handler_and_os_db_contracts.qnt",
+    "official-gambit/cbmc/smp_runtime_locks_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_num.scm",
+    "lib/_repl.scm",
+    "lib/_io.scm",
+    "lib/os_setup.c"
+  ],
+  "symbol_patterns": [
+    "##reciprocal-cache-box|##structure-display-exception-handler-lock|##foreign-write-handler-lock|os_db_locks"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_num.scm",
+      "scope": "##reciprocal-cache-box",
+      "role": "cas_ownership_box",
+      "modeled_in": [
+        "reciprocal_cache_cas_ownership_mutual_exclusion_and_monotonic_precision"
+      ]
+    },
+    {
+      "file": "lib/_num.scm",
+      "scope": "##with-reciprocal-cache",
+      "role": "shared_nonblocking_cas_access",
+      "modeled_in": [
+        "reciprocal_cache_cas_ownership_mutual_exclusion_and_monotonic_precision",
+        "MUTANT_RCACHE_CAS_BEFORE_DYNWIND",
+        "MUTANT_RCACHE_PRECISION_DOWNGRADE"
+      ]
+    },
+    {
+      "file": "lib/_repl.scm",
+      "scope": "##structure-display-exception-handler-lock",
+      "role": "cas_spinlock_box",
+      "modeled_in": [
+        "handler_table_cas_spinlock_and_outside_callback_no_deadlock"
+      ]
+    },
+    {
+      "file": "lib/_repl.scm",
+      "scope": "##with-structure-display-exception-handler-lock",
+      "role": "dynwind_guarded_lock",
+      "modeled_in": [
+        "handler_table_cas_spinlock_and_outside_callback_no_deadlock",
+        "MUTANT_HANDLER_TABLE_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##wr-string",
+      "role": "foreign_write_handler_lock_and_helpers",
+      "modeled_in": [
+        "handler_table_cas_spinlock_and_outside_callback_no_deadlock",
+        "MUTANT_HANDLER_TABLE_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "<file-scope>",
+      "role": "per_family_mutex_struct",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___HIDDEN",
+      "role": "per_family_mutex_storage",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "setup_os_db_locks",
+      "role": "init_mutexes",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "cleanup_os_db_locks",
+      "role": "destroy_mutexes",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___setup_os",
+      "role": "os_setup_init_locks",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___cleanup_os",
+      "role": "os_cleanup_destroy_locks",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_host_info",
+      "role": "host_db_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_service_info",
+      "role": "service_db_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_protocol_info",
+      "role": "protocol_db_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_user_info",
+      "role": "user_db_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_user_name",
+      "role": "user_db_shared_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release",
+        "MUTANT_OS_USER_NAME_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___os_group_info",
+      "role": "group_db_locked_lookup",
+      "modeled_in": [
+        "os_db_per_family_mutex_isolation_and_single_exit_release"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary threads concurrently executing large bignum division, exception/foreign handler registration & lookup, and OS DB queries.",
+    "non_local_or_error_flow": "All CAS locks acquire inside dynamic-wind thunk under disabled interrupts so OOM/abort always restores box/lock; all C OS DB paths unlock at single done: label.",
+    "external_observers": "User exception and foreign-write callbacks run strictly outside the handler lock; slow DNS lookups never block user/group/service/protocol lookups.",
+    "liveness_or_bounded_progress": "Reciprocal cache uses non-blocking try-acquire with monotonic precision preservation (zero spin-blocking, zero precision downgrade).",
+    "platform_macro_or_startup": "Scheme locks use portable ##vector-cas! (0 ##c-code on JS universal target); C leaf mutexes elide under ___SINGLE_THREADED_VMS."
+  }
+}

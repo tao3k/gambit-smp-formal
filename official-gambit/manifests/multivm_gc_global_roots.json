@@ -1,0 +1,65 @@
+{
+  "domain": "multivm_gc_global_roots",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "include/gambit.h.in",
+    "lib/mem.c"
+  ],
+  "symbol_patterns": [
+    "gc_glo_count_|mark_global_variables"
+  ],
+  "expected_sites": [
+    {
+      "file": "include/gambit.h.in",
+      "scope": "___vmstate_mem_struct",
+      "role": "snapshot_field",
+      "modeled_in": [
+        "multivm_gc_global_snapshot_exact_partition"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "multivm_gc_global_snapshot_exact_partition"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "mark_global_variables",
+      "role": "parallel_partition_reader",
+      "modeled_in": [
+        "multivm_gc_global_snapshot_exact_partition",
+        "MUTANT_MULTIVM_GC_LIVE_GLO_COUNT"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "garbage_collect_setup_phase",
+      "role": "processor0_snapshot_writer",
+      "modeled_in": [
+        "multivm_gc_global_snapshot_exact_partition"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "garbage_collect_mark_strong_phase",
+      "role": "gc_mark_caller",
+      "modeled_in": [
+        "multivm_gc_global_snapshot_exact_partition"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded proof over all n >= 0, np >= 1 shows synchronized snapshot partitioning covers every global root [0, n) with zero gaps or overlaps.",
+    "non_local_or_error_flow": "Concurrent global allocation by a peer VM cannot shift slice boundaries of an in-progress collection.",
+    "external_observers": "Processor 0 reads ___GSTATE->mem.glo_list.count under GLOBAL_MEM_LOCK before the setup-to-mark BARRIER().",
+    "liveness_or_bounded_progress": "Zero lock contention during parallel marking; all workers read immutable gc_glo_count_.",
+    "platform_macro_or_startup": "Compiled strictly under !___SINGLE_VM; ___SINGLE_VM retains sublist traversal."
+  }
+}

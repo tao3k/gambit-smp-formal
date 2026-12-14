@@ -35,6 +35,7 @@ from source_bound_checks import (
     build_pstate_sync_and_intr_lifecycle_harness,
     build_setup_params_release_acquire_harness,
     build_error_number_to_string_r_harness,
+    build_signal_and_fork_reset_harness,
 )
 
 
@@ -48,6 +49,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     os_tty_c = (gambit_src / "lib" / "os_tty.c").read_text(encoding="utf-8", errors="replace")
     os_setup_c = (gambit_src / "lib" / "os_setup.c").read_text(encoding="utf-8", errors="replace")
     os_base_c = (gambit_src / "lib" / "os_base.c").read_text(encoding="utf-8", errors="replace")
+    os_time_c = (gambit_src / "lib" / "os_time.c").read_text(encoding="utf-8", errors="replace")
 
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")
@@ -64,6 +66,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     os_environ_fn = extract_c_function(os_shell_c, r"^___SCMOBJ\s+___os_environ\b")
     mark_globals_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+mark_global_variables\b")
     sigchld_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+void\s+sigchld_signal_handler\b")
+    proc_poll_no_sweep_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+___SCMOBJ\s+device_process_status_poll_no_sweep\b")
     proc_poll_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___device_process_status_poll\b")
     tty_sig_fn = extract_c_function(os_tty_c, r"^void\s+tty_signal_handler\b")
     tty_restore_fn = extract_c_function(os_tty_c, r"^___HIDDEN\s+___SCMOBJ\s+___device_tty_mode_restore_locked\b")
@@ -81,6 +84,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     get_wl_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(___UCS_2STRING\*,___get_module_whitelist\)")
     set_wl_fn = extract_c_function(setup_c, r"^___EXP_FUNC\(void,___set_module_whitelist\)")
     err_num_r_fn = extract_c_function(os_base_c, r"^___HIDDEN\s+char\s+\*error_number_to_string_r\b")
+    raise_sig_fn = extract_c_function(setup_c, r"^void\s+___raise_interrupt_from_signal_pstate\b")
+    fork_reset_hb_fn = extract_c_function(os_time_c, r"^void\s+___reset_heartbeat_interrupt_handling_after_fork\b")
 
     # Also statically verify SYNC_SEND_MSG holds sync_mut across ___WORD_STORE_RELEASE and ___CONDVAR_SIGNAL,
     # and SYNC_GET_MSG uses ___WORD_LOAD_ACQUIRE.
@@ -134,7 +139,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("shell_environ_lock_and_unlock", build_shell_environ_lock_harness(shell_lock_fn, shell_unlock_fn), base_flags),
             ("___os_environ_gc_safe_snapshot", build_os_environ_snapshot_harness(os_environ_fn), base_flags),
             ("mark_global_variables_multivm_snapshot", build_multivm_mark_globals_harness(mark_globals_fn), base_flags),
-            ("sigchld_and_process_status_poll", build_process_poll_and_sigchld_harness(sigchld_fn, proc_poll_fn), base_flags),
+            ("sigchld_and_process_status_poll", build_process_poll_and_sigchld_harness(sigchld_fn, proc_poll_no_sweep_fn, proc_poll_fn), base_flags),
             ("tty_signal_handler_and_mode_restore_locked", build_tty_signal_and_restore_harness(tty_sig_fn, tty_restore_fn), base_flags),
             ("cleanup_vm_list_mut_unlock_before_destroy", build_cleanup_vm_list_mutex_harness(cleanup_fn), base_flags),
             ("device_cleanup_and_group_drain", build_device_cleanup_and_group_drain_harness(dev_cleanup_fn, dev_grp_cleanup_fn), base_flags),
@@ -143,6 +148,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("pstate_sync_and_intr_cleanup_lifecycle", build_pstate_sync_and_intr_lifecycle_harness(cleanup_intr_fn, cleanup_sync_fn, cleanup_pstate_fn), base_flags),
             ("setup_params_release_acquire_publication", build_setup_params_release_acquire_harness(get_so_fn, set_so_fn, get_wl_fn, set_wl_fn), base_flags),
             ("error_number_to_string_r_reentrant", build_error_number_to_string_r_harness(err_num_r_fn), ["--signed-overflow-check", "--pointer-check", "--bounds-check", "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "24"]),
+            ("signal_interrupt_and_fork_heartbeat_reset", build_signal_and_fork_reset_harness(raise_sig_fn, fork_reset_hb_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -307,6 +313,24 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct missing-bounds-guard mutant on error_number_to_string_r", file=sys.stderr)
             return 1
 
+        mut_raise_sig_locked = raise_sig_fn.replace(
+            "___SIGNAL_SAFE_INTERRUPT_REQ",
+            "___INTERRUPT_REQ",
+            1,
+        )
+        if mut_raise_sig_locked == raise_sig_fn:
+            print("FAIL: could not construct emulated-lock mutant on ___raise_interrupt_from_signal_pstate", file=sys.stderr)
+            return 1
+
+        mut_fork_reset_locked = fork_reset_hb_fn.replace(
+            "setitimer (HEARTBEAT_ITIMER, &tv, 0);",
+            "___MUTEX_LOCK(___time_mod.heartbeat_mut); setitimer (HEARTBEAT_ITIMER, &tv, 0); ___MUTEX_UNLOCK(___time_mod.heartbeat_mut);",
+            1,
+        )
+        if mut_fork_reset_locked == fork_reset_hb_fn:
+            print("FAIL: could not construct locked-fork mutant on ___reset_heartbeat_interrupt_handling_after_fork", file=sys.stderr)
+            return 1
+
         mutants = [
             ("src_proc_intr_double_unlock", build_proc_intr_harness(mut_proc), base_flags),
             ("src_gcht_cas_bypass", build_gcht_rehash_harness(gcht_rehash_fn, mutate_cas=True), base_flags),
@@ -317,7 +341,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_shell_environ_missing_barrier", build_shell_environ_lock_harness(shell_lock_fn, mut_shell_unlock), base_flags),
             ("src_os_environ_lock_across_gc", build_os_environ_snapshot_harness(mut_os_env), base_flags),
             ("src_multivm_mark_globals_live_count", build_multivm_mark_globals_harness(mut_mark_glo), base_flags),
-            ("src_sigchld_waitpid_any_steal", build_process_poll_and_sigchld_harness(mut_sigchld, proc_poll_fn), base_flags),
+            ("src_sigchld_waitpid_any_steal", build_process_poll_and_sigchld_harness(mut_sigchld, proc_poll_no_sweep_fn, proc_poll_fn), base_flags),
             ("src_tty_restore_missing_null_guard", build_tty_signal_and_restore_harness(tty_sig_fn, mut_tty_restore_null), base_flags),
             ("src_tty_sigcont_direct_restore", build_tty_signal_and_restore_harness(mut_tty_sigcont, tty_restore_fn), base_flags),
             ("src_vm_list_destroy_while_locked", build_cleanup_vm_list_mutex_harness(mut_cleanup_locked_destroy), base_flags),
@@ -329,6 +353,8 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_cleanup_intr_mut_leaked", build_pstate_sync_and_intr_lifecycle_harness(mut_cleanup_intr_nodestroy, cleanup_sync_fn, cleanup_pstate_fn), base_flags),
             ("src_setup_params_plain_store", build_setup_params_release_acquire_harness(get_so_fn, mut_set_so_plain, get_wl_fn, set_wl_fn), base_flags),
             ("src_error_number_to_string_r_oob", build_error_number_to_string_r_harness(mut_err_num_oob), ["--signed-overflow-check", "--pointer-check", "--bounds-check", "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "24"]),
+            ("src_signal_intr_calls_emulated_lock", build_signal_and_fork_reset_harness(mut_raise_sig_locked, fork_reset_hb_fn), base_flags),
+            ("src_fork_reset_locks_heartbeat_mut", build_signal_and_fork_reset_harness(raise_sig_fn, mut_fork_reset_locked), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -338,7 +364,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 18/18 verbatim production C functions verified + 21/21 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 19/19 verbatim production C functions verified + 23/23 mutants caught.")
     return 0
 
 

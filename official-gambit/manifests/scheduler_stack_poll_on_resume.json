@@ -1,0 +1,48 @@
+{
+  "domain": "scheduler_stack_poll_on_resume",
+  "formal_artifacts": [
+    "official-gambit/lean/CachesHandlersAndOsLocks.lean",
+    "official-gambit/quint/scheduler_stack_poll_interleaving.qnt",
+    "official-gambit/cbmc/smp_runtime_locks_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_thread.scm"
+  ],
+  "symbol_patterns": [
+    "##thread-resume-execution!"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-resume-execution!",
+      "role": "smp_and_nonsmp_resume_stack_poll",
+      "modeled_in": [
+        "scheduler_context_switch_stack_bounded",
+        "MUTANT_THREAD_RESUME_NO_STACK_POLL"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-schedule-with-acquired-processor!",
+      "role": "smp_scheduler_resume_caller",
+      "modeled_in": [
+        "scheduler_context_switch_stack_bounded"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-schedule!",
+      "role": "nonsmp_scheduler_resume_caller",
+      "modeled_in": [
+        "scheduler_context_switch_stack_bounded"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary unbounded chains of consecutive thread switches (___THREAD_SAVE break frames) in join/end workloads without intervening user-code polls.",
+    "non_local_or_error_flow": "Interrupts and stack-limit refills occur strictly after releasing both current-processor and current-thread low-level locks.",
+    "external_observers": "Pending STW GC or heartbeat interrupts are observed promptly at the thread-resume boundary while honoring the resumed thread's restored intr_mask.",
+    "liveness_or_bounded_progress": "Each ___THREAD_SAVE consumes ___BREAK_FRAME_SPACE words and the resume poll triggers ___stack_limit before stack_break can cross alloc_stack_limit.",
+    "platform_macro_or_startup": "Pure Scheme (##declare (interrupts-enabled)) poll with zero ##c-code, portable across C, JS, and all universal targets as well as SMP and non-SMP builds."
+  }
+}

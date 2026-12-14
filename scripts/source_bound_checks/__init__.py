@@ -25,4 +25,5 @@ from .locks_resize_harnesses import (
 from .setup_and_errfmt_harnesses import (
     build_error_number_to_string_r_harness,
     build_setup_params_release_acquire_harness,
+    build_signal_and_fork_reset_harness,
 )

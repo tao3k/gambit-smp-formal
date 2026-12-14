@@ -1,0 +1,96 @@
+{
+  "domain": "will_finalization",
+  "formal_artifacts": [
+    "official-gambit/quint/shared_runtime_structures.qnt",
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean"
+  ],
+  "scan_files": [
+    "lib/_kernel.scm",
+    "lib/mem.c",
+    "lib/setup.c"
+  ],
+  "symbol_patterns": [
+    "##gc-finalizing-threads|##gc-finalize!|executable_wills_"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-finalizing-threads",
+      "role": "shared_state",
+      "modeled_in": [
+        "dynamic_wind_frame_cancels"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-finalizing-threads-load",
+      "role": "reader",
+      "modeled_in": [
+        "dynamic_wind_frame_cancels"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-finalizing-enter!",
+      "role": "writer_cas",
+      "modeled_in": [
+        "dynamic_wind_frame_cancels"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-finalizing-leave!",
+      "role": "writer_cas",
+      "modeled_in": [
+        "dynamic_wind_balanced_returns_zero"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-pop-executable-will!",
+      "role": "multi_proc_drain",
+      "modeled_in": [
+        "will_drain_all_zero"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-finalize!",
+      "role": "dynamic_wind_guard",
+      "modeled_in": [
+        "dynamic_wind_balanced_returns_zero"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##handle-gc-interrupt!",
+      "role": "entry_point",
+      "modeled_in": [
+        "will_drain_all_zero"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "macro:nonexecutable_wills",
+      "role": "gc_macro",
+      "modeled_in": [
+        "will_drain_all_zero"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "macro:executable_wills",
+      "role": "gc_macro",
+      "modeled_in": [
+        "will_drain_all_zero"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Drains executable_wills_ across all P processors (unbounded P in Lean 4) so idle cores never strand wills.",
+    "non_local_or_error_flow": "##dynamic-wind tracks per-thread guard entry/exit across exceptions, call/cc escapes, and re-entry.",
+    "external_observers": "Multiple threads running finalizers concurrently update ##gc-finalizing-threads via lock-free CAS.",
+    "liveness_or_bounded_progress": "Every executable will placed on any processor queue is popped and executed without self-deadlock.",
+    "platform_macro_or_startup": "Atomic load under enable-smp cond-expand and direct vector-ref when single-threaded."
+  }
+}

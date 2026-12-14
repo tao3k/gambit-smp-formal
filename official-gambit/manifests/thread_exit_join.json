@@ -1,0 +1,54 @@
+{
+  "domain": "thread_exit_join",
+  "formal_artifacts": [
+    "common/quint/thread_abandonment_lock_order.qnt",
+    "common/lean/ThreadLockOrderAndScheduler.lean"
+  ],
+  "scan_files": [
+    "lib/_thread.scm"
+  ],
+  "symbol_patterns": [
+    "macro-thread-end-condvar-set!|##btq-abandon-owned!"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-end-locked!",
+      "role": "three_stage_exit",
+      "modeled_in": [
+        "three_stage_exit_join_visibility"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##btq-abandon-owned!",
+      "role": "mutex_abandon",
+      "modeled_in": [
+        "gambit_btq_then_canonical_threads_strict"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##btq-abandon!",
+      "role": "mutex_abandon_wrapper",
+      "modeled_in": [
+        "gambit_btq_then_canonical_threads_strict"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-end!",
+      "role": "single_threaded_branch",
+      "modeled_in": [
+        "three_stage_exit_join_visibility"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded list of owned mutexes abandoned in Stage 2 before end-condvar becomes #f in Stage 3.",
+    "non_local_or_error_flow": "Thread termination via uncaught exception or thread-terminate! traverses the exact same 3-stage barrier.",
+    "external_observers": "Late joiner observing end-condvar == #f is guaranteed every previously owned mutex is abandoned.",
+    "liveness_or_bounded_progress": "Strict btq -> canonical ##object-before? thread lock rank precludes AB/BA deadlock during abandonment.",
+    "platform_macro_or_startup": "enable-smp cond-expand uses 3-stage lock-hierarchy protocol; non-SMP else branch abandons before clearing end-condvar."
+  }
+}

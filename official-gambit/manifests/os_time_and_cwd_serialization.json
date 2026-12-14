@@ -1,0 +1,141 @@
+{
+  "domain": "os_time_and_cwd_serialization",
+  "formal_artifacts": [
+    "official-gambit/lean/CachesHandlersAndOsLocks.lean",
+    "official-gambit/quint/os_time_and_cwd_interleaving.qnt",
+    "official-gambit/cbmc/smp_runtime_locks_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_time.h",
+    "lib/os_time.c",
+    "lib/os_files.c"
+  ],
+  "symbol_patterns": [
+    "heartbeat_mut|heartbeat_mask_count|cwd_mut"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_time.h",
+      "scope": "___time_module_struct",
+      "role": "heartbeat_mutex_and_mask_counter_decl",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___get_heartbeat_interval",
+      "role": "locked_interval_read",
+      "modeled_in": [
+        "MUTANT_HEARTBEAT_INTERVAL_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___set_heartbeat_interval",
+      "role": "locked_interval_update",
+      "modeled_in": [
+        "MUTANT_HEARTBEAT_INTERVAL_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "heartbeat_thread_proc",
+      "role": "lockfree_acquire_interval_and_mask_check",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact",
+        "MUTANT_WIN32_HEARTBEAT_BOOL_MASK"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___mask_heartbeat_interrupts_begin",
+      "role": "atomic_mask_counter_inc",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact",
+        "MUTANT_WIN32_HEARTBEAT_BOOL_MASK"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___mask_heartbeat_interrupts_end",
+      "role": "atomic_mask_counter_dec",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact",
+        "MUTANT_WIN32_HEARTBEAT_BOOL_MASK"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___setup_heartbeat_interrupt_handling",
+      "role": "init_mask_counter_and_interval",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___cleanup_heartbeat_interrupt_handling",
+      "role": "suppress_and_stop_heartbeat_thread",
+      "modeled_in": [
+        "heartbeat_mask_counter_unbounded_exact"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___setup_time_module",
+      "role": "init_heartbeat_mutex",
+      "modeled_in": [
+        "MUTANT_HEARTBEAT_INTERVAL_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_time.c",
+      "scope": "___cleanup_time_module",
+      "role": "destroy_heartbeat_mutex",
+      "modeled_in": [
+        "MUTANT_HEARTBEAT_INTERVAL_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_files.c",
+      "scope": "___os_path_normalize_directory",
+      "role": "cwd_mutex_normalize_posix_and_win32",
+      "modeled_in": [
+        "cwd_serialized_transaction_exact"
+      ]
+    },
+    {
+      "file": "lib/os_files.c",
+      "scope": "___os_set_current_directory",
+      "role": "cwd_mutex_set_posix_and_win32",
+      "modeled_in": [
+        "cwd_serialized_transaction_exact",
+        "MUTANT_SET_CWD_UNLOCKED"
+      ]
+    },
+    {
+      "file": "lib/os_files.c",
+      "scope": "___setup_files_module",
+      "role": "init_cwd_mutex",
+      "modeled_in": [
+        "cwd_serialized_transaction_exact"
+      ]
+    },
+    {
+      "file": "lib/os_files.c",
+      "scope": "___cleanup_files_module",
+      "role": "destroy_cwd_mutex",
+      "modeled_in": [
+        "cwd_serialized_transaction_exact"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary concurrent processors masking/unmasking heartbeats, updating heartbeat intervals, and normalizing/changing the process CWD.",
+    "non_local_or_error_flow": "Leaf mutexes unlock on every error/normal path; Win32 mask_end guards against double-end via state flag; setup_time_module destroys heartbeat_mut on init failure.",
+    "external_observers": "Win32 heartbeat_thread_proc reads heartbeat_mask_count and heartbeat_interval lock-free with acquire ordering (never blocking on heartbeat_mut).",
+    "liveness_or_bounded_progress": "Atomic nesting counter guarantees heartbeats re-enable as soon as all masking processors exit (zero permanent disable under overlapping masks).",
+    "platform_macro_or_startup": "Compiles cleanly across POSIX setitimer, Win32 CreateThread, ___SINGLE_THREADED_VMS, and ___USE_emulated_sync."
+  }
+}

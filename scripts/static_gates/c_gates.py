@@ -129,19 +129,30 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
     setup_c = root / "lib" / "setup.c"
     if not setup_c.is_file():
         return errors + [f"Missing file: {setup_c}"]
-    body_raise = strip_c_comments(
-        extract_c_function_body(setup_c.read_text(encoding="utf-8", errors="replace"), "___raise_interrupt_pstate")
-    )
-    forbidden_raise = [
-        (r"\b___SHARED_MEMORY_BARRIER\b", "must use ___SIGNAL_SAFE_MEMORY_BARRIER"),
-        (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE"),
-        (r"\b___MUTEX_LOCK\b", "mutex lock in signal-reachable interrupt raiser"),
-    ]
-    for rx, reason in forbidden_raise:
-        if re.search(rx, body_raise):
-            errors.append(f"[SIGNAL-SAFE] ___raise_interrupt_pstate violates async-signal safety: {reason}")
-    if "___SIGNAL_SAFE_MEMORY_BARRIER" not in body_raise:
-        errors.append("[SIGNAL-SAFE] ___raise_interrupt_pstate missing ___SIGNAL_SAFE_MEMORY_BARRIER")
+    setup_txt = setup_c.read_text(encoding="utf-8", errors="replace")
+    try:
+        body_sig_raise = strip_c_comments(
+            extract_c_function_body(setup_txt, "___raise_interrupt_from_signal_pstate")
+        )
+    except ValueError:
+        errors.append(
+            "[SIGNAL-SAFE] lib/setup.c missing dedicated async-signal-safe ___raise_interrupt_from_signal_pstate"
+        )
+    else:
+        forbidden_raise = [
+            (r"\b___SHARED_MEMORY_BARRIER\b", "must use ___SIGNAL_SAFE_MEMORY_BARRIER"),
+            (r"\b___WORD_STORE_RELEASE\b", "must use ___SIGNAL_SAFE_WORD_STORE_RELEASE"),
+            (r"\b___WORD_LOAD_ACQUIRE\b", "expands to emulated CAS mutex under ___USE_emulated_sync"),
+            (r"\b___INTERRUPT_REQ\b", "expands to ___WORD_LOAD_ACQUIRE (emulated mutex under ___USE_emulated_sync)"),
+            (r"\b___STACK_TRIP_ON\b", "expands to ___PTR_STORE_RELEASE (emulated barrier under ___USE_emulated_sync)"),
+            (r"\b___COMPARE_AND_SWAP_WORD\b", "expands to hashed mutex under ___USE_emulated_sync"),
+            (r"\b___MUTEX_LOCK\b", "mutex lock in signal-reachable interrupt raiser"),
+        ]
+        for rx, reason in forbidden_raise:
+            if re.search(rx, body_sig_raise):
+                errors.append(f"[SIGNAL-SAFE] ___raise_interrupt_from_signal_pstate violates async-signal safety: {reason}")
+        if "___SIGNAL_SAFE_MEMORY_BARRIER" not in body_sig_raise:
+            errors.append("[SIGNAL-SAFE] ___raise_interrupt_from_signal_pstate missing ___SIGNAL_SAFE_MEMORY_BARRIER")
 
     os_tty = root / "lib" / "os_tty.c"
     if os_tty.is_file():

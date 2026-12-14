@@ -1,0 +1,72 @@
+{
+  "domain": "procedural_interrupts",
+  "formal_artifacts": [
+    "common/quint/interrupt_delivery_contracts.qnt",
+    "common/lean/InterruptDelivery.lean",
+    "common/cbmc/smp_interrupt_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/setup.c",
+    "lib/setup.h"
+  ],
+  "symbol_patterns": [
+    "procedural_interrupts_head|___raise_procedural_interrupt"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/setup.c",
+      "scope": "<file-scope>",
+      "role": "declaration",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "service_procedural_interrupts_pstate",
+      "role": "consumer_drain",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "setup_interrupts_pstate",
+      "role": "init",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "___raise_procedural_interrupt_pstate",
+      "role": "producer_push",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "cleanup_interrupts_pstate",
+      "role": "teardown",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "setup_dynamic_linking",
+      "role": "vtable_bind",
+      "modeled_in": [
+        "intr_other_never_stranded"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded LIFO/FIFO procedural interrupt lists drained with node next-pointer detachment.",
+    "non_local_or_error_flow": "Callback error returns directly without double unlock and re-raises ___INTR_OTHER when queue non-empty.",
+    "external_observers": "Concurrent producers raising interrupts during drain never lose wakeups due to ack-before-drain barrier.",
+    "liveness_or_bounded_progress": "Every raised interrupt guarantees either current drain sees it or ___INTR_OTHER stays armed.",
+    "platform_macro_or_startup": "Shared memory barrier pairs with atomic intr_flag clear across x86-64, ARM64, and Windows."
+  }
+}

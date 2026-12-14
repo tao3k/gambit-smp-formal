@@ -1,0 +1,98 @@
+{
+  "domain": "gc_hash_table",
+  "formal_artifacts": [
+    "official-gambit/quint/shared_runtime_structures.qnt",
+    "official-gambit/quint/perm_alloc_and_still_rc_contracts.qnt",
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean",
+    "official-gambit/lean/GlobalPermAndSymkey.lean",
+    "official-gambit/cbmc/smp_global_mem_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/mem.c",
+    "lib/mem.h"
+  ],
+  "symbol_patterns": [
+    "___GCHASHTABLE_FLAGS|gc_hash_table_rehash"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/mem.c",
+      "scope": "<file-scope>",
+      "role": "declaration",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "scan",
+      "role": "stw_gc_reader_writer",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "gc_hash_table_rehash_in_situ",
+      "role": "writer_under_exclusive",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "process_gc_hash_tables",
+      "role": "stw_gc_rehash",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "gc_hash_table_rehash_exclusive",
+      "role": "writer_cas",
+      "modeled_in": [
+        "gcht_cas_clear_preserves_cursors"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___gc_hash_table_ref",
+      "role": "reader_cas_pin",
+      "modeled_in": [
+        "gcht_masked_cas_pin_exact"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___gc_hash_table_set",
+      "role": "caller_contract_mutator",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___gc_hash_table_union_find",
+      "role": "caller_contract_mutator",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___gc_hash_table_rehash",
+      "role": "table_copy_rehash",
+      "modeled_in": [
+        "gcht_rw_exclusion"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary number of concurrent readers pinning cursor count in high bits of GCHASHTABLE_FLAGS.",
+    "non_local_or_error_flow": "CAS clear of REHASHING bit avoids clobbering concurrent cursor unpin or flag updates.",
+    "external_observers": "Concurrent ___gc_hash_table_ref readers spin cleanly while REHASHING bit is set.",
+    "liveness_or_bounded_progress": "Cursor pins are bounded to single lookup probes so exclusive rehash always makes progress.",
+    "platform_macro_or_startup": "Bit-packed flags/cursors layout verified symbolically by CBMC without shift or sign overflow."
+  }
+}

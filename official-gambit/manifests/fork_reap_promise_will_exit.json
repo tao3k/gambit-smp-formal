@@ -1,0 +1,244 @@
+{
+  "domain": "fork_reap_promise_will_exit",
+  "formal_artifacts": [
+    "official-gambit/quint/fork_reap_promise_will_exit_interleaving.qnt",
+    "official-gambit/lean/ForkReapPromiseWillExit.lean",
+    "official-gambit/cbmc/smp_fork_reap_exit_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_time.c",
+    "lib/os_setup.c",
+    "lib/os_io.c",
+    "lib/setup.c",
+    "lib/_kernel.scm",
+    "lib/_nonstd.scm",
+    "lib/_io.scm",
+    "lib/_repl.scm",
+    "lib/_num.scm"
+  ],
+  "symbol_patterns": [
+    "___reset_heartbeat_interrupt_handling_after_fork|___reset_all_interrupt_handling_after_fork|___raise_interrupt_from_signal_pstate|device_process_poll_and_release|##will-action-load-acquire|##will-testator-load-acquire|##will-testator-exchange!|##cleaning-up-box|##exiting-box|##with-cas-lock|##with-reciprocal-cache"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_time.c",
+      "scope": "<file-scope>",
+      "role": "fork_child_lock_free_heartbeat_reset",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete",
+        "MUTANT_FORK_LOCKS_HEARTBEAT_MUT"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "<file-scope>",
+      "role": "fork_child_interrupt_reset_decl",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "___reset_all_interrupt_handling_after_fork",
+      "role": "fork_child_interrupt_reset_impl",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete"
+      ]
+    },
+    {
+      "file": "lib/os_setup.c",
+      "scope": "user_intr",
+      "role": "async_signal_user_intr_dispatch",
+      "modeled_in": [
+        "signal_vs_producer_interrupt_separation_sound",
+        "MUTANT_SIGNAL_EMULATED_LOCK_OR_NO_FENCE"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "registered_process_sweep_helper_decl",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete",
+        "MUTANT_ZOMBIE_UNREAPED_REGISTERED"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_sweep_orphans",
+      "role": "sigchld_registered_and_orphan_sweep",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete",
+        "MUTANT_ZOMBIE_UNREAPED_REGISTERED"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_stream_setup_from_process",
+      "role": "fork_child_calls_lock_free_reset",
+      "modeled_in": [
+        "fork_child_zero_mutex_and_process_sweep_complete",
+        "MUTANT_FORK_LOCKS_HEARTBEAT_MUT"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "<file-scope>",
+      "role": "async_signal_interrupt_pstate_def",
+      "modeled_in": [
+        "signal_vs_producer_interrupt_separation_sound",
+        "MUTANT_SIGNAL_EMULATED_LOCK_OR_NO_FENCE"
+      ]
+    },
+    {
+      "file": "lib/setup.c",
+      "scope": "___raise_interrupt_from_signal_vmstate",
+      "role": "async_signal_interrupt_vmstate_dispatch",
+      "modeled_in": [
+        "signal_vs_producer_interrupt_separation_sound"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-action-load-acquire",
+      "role": "atomic_will_action_acquire",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_WILL_PLAIN_TESTATOR_RACE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-testator-load-acquire",
+      "role": "atomic_will_testator_acquire",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_WILL_PLAIN_TESTATOR_RACE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-testator-exchange!",
+      "role": "atomic_will_testator_winner_clear",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_WILL_PLAIN_TESTATOR_RACE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##will-execute!",
+      "role": "atomic_will_claim_and_clear",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_WILL_PLAIN_TESTATOR_RACE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##gc-final-will-registry!",
+      "role": "atomic_will_compaction_predicate",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_nonstd.scm",
+      "scope": "will-testator",
+      "role": "public_atomic_will_testator_reader",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_WILL_PLAIN_TESTATOR_RACE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##cleaning-up-box",
+      "role": "three_state_exit_cleanup_box",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exit-cleanup",
+      "role": "three_state_exit_cleanup_wait_and_owner_reentry",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exiting-box",
+      "role": "single_winner_vm_exit_latch",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##exit-with-err-code-no-cleanup",
+      "role": "single_winner_propagate_error_gate",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##with-cas-lock",
+      "role": "shared_atomic_cas_spinlock_helper",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_io.scm",
+      "scope": "##wr-string",
+      "role": "shared_cas_lock_foreign_write_handler_caller",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_repl.scm",
+      "scope": "##with-structure-display-exception-handler-lock",
+      "role": "shared_cas_lock_exc_handler_caller",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_num.scm",
+      "scope": "##with-reciprocal-cache",
+      "role": "shared_atomic_reciprocal_cache_helper",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_num.scm",
+      "scope": "##reciprocal-cache-ref",
+      "role": "shared_reciprocal_cache_reader",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    },
+    {
+      "file": "lib/_num.scm",
+      "scope": "##reciprocal-cache-set!",
+      "role": "shared_reciprocal_cache_writer",
+      "modeled_in": [
+        "will_atomic_claim_and_exit_cleanup_three_state_sound"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded delay-force chains with retained intermediate promises keep forwarding depth <= 1; SIGCHLD sweeps both orphan_pids and registered process devices across arbitrary children.",
+    "non_local_or_error_flow": "dynamic-wind in ##exit-cleanup always publishes 'done on normal return, exception, or escape; transient promise lock rolls back on contention without re-running thunks.",
+    "external_observers": "Public will-testator and ##gc-final-will-registry! observe atomic acquire state; competing exit callers observe 'done and single-winner ##exiting-box prevents duplicate ___propagate_error.",
+    "liveness_or_bounded_progress": "Fork child reset touches zero mutexes; async signal delivery avoids emulated hashed locks while ordinary producers retain full Dekker memory barriers.",
+    "platform_macro_or_startup": "Uses macro-case-target for C SMP acquire/release vs JS universal target fallback; works under both lock-free __atomic_* and ___USE_emulated_sync."
+  }
+}

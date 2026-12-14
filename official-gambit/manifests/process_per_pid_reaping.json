@@ -1,0 +1,121 @@
+{
+  "domain": "process_per_pid_reaping",
+  "formal_artifacts": [
+    "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt",
+    "official-gambit/cbmc/smp_lifecycle_io_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/os_io.c"
+  ],
+  "symbol_patterns": [
+    "___device_process_status_poll|___os_device_process_status|device_process_status_lock|sigchld_pending"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "macro:device_process_status_lock",
+      "role": "status_mutex_macro",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_select",
+      "role": "select_orphan_sweep",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_add_orphan",
+      "role": "orphan_insert_with_recheck",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_sweep_orphans",
+      "role": "orphan_sweep",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "device_process_status_poll_no_sweep",
+      "role": "per_pid_poll_core",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe",
+        "MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_process_status_poll",
+      "role": "per_pid_poll",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe",
+        "MUTANT_SIGCHLD_WAITPID_ANY_STEALS_UNREGISTERED"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_process_close_raw_virt",
+      "role": "close_poll",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___device_process_select_raw_virt",
+      "role": "select_poll",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "sigchld_signal_handler",
+      "role": "async_signal_flag_only",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_signal",
+      "role": "locked_kill",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_status",
+      "role": "locked_status_read",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Concurrent short-lived subprocesses across arbitrary processors never lose exit statuses during fork-to-registration windows.",
+    "non_local_or_error_flow": "Failed execvp/chdir children and abandoned released process devices are reaped cleanly via per-PID waitpid or orphan_pids sweep.",
+    "external_observers": "Per-device status_lock serializes status polling, kill(), and Win32 CloseHandle without handle UAF or PID-reuse races.",
+    "liveness_or_bounded_progress": "SIGCHLD handler only sets volatile sig_atomic_t flag (zero waitpid(-1), zero mutex/CAS), preventing emulated-atomic signal deadlocks.",
+    "platform_macro_or_startup": "Per-PID POSIX reaping and Win32 GetExitCodeProcess/CloseHandle share the same status_lock protocol and elide locks under ___SINGLE_THREADED_VMS."
+  }
+}

@@ -34,14 +34,14 @@ verify-modern-design:
 # Run bidirectional entry-point coverage gate & mechanical static invariant self-tests
 verify-coverage official_src="" modern_src="":
     @echo "=== [GATE] Code-to-Model Entry-Point Completeness & Bypass Self-Test ==="
-    {{PYTHON}} scripts/audit_entry_points.py --self-test --manifest official-gambit/coverage_manifest.json {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
-    {{PYTHON}} scripts/audit_entry_points.py --manifest modern-design/coverage_manifest.json {{ if modern_src != "" { "--gambit-src " + modern_src } else { "" } }}
+    {{PYTHON}} scripts/audit_entry_points.py --self-test --manifest official-gambit/manifests {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
+    {{PYTHON}} scripts/audit_entry_points.py --manifest modern-design {{ if modern_src != "" { "--gambit-src " + modern_src } else { "" } }}
     {{PYTHON}} scripts/audit_smp_static_invariants.py --self-test {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
 
 # Run source-bound verbatim C CBMC verification, static invariant gates & live entry-point scan
 verify-source-bound official_src:
     @echo "=== [GATE] Source-Bound Verbatim C CBMC Verification, Static Invariants & Entry-Point Scan ==="
-    {{PYTHON}} scripts/audit_entry_points.py --manifest official-gambit/coverage_manifest.json --gambit-src "{{official_src}}"
+    {{PYTHON}} scripts/audit_entry_points.py --manifest official-gambit/manifests --gambit-src "{{official_src}}"
     {{PYTHON}} scripts/audit_smp_static_invariants.py --self-test --gambit-src "{{official_src}}"
     {{PYTHON}} scripts/verify_cbmc_source_bound.py --gambit-src "{{official_src}}" --cbmc "{{CBMC}}"
 

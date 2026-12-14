@@ -1,0 +1,145 @@
+{
+  "domain": "symkey_table",
+  "formal_artifacts": [
+    "official-gambit/quint/symkey_intern_and_snapshot_contracts.qnt",
+    "official-gambit/lean/GlobalPermAndSymkey.lean",
+    "official-gambit/cbmc/smp_global_mem_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/mem.c",
+    "lib/mem.h",
+    "lib/_kernel.scm"
+  ],
+  "symbol_patterns": [
+    "___SYMKEY_NEXT_FIELD|___symkey_table_snapshot|##symbol-table-foldl|##global-var-table-foldl|##symkey-table-foldl"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/mem.h",
+      "scope": "<file-scope>",
+      "role": "declaration",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "<file-scope>",
+      "role": "definition",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "intern_symkey_locked",
+      "role": "writer",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "find_symkey_from_UTF_8_string_locked",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "find_symkey_from_scheme_string_locked",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___symkey_table_snapshot",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___glo_struct_to_global_var",
+      "role": "reader_locked",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___for_each_symkey",
+      "role": "reader_locked",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "___find_global_var_bound_to",
+      "role": "unused_debug_ifdef",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/mem.c",
+      "scope": "print_global_var_name",
+      "role": "stw_gc_debug_dump",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "<top-level>",
+      "role": "dead_if0_block",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##symkey-table-snapshot",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##symkey-table-foldl",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##symbol-table-foldl",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##global-var-table-foldl",
+      "role": "reader",
+      "modeled_in": [
+        "symkey_interning_canonical_uniqueness"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded symbol/keyword interning uniqueness in GlobalPermAndSymkey.lean and concurrent rehash during snapshot in symkey_intern_and_snapshot_contracts.qnt.",
+    "non_local_or_error_flow": "Heap allocation occurs outside GLOBAL_MEM_LOCK; heap-overflow exception retry preserves lock-free safety.",
+    "external_observers": "Concurrent ##symbol-table-foldl / ##global-var-table-foldl observers race with bucket growth and rehash.",
+    "liveness_or_bounded_progress": "Geometric capacity headroom prevents capacity-mismatch retry livelock under continuous symbol interning.",
+    "platform_macro_or_startup": "Uses GLOBAL_MEM_LOCK under multi-threaded VMs and still-object atomic refcount handoff."
+  }
+}

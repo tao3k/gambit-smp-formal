@@ -479,10 +479,45 @@ def run_self_test() -> int:
     return 0
 
 
+def load_manifest(path: Path) -> Dict:
+    """Load a single manifest JSON file or compose all modular manifests under a directory.
+
+    Supported layouts when `path` is a directory:
+      - `<dir>/*.json` (e.g. `official-gambit/manifests/<domain>.json`)
+      - `<dir>/*/manifest.json` (e.g. `modern-design/<domain-folder>/manifest.json`)
+    Each file may contain either a single domain object `{"domain": ...}` or `{"domains": [...]}`.
+    """
+    if path.is_file():
+        files = [path]
+    elif path.is_dir():
+        direct = sorted(p for p in path.glob("*.json") if p.is_file())
+        nested = sorted(p for p in path.glob("*/manifest.json") if p.is_file())
+        files = direct + nested
+        if not files:
+            raise ValueError(f"No manifest JSON files found under directory: {path}")
+    else:
+        raise FileNotFoundError(f"Manifest path does not exist: {path}")
+
+    composed: List[Dict] = []
+    seen_domains: Set[str] = set()
+    for f in files:
+        data = json.loads(f.read_text(encoding="utf-8"))
+        entries = data["domains"] if "domains" in data else [data]
+        for entry in entries:
+            dom = entry.get("domain")
+            if not dom:
+                raise ValueError(f"Manifest entry missing 'domain' key in {f}")
+            if dom in seen_domains:
+                raise ValueError(f"Duplicate manifest domain '{dom}' in {f}")
+            seen_domains.add(dom)
+            composed.append(entry)
+    return {"domains": composed}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit code-to-model entry-point completeness.")
     parser.add_argument("--formal-root", type=Path, default=Path(__file__).resolve().parent.parent)
-    parser.add_argument("--manifest", type=Path, help="Path to coverage_manifest.json")
+    parser.add_argument("--manifest", type=Path, help="Path to manifest JSON file or directory of modular manifests")
     parser.add_argument("--gambit-src", type=Path, help="Path to Gambit source tree to audit")
     parser.add_argument("--dump-discovered", action="store_true", help="Print all discovered sites")
     parser.add_argument("--self-test", action="store_true", help="Run red-team bypass self-test")
@@ -496,7 +531,7 @@ def main() -> int:
     if not args.manifest:
         parser.error("--manifest is required unless running only --self-test")
 
-    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    manifest = load_manifest(args.manifest)
     errors = validate_manifest_to_formal(args.formal_root, manifest)
     if args.gambit_src:
         errors.extend(scan_source_completeness(args.gambit_src, manifest, dump_discovered=args.dump_discovered))

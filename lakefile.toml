@@ -32,6 +32,7 @@ roots = [
   "SchedulerBarrierAndResize",
   "DevicePortSeekCloseAndErrFmt",
   "CteCasTraceHookAndModuleConfig",
+  "ForkReapPromiseWillExit",
   "SharedStructuresAndLifecycle",
   "GlobalPermAndSymkey",
   "PooRuntimeReuse",

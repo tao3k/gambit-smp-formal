@@ -1,0 +1,76 @@
+{
+  "domain": "processor_deq_idempotent_remove_and_start_on_lock",
+  "formal_artifacts": [
+    "common/lean/IntrusiveRingAlgebra.lean",
+    "official-gambit/lean/SchedulerBarrierAndResize.lean",
+    "official-gambit/quint/processor_deq_and_start_on_interleaving.qnt",
+    "official-gambit/cbmc/smp_scheduler_port_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_thread#.scm",
+    "lib/_thread.scm"
+  ],
+  "symbol_patterns": [
+    "macro-processor-deq-remove!|##wake-up-one-processor|##thread-start-on!"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_thread#.scm",
+      "scope": "cond-expand",
+      "role": "self_reset_remove_macro",
+      "modeled_in": [
+        "intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent",
+        "MUTANT_DEQ_REMOVE_STALE_LINKS"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##add-thread-to-run-queue-of-some-processor-out-of-line!",
+      "role": "atomic_idle_claim",
+      "modeled_in": [
+        "intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##wait!",
+      "role": "post_select_idempotent_remove",
+      "modeled_in": [
+        "intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent",
+        "MUTANT_DEQ_REMOVE_STALE_LINKS"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##wait-abort!",
+      "role": "async_abort_idempotent_remove",
+      "modeled_in": [
+        "intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##wake-up-one-processor",
+      "role": "atomic_head_pop_under_vm_lock",
+      "modeled_in": [
+        "wake_up_one_processor_atomic_claim_disjoint_and_start_on_locked"
+      ]
+    },
+    {
+      "file": "lib/_thread.scm",
+      "scope": "##thread-start-on!",
+      "role": "locked_btq_insert",
+      "modeled_in": [
+        "wake_up_one_processor_atomic_claim_disjoint_and_start_on_locked",
+        "MUTANT_START_ON_UNLOCKED_BTQ"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Arbitrary processor counts N with concurrent wait/claim/abort/migrate/wakeup/start-on interleavings across vm.processor-deq.",
+    "non_local_or_error_flow": "Repeated macro-processor-deq-remove! calls after prior claim or wait-abort are strictly idempotent and leave zero stale neighbor pointers.",
+    "external_observers": "Every idle waiting processor remains visible in ##waiting-processors and claimable by ##add-thread-to-run-queue-of-some-processor.",
+    "liveness_or_bounded_progress": "Eliminates silent idle-core orphaning (where waiting-processors collapsed from N-1 to 0 under migration bursts) and prevents duplicate wakeups.",
+    "platform_macro_or_startup": "Applies uniformly to both enable-smp and non-SMP define-deq definitions in lib/_thread#.scm and works identically on C and JS universal targets."
+  }
+}
