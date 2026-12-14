@@ -18,23 +18,28 @@ at:
     architecture (`RuntimeContext × RuntimeOp`) built on `LeanPoo.Object.MOP` +
     `LeanPoo.Proof.DispatchProtocol`, with monotonic `contribute` /
     `registerWhen` track specializations (`officialGambitCapabilityPolicy` and
-    `modernDesignCapabilityPolicy`), live warming `cachedPolicyProtocol`, and
-    kernel-verified Red-Team vs Blue-Team proofs (0 `sorryAx`, 0 `native_decide`).
-  - `PooObjectSystem.lean`: Scheme-POO `.def`-style prototype inheritance
+    `modernDesignCapabilityPolicy`), live warming `cachedPolicyProtocol`, CLOS
+    standard method combination (`:around`/`:before`/`:primary`/`:after` via
+    `MOP.standard2` + `standardDispatchProtocol`), and 5 kernel-verified
+    Red-Team vs Blue-Team proofs (0 `sorryAx`, 0 `native_decide`).
+  - `PooObjectSystem.lean`: Scheme-POO prototype inheritance
     (`BaseRuntime` → `CTargetRuntime` / `UniversalJsRuntime` /
     `PosixSmpRuntime` / `ModernDesignRuntime` → C4 diamond `FullModernRuntime`)
-    built on `LeanPoo.Object.Definition` + `LeanPoo.Functional.MetadataClosure`
-    with kernel-verified C4 diamond linearization and unified 2-argument
-    `(RuntimeProfile × Subsystem)` MOP multiple dispatch.
+    built on `LeanPoo.Object.Definition` + `LeanPoo.Functional.MetadataClosure`,
+    declarative 2-axis `C4Dispatch` MOP (`MOP.qualified2` / `MOP.defqual` /
+    `MOP.on2`), and `DispatchTable` (`runtimeDispatchTable_sound`,
+    `runtimeDispatchTable_call_correct`).
   - `OwnershipAndPublication.lean`, `SafepointAndContextBoundary.lean`, &
     `RuntimeArchitectureTraits.lean`: top-level GC-agnostic **LeanPoo** runtime
     architecture traits (Exclusive Ownership Transfer, Monotonic 3-State
     Publication with Rollback, Reference-Counted Reclamation, Leaf-Lock vs GC
     Safepoint Disjointness, Typed Execution-Context Capability Boundaries
     `Mutator`/`AsyncSignal`/`PostForkChild`, and Parameterized Owner-Partitioned
-    State Isolation) instantiated by concrete `ProtocolRefinement` homomorphisms
-    in BOTH `official-gambit/` and `modern-design/`, paired with importable
-    `common/quint/architecture_traits.qnt` and its state-machine contracts
+    State Isolation) instantiated by **12/12 concrete `ProtocolRefinement`
+    homomorphisms** (all 6 traits × both `official-gambit/` and
+    `modern-design/`), paired with importable
+    `common/quint/architecture_traits.qnt` reused across **17** concrete track
+    Quint specs (9 Official + 8 Modern) plus common trait contracts
     (`ownership_publication_contracts.qnt`, `safepoint_context_boundary_contracts.qnt`).
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
@@ -123,12 +128,23 @@ at:
   each with its own standalone `justfile` and domain-local `manifest.json` where
   source-mapped.
 
+## Top-Level Architecture Trait `ProtocolRefinement` Matrix (12/12)
+
+| # | `GambitCommon` Trait Protocol | Official Gambit Concrete Refinement (`PooRuntimeReuse.lean`) | Modern Design Concrete Refinement (`ModernSurfaceReuse.lean`) |
+|---|---|---|---|
+| 1 | `ownershipTransferProtocol` | `foreignReleaseRefinement` (`ForeignReleaseState`) | `oneshotCellRefinement` (`CellState`) |
+| 2 | `monotonicPublicationProtocol` | `opensslInitRefinement` (`OpensslInitState`) | `cacheEntryPublicationRefinement` (`CacheEntryState`) |
+| 3 | `refcountReclamationProtocol` | `rcBlockRefinement` (`RcBlockState`) | `splitStreamRefinement` (`SplitState`) |
+| 4 | `safepointLockProtocol` | `leafMutexSafepointRefinement` (`LeafMutexGcState`, `∀ p`) | `carryReleaseSafepointRefinement` (`CarryReleaseState`) |
+| 5 | `executionContextProtocol` | `processReapContextRefinement` (`ProcessReapState`) | `concurrentMajorHandshakeEpochRefinement` (`HandshakeState Proc`, `∀ Proc`) |
+| 6 | `ownerPartitionedProtocol` | `osDbOwnerPartitionRefinement` (`OsDbMutexState`, `OsDbFamily`) | `concurrentMajorScanPartitionRefinement` (`HandshakeState Proc`, `∀ Proc`) |
+
 ## Zero-Mirror 4-Engine Architecture
 
 | Engine | Exclusive Responsibility | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), `ProtocolRefinement` simulation homomorphisms, and **LeanPoo** record-style prototype composition, C4 diamond linearization, MOP dispatch & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (10) + `official-gambit/lean/*.lean` (11 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean`) | **453** machine-checked universal theorems (`457` `#print axioms` audit lines), zero `sorry`, zero `native_decide`, standard core axioms only |
-| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, reusable `architecture_traits.qnt` imported contracts) + red-team mutants | `common/quint/*.qnt` (1 library + 7 runnable) + `official-gambit/quint/*.qnt` (19) + `modern-design/*/quint/*.qnt` (48) | **74** exhaustive TLC specs + **71** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
+| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), **12/12** `ProtocolRefinement` simulation homomorphisms, and **LeanPoo** `C4Dispatch` MOP, `DispatchTable`, CLOS `standardDispatchProtocol` & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (11) + `official-gambit/lean/*.lean` (12 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean` + `VerifyModernDesign.lean`) | **491** `#print axioms` kernel audit lines, zero `sorry`, zero `native_decide`, standard core axioms only |
+| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, reusable `architecture_traits.qnt` imported by **17** track specs) + red-team mutants | `common/quint/*.qnt` (1 library + 7 runnable) + `official-gambit/quint/*.qnt` (19; 9 importing `architecture_traits`) + `modern-design/*/quint/*.qnt` (48; 8 importing `architecture_traits`) | **74** exhaustive TLC specs + **71** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
 | **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (6 modular harnesses) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` (`scripts/source_bound_checks/*.py`) | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **20/20** zero-drift verbatim C checks |
 | **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `scripts/static_gates/*.py`, `official-gambit/manifests/*.json`, `modern-design/*/manifest.json` | **36** modular coverage domains (31 `official-gambit` + 5 `modern-design`, dynamically composed per directory) + **11/11** mechanical static gates (Gates 1–9 subsystem invariants + **Gate 10 zero-whitelist structural `lib/*.c` closure** + **Gate 11 zero-whitelist structural `lib/_*.scm` CAS-box & RMW closure**) + 22/22 self-tests |
 | **Red-Team Mutants** | **Specification non-vacuity** | **380** standalone negative mutants (268 Quint + 112 CBMC/PSO) + **25** live source-bound CBMC mutants | **405/405** re-injected bugs fail (`[NEG-CAUGHT]`) |

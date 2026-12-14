@@ -30,7 +30,7 @@ verify-cbmc:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Mutant Suite (dynamic-domains, 9 mutants + 4 positive runs) ==="
-    "{{QUINT}}" test quint/dynamic_vm_domains_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/dynamic_vm_domains_contracts.qnt
 
 verify-cbmc-mutants:
     @echo "=== [NEG] CBMC PSO mutant: USE_RUNNING_STATE_GATE=0 ==="

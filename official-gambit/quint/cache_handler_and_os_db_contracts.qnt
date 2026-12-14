@@ -8,6 +8,7 @@
 //      non-reentrant libc static buffers across ___os_user_info and ___os_user_name (lib/os_setup.c)
 
 module cache_handler_and_os_db_contracts {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
 
   // --- 1. ##reciprocal-cache non-blocking CAS exclusive ownership ---
   var rcache_box_present: bool
@@ -291,16 +292,26 @@ module cache_handler_and_os_db_contracts {
   val inv_rcache =
     not(rcache_leaked) and
     not(rcache_downgraded) and
-    (rcache_bits == rcache_max_bits) and
-    (rcache_box_present == (rcache_owner == "none"))
+    owner_partition_inv(
+      rcache_bits,
+      if (rcache_box_present) 1 else 0,
+      rcache_max_bits,
+      if (rcache_owner == "none") 1 else 0
+    )
 
   val inv_htbl =
-    not(htbl_race) and
-    not(htbl_t1_in_table and htbl_t2_in_table)
+    safepoint_lock_inv(
+      if (htbl_t1_in_table) 1 else 0,
+      htbl_t2_in_table,
+      htbl_race
+    )
 
   val inv_os_db =
-    not(passwd_buf_race) and
-    not(uinfo_reading_buf and uname_reading_buf)
+    safepoint_lock_inv(
+      if (uinfo_reading_buf) 1 else 0,
+      uname_reading_buf,
+      passwd_buf_race
+    )
 
   val inv_all = inv_rcache and inv_htbl and inv_os_db
 }

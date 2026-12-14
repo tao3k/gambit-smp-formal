@@ -30,7 +30,7 @@ verify-cbmc:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Mutant Suite (lxr-immix, 10 mutants + end-to-end) ==="
-    "{{QUINT}}" test quint/immix_evac_and_slab_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/immix_evac_and_slab_contracts.qnt
 
 verify-cbmc-mutants:
     @echo "=== [NEG] CBMC PSO mutant: USE_SLAB_LOCK=0 ==="

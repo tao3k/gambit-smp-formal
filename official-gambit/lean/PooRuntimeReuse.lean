@@ -472,6 +472,85 @@ theorem official_leaf_mutex_refines_safepoint_lock (p : Nat)
     safepointLockInv ((leafMutexSafepointRefinement p).project s1) :=
   (leafMutexSafepointRefinement p).trace_sound hInit hTr
 
+/-- Concrete Official Gambit `ProcessReapState` (`SIGCHLD` async-signal flag +
+    ordinary-context per-PID `waitpid(WNOHANG)` reaping) refines the top-level
+    `ExecutionContext` architecture trait: signal handlers perform zero mutex
+    calls and status collection never outruns child exit publication. -/
+def processReapContextRefinement :
+    ProtocolRefinement
+      (fun (_ : ProcessReapState) (_ : Unit) => True)
+      (fun s _ s' => ProcessReapStep s s')
+      executionContextProtocol where
+  project s :=
+    { signalEpoch       := if s.childExited then 1 else 0
+    , drainedEpoch      := if s.statusCollected then 1 else 0
+    , unsafeOpsObserved := s.handlerMutexCalls }
+  sim := by
+    intro s _ s' _ _ hTr
+    cases hTr with
+    | forkChild _ _ _ => left; rfl
+    | childExit _ =>
+      cases hEx : s.childExited with
+      | false =>
+        right
+        refine ⟨.perform .asyncSignal .atomicSignalBump, rfl, ?_⟩
+        dsimp [SmpProtocol.transition, executionContextProtocol]
+      | true =>
+        left; simp
+    | sigchldFlagOnly => left; rfl
+    | registerDevice _ => left; rfl
+    | perPidPollReap _ hExit =>
+      right
+      refine ⟨.drainSignalEpoch, trivial, ?_⟩
+      dsimp [SmpProtocol.transition, executionContextProtocol]
+      simp [hExit]
+
+theorem official_process_reap_refines_execution_context
+    {s0 s1 : ProcessReapState} {tr : List Unit}
+    (hInit : contextBoundaryInv (processReapContextRefinement.project s0))
+    (hTr : AuthorizedTrace processReapContextRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    contextBoundaryInv (processReapContextRefinement.project s1) :=
+  processReapContextRefinement.trace_sound hInit hTr
+
+/-- Concrete Official Gambit `OsDbMutexState` (per-`OsDbFamily` isolated leaf
+    mutex ownership and active reader bit) refines the top-level
+    `OwnerPartitioned` architecture trait across all 5 libc database families. -/
+def osDbOwnerPartitionRefinement :
+    ProtocolRefinement
+      (CS := OsDbMutexState) (CE := OsDbEffect)
+      (@SmpProtocol.authorized _ _ osDbMutexProtocol)
+      (@SmpProtocol.transition _ _ osDbMutexProtocol)
+      (ownerPartitionedProtocol OsDbFamily (Option Nat)) where
+  project s :=
+    { slot     := s.holder
+    , expected := fun f => if s.activeRead f = 1 then s.holder f else none }
+  sim := by
+    intro s e s' _ _ hTr
+    cases e with
+    | lockAcq fam t =>
+      dsimp [SmpProtocol.transition, osDbMutexProtocol] at hTr; subst hTr
+      right
+      refine ⟨.write fam (some t), trivial, ?_⟩
+      dsimp [SmpProtocol.transition, ownerPartitionedProtocol]
+      congr 1
+      funext f; unfold updateOwner
+      by_cases hf : f = fam <;> simp [hf]
+    | releaseAtDone fam t =>
+      dsimp [SmpProtocol.transition, osDbMutexProtocol] at hTr; subst hTr
+      right
+      refine ⟨.write fam none, trivial, ?_⟩
+      dsimp [SmpProtocol.transition, ownerPartitionedProtocol]
+      congr 1
+      funext f; unfold updateOwner
+      by_cases hf : f = fam <;> simp [hf]
+
+theorem official_os_db_refines_owner_partitioned
+    {s0 s1 : OsDbMutexState} {tr : List OsDbEffect}
+    (hInit : ownerPartitionedInv (osDbOwnerPartitionRefinement.project s0))
+    (hTr : AuthorizedTrace osDbOwnerPartitionRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    ownerPartitionedInv (osDbOwnerPartitionRefinement.project s1) :=
+  osDbOwnerPartitionRefinement.trace_sound hInit hTr
+
 /-! ## 5. Shared MOP Capability Dispatch, Shape-Cache & CLOS Lifecycle Reuse -/
 
 /-- Official Gambit's `officialGambitCapabilityPolicy` refines the shared base

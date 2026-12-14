@@ -3,20 +3,25 @@ import PooObjectSystem
 import RuntimeArchitectureTraits
 import RuntimeCapabilityDispatch
 import CacheReadyPublicationLaws
+import CallbackProducerCarryLaws
+import ConcurrentMajorSatbAndHandshake
 import FiberWaiterAndOneshotContinuations
 import EventedIoReactorAndSplitRefcount
 
 /-!
-  Modern Design `ProtocolRefinement` Instantiations of Top-Level `GambitCommon`
-  Runtime Architecture Traits.
+  Modern Design `ProtocolRefinement` Instantiations of All 6 Top-Level
+  `GambitCommon` Runtime Architecture Traits.
 
-  Demonstrates genuine mathematical refinement (zero hardcoded string lists):
-    1. SRFI-226 one-shot continuation cell (`CellState`) refines top-level
-       `ownershipTransferProtocol`.
-    2. Zero-dup full-duplex I/O stream split (`SplitState`) refines top-level
-       `refcountReclamationProtocol`.
-    3. LeanPoo `Proof.Reuse` & product protocols compose all orthogonal
-       architecture traits for arbitrary `(Owner, Val)` types.
+  Demonstrates genuine mathematical refinement across every trait (zero
+  hardcoded string lists):
+    1. `OwnershipTransfer`: SRFI-226 one-shot continuation cell (`CellState`).
+    2. `RefcountReclamation`: zero-dup full-duplex I/O stream split (`SplitState`).
+    3. `MonotonicPublication`: cache-ready entry publication (`CacheEntryState`).
+    4. `SafepointLock`: carry-result pin & settlement boundary (`CarryReleaseState`).
+    5. `ExecutionContext`: asymmetric per-processor handshake epoch (`HandshakeState Proc`).
+    6. `OwnerPartitioned`: per-processor coordinator FFI scan lease (`HandshakeState Proc`).
+    7. LeanPoo `Proof.Reuse`, MOP `DispatchTable`, CLOS `standardDispatchProtocol`,
+       and product composition across arbitrary `(Owner, Val)` types.
 -/
 
 namespace Gambit.ModernDesign.ModernSurfaceReuse
@@ -32,6 +37,8 @@ open Gambit.Common.SafepointAndContextBoundary
 open Gambit.Common.RuntimeArchitectureTraits
 open Gambit.Common.RuntimeCapabilityDispatch
 open Gambit.ModernDesign.CacheReadyPublication
+open Gambit.ModernDesign.CallbackProducerAndCarry
+open Gambit.ModernDesign.ConcurrentMajorSatbAndHandshake
 open Gambit.ModernDesign.FiberWaiterAndOneshotContinuations
 open Gambit.ModernDesign.EventedIoReactorAndSplitRefcount
 
@@ -204,6 +211,157 @@ theorem modern_cache_entry_refines_monotonic_publication
     (hTr : AuthorizedTrace cacheEntryPublicationRefinement.toProtocol.toEffectSystem s0 tr s1) :
     monotonicPublicationInv (cacheEntryPublicationRefinement.project s1) :=
   cacheEntryPublicationRefinement.trace_sound hInit hTr
+
+/-! ## 3b. Carry-Release Pin Settlement Refines `SafepointLock` -/
+
+/-- Concrete Modern Design `CarryReleaseState` (`CallbackProducerCarryLaws`)
+    refines the top-level `SafepointLock` architecture trait: active carry pins
+    block release settlement (safepoint entry), and once settled (`gcSafepoint`)
+    no new pins can be acquired. -/
+def carryReleaseSafepointRefinement :
+    ProtocolRefinement
+      (CS := CarryReleaseState) (CE := CarryAct)
+      (@SmpProtocol.authorized _ _ carryProtocol)
+      (@SmpProtocol.transition _ _ carryProtocol)
+      safepointLockProtocol where
+  project s :=
+    { leafLockHolders := s.carryPins
+    , gcSafepoint     := s.releaseSettled }
+  sim := by
+    intro s a s' _ hAuth hTr
+    dsimp [SmpProtocol.authorized, SmpProtocol.transition, carryProtocol] at hAuth hTr
+    subst hTr
+    cases a with
+    | addPin =>
+      right
+      refine ⟨.acquireLeafLock, hAuth, ?_⟩
+      dsimp [SmpProtocol.transition, safepointLockProtocol, carryStep]
+      simp [hAuth]
+    | dropPin =>
+      right
+      refine ⟨.releaseLeafLock, hAuth, ?_⟩
+      dsimp [SmpProtocol.transition, safepointLockProtocol, carryStep]
+      simp [hAuth]
+    | settleRelease =>
+      cases hSet : s.releaseSettled with
+      | false =>
+        right
+        refine ⟨.enterSafepoint, ⟨rfl, hAuth⟩, ?_⟩
+        dsimp [SmpProtocol.transition, safepointLockProtocol, carryStep]
+        simp [hAuth]
+      | true =>
+        left
+        simp [carryStep, hAuth]
+    | retireDomain =>
+      left
+      simp [carryStep, hAuth.1, hAuth.2]
+
+theorem modern_carry_release_refines_safepoint_lock
+    {s0 s1 : CarryReleaseState} {tr : List CarryAct}
+    (hInit : safepointLockInv (carryReleaseSafepointRefinement.project s0))
+    (hTr : AuthorizedTrace carryReleaseSafepointRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    safepointLockInv (carryReleaseSafepointRefinement.project s1) :=
+  carryReleaseSafepointRefinement.trace_sound hInit hTr
+
+/-! ## 3c. Asymmetric Handshake Refines `ExecutionContext` & `OwnerPartitioned` (`∀ Proc`) -/
+
+inductive ConcurrentHandshakeAct (Proc : Type) where
+  | bumpReqEpoch
+  | selfHandshake (q : Proc)
+  | beginFfiScan (q : Proc)
+  deriving DecidableEq, Repr
+
+def concurrentHandshakeStep {Proc : Type} [DecidableEq Proc]
+    (s : HandshakeState Proc) : ConcurrentHandshakeAct Proc → HandshakeState Proc
+  | .bumpReqEpoch    => { s with reqEpoch := s.reqEpoch + 1 }
+  | .selfHandshake q => mutatorSelfHandshake s q
+  | .beginFfiScan q  => coordBeginFFIScan s q
+
+/-- Concrete Modern Design `HandshakeState Proc` refines the top-level
+    `ExecutionContext` architecture trait for EVERY processor `p : Proc` in an
+    arbitrary unbounded processor type: coordinator epoch bumps simulate
+    lock-free signal-epoch publication, and mutator self-handshakes drain the
+    epoch without outrunning `reqEpoch`. -/
+def concurrentMajorHandshakeEpochRefinement (Proc : Type) [DecidableEq Proc] (p : Proc) :
+    ProtocolRefinement
+      (fun (_ : HandshakeState Proc) (_ : ConcurrentHandshakeAct Proc) => True)
+      (fun s a s' => s' = concurrentHandshakeStep s a)
+      executionContextProtocol where
+  project s :=
+    { signalEpoch       := s.reqEpoch
+    , drainedEpoch      := s.ackEpoch p
+    , unsafeOpsObserved := 0 }
+  sim := by
+    intro s a s' _ _ hTr
+    subst hTr
+    cases a with
+    | bumpReqEpoch =>
+      right
+      refine ⟨.perform .asyncSignal .atomicSignalBump, rfl, ?_⟩
+      dsimp [SmpProtocol.transition, executionContextProtocol, concurrentHandshakeStep]
+    | selfHandshake q =>
+      by_cases hqp : q = p
+      · subst hqp
+        right
+        refine ⟨.drainSignalEpoch, trivial, ?_⟩
+        dsimp [SmpProtocol.transition, executionContextProtocol,
+               concurrentHandshakeStep, mutatorSelfHandshake]
+        simp
+      · left
+        have hNe : p ≠ q := Ne.symm hqp
+        dsimp [concurrentHandshakeStep, mutatorSelfHandshake]
+        simp [hNe]
+    | beginFfiScan q =>
+      left
+      dsimp [concurrentHandshakeStep, coordBeginFFIScan]
+
+theorem modern_handshake_epoch_refines_execution_context
+    {Proc : Type} [DecidableEq Proc] (p : Proc)
+    {s0 s1 : HandshakeState Proc} {tr : List (ConcurrentHandshakeAct Proc)}
+    (hInit : contextBoundaryInv ((concurrentMajorHandshakeEpochRefinement Proc p).project s0))
+    (hTr : AuthorizedTrace (concurrentMajorHandshakeEpochRefinement Proc p).toProtocol.toEffectSystem s0 tr s1) :
+    contextBoundaryInv ((concurrentMajorHandshakeEpochRefinement Proc p).project s1) :=
+  (concurrentMajorHandshakeEpochRefinement Proc p).trace_sound hInit hTr
+
+/-- Concrete Modern Design `HandshakeState Proc` refines the top-level
+    `OwnerPartitioned` architecture trait across arbitrary unbounded processor
+    types `Proc`: coordinator FFI-scan claims update `pState` and
+    `coordScanning` coherently for target `q` with zero cross-processor
+    interference. -/
+def concurrentMajorScanPartitionRefinement (Proc : Type) [DecidableEq Proc] :
+    ProtocolRefinement
+      (fun (_ : HandshakeState Proc) (_ : ConcurrentHandshakeAct Proc) => True)
+      (fun s a s' => s' = concurrentHandshakeStep s a)
+      (ownerPartitionedProtocol Proc Bool) where
+  project s :=
+    { slot     := fun q => decide (s.pState q = .inHandshake)
+    , expected := s.coordScanning }
+  sim := by
+    intro s a s' _ _ hTr
+    subst hTr
+    cases a with
+    | bumpReqEpoch =>
+      left
+      dsimp [concurrentHandshakeStep]; rfl
+    | selfHandshake q =>
+      left
+      dsimp [concurrentHandshakeStep, mutatorSelfHandshake]; rfl
+    | beginFfiScan q =>
+      right
+      refine ⟨.write q true, trivial, ?_⟩
+      dsimp [SmpProtocol.transition, ownerPartitionedProtocol,
+             concurrentHandshakeStep, coordBeginFFIScan]
+      congr 1
+      funext r; unfold updateOwner
+      by_cases hrq : r = q <;> simp [hrq]
+
+theorem modern_handshake_scan_refines_owner_partitioned
+    {Proc : Type} [DecidableEq Proc]
+    {s0 s1 : HandshakeState Proc} {tr : List (ConcurrentHandshakeAct Proc)}
+    (hInit : ownerPartitionedInv ((concurrentMajorScanPartitionRefinement Proc).project s0))
+    (hTr : AuthorizedTrace (concurrentMajorScanPartitionRefinement Proc).toProtocol.toEffectSystem s0 tr s1) :
+    ownerPartitionedInv ((concurrentMajorScanPartitionRefinement Proc).project s1) :=
+  (concurrentMajorScanPartitionRefinement Proc).trace_sound hInit hTr
 
 /-! ## 4. Shared MOP Capability Dispatch, `DispatchTable` & CLOS Lifecycle Reuse -/
 

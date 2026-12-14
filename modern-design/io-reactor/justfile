@@ -30,7 +30,7 @@ verify-cbmc:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Mutant Suite (io-reactor, 8 mutants + end-to-end) ==="
-    "{{QUINT}}" test quint/evented_io_reactor_park_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/evented_io_reactor_park_contracts.qnt
 
 verify-cbmc-mutants:
     @check_cbmc() { \

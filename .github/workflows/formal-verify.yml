@@ -90,6 +90,14 @@ jobs:
           npm install -g @informalsystems/quint
           quint --version
 
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v1
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
       - name: Verify common + official-gambit Quint (TLC, Apalache, Mutants)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,6 +127,14 @@ jobs:
         run: |
           npm install -g @informalsystems/quint
           quint --version
+
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v1
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
 
       - name: Verify modern-design Quint (TLC + Apalache)
         env:
@@ -152,6 +168,14 @@ jobs:
         run: |
           npm install -g @informalsystems/quint
           quint --version
+
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v1
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
 
       - name: Run modern-design Quint mutants (shard ${{ matrix.shard }}/2)
         env:

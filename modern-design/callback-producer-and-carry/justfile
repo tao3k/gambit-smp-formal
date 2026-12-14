@@ -18,7 +18,7 @@ verify-mutants:
       "seal_with_live_child|s/val require_children_landed_to_seal = true/val require_children_landed_to_seal = false/" \
       "publish_before_seal|s/val require_sealed_to_publish = true/val require_sealed_to_publish = false/" \
       "retire_before_release_settled|s/val require_release_settled_to_retire = true/val require_release_settled_to_retire = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_cp_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_cp_${lbl}.qnt"; \
       sed "$expr" quint/callback_producer_carry_interleaving.qnt > "$tmp"; \
       if cmp -s quint/callback_producer_carry_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

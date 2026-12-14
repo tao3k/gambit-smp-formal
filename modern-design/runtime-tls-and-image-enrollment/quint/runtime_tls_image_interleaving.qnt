@@ -2,6 +2,7 @@
 // Runtime TLS Readiness Initialization/Finalization & Image Enrollment.
 
 module runtime_tls_image_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val forbid_fast_during_global_close = true
   val forbid_enroll_after_global_close = true
   val require_clean_drain_before_finalizer = true
@@ -114,7 +115,17 @@ module runtime_tls_image_interleaving {
     begin_global_close, derive_late_tsd, drain_late_tsd, finish_finalizer, stutter,
   }
 
-  val inv_fast_not_closing = fast_published implies (cache_published and not(global_closing))
-  val inv_finalizer_drained = finalizer_done implies (global_closing and late_tsd_pending == 0 and not(fast_published) and active_images == 0)
+  val inv_fast_not_closing = all {
+    fast_published implies cache_published,
+    safepoint_lock_inv(if (fast_published) 1 else 0, global_closing, false),
+  }
+  val inv_finalizer_drained = all {
+    finalizer_done implies global_closing,
+    safepoint_lock_inv(
+      late_tsd_pending + active_images + (if (fast_published) 1 else 0),
+      finalizer_done,
+      false
+    ),
+  }
   val inv_all = inv_fast_not_closing and inv_finalizer_drained
 }

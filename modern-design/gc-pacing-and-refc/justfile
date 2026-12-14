@@ -24,6 +24,6 @@ verify-quint-apalache:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Test Mutants (modern-design/gc-pacing-and-refc): 6 mutants ==="
-    "{{QUINT}}" test quint/gc_pacing_and_refc_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/gc_pacing_and_refc_contracts.qnt
 
 verify-mutants: verify-quint-mutants

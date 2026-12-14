@@ -25,7 +25,7 @@ verify-quint-apalache:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Test Mutants (modern-design/effect-handlers): 2 mutants ==="
-    "{{QUINT}}" test quint/effect_handlers_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/effect_handlers_contracts.qnt
 
 verify-cbmc:
     @echo "=== [POS] CBMC (modern-design/effect-handlers): effect_handlers_cbmc ==="

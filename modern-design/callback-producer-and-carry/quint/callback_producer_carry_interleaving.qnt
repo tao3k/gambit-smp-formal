@@ -8,6 +8,7 @@
 //   val require_release_settled_to_retire = true
 
 module callback_producer_carry_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val require_children_landed_to_seal = true
   val require_sealed_to_publish = true
   val require_release_settled_to_retire = true
@@ -126,7 +127,11 @@ module callback_producer_carry_interleaving {
   }
 
   val inv_seal_requires_quiescent_children =
-    sealed implies (not(roots_open) and pending_children == 0)
+    safepoint_lock_inv(
+      pending_children + (if (roots_open) 1 else 0),
+      sealed,
+      false
+    )
 
   val inv_publish_requires_seal =
     result_published implies sealed

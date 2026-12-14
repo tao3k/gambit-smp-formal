@@ -25,7 +25,7 @@ verify-quint-apalache:
 
 verify-quint-mutants:
     @echo "=== [NEG] Quint Test Mutants (modern-design/fiber-nurseries): 2 mutants ==="
-    "{{QUINT}}" test quint/fiber_nursery_contracts.qnt
+    "{{QUINT}}" test --backend=typescript quint/fiber_nursery_contracts.qnt
 
 verify-cbmc:
     @echo "=== [POS] CBMC PSO (modern-design/fiber-nurseries): fiber_timers_and_select_cbmc ==="

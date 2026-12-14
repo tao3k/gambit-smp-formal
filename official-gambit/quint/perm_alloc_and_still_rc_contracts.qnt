@@ -2,6 +2,7 @@
 // global-variable creation/list publication, still-object refcount atomicity,
 // and GCHT rehash-clear CAS vs concurrent cursor unpin.
 module perm_alloc_and_still_rc_contracts {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   val use_perm_lock = true
   val use_glo_lock = true
   val atomic_still_rc = true
@@ -269,8 +270,10 @@ module perm_alloc_and_still_rc_contracts {
   val inv_perm_alloc_disjoint =
     (a1_stage == 2 and a2_stage == 2) implies (a1_base + 2 <= a2_base or a2_base + 2 <= a1_base)
 
-  val inv_global_var_unique =
-    (g1_stage == 2 and g2_stage == 2) implies (g1_seen == g2_seen and glo_count == 1)
+  val inv_global_var_unique = all {
+    ownership_transfer_inv(sym_glo == 0, true, glo_count, false),
+    (g1_stage == 2 and g2_stage == 2) implies (g1_seen == g2_seen and glo_count == 1),
+  }
 
   val inv_still_rc_exact =
     (rc_inc_stage == 2 and rc_dec_stage == 2) implies (still_rc == 1)

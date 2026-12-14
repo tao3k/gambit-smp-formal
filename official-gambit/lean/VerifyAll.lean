@@ -83,6 +83,8 @@ import PooRuntimeReuse
 #print axioms Gambit.Official.PooRuntimeReuse.official_openssl_refines_monotonic_publication
 #print axioms Gambit.Official.PooRuntimeReuse.official_rc_block_refines_refcount_reclamation
 #print axioms Gambit.Official.PooRuntimeReuse.official_leaf_mutex_refines_safepoint_lock
+#print axioms Gambit.Official.PooRuntimeReuse.official_process_reap_refines_execution_context
+#print axioms Gambit.Official.PooRuntimeReuse.official_os_db_refines_owner_partitioned
 #print axioms Gambit.Official.PooRuntimeReuse.official_capability_trace_refines_base
 #print axioms Gambit.Official.PooRuntimeReuse.official_cached_capability_trace_sound
 #print axioms Gambit.Official.PooRuntimeReuse.official_clos_lifecycle_trace_sound

@@ -4,6 +4,7 @@
 // parent owner local closure, and late escape observers with 3 red-team mutants.
 
 module converter_owner_bridge_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val require_zero_borrowers_for_sign = true
   val require_final_sign_for_owner_close = true
   val invalidate_on_owner_close = true
@@ -145,9 +146,17 @@ module converter_owner_bridge_interleaving {
   }
 
   val inv_all = and {
-    not(signed_with_borrower),
-    not(closed_before_sign),
-    not(reused_after_close),
+    safepoint_lock_inv(
+      active + borrowers,
+      final_signed,
+      signed_with_borrower or closed_before_sign or reused_after_close
+    ),
+    ownership_transfer_inv(
+      not(owner_closed),
+      valid,
+      if (owner_closed) 1 else 0,
+      reused_after_close
+    ),
     not(owner_closed) or not(valid),
   }
 }

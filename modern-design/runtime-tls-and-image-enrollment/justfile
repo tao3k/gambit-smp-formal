@@ -18,7 +18,7 @@ verify-mutants:
       "fast_during_close|s/val forbid_fast_during_global_close = true/val forbid_fast_during_global_close = false/" \
       "enroll_after_close|s/val forbid_enroll_after_global_close = true/val forbid_enroll_after_global_close = false/" \
       "finalize_undrained|s/val require_clean_drain_before_finalizer = true/val require_clean_drain_before_finalizer = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_rt_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_rt_${lbl}.qnt"; \
       sed "$expr" quint/runtime_tls_image_interleaving.qnt > "$tmp"; \
       if cmp -s quint/runtime_tls_image_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

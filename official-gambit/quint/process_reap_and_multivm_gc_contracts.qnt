@@ -3,6 +3,7 @@
 // 2. Multi-VM GC synchronized global-root count snapshot vs concurrent peer-VM global allocation
 // 3. Shell `___os_environ` C-heap snapshot released before STW-GC safepoint (no lock/GC deadlock)
 module process_reap_and_multivm_gc_contracts {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   // --- 1. Per-PID child reaping & async-signal-safe SIGCHLD ---
   // proc_stage: 0=init, 1=forked_unregistered, 2=registered, 3=status_collected
   var proc_stage: int
@@ -202,9 +203,17 @@ module process_reap_and_multivm_gc_contracts {
   }
 
   val inv_no_lost_child_status = not(status_lost)
-  val inv_signal_handler_async_safe = not(handler_took_mutex)
+  val inv_signal_handler_async_safe = context_boundary_inv(
+    if (child_exited) 1 else 0,
+    if (proc_stage == 3) 1 else 0,
+    if (handler_took_mutex) 1 else 0
+  )
   val inv_multivm_gc_contiguous_partition = (w0_hi != -1 and w1_lo != -1) implies (w0_hi == w1_lo)
-  val inv_shell_env_no_stw_deadlock = not(env_stw_deadlock)
+  val inv_shell_env_no_stw_deadlock = safepoint_lock_inv(
+    if (env_stage == 1) 1 else 0,
+    gc_requested,
+    env_stw_deadlock
+  )
 
   val inv_all = and {
     inv_no_lost_child_status,
