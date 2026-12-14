@@ -1,5 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+QUINT := env("QUINT", "quint")
 LEAN := env("LEAN", "lean")
 LAKE := env("LAKE", "lake")
 
@@ -119,6 +120,8 @@ verify-quint-tlc-only:
     @just bootstrap-and-startup-capacity verify-quint-tlc
     @just collector-ticket-and-cleanup-ingress verify-quint-tlc
     @just host-admission-and-platform-leases verify-quint-tlc
+    @echo "=== [POS] Quint TLC Exhaustive (modern-design, LeanPoo POO QNT): modern_runtime_trait_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/modern_runtime_trait_contracts.qnt
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -170,6 +173,8 @@ verify-quint-apalache-only:
     @just bootstrap-and-startup-capacity verify-quint-apalache
     @just collector-ticket-and-cleanup-ingress verify-quint-apalache
     @just host-admission-and-platform-leases verify-quint-apalache
+    @echo "=== [POS] Quint Apalache BMC (modern-design, LeanPoo POO QNT): modern_runtime_trait_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/modern_runtime_trait_contracts.qnt
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -207,7 +212,19 @@ verify-cbmc-mutants-only:
     @just adaptive-heap-scaling verify-cbmc-mutants
     @just fiber-nurseries verify-cbmc-mutants
 
+verify-poo-quint-mutants:
+    @check_poo_qnt() { \
+      local label="$1" mod="$2" src="$3"; \
+      echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
+      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
+        echo "FAIL: $label ($mod) escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
+    }; \
+    check_poo_qnt "modern oneshot continuation double resume" neg_modern_oneshot_replay quint/modern_runtime_trait_contracts.qnt; \
+    check_poo_qnt "modern carry handshake under held leaf lock" neg_modern_carry_gc_while_leaf_held quint/modern_runtime_trait_contracts.qnt
+
 verify-mutants-only:
+    @just verify-poo-quint-mutants
     @just generational-nursery verify-mutants
     @just concurrent-major verify-mutants
     @just lxr-immix verify-mutants

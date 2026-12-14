@@ -27,6 +27,8 @@ verify-quint-tlc:
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
+    @echo "=== [POS] Quint TLC Exhaustive (official-gambit, LeanPoo POO QNT): official_runtime_trait_contracts ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/official_runtime_trait_contracts.qnt
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -68,6 +70,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/fork_reap_promise_will_exit_interleaving.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): foreign_tls_fork_safety_interleaving (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/foreign_tls_fork_safety_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): official_runtime_trait_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/official_runtime_trait_contracts.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -231,6 +235,15 @@ verify-quint-mutants:
     check_qnt "non-atomic openssl_initialized allows dual init" 's/val openssl_init_uses_3state_cas = true/val openssl_init_uses_3state_cas = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_openssl_race.qnt; \
     check_qnt "openssl init error wedges state at 1 without rollback" 's/val openssl_init_rolls_back_on_fail = true/val openssl_init_rolls_back_on_fail = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_openssl_rollback.qnt; \
     check_qnt "process fork without post-publish poll strands zombie" 's/val fork_runs_post_publish_poll = true/val fork_runs_post_publish_poll = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_fork_poll.qnt; \
-    check_qnt "process signal without NULL guard crashes on released dev" 's/val process_signal_guards_null_dev = true/val process_signal_guards_null_dev = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_proc_sig_null.qnt
+    check_qnt "process signal without NULL guard crashes on released dev" 's/val process_signal_guards_null_dev = true/val process_signal_guards_null_dev = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_proc_sig_null.qnt; \
+    check_poo_qnt() { \
+      local label="$1" mod="$2" src="$3"; \
+      echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
+      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
+        echo "FAIL: $label ($mod) escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
+    }; \
+    check_poo_qnt "official cache serve before monotonic publication" neg_official_cache_serve_unpublished quint/official_runtime_trait_contracts.qnt; \
+    check_poo_qnt "official os_db/still_rc GC safepoint under leaf lock" neg_official_os_db_gc_under_leaf quint/official_runtime_trait_contracts.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

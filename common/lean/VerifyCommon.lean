@@ -6,6 +6,8 @@ import OwnershipAndPublication
 import SafepointAndContextBoundary
 import RuntimeArchitectureTraits
 import RuntimeCapabilityDispatch
+import PooQuintTraits
+import PooQuintTrackSpecs
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -70,3 +72,15 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_track_specializations_enforce_extra_guards
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_standard_lifecycle_trace_sound
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.red_rogue_before_breaks_leaf_gc_invariant
+#print axioms Gambit.Common.PooQuintTraits.lifecycle_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintTraits.boundary_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintTraits.lifecycle_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintTraits.boundary_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintTraits.qnt_trait_mixin_dictionary_commutes
+#print axioms Gambit.Common.PooQuintTraits.lifecycle_projection_unbounded_trace_sound
+#print axioms Gambit.Common.PooQuintTraits.boundary_projection_unbounded_trace_sound
+#print axioms Gambit.Common.PooQuintTrackSpecs.officialTrack_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintTrackSpecs.modernTrack_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintTrackSpecs.track_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintTrackSpecs.officialTrack_projection_unbounded_trace_sound
+#print axioms Gambit.Common.PooQuintTrackSpecs.modernTrack_projection_unbounded_trace_sound

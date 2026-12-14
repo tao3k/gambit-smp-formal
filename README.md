@@ -39,8 +39,25 @@ at:
     homomorphisms** (all 6 traits × both `official-gambit/` and
     `modern-design/`), paired with importable
     `common/quint/architecture_traits.qnt` reused across **17** concrete track
-    Quint specs (9 Official + 8 Modern) plus common trait contracts
-    (`ownership_publication_contracts.qnt`, `safepoint_context_boundary_contracts.qnt`).
+    Quint specs (9 Official + 8 Modern).
+  - `PooQuintTraits.lean`, `PooQuintTrackSpecs.lean`, & `QuintEmitMain.lean`
+    (`lake exe gambit-quint-emit`): **LeanPoo POO-Managed QNT** layer built on
+    upstream `LeanPoo.Quint.Spec` / `LeanPoo.Quint.Emit` (`QntSpec`,
+    `composeSpecByC4`, `QntSpec.deriveMutant`, `BoundedQuintProjection`):
+    - Encodes all 6 orthogonal architecture traits as composable POO
+      `QntSpec.Mixin` layers with automatic frame-condition synthesis
+      (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and kernel-checked
+      `QntSpec.dictionaryBridge` commutation.
+    - Composes and emits 4 standalone `.qnt` files across all three layers
+      (`common/quint/ownership_publication_contracts.qnt`,
+      `common/quint/safepoint_context_boundary_contracts.qnt`,
+      `official-gambit/quint/official_runtime_trait_contracts.qnt`,
+      `modern-design/quint/modern_runtime_trait_contracts.qnt`), verified
+      byte-for-byte for zero drift by `just verify-quint-emit`.
+    - Derives **10** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (~3 lines each, zero `sed` scripts, zero synthetic
+      `enforce_*` switches), each carrying a kernel-checked `OraclePreserving`
+      proof guaranteeing identical state schema and `invAll` oracle.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
     promise-chain publication, interrupt delivery & procedural interrupts,
@@ -143,11 +160,11 @@ at:
 
 | Engine | Exclusive Responsibility | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), **12/12** `ProtocolRefinement` simulation homomorphisms, and **LeanPoo** `C4Dispatch` MOP, `DispatchTable`, CLOS `standardDispatchProtocol` & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (11) + `official-gambit/lean/*.lean` (12 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean` + `VerifyModernDesign.lean`) | **491** `#print axioms` kernel audit lines, zero `sorry`, zero `native_decide`, standard core axioms only |
-| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, reusable `architecture_traits.qnt` imported by **17** track specs) + red-team mutants | `common/quint/*.qnt` (1 library + 7 runnable) + `official-gambit/quint/*.qnt` (19; 9 importing `architecture_traits`) + `modern-design/*/quint/*.qnt` (48; 8 importing `architecture_traits`) | **74** exhaustive TLC specs + **71** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
+| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), **12/12** `ProtocolRefinement` simulation homomorphisms, **LeanPoo** `C4Dispatch` MOP, `DispatchTable`, CLOS `standardDispatchProtocol`, `Proof.Reuse`, & **POO-managed `LeanPoo.Quint` `BoundedQuintProjection`s** | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (14, incl. `gambit-quint-emit`) + `official-gambit/lean/*.lean` (12 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean` + `VerifyModernDesign.lean`) | **503** `#print axioms` kernel audit lines, zero `sorry`, zero `native_decide`, standard core axioms only, byte-for-byte QNT zero-drift (`just verify-quint-emit`) |
+| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, reusable `architecture_traits.qnt` imported by **17** track specs, plus **4** LeanPoo POO C4-MOP generated suites with automatic frame conditions) + red-team mutants | `common/quint/*.qnt` (1 library + 7 runnable, 2 POO-emitted) + `official-gambit/quint/*.qnt` (20; 9 importing `architecture_traits`, 1 POO-emitted) + `modern-design/*/quint/*.qnt` + `modern-design/quint/` (49; 8 importing `architecture_traits`, 1 POO-emitted) | **76** exhaustive TLC specs + **73** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
 | **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (6 modular harnesses) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` (`scripts/source_bound_checks/*.py`) | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **20/20** zero-drift verbatim C checks |
 | **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `scripts/static_gates/*.py`, `official-gambit/manifests/*.json`, `modern-design/*/manifest.json` | **36** modular coverage domains (31 `official-gambit` + 5 `modern-design`, dynamically composed per directory) + **11/11** mechanical static gates (Gates 1–9 subsystem invariants + **Gate 10 zero-whitelist structural `lib/*.c` closure** + **Gate 11 zero-whitelist structural `lib/_*.scm` CAS-box & RMW closure**) + 22/22 self-tests |
-| **Red-Team Mutants** | **Specification non-vacuity** | **380** standalone negative mutants (268 Quint + 112 CBMC/PSO) + **25** live source-bound CBMC mutants | **405/405** re-injected bugs fail (`[NEG-CAUGHT]`) |
+| **Red-Team Mutants** | **Specification non-vacuity** | **384** standalone negative mutants (272 Quint incl. **10** zero-`sed` POO-derived `OraclePreserving` mutants + 112 CBMC/PSO) + **25** live source-bound CBMC mutants | **409/409** re-injected bugs fail (`[NEG-CAUGHT]`) |
 
 ## Running Verification
 
@@ -156,6 +173,7 @@ just --list                                             # List all top-level rec
 just verify-official                                    # Audit official Gambit SMP fixes (common + official-gambit)
 just verify-common                                      # GC-agnostic shared SMP concurrency protocols & LeanPoo object system
 just verify-modern-design                               # Common + all 52 modular modern-design domains
+just verify-quint-emit                                  # Verify zero-drift between LeanPoo POO QNT prototypes and emitted .qnt files
 just modern-design heterogeneous-parker-and-affinity verify # Run a single modern-design domain module standalone
 just verify-coverage                                    # Bidirectional entry-point manifest & static self-tests
 just verify-source-bound /path/to/gambit                # Verbatim C CBMC + static gates + live entry-point scan

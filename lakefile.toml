@@ -5,7 +5,7 @@ defaultTargets = ["GambitCommon", "GambitOfficial", "GambitModern"]
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "be5608f42becfcc8e662fb8fef7373c634d5a831"
+rev = "d854ab1867822629326d746434e0bf206a134310"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse / functional contract layer
 [[lean_lib]]
@@ -18,12 +18,19 @@ roots = [
   "SafepointAndContextBoundary",
   "RuntimeArchitectureTraits",
   "RuntimeCapabilityDispatch",
+  "PooQuintTraits",
+  "PooQuintTrackSpecs",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
   "IntrusiveRingAlgebra",
   "VerifyCommon",
 ]
+
+[[lean_exe]]
+name = "gambit-quint-emit"
+srcDir = "common/lean"
+root = "QuintEmitMain"
 
 # Official Gambit SMP runtime proofs & LeanPoo subsystem certificate reuse
 [[lean_lib]]

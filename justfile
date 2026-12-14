@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 export QUINT := env("QUINT", "quint")
 export CBMC := env("CBMC", "cbmc")
 export LEAN := env("LEAN", "lean")
+export LAKE := env("LAKE", "lake")
 export PYTHON := env("PYTHON", "python3")
 export TMPDIR := env("TMPDIR", "/tmp")
 export CBMC_FLAGS := "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20"
@@ -15,9 +16,15 @@ mod modern-design
 default:
     @just --list --unsorted
 
-# Run all verification gates (official-gambit + modern-design + entry-point coverage)
-verify: verify-official verify-modern-design verify-coverage
+# Run all verification gates (official-gambit + modern-design + LeanPoo QNT emit + entry-point coverage)
+verify: verify-official verify-modern-design verify-quint-emit verify-coverage
     @echo "[ALL-PASS] Unified Gambit SMP formal verification gate succeeded."
+
+# Verify zero-drift between LeanPoo POO QNT prototypes and checked-in generated .qnt files
+verify-quint-emit:
+    @echo "=== [GATE] LeanPoo POO Quint Zero-Drift Check ==="
+    "{{LAKE}}" build gambit-quint-emit
+    "{{LAKE}}" exe gambit-quint-emit --check .
 
 # Run GC-agnostic common SMP formal verification gate
 verify-common:
