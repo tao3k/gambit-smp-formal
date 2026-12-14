@@ -1,12 +1,6 @@
-# Modular verification recipes for Asymmetric GC Handshake & Forwarding CAS.
-# Zero-Mirror separation:
-#   - Lean 4 + LeanPoo: unbounded `∀ Proc Obj` closure & exclusivity laws
-#   - Quint (TLC + Apalache + mutants): multi-actor handshake & 3-state CAS races
-
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-LAKE  := env_var_or_default("LAKE", "lake")
-QUINT := env_var_or_default("QUINT", "quint")
+LAKE := env("LAKE", "lake")
 
 default: verify
 
@@ -16,17 +10,10 @@ verify-lean:
     "{{LAKE}}" --dir ../.. build AsymmetricHandshakeLaws
 
 verify-quint-tlc:
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/asymmetric_handshake_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only asymmetric_handshake_interleaving --root ../..
 
 verify-quint-apalache:
-    "{{QUINT}}" verify --backend=apalache --max-steps=8 --invariant=invAll quint/asymmetric_handshake_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only asymmetric_handshake_interleaving --root ../..
 
 verify-mutants:
-    @set -e; \
-    for mod in neg_handshake_coord_scans_running neg_handshake_ffi_exit_race neg_handshake_fwd_overwrite; do \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/asymmetric_handshake_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: POO mutant $mod was NOT caught!"; exit 1; \
-      else \
-        echo "  [NEG-CAUGHT] asymmetric_handshake_interleaving :: $mod"; \
-      fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only asymmetric_handshake_interleaving --root ../..

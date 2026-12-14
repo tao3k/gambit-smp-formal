@@ -1,21 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/callback-producer-and-carry, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/callback_producer_carry_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only callback_producer_carry_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/callback-producer-and-carry, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/callback_producer_carry_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only callback_producer_carry_interleaving --root ../..
 
 verify-mutants:
-    @for mod in neg_callback_seal_with_live_child neg_callback_publish_before_seal neg_callback_retire_before_settled; do \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/callback_producer_carry_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: POO mutant $mod escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $mod"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only callback_producer_carry_interleaving --root ../..

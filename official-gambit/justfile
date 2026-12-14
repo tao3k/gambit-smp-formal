@@ -23,18 +23,15 @@ verify-lean:
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --all --only "{{spec}}" --root ..
+    ../scripts/quint-runner.sh --verify --all --only "{{spec}}" --root ..
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --tlc --only official-gambit/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --tlc --only official-gambit/quint/ --root ..
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --apalache --only official-gambit/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --apalache --only official-gambit/quint/ --root ..
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -121,7 +118,6 @@ verify-cbmc-mutants:
 
 verify-quint-mutants:
     @just -f ../common/justfile verify-quint-mutants
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --mutants --only official-gambit/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --mutants --only official-gambit/quint/ --root ..
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

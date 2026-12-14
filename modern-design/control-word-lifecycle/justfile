@@ -1,21 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/control-word-lifecycle, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/control_word_lifecycle_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only control_word_lifecycle_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/control-word-lifecycle, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/control_word_lifecycle_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only control_word_lifecycle_interleaving --root ../..
 
 verify-mutants:
-    @for mod in neg_cw_stale_cas_bypass neg_cw_activate_before_commit neg_cw_reclaim_before_drain; do \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/control_word_lifecycle_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: POO mutant $mod escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $mod"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only control_word_lifecycle_interleaving --root ../..

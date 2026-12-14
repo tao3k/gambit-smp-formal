@@ -7,6 +7,12 @@ import PooQuintOfficialWillCacheReap
 import PooQuintOfficialMemSymkeyDeq
 import PooQuintOfficialLifecycleShared
 import PooQuintModernDomainSpecs
+import PooQuintModernObserverCapacity
+import PooQuintModernCatcherCursor
+import PooQuintModernCustodyEmission
+import PooQuintModernHostSplitAnchor
+import PooQuintModernTablesLedgerEscrow
+import PooQuintModernDrainFfiWill
 
 /-!
   Lean 4 Kernel-Checked Initial-State & Red-Team Refutation Witnesses for POO Quint Specs.
@@ -28,6 +34,12 @@ open Gambit.Common.PooQuintOfficialWillCacheReap
 open Gambit.Common.PooQuintOfficialMemSymkeyDeq
 open Gambit.Common.PooQuintOfficialLifecycleShared
 open Gambit.Common.PooQuintModernDomainSpecs
+open Gambit.Common.PooQuintModernObserverCapacity
+open Gambit.Common.PooQuintModernCatcherCursor
+open Gambit.Common.PooQuintModernCustodyEmission
+open Gambit.Common.PooQuintModernHostSplitAnchor
+open Gambit.Common.PooQuintModernTablesLedgerEscrow
+open Gambit.Common.PooQuintModernDrainFfiWill
 
 /-- All 12 newly migrated positive POO Quint specs satisfy `invAll` at `init`. -/
 theorem migrated_positive_specs_init_inv_ok :
@@ -148,6 +160,86 @@ theorem neg_gcht_rehash_vs_cursor_refuted_in_lean :
 theorem neg_modules_unlocked_loss_refuted_in_lean :
     runTraceInv negModulesUnlockedLoss
       ["mod_reg1_load", "mod_reg2_load", "mod_reg1_cas", "mod_reg2_cas"] = some false :=
+  rfl
+
+/-- All 12 pure-scalar modern-design observer/capacity/custody/emission POO Quint specs
+    satisfy `invAll` at `init`. -/
+theorem modern_observer_custody_specs_init_inv_ok :
+    runTraceInv bindingObserverReentrySpec [] = some true ∧
+    runTraceInv bootstrapStartupCapacitySpec [] = some true ∧
+    runTraceInv cohortAdmissionSpec [] = some true ∧
+    runTraceInv catcherSettlementSpec [] = some true ∧
+    runTraceInv collectorTicketIngressSpec [] = some true ∧
+    runTraceInv frameCursorRootsSpec [] = some true ∧
+    runTraceInv dedicatedCopyLeasesSpec [] = some true ∧
+    runTraceInv dispatchJointCustodySpec [] = some true ∧
+    runTraceInv emissionViewStorageSpec [] = some true ∧
+    runTraceInv hostAdmissionPlatformLeasesSpec [] = some true ∧
+    runTraceInv lazySplitNodePoolSpec [] = some true ∧
+    runTraceInv nrInflightAnchorSpec [] = some true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Modern-design red-team witness: `negBorStaleEpochReentry` latches stale reentry in 2 steps. -/
+theorem neg_bor_stale_epoch_reentry_refuted_in_lean :
+    runTraceInv negBorStaleEpochReentry ["advance_epoch", "observer_reenter"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negCohortBudgetOverflow` overflows budget in 2 steps. -/
+theorem neg_cohort_budget_overflow_refuted_in_lean :
+    runTraceInv negCohortBudgetOverflow ["p1_admit", "p2_admit_batch"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negCatcherPrematureRetire` retires before grace in 1 step. -/
+theorem neg_catcher_premature_retire_refuted_in_lean :
+    runTraceInv negCatcherPrematureRetire ["retire_descriptor"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negDclSkipLeaseCas` allows dual lease ownership in 4 steps. -/
+theorem neg_dcl_skip_lease_cas_refuted_in_lean :
+    runTraceInv negDclSkipLeaseCas ["w1_check", "w2_check", "w1_claim", "w2_claim"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negHaplStaleCompiledWrite` writes with stale GC cursor in 2 steps. -/
+theorem neg_hapl_stale_compiled_write_refuted_in_lean :
+    runTraceInv negHaplStaleCompiledWrite ["trigger_gc", "compiled_write"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negNriaPopAfterRetire` pops a node after anchor retirement in 4 steps. -/
+theorem neg_nria_pop_after_retire_refuted_in_lean :
+    runTraceInv negNriaPopAfterRetire
+      ["prepare_escrow", "seal_escrow", "retire_anchor", "pop_node"] = some false :=
+  rfl
+
+/-- All 7 pure-scalar modern-design drain/escrow/will-cut POO Quint specs satisfy `invAll` at `init`. -/
+theorem modern_drain_escrow_specs_init_inv_ok :
+    runTraceInv concurrentTablesQueuesSpec [] = some true ∧
+    runTraceInv delayedLedgerSpec [] = some true ∧
+    runTraceInv escrowCriticalTailSpec [] = some true ∧
+    runTraceInv exitDomainDrainSpec [] = some true ∧
+    runTraceInv ffiDrainScrubSpec [] = some true ∧
+    runTraceInv weakAdmissionCoverageSpec [] = some true ∧
+    runTraceInv willCutDrainSpec [] = some true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Modern-design red-team witness: `negDlAcceptBeforeWeak` accepts before weak phase in 1 step. -/
+theorem neg_dl_accept_before_weak_refuted_in_lean :
+    runTraceInv negDlAcceptBeforeWeak ["accept_delayed"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negFfiUnscrubbedF64AtGc` enters GC safepoint with live raw F64 in 2 steps. -/
+theorem neg_ffi_unscrubbed_f64_at_gc_refuted_in_lean :
+    runTraceInv negFfiUnscrubbedF64AtGc ["w1_enter_ffi", "gc_enter_safepoint"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negWcdDecideBeforeCut` splits worker A/B cut unanimity in 4 steps. -/
+theorem neg_wcd_decide_before_cut_refuted_in_lean :
+    runTraceInv negWcdDecideBeforeCut
+      ["worker_a_decide", "mark_strong", "classify_cut", "worker_b_decide"] = some false :=
+  rfl
+
+/-- Modern-design red-team witness: `negEddDrainWhileUnknown` finishes callback drain while unknown active in 1 step. -/
+theorem neg_edd_drain_while_unknown_refuted_in_lean :
+    runTraceInv negEddDrainWhileUnknown ["finish_callback_drain"] = some false :=
   rfl
 
 end Gambit.Common.PooQuintKernelWitnesses

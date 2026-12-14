@@ -31,18 +31,15 @@ verify-lean:
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --all --only "{{spec}}" --root ..
+    ../scripts/quint-runner.sh --verify --all --only "{{spec}}" --root ..
 
 # Exhaustive TLC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
 verify-quint-tlc:
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --tlc --only common/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --tlc --only common/quint/ --root ..
 
 # Symbolic Apalache BMC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
 verify-quint-apalache:
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --apalache --only common/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --apalache --only common/quint/ --root ..
 
 # Symbolic CBMC verification for common C harnesses
 verify-cbmc:
@@ -71,7 +68,6 @@ verify-cbmc-mutants:
 
 # Red-team Quint TLC mutants for common specs (100% zero-sed LeanPoo POO-derived + cached server pool)
 verify-quint-mutants:
-    "{{LAKE}}" --dir .. build gambit-quint-emit
-    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --mutants --only common/quint/ --root ..
+    ../scripts/quint-runner.sh --verify --mutants --only common/quint/ --root ..
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

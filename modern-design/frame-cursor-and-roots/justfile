@@ -1,27 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/frame-cursor-and-roots) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/frame_cursor_roots_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only frame_cursor_roots_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/frame-cursor-and-roots) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/frame_cursor_roots_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only frame_cursor_roots_interleaving --root ../..
 
 verify-mutants:
-    @for pair in \
-      "native_bounds_oob|s/val check_native_bounds = true/val check_native_bounds = false/" \
-      "push_after_seal|s/val block_push_after_seal = true/val block_push_after_seal = false/" \
-      "finish_scan_unsealed|s/val require_seal_before_finish_scan = true/val require_seal_before_finish_scan = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_fc_${lbl}.qnt"; \
-      sed "$expr" quint/frame_cursor_roots_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/frame_cursor_roots_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only frame_cursor_roots_interleaving --root ../..

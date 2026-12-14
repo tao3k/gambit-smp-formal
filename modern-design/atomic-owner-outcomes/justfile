@@ -1,22 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/atomic-owner-outcomes, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/atomic_owner_claim_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only atomic_owner_claim_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/atomic-owner-outcomes, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/atomic_owner_claim_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only atomic_owner_claim_interleaving --root ../..
 
 verify-mutants:
-    @for mod in neg_weak_cas_releases_parent neg_dual_worker_claim_race neg_stale_commit_bypasses_floor; do \
-      echo "=== [NEG] Quint POO-derived mutant (atomic-owner-outcomes): $mod ==="; \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/atomic_owner_claim_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: mutant $mod escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $mod"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only atomic_owner_claim_interleaving --root ../..

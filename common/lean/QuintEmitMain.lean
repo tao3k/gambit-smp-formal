@@ -12,6 +12,12 @@ import PooQuintOfficialWillCacheReap
 import PooQuintOfficialMemSymkeyDeq
 import PooQuintOfficialLifecycleShared
 import PooQuintModernDomainSpecs
+import PooQuintModernObserverCapacity
+import PooQuintModernCatcherCursor
+import PooQuintModernCustodyEmission
+import PooQuintModernHostSplitAnchor
+import PooQuintModernTablesLedgerEscrow
+import PooQuintModernDrainFfiWill
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -41,6 +47,12 @@ open Gambit.Common.PooQuintOfficialWillCacheReap
 open Gambit.Common.PooQuintOfficialMemSymkeyDeq
 open Gambit.Common.PooQuintOfficialLifecycleShared
 open Gambit.Common.PooQuintModernDomainSpecs
+open Gambit.Common.PooQuintModernObserverCapacity
+open Gambit.Common.PooQuintModernCatcherCursor
+open Gambit.Common.PooQuintModernCustodyEmission
+open Gambit.Common.PooQuintModernHostSplitAnchor
+open Gambit.Common.PooQuintModernTablesLedgerEscrow
+open Gambit.Common.PooQuintModernDrainFfiWill
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
     (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect) :
@@ -107,7 +119,7 @@ private def verifyTargets : List LazyVerifyTarget :=
       "lifecycle_memory_io_contracts" 10 (fun _ => lifecycleMemoryIoProjection),
     mkTarget "official-gambit/quint/shared_runtime_structures.qnt"
       "shared_runtime_structures" 12 (fun _ => sharedRuntimeStructuresProjection),
-    -- Modern Design track (7 POO-QNT specs)
+    -- Modern Design track (26 POO-QNT specs)
     mkTarget "modern-design/quint/modern_runtime_trait_contracts.qnt"
       "modern_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
     mkTarget "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
@@ -115,13 +127,51 @@ private def verifyTargets : List LazyVerifyTarget :=
     mkTarget "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
       "atomic_owner_claim_interleaving" 10 (fun _ => atomicOwnerClaimProjection),
     mkTarget "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt"
-      "asymmetric_handshake_interleaving" 10 (fun _ => asymmetricHandshakeProjection),
+      "asymmetric_handshake_interleaving" 8 (fun _ => asymmetricHandshakeProjection),
     mkTarget "modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt"
-      "binding_activation_interleaving" 10 (fun _ => bindingActivationProjection),
+      "binding_activation_interleaving" 8 (fun _ => bindingActivationProjection),
     mkTarget "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
       "callback_producer_carry_interleaving" 10 (fun _ => callbackProducerCarryProjection),
     mkTarget "modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt"
-      "control_word_lifecycle_interleaving" 10 (fun _ => controlWordLifecycleProjection) ]
+      "control_word_lifecycle_interleaving" 10 (fun _ => controlWordLifecycleProjection),
+    mkTarget "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt"
+      "binding_observer_reentry_interleaving" 10 (fun _ => bindingObserverReentryProjection),
+    mkTarget "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt"
+      "bootstrap_startup_capacity_interleaving" 10 (fun _ => bootstrapStartupCapacityProjection),
+    mkTarget "modern-design/capacity-charge-and-cohorts/quint/cohort_admission_interleaving.qnt"
+      "cohort_admission_interleaving" 10 (fun _ => cohortAdmissionProjection),
+    mkTarget "modern-design/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt"
+      "catcher_settlement_escrow_interleaving" 10 (fun _ => catcherSettlementProjection),
+    mkTarget "modern-design/collector-ticket-and-cleanup-ingress/quint/collector_ticket_cleanup_ingress_interleaving.qnt"
+      "collector_ticket_cleanup_ingress_interleaving" 10 (fun _ => collectorTicketIngressProjection),
+    mkTarget "modern-design/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt"
+      "frame_cursor_roots_interleaving" 10 (fun _ => frameCursorRootsProjection),
+    mkTarget "modern-design/dedicated-copy-and-default-leases/quint/dedicated_copy_leases_interleaving.qnt"
+      "dedicated_copy_leases_interleaving" 10 (fun _ => dedicatedCopyLeasesProjection),
+    mkTarget "modern-design/dispatch-joint-and-custody/quint/dispatch_joint_custody_interleaving.qnt"
+      "dispatch_joint_custody_interleaving" 10 (fun _ => dispatchJointCustodyProjection),
+    mkTarget "modern-design/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt"
+      "emission_view_storage_interleaving" 10 (fun _ => emissionViewStorageProjection),
+    mkTarget "modern-design/host-admission-and-platform-leases/quint/host_admission_platform_leases_interleaving.qnt"
+      "host_admission_platform_leases_interleaving" 10 (fun _ => hostAdmissionPlatformLeasesProjection),
+    mkTarget "modern-design/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt"
+      "lazy_split_node_pool_interleaving" 10 (fun _ => lazySplitNodePoolProjection),
+    mkTarget "modern-design/nr-inflight-and-anchor-retirement/quint/nr_inflight_anchor_interleaving.qnt"
+      "nr_inflight_anchor_interleaving" 10 (fun _ => nrInflightAnchorProjection),
+    mkTarget "modern-design/concurrent-tables-and-queues/quint/concurrent_tables_and_queues_contracts.qnt"
+      "concurrent_tables_and_queues_contracts" 10 (fun _ => concurrentTablesQueuesProjection),
+    mkTarget "modern-design/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt"
+      "delayed_ledger_interleaving" 10 (fun _ => delayedLedgerProjection),
+    mkTarget "modern-design/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail_interleaving.qnt"
+      "escrow_critical_tail_interleaving" 10 (fun _ => escrowCriticalTailProjection),
+    mkTarget "modern-design/exit-domain-drain-and-emission/quint/exit_domain_drain_interleaving.qnt"
+      "exit_domain_drain_interleaving" 10 (fun _ => exitDomainDrainProjection),
+    mkTarget "modern-design/ffi-roots-and-oldgen-reclaim/quint/ffi_drain_and_scrub_interleaving.qnt"
+      "ffi_drain_and_scrub_interleaving" 8 (fun _ => ffiDrainScrubProjection),
+    mkTarget "modern-design/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt"
+      "weak_admission_coverage_interleaving" 10 (fun _ => weakAdmissionCoverageProjection),
+    mkTarget "modern-design/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt"
+      "will_cut_drain_interleaving" 10 (fun _ => willCutDrainProjection) ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>

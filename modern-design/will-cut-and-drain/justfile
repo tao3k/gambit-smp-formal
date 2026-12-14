@@ -1,27 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/will-cut-and-drain) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/will_cut_drain_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only will_cut_drain_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/will-cut-and-drain) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/will_cut_drain_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only will_cut_drain_interleaving --root ../..
 
 verify-mutants:
-    @for pair in \
-      "decide_before_cut_split|s/val require_cut_before_worker_decision = true/val require_cut_before_worker_decision = false/" \
-      "weak_mark_corrupts_cut|s/val prevent_weak_mark_after_cut = true/val prevent_weak_mark_after_cut = false/" \
-      "drain_before_cut_consensus|s/val require_cut_closed_before_drain = true/val require_cut_closed_before_drain = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_wc_${lbl}.qnt"; \
-      sed "$expr" quint/will_cut_drain_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/will_cut_drain_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only will_cut_drain_interleaving --root ../..

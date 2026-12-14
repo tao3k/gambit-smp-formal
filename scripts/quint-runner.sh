@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Unified entry point for the LeanPoo.Quint.Runner binary (`gambit-quint-emit`).
+# - In CI Quint-only jobs (or when QUINT_RUNNER is exported), executes the prebuilt
+#   standalone native binary directly without requiring `elan`/`lake`.
+# - In local development with `lake` on PATH, ensures `gambit-quint-emit` is built
+#   and executes it via Lake so any Lean spec edits are picked up automatically.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BIN_DEFAULT="$ROOT_DIR/.lake/build/bin/gambit-quint-emit"
+LAKE_BIN="${LAKE:-lake}"
+
+if [ -n "${QUINT_RUNNER:-}" ] && [ -x "${QUINT_RUNNER}" ]; then
+  exec "${QUINT_RUNNER}" "$@"
+elif command -v "${LAKE_BIN}" >/dev/null 2>&1; then
+  "${LAKE_BIN}" --dir "${ROOT_DIR}" build gambit-quint-emit >/dev/null
+  exec "${BIN_DEFAULT}" "$@"
+elif [ -x "${BIN_DEFAULT}" ]; then
+  exec "${BIN_DEFAULT}" "$@"
+else
+  echo "FAIL: neither QUINT_RUNNER, lake, nor prebuilt ${BIN_DEFAULT} is available." >&2
+  exit 127
+fi

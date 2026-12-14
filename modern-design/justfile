@@ -72,6 +72,7 @@ verify-lean:
       fi
 
 verify-quint-tlc-only:
+    ../scripts/quint-runner.sh --verify --tlc --only modern-design/ --root .. --workers 4
     @just generational-nursery verify-quint-tlc
     @just concurrent-major verify-quint-tlc
     @just lxr-immix verify-quint-tlc
@@ -83,51 +84,25 @@ verify-quint-tlc-only:
     @just fiber-nurseries verify-quint-tlc
     @just parallel-futures verify-quint-tlc
     @just generators-and-unwind verify-quint-tlc
-    @just concurrent-tables-and-queues verify-quint-tlc
     @just heterogeneous-parker-and-affinity verify-quint-tlc
-    @just ffi-roots-and-oldgen-reclaim verify-quint-tlc
     @just multishot-replay-and-capabilities verify-quint-tlc
-    @just asymmetric-gc-handshake verify-quint-tlc
-    @just binding-read-activation verify-quint-tlc
-    @just cache-ready-publication verify-quint-tlc
-    @just atomic-owner-outcomes verify-quint-tlc
-    @just capacity-charge-and-cohorts verify-quint-tlc
-    @just control-word-lifecycle verify-quint-tlc
-    @just dispatch-joint-and-custody verify-quint-tlc
-    @just exit-domain-drain-and-emission verify-quint-tlc
-    @just catcher-settlement-and-escrow verify-quint-tlc
     @just allocation-ticket-and-capture verify-quint-tlc
-    @just callback-producer-and-carry verify-quint-tlc
-    @just will-cut-and-drain verify-quint-tlc
     @just vm-registry-and-resize-transaction verify-quint-tlc
-    @just delayed-ledger-and-accounting verify-quint-tlc
-    @just weak-admission-and-coverage verify-quint-tlc
     @just converter-owner-bridge-and-escape verify-quint-tlc
-    @just escrow-critical-tail-and-copy-custody verify-quint-tlc
     @just chain-seal-and-derivation verify-quint-tlc
     @just continuation-restore-and-guards verify-quint-tlc
     @just frame-activation-and-commit verify-quint-tlc
     @just rc-storage-and-grace verify-quint-tlc
-    @just lazy-split-and-node-pool verify-quint-tlc
-    @just nr-inflight-and-anchor-retirement verify-quint-tlc
     @just runtime-tls-and-image-enrollment verify-quint-tlc
     @just sfun-admission-and-section-leases verify-quint-tlc
-    @just dedicated-copy-and-default-leases verify-quint-tlc
-    @just emission-view-and-node-storage verify-quint-tlc
     @just global-unload-and-module-handles verify-quint-tlc
-    @just frame-cursor-and-roots verify-quint-tlc
-    @just binding-observer-and-reentry verify-quint-tlc
-    @just bootstrap-and-startup-capacity verify-quint-tlc
-    @just collector-ticket-and-cleanup-ingress verify-quint-tlc
-    @just host-admission-and-platform-leases verify-quint-tlc
-    @echo "=== [POS] Quint TLC Exhaustive (modern-design, LeanPoo POO QNT): modern_runtime_trait_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/modern_runtime_trait_contracts.qnt
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
     @just verify-quint-tlc-only
 
 verify-quint-apalache-only:
+    ../scripts/quint-runner.sh --verify --apalache --only modern-design/ --root .. --workers 4
     @just generational-nursery verify-quint-apalache
     @just dynamic-domains verify-quint-apalache
     @just io-reactor verify-quint-apalache
@@ -136,45 +111,18 @@ verify-quint-apalache-only:
     @just fiber-nurseries verify-quint-apalache
     @just parallel-futures verify-quint-apalache
     @just generators-and-unwind verify-quint-apalache
-    @just concurrent-tables-and-queues verify-quint-apalache
     @just heterogeneous-parker-and-affinity verify-quint-apalache
-    @just ffi-roots-and-oldgen-reclaim verify-quint-apalache
     @just multishot-replay-and-capabilities verify-quint-apalache
-    @just asymmetric-gc-handshake verify-quint-apalache
-    @just binding-read-activation verify-quint-apalache
-    @just cache-ready-publication verify-quint-apalache
-    @just atomic-owner-outcomes verify-quint-apalache
-    @just capacity-charge-and-cohorts verify-quint-apalache
-    @just control-word-lifecycle verify-quint-apalache
-    @just dispatch-joint-and-custody verify-quint-apalache
-    @just exit-domain-drain-and-emission verify-quint-apalache
-    @just catcher-settlement-and-escrow verify-quint-apalache
     @just allocation-ticket-and-capture verify-quint-apalache
-    @just callback-producer-and-carry verify-quint-apalache
-    @just will-cut-and-drain verify-quint-apalache
     @just vm-registry-and-resize-transaction verify-quint-apalache
-    @just delayed-ledger-and-accounting verify-quint-apalache
-    @just weak-admission-and-coverage verify-quint-apalache
     @just converter-owner-bridge-and-escape verify-quint-apalache
-    @just escrow-critical-tail-and-copy-custody verify-quint-apalache
     @just chain-seal-and-derivation verify-quint-apalache
     @just continuation-restore-and-guards verify-quint-apalache
     @just frame-activation-and-commit verify-quint-apalache
     @just rc-storage-and-grace verify-quint-apalache
-    @just lazy-split-and-node-pool verify-quint-apalache
-    @just nr-inflight-and-anchor-retirement verify-quint-apalache
     @just runtime-tls-and-image-enrollment verify-quint-apalache
     @just sfun-admission-and-section-leases verify-quint-apalache
-    @just dedicated-copy-and-default-leases verify-quint-apalache
-    @just emission-view-and-node-storage verify-quint-apalache
     @just global-unload-and-module-handles verify-quint-apalache
-    @just frame-cursor-and-roots verify-quint-apalache
-    @just binding-observer-and-reentry verify-quint-apalache
-    @just bootstrap-and-startup-capacity verify-quint-apalache
-    @just collector-ticket-and-cleanup-ingress verify-quint-apalache
-    @just host-admission-and-platform-leases verify-quint-apalache
-    @echo "=== [POS] Quint Apalache BMC (modern-design, LeanPoo POO QNT): modern_runtime_trait_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/modern_runtime_trait_contracts.qnt
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -213,15 +161,7 @@ verify-cbmc-mutants-only:
     @just fiber-nurseries verify-cbmc-mutants
 
 verify-poo-quint-mutants:
-    @check_poo_qnt() { \
-      local label="$1" mod="$2" src="$3"; \
-      echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
-        echo "FAIL: $label ($mod) escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
-    }; \
-    check_poo_qnt "modern oneshot continuation double resume" neg_modern_oneshot_replay quint/modern_runtime_trait_contracts.qnt; \
-    check_poo_qnt "modern carry handshake under held leaf lock" neg_modern_carry_gc_while_leaf_held quint/modern_runtime_trait_contracts.qnt
+    ../scripts/quint-runner.sh --verify --mutants --only modern-design/ --root .. --workers 4
 
 verify-mutants-only:
     @just verify-poo-quint-mutants
@@ -240,43 +180,18 @@ verify-mutants-only:
     @just fiber-nurseries verify-mutants
     @just parallel-futures verify-mutants
     @just generators-and-unwind verify-mutants
-    @just concurrent-tables-and-queues verify-mutants
     @just heterogeneous-parker-and-affinity verify-mutants
-    @just ffi-roots-and-oldgen-reclaim verify-mutants
     @just multishot-replay-and-capabilities verify-mutants
-    @just asymmetric-gc-handshake verify-mutants
-    @just binding-read-activation verify-mutants
-    @just cache-ready-publication verify-mutants
-    @just atomic-owner-outcomes verify-mutants
-    @just capacity-charge-and-cohorts verify-mutants
-    @just control-word-lifecycle verify-mutants
-    @just dispatch-joint-and-custody verify-mutants
-    @just exit-domain-drain-and-emission verify-mutants
-    @just catcher-settlement-and-escrow verify-mutants
     @just allocation-ticket-and-capture verify-mutants
-    @just callback-producer-and-carry verify-mutants
-    @just will-cut-and-drain verify-mutants
     @just vm-registry-and-resize-transaction verify-mutants
-    @just delayed-ledger-and-accounting verify-mutants
-    @just weak-admission-and-coverage verify-mutants
     @just converter-owner-bridge-and-escape verify-mutants
-    @just escrow-critical-tail-and-copy-custody verify-mutants
     @just chain-seal-and-derivation verify-mutants
     @just continuation-restore-and-guards verify-mutants
     @just frame-activation-and-commit verify-mutants
     @just rc-storage-and-grace verify-mutants
-    @just lazy-split-and-node-pool verify-mutants
-    @just nr-inflight-and-anchor-retirement verify-mutants
     @just runtime-tls-and-image-enrollment verify-mutants
     @just sfun-admission-and-section-leases verify-mutants
-    @just dedicated-copy-and-default-leases verify-mutants
-    @just emission-view-and-node-storage verify-mutants
     @just global-unload-and-module-handles verify-mutants
-    @just frame-cursor-and-roots verify-mutants
-    @just binding-observer-and-reentry verify-mutants
-    @just bootstrap-and-startup-capacity verify-mutants
-    @just collector-ticket-and-cleanup-ingress verify-mutants
-    @just host-admission-and-platform-leases verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

@@ -1,27 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/bootstrap-and-startup-capacity) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/bootstrap_startup_capacity_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only bootstrap_startup_capacity_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/bootstrap-and-startup-capacity) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/bootstrap_startup_capacity_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only bootstrap_startup_capacity_interleaving --root ../..
 
 verify-mutants:
-    @for pair in \
-      "grant_over_capacity|s/val grant_checks_capacity = true/val grant_checks_capacity = false/" \
-      "grant_while_unknown|s/val grant_blocks_while_unknown = true/val grant_blocks_while_unknown = false/" \
-      "self_built_without_coverage|s/val self_build_requires_full_coverage = true/val self_build_requires_full_coverage = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_bsc_${lbl}.qnt"; \
-      sed "$expr" quint/bootstrap_startup_capacity_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/bootstrap_startup_capacity_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only bootstrap_startup_capacity_interleaving --root ../..

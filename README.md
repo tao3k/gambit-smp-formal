@@ -45,9 +45,12 @@ at:
     `PooQuintOfficialTimeTtySched.lean`, `PooQuintOfficialIoAndCte.lean`,
     `PooQuintOfficialSyncPortFork.lean`, `PooQuintOfficialWillCacheReap.lean`,
     `PooQuintOfficialMemSymkeyDeq.lean`, `PooQuintOfficialLifecycleShared.lean`,
-    `PooQuintModernDomainSpecs.lean`, `PooQuintEvalBridge.lean`,
-    `PooQuintKernelWitnesses.lean`, & `QuintEmitMain.lean`
-    (`lake exe gambit-quint-emit`): **LeanPoo POO-Managed QNT** layer split
+    `PooQuintModernDomainSpecs.lean`, `PooQuintModernObserverCapacity.lean`,
+    `PooQuintModernCatcherCursor.lean`, `PooQuintModernCustodyEmission.lean`,
+    `PooQuintModernHostSplitAnchor.lean`, `PooQuintModernTablesLedgerEscrow.lean`,
+    `PooQuintModernDrainFfiWill.lean`, `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
+    `QuintEmitMain.lean` (`lake exe gambit-quint-emit` /
+    `scripts/quint-runner.sh`): **LeanPoo POO-Managed QNT** layer split
     across decoupled acyclic Lake libraries (`GambitCommon`,
     `GambitCommonQuint`, `GambitOfficialQuint`, `GambitModernQuint`,
     `GambitQuintAudit`) and built on upstream `LeanPoo.Quint` (`Spec`, `Emit`,
@@ -57,14 +60,15 @@ at:
       composable POO `QntSpec.Mixin` layers with automatic frame-condition
       synthesis (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and
       kernel-checked `QntSpec.dictionaryBridge` commutation.
-    - Lazily composes and emits **34** standalone `.qnt` files across all three
-      layers (**7/7 = 100%** of `common/quint/` and **20/20 = 100%** of
-      `official-gambit/quint/` with **zero `sed`** remaining in `common/justfile`
-      or `official-gambit/justfile`, plus **7** `modern-design/` specs),
-      verified byte-for-byte for zero drift by `just verify-quint-emit`
-      (`Thunk`-lazy `runLazyCli` with mtime-preserving writes and `--only`).
-    - Derives **114** red-team negative mutant modules surgically via
-      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 20
+    - Lazily composes and emits **53** standalone `.qnt` files across all three
+      layers (**7/7 = 100%** of `common/quint/`, **20/20 = 100%** of
+      `official-gambit/quint/`, and **26/49 = 53%** of `modern-design/` with
+      **zero `sed`** remaining in `common/justfile`, `official-gambit/justfile`,
+      or any of the 25 migrated `modern-design/*/justfile`s), verified
+      byte-for-byte for zero drift by `just verify-quint-emit` (`Thunk`-lazy
+      `runLazyCli` with mtime-preserving writes and `--only`).
+    - Derives **171** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 77
       `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),
       each carrying a kernel-checked `OraclePreserving` proof guaranteeing
       identical state schema and `invAll` oracle.
@@ -72,14 +76,15 @@ at:
       & `LeanPoo.Quint.Cache` (source+import+toolchain content-addressed
       `ConstructionCache` receipts, 0 servers on cache hit, host-bounded
       4-slot Apalache server pool with exclusive slot leases, crash-safe stale
-      JVM reclamation, zero `_apalache-out/` workspace pollution, and atomic
+      JVM reclamation, zero `_apalache-out/` workspace pollution, standalone CI
+      runner binary handoff via `scripts/quint-runner.sh`, and atomic
       single-spec `just verify-spec <name>`).
     - `PooQuintEvalBridge.lean` & `PooQuintKernelWitnesses.lean` provide a pure
       Lean 4 Quint Core AST evaluator (`evalExpr`, `evalAction`,
       `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
       (`evalAction_preserves_frameVars`), action-by-action transition simulation
       proofs linking `QntSpec` AST actions directly to unbounded `GambitCommon`
-      `Protocol` transitions, and **14** pure-`rfl` Lean-kernel red-team
+      `Protocol` transitions, and **24** pure-`rfl` Lean-kernel red-team
       counterexample refutation witnesses across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &

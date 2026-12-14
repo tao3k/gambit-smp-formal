@@ -28,8 +28,7 @@ verify-quint-emit:
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:
-    "{{LAKE}}" build gambit-quint-emit
-    "{{LAKE}}" exe gambit-quint-emit --verify --all --only "{{spec}}" --root .
+    scripts/quint-runner.sh --verify --all --only "{{spec}}" --root .
 
 # Run GC-agnostic common SMP formal verification gate
 verify-common:

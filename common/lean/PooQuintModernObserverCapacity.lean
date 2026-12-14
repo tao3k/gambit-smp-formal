@@ -1,0 +1,369 @@
+import PooQuintTraits
+
+/-!
+  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  Observer Reentry, Startup Capacity, and Cohort Admission.
+
+  Migrates three pure-scalar `modern-design/*/quint/` interleaving specifications onto
+  `LeanPoo.Quint` (`QntSpec.Mixin`, `composeSpecByC4`, `QntSpec.deriveMutant`, and
+  `BoundedQuintProjection`) with zero hand-copied frame conditions and zero `sed` mutants.
+-/
+
+namespace Gambit.Common.PooQuintModernObserverCapacity
+
+open LeanPoo.Prototype
+open LeanPoo.Object
+open LeanPoo.Proof
+open LeanPoo.Functional.Transformation
+open LeanPoo.Quint
+open Gambit.Common.OwnershipAndPublication
+open Gambit.Common.SafepointAndContextBoundary
+open Gambit.Common.PooQuintTraits
+
+@[inline] private def v (name : String) : QntExpr := .var name
+
+inductive ObserverCapacitySuite
+  | bindingObserverReentry
+  | bootstrapStartupCapacity
+  | cohortAdmission
+  deriving DecidableEq
+
+instance : C4Dispatch ObserverCapacitySuite where
+  precedence
+    | .bindingObserverReentry => ["binding_observer_reentry"]
+    | .bootstrapStartupCapacity => ["startup_capacity", "bootstrap_promotion"]
+    | .cohortAdmission => ["cohort_admission"]
+
+/-! ## 1. `binding_observer_reentry_interleaving` (1 POO Layer + 3 Mutants) -/
+
+def bindingObserverReentryLayer : QntSpec.Mixin :=
+  composeMixins
+    [ QntSpec.addInvariants
+        [ { name := "inv_writer_demand_bounds",
+            expr := ((v "writers").ge (.int 0)).and ((v "writers").le (v "demand")) },
+          { name := "inv_epoch_and_reentry",
+            expr := ((v "plan_epoch").le (v "epoch")).and
+              ((((v "closed").implies ((v "writers").eq (.int 0)))).and
+                ((v "reentry_stale_bug").not)) } ],
+      QntSpec.addActions
+        [ { name := "register_demand",
+            guards := [(v "closed").not, (v "demand").lt (.int 2)],
+            updates := [("demand", (v "demand").add (.int 1))] },
+          { name := "enter_writer",
+            guards := [(v "closed").not, (v "writers").lt (v "demand")],
+            updates := [("writers", (v "writers").add (.int 1))] },
+          { name := "exit_writer",
+            guards := [(v "writers").gt (.int 0)],
+            updates := [("writers", (v "writers").sub (.int 1))] },
+          { name := "advance_epoch",
+            guards := [(v "epoch").lt (.int 3)],
+            updates := [("epoch", (v "epoch").add (.int 1))] },
+          { name := "sync_plan_epoch",
+            guards := [(v "writers").eq (.int 0), (v "plan_epoch").lt (v "epoch")],
+            updates := [("plan_epoch", v "epoch")] },
+          { name := "observer_reenter",
+            guards := [(v "closed").not, (v "plan_epoch").eq (v "epoch")],
+            updates := [("reentry_stale_bug", v "reentry_stale_bug")] },
+          { name := "close_binding",
+            guards := [(v "closed").not, (v "writers").eq (.int 0)],
+            updates := [("closed", .bool true)] },
+          { name := "stutter",
+            guards := [],
+            updates := [] } ],
+      QntSpec.addVars
+        [ { name := "writers", ty := .int, init := .int 0 },
+          { name := "demand", ty := .int, init := .int 0 },
+          { name := "epoch", ty := .int, init := .int 1 },
+          { name := "plan_epoch", ty := .int, init := .int 1 },
+          { name := "closed", ty := .bool, init := .bool false },
+          { name := "reentry_stale_bug", ty := .bool, init := .bool false } ] ]
+
+private def bindingObserverReentryRegistry : List (String × QntSpec.Mixin) :=
+  [("binding_observer_reentry", bindingObserverReentryLayer)]
+
+def bindingObserverReentrySpec : QntSpec :=
+  composeSpecByC4 bindingObserverReentryRegistry ObserverCapacitySuite.bindingObserverReentry
+    (QntSpec.empty "binding_observer_reentry_interleaving")
+
+def negBorCloseWithActiveWriters : QntSpec :=
+  QntSpec.deriveMutant bindingObserverReentrySpec "neg_bor_close_with_active_writers"
+    [QntSpec.dropActionGuard "close_binding" 1]
+
+def negBorStaleEpochReentry : QntSpec :=
+  QntSpec.deriveMutant bindingObserverReentrySpec "neg_bor_stale_epoch_reentry"
+    [ QntSpec.dropActionGuard "observer_reenter" 1,
+      QntSpec.replaceActionUpdate "observer_reenter" "reentry_stale_bug"
+        ((v "reentry_stale_bug").or ((v "plan_epoch").ne (v "epoch"))) ]
+
+def negBorUnregisteredWriterDemand : QntSpec :=
+  QntSpec.deriveMutant bindingObserverReentrySpec "neg_bor_unregistered_writer_demand"
+    [ QntSpec.overrideAction "enter_writer" fun a =>
+        { a with guards := [(v "closed").not, (v "writers").lt (.int 2)] } ]
+
+def bindingObserverReentryProjection :
+    BoundedQuintProjection PublicationState PublicationEffect where
+  protocol := monotonicPublicationProtocol
+  positiveSpec := bindingObserverReentrySpec
+  mutants :=
+    [ negBorCloseWithActiveWriters,
+      negBorStaleEpochReentry,
+      negBorUnregisteredWriterDemand ]
+  header :=
+    "// GENERATED BY `lake exe gambit-quint-emit` from `common/lean/PooQuintModernObserverCapacity.lean`\n" ++
+    "// DO NOT EDIT BY HAND — verified byte-for-byte by `just verify-quint-emit`.\n" ++
+    "// Multi-actor interleaving model for binding-observer reentry, writer demand,\n" ++
+    "// epoch publication, and closure gating (3 POO-derived mutants, zero `sed`)."
+
+/-! ## 2. `bootstrap_startup_capacity_interleaving` (2 POO Layers + 3 Mutants) -/
+
+private def startupReqSections : QntExpr :=
+  let delta := QntExpr.ite ((v "target").gt (v "active"))
+    ((v "target").sub (v "active")) (.int 0)
+  ((v "assigned").add (delta.add delta)).add (v "resume")
+
+def startupCapacityLayer : QntSpec.Mixin :=
+  composeMixins
+    [ QntSpec.addInvariants
+        [ { name := "inv_grant_capacity",
+            expr := (v "granted").implies (startupReqSections.le (v "capacity")) },
+          { name := "inv_grant_known",
+            expr := (v "granted").implies ((v "unknown").not) } ],
+      QntSpec.addActions
+        [ { name := "add_capacity",
+            guards := [(v "capacity").lt (.int 6)],
+            updates := [("capacity", (v "capacity").add (.int 1))] },
+          { name := "set_unknown",
+            guards := [(v "granted").not, (v "unknown").not],
+            updates := [("unknown", .bool true)] },
+          { name := "clear_unknown",
+            guards := [v "unknown"],
+            updates := [("unknown", .bool false)] },
+          { name := "grant_plan",
+            guards :=
+              [ (v "granted").not,
+                (v "unknown").not,
+                startupReqSections.le (v "capacity") ],
+            updates := [("granted", .bool true)] } ],
+      QntSpec.addVars
+        [ { name := "active", ty := .int, init := .int 1 },
+          { name := "target", ty := .int, init := .int 2 },
+          { name := "assigned", ty := .int, init := .int 2 },
+          { name := "resume", ty := .int, init := .int 1 },
+          { name := "capacity", ty := .int, init := .int 4 },
+          { name := "granted", ty := .bool, init := .bool false },
+          { name := "unknown", ty := .bool, init := .bool false } ] ]
+
+def bootstrapPromotionLayer : QntSpec.Mixin :=
+  composeMixins
+    [ QntSpec.addInvariants
+        [ { name := "inv_self_built_coverage",
+            expr := (v "self_built").implies ((v "covered").eq (.int 2)) } ],
+      QntSpec.addActions
+        [ { name := "cover_class",
+            guards := [(v "covered").lt (.int 2)],
+            updates := [("covered", (v "covered").add (.int 1))] },
+          { name := "promote_self_built",
+            guards := [(v "self_built").not, (v "covered").eq (.int 2)],
+            updates := [("self_built", .bool true)] },
+          { name := "stutter",
+            guards := [],
+            updates := [] } ],
+      QntSpec.addVars
+        [ { name := "covered", ty := .int, init := .int 0 },
+          { name := "self_built", ty := .bool, init := .bool false } ] ]
+
+private def bootstrapStartupCapacityRegistry : List (String × QntSpec.Mixin) :=
+  [ ("startup_capacity", startupCapacityLayer),
+    ("bootstrap_promotion", bootstrapPromotionLayer) ]
+
+def bootstrapStartupCapacitySpec : QntSpec :=
+  composeSpecByC4 bootstrapStartupCapacityRegistry ObserverCapacitySuite.bootstrapStartupCapacity
+    (QntSpec.empty "bootstrap_startup_capacity_interleaving")
+
+def negBscGrantOverCapacity : QntSpec :=
+  QntSpec.deriveMutant bootstrapStartupCapacitySpec "neg_bsc_grant_over_capacity"
+    [QntSpec.dropActionGuard "grant_plan" 2]
+
+def negBscGrantWhileUnknown : QntSpec :=
+  QntSpec.deriveMutant bootstrapStartupCapacitySpec "neg_bsc_grant_while_unknown"
+    [QntSpec.dropActionGuard "grant_plan" 1]
+
+def negBscPromotePartialCoverage : QntSpec :=
+  QntSpec.deriveMutant bootstrapStartupCapacitySpec "neg_bsc_promote_partial_coverage"
+    [QntSpec.dropActionGuard "promote_self_built" 1]
+
+def bootstrapStartupCapacityProjection :
+    BoundedQuintProjection PublicationState PublicationEffect where
+  protocol := monotonicPublicationProtocol
+  positiveSpec := bootstrapStartupCapacitySpec
+  mutants :=
+    [ negBscGrantOverCapacity,
+      negBscGrantWhileUnknown,
+      negBscPromotePartialCoverage ]
+  header :=
+    "// GENERATED BY `lake exe gambit-quint-emit` from `common/lean/PooQuintModernObserverCapacity.lean`\n" ++
+    "// DO NOT EDIT BY HAND — verified byte-for-byte by `just verify-quint-emit`.\n" ++
+    "// Multi-actor interleaving model for context startup section reservation\n" ++
+    "// and bootstrap cohort self-hosting promotion (3 POO-derived mutants, zero `sed`)."
+
+/-! ## 3. `cohort_admission_interleaving` (1 POO Layer + 3 Mutants) -/
+
+def cohortAdmissionLayer : QntSpec.Mixin :=
+  composeMixins
+    [ QntSpec.addInvariants
+        [ { name := "inv_budget",
+            expr := ((v "budget_overflow").not).and
+              (((v "issued").le (.int 2)).and ((v "issued").ge (.int 0))) },
+          { name := "inv_close_gate",
+            expr := (v "admitted_after_close").not },
+          { name := "inv_reclaim",
+            expr := ((v "reclaimed_while_active").not).and
+              (((v "cohort_reclaimed").not).or ((v "active").eq (.int 0))) } ],
+      QntSpec.addActions
+        [ { name := "p1_admit",
+            guards :=
+              [ (v "p1_in_cohort").not,
+                (v "cohort_reclaimed").not,
+                (v "cohort_closed").not,
+                (v "issued").lt (.int 2) ],
+            updates :=
+              [ ("p1_in_cohort", .bool true),
+                ("issued", (v "issued").add (.int 1)),
+                ("active", (v "active").add (.int 1)),
+                ("budget_overflow", (v "budget_overflow").or (((v "issued").add (.int 1)).gt (.int 2))),
+                ("admitted_after_close", (v "admitted_after_close").or (v "cohort_closed")) ] },
+          { name := "p1_leave",
+            guards := [v "p1_in_cohort"],
+            updates :=
+              [ ("p1_in_cohort", .bool false),
+                ("issued", (v "issued").sub (.int 1)),
+                ("active", (v "active").sub (.int 1)) ] },
+          { name := "p2_admit_batch",
+            guards :=
+              [ (v "p2_in_cohort").not,
+                (v "cohort_reclaimed").not,
+                (v "cohort_closed").not,
+                ((v "issued").add (.int 2)).le (.int 2) ],
+            updates :=
+              [ ("p2_in_cohort", .bool true),
+                ("issued", (v "issued").add (.int 2)),
+                ("active", (v "active").add (.int 1)),
+                ("budget_overflow", (v "budget_overflow").or (((v "issued").add (.int 2)).gt (.int 2))),
+                ("admitted_after_close", (v "admitted_after_close").or (v "cohort_closed")) ] },
+          { name := "p2_leave",
+            guards := [v "p2_in_cohort"],
+            updates :=
+              [ ("p2_in_cohort", .bool false),
+                ("issued", (v "issued").sub (.int 2)),
+                ("active", (v "active").sub (.int 1)) ] },
+          { name := "close_cohort",
+            guards := [(v "cohort_closed").not],
+            updates := [("cohort_closed", .bool true)] },
+          { name := "reclaim_cohort",
+            guards :=
+              [ v "cohort_closed",
+                (v "cohort_reclaimed").not,
+                (v "active").eq (.int 0) ],
+            updates :=
+              [ ("cohort_reclaimed", .bool true),
+                ("reclaimed_while_active", (v "reclaimed_while_active").or ((v "active").gt (.int 0))) ] },
+          { name := "stutter",
+            guards := [],
+            updates := [] } ],
+      QntSpec.addVars
+        [ { name := "issued", ty := .int, init := .int 0 },
+          { name := "active", ty := .int, init := .int 0 },
+          { name := "p1_in_cohort", ty := .bool, init := .bool false },
+          { name := "p2_in_cohort", ty := .bool, init := .bool false },
+          { name := "cohort_closed", ty := .bool, init := .bool false },
+          { name := "cohort_reclaimed", ty := .bool, init := .bool false },
+          { name := "budget_overflow", ty := .bool, init := .bool false },
+          { name := "admitted_after_close", ty := .bool, init := .bool false },
+          { name := "reclaimed_while_active", ty := .bool, init := .bool false } ] ]
+
+private def cohortAdmissionRegistry : List (String × QntSpec.Mixin) :=
+  [("cohort_admission", cohortAdmissionLayer)]
+
+def cohortAdmissionSpec : QntSpec :=
+  composeSpecByC4 cohortAdmissionRegistry ObserverCapacitySuite.cohortAdmission
+    (QntSpec.empty "cohort_admission_interleaving")
+
+def negCohortBudgetOverflow : QntSpec :=
+  QntSpec.deriveMutant cohortAdmissionSpec "neg_cohort_budget_overflow"
+    [ QntSpec.dropActionGuard "p2_admit_batch" 3,
+      QntSpec.dropActionGuard "p1_admit" 3 ]
+
+def negCohortAdmitAfterClose : QntSpec :=
+  QntSpec.deriveMutant cohortAdmissionSpec "neg_cohort_admit_after_close"
+    [ QntSpec.dropActionGuard "p2_admit_batch" 2,
+      QntSpec.dropActionGuard "p1_admit" 2 ]
+
+def negCohortReclaimWhileActive : QntSpec :=
+  QntSpec.deriveMutant cohortAdmissionSpec "neg_cohort_reclaim_while_active"
+    [QntSpec.dropActionGuard "reclaim_cohort" 2]
+
+def cohortAdmissionProjection :
+    BoundedQuintProjection RefcountState RefcountEffect where
+  protocol := refcountReclamationProtocol
+  positiveSpec := cohortAdmissionSpec
+  mutants :=
+    [ negCohortBudgetOverflow,
+      negCohortAdmitAfterClose,
+      negCohortReclaimWhileActive ]
+  header :=
+    "// GENERATED BY `lake exe gambit-quint-emit` from `common/lean/PooQuintModernObserverCapacity.lean`\n" ++
+    "// DO NOT EDIT BY HAND — verified byte-for-byte by `just verify-quint-emit`.\n" ++
+    "// Multi-actor concurrent interleaving model for node-pool capacity charges,\n" ++
+    "// cohort admission, close gate, and active-drain-gated cohort retirement (3 POO mutants)."
+
+
+/-! ## Oracle Preservation & Frame Soundness Theorems -/
+
+theorem modern_observer_capacity_frame_sound :
+    ((∀ act ∈ bindingObserverReentrySpec.actions, ∀ s ∈ bindingObserverReentrySpec.frameVars act, s ∉ act.updatedVars) ∧
+     (∀ act ∈ bindingObserverReentrySpec.actions, ∀ s ∈ bindingObserverReentrySpec.vars,
+       s.name ∈ act.updatedVars ∨ s.name ∈ bindingObserverReentrySpec.frameVars act)) ∧
+    ((∀ act ∈ bootstrapStartupCapacitySpec.actions, ∀ s ∈ bootstrapStartupCapacitySpec.frameVars act, s ∉ act.updatedVars) ∧
+     (∀ act ∈ bootstrapStartupCapacitySpec.actions, ∀ s ∈ bootstrapStartupCapacitySpec.vars,
+       s.name ∈ act.updatedVars ∨ s.name ∈ bootstrapStartupCapacitySpec.frameVars act)) ∧
+    ((∀ act ∈ cohortAdmissionSpec.actions, ∀ s ∈ cohortAdmissionSpec.frameVars act, s ∉ act.updatedVars) ∧
+     (∀ act ∈ cohortAdmissionSpec.actions, ∀ s ∈ cohortAdmissionSpec.vars,
+       s.name ∈ act.updatedVars ∨ s.name ∈ cohortAdmissionSpec.frameVars act)) :=
+  ⟨⟨fun act _ s hv => frameVars_disjoint_updates bindingObserverReentrySpec act s hv,
+    fun act _ s hv => frameVars_cover_all_vars bindingObserverReentrySpec act s hv⟩,
+   ⟨fun act _ s hv => frameVars_disjoint_updates bootstrapStartupCapacitySpec act s hv,
+    fun act _ s hv => frameVars_cover_all_vars bootstrapStartupCapacitySpec act s hv⟩,
+   ⟨fun act _ s hv => frameVars_disjoint_updates cohortAdmissionSpec act s hv,
+    fun act _ s hv => frameVars_cover_all_vars cohortAdmissionSpec act s hv⟩⟩
+
+theorem modern_observer_capacity_mutants_preserve_oracles :
+    (negBorCloseWithActiveWriters.vars = bindingObserverReentrySpec.vars ∧
+      negBorCloseWithActiveWriters.invariants = bindingObserverReentrySpec.invariants) ∧
+    (negBorStaleEpochReentry.vars = bindingObserverReentrySpec.vars ∧
+      negBorStaleEpochReentry.invariants = bindingObserverReentrySpec.invariants) ∧
+    (negBorUnregisteredWriterDemand.vars = bindingObserverReentrySpec.vars ∧
+      negBorUnregisteredWriterDemand.invariants = bindingObserverReentrySpec.invariants) ∧
+    (negBscGrantOverCapacity.vars = bootstrapStartupCapacitySpec.vars ∧
+      negBscGrantOverCapacity.invariants = bootstrapStartupCapacitySpec.invariants) ∧
+    (negBscGrantWhileUnknown.vars = bootstrapStartupCapacitySpec.vars ∧
+      negBscGrantWhileUnknown.invariants = bootstrapStartupCapacitySpec.invariants) ∧
+    (negBscPromotePartialCoverage.vars = bootstrapStartupCapacitySpec.vars ∧
+      negBscPromotePartialCoverage.invariants = bootstrapStartupCapacitySpec.invariants) ∧
+    (negCohortBudgetOverflow.vars = cohortAdmissionSpec.vars ∧
+      negCohortBudgetOverflow.invariants = cohortAdmissionSpec.invariants) ∧
+    (negCohortAdmitAfterClose.vars = cohortAdmissionSpec.vars ∧
+      negCohortAdmitAfterClose.invariants = cohortAdmissionSpec.invariants) ∧
+    (negCohortReclaimWhileActive.vars = cohortAdmissionSpec.vars ∧
+      negCohortReclaimWhileActive.invariants = cohortAdmissionSpec.invariants) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_cons, List.not_mem_nil, or_false] at hm; rcases hm with rfl | rfl; exact QntSpec.dropActionGuard_oraclePreserving _ _; exact QntSpec.replaceActionUpdate_oraclePreserving _ _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_cons, List.not_mem_nil, or_false] at hm; rcases hm with rfl | rfl <;> exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_cons, List.not_mem_nil, or_false] at hm; rcases hm with rfl | rfl <;> exact QntSpec.dropActionGuard_oraclePreserving _ _
+  · apply QntSpec.deriveMutant_preserves_oracle; intro m hm; simp only [List.mem_singleton] at hm; subst hm; exact QntSpec.dropActionGuard_oraclePreserving _ _
+
+end Gambit.Common.PooQuintModernObserverCapacity

@@ -39,6 +39,13 @@ jobs:
           just verify-lean-modern-design
           just verify-quint-emit
 
+      - name: Upload standalone gambit-quint-emit runner binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambit-quint-emit
+          path: .lake/build/bin/gambit-quint-emit
+          retention-days: 1
+
   coverage-gate:
     name: "Entry-Point Coverage Manifest & Bypass Self-Test"
     runs-on: ubuntu-latest
@@ -71,11 +78,21 @@ jobs:
 
   quint-official:
     name: "Quint Official & Common (TLC + Apalache + Mutants)"
+    needs: [lean4-unbounded]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
+
+      - name: Download standalone gambit-quint-emit runner binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
 
       - uses: actions/setup-node@v4
         with:
@@ -109,11 +126,21 @@ jobs:
 
   quint-modern-verify:
     name: "Quint Modern Design (TLC + Apalache)"
+    needs: [lean4-unbounded]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
+
+      - name: Download standalone gambit-quint-emit runner binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
 
       - uses: actions/setup-node@v4
         with:
@@ -146,6 +173,7 @@ jobs:
 
   quint-modern-mutants:
     name: "Quint Modern Design Mutants (Shard ${{ matrix.shard }}/2)"
+    needs: [lean4-unbounded]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -155,6 +183,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
+
+      - name: Download standalone gambit-quint-emit runner binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
 
       - uses: actions/setup-node@v4
         with:
@@ -192,7 +229,9 @@ jobs:
             slice=("${domains[@]:$mid}")
           fi
           for d in "${slice[@]}"; do
-            if grep -q '^verify-quint-mutants:' "$d/justfile"; then
+            if grep -q 'quint-runner\.sh' "$d/justfile"; then
+              continue
+            elif grep -q '^verify-quint-mutants:' "$d/justfile"; then
               just -f "$d/justfile" verify-quint-mutants
             elif grep -q '^verify-mutants:' "$d/justfile" && ! grep -q 'cbmc' "$d/justfile"; then
               just -f "$d/justfile" verify-mutants

@@ -1,22 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/cache-ready-publication, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/cache_ready_publication_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only cache_ready_publication_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/cache-ready-publication, LeanPoo POO QNT) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/cache_ready_publication_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only cache_ready_publication_interleaving --root ../..
 
 verify-mutants:
-    @for mod in neg_publish_before_init neg_rollback_after_publish neg_retire_ignoring_pins; do \
-      echo "=== [NEG] Quint POO-derived mutant (cache-ready-publication): $mod ==="; \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/cache_ready_publication_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: mutant $mod escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $mod"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only cache_ready_publication_interleaving --root ../..

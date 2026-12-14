@@ -1,38 +1,19 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
 LAKE := env("LAKE", "lake")
-TMPDIR := env("TMPDIR", "/tmp")
+
+default: verify
 
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
-    @echo "[CONCURRENT-TABLES-AND-QUEUES-PASS] Concurrent queues & weak-table overflow domain verified."
 
 verify-lean:
-    @echo "--- Lean 4 (modern-design/concurrent-tables-and-queues): ConcurrentQueuesAndWeakTables ---"
     "{{LAKE}}" --dir ../.. build ConcurrentTablesAndQueues
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (modern-design/concurrent-tables-and-queues): concurrent_tables_and_queues_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/concurrent_tables_and_queues_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only concurrent_tables_and_queues_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/concurrent-tables-and-queues): concurrent_tables_and_queues_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/concurrent_tables_and_queues_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only concurrent_tables_and_queues_contracts --root ../..
 
-verify-quint-mutants:
-    @check_qnt() { \
-      local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
-      echo "=== [NEG] Quint mutant: $label ==="; \
-      sed "$expr" "$src" > "$tmp"; \
-      if cmp -s "$src" "$tmp"; then \
-        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
-      fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_qnt "lfq spins forever on unlinked next segment" 's/val return_empty_when_unlinked = true/val return_empty_when_unlinked = false/' quint/concurrent_tables_and_queues_contracts.qnt mut_lfq_spin.qnt; \
-    check_qnt "ws-deque pop collides with thief steal on last slot" 's/val check_top_lt_bot = true/val check_top_lt_bot = false/' quint/concurrent_tables_and_queues_contracts.qnt mut_dq_coll.qnt; \
-    check_qnt "weak-table overflow drops live entry without growing" 's/val grow_before_overflow = true/val grow_before_overflow = false/' quint/concurrent_tables_and_queues_contracts.qnt mut_wt_ovf.qnt
-
-verify-mutants: verify-quint-mutants
+verify-mutants:
+    ../../scripts/quint-runner.sh --verify --mutants --only concurrent_tables_and_queues_contracts --root ../..
