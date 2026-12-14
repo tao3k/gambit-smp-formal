@@ -190,6 +190,68 @@ theorem SmpProtocol.product_trace_sound
     P1.inv s1.1 ∧ P2.inv s1.2 :=
   (P1.product P2).trace_sound hInit hTr
 
+/-! ## 2b. Protocol Simulation / Refinement Homomorphisms (Zero-Boilerplate Trait Instantiation) -/
+
+/-- Forward simulation / refinement homomorphism from a concrete runtime state
+    machine `(cAuth, cTrans)` onto an abstract architectural trait `abs : SmpProtocol AS AE`.
+    Every concrete authorized step either stutters on the projection (`project s' = project s`)
+    or simulates an authorized abstract step of `abs`. -/
+structure ProtocolRefinement
+    {CS CE AS AE : Type}
+    (cAuth : CS → CE → Prop)
+    (cTrans : CS → CE → CS → Prop)
+    (abs : SmpProtocol AS AE) where
+  project : CS → AS
+  sim : ∀ s e s',
+    abs.inv (project s) → cAuth s e → cTrans s e s' →
+    project s' = project s ∨
+      ∃ ae, abs.authorized (project s) ae ∧ abs.transition (project s) ae (project s')
+
+/-- Any `ProtocolRefinement` automatically yields a concrete `SmpProtocol`
+    whose invariant is the pullback `abs.inv ∘ project`. -/
+@[instance_reducible] def ProtocolRefinement.toSmpProtocol
+    {CS CE AS AE : Type}
+    {cAuth : CS → CE → Prop} {cTrans : CS → CE → CS → Prop}
+    {abs : SmpProtocol AS AE}
+    (R : ProtocolRefinement cAuth cTrans abs) : SmpProtocol CS CE where
+  inv        := fun s => abs.inv (R.project s)
+  authorized := cAuth
+  transition := cTrans
+  step_sound := by
+    intro s e s' hInv hAuth hTr
+    rcases R.sim s e s' hInv hAuth hTr with hStut | ⟨ae, hA, hT⟩
+    · rw [hStut]; exact hInv
+    · exact abs.step_sound _ _ _ hInv hA hT
+
+/-- Every concrete subsystem refining an abstract architectural trait `abs`
+    automatically inherits `abs.inv` across arbitrary unbounded traces. -/
+theorem ProtocolRefinement.trace_sound
+    {CS CE AS AE : Type}
+    {cAuth : CS → CE → Prop} {cTrans : CS → CE → CS → Prop}
+    {abs : SmpProtocol AS AE}
+    (R : ProtocolRefinement cAuth cTrans abs)
+    {s0 s1 : CS} {tr : List CE}
+    (hInit : abs.inv (R.project s0))
+    (hTr : AuthorizedTrace R.toSmpProtocol.toEffectSystem s0 tr s1) :
+    abs.inv (R.project s1) :=
+  R.toSmpProtocol.trace_sound hInit hTr
+
+/-- Transitive composition of two protocol refinements `C → M → A`. -/
+def ProtocolRefinement.compose
+    {S1 E1 S2 E2 S3 E3 : Type}
+    {a1 : S1 → E1 → Prop} {t1 : S1 → E1 → S1 → Prop}
+    {a2 : S2 → E2 → Prop} {t2 : S2 → E2 → S2 → Prop}
+    {abs : SmpProtocol S3 E3}
+    (R2 : ProtocolRefinement a2 t2 abs)
+    (R1 : ProtocolRefinement a1 t1 R2.toSmpProtocol) :
+    ProtocolRefinement a1 t1 abs where
+  project := fun s => R2.project (R1.project s)
+  sim := by
+    intro s e s' hInv hAuth hTr
+    rcases R1.sim s e s' hInv hAuth hTr with hStut1 | ⟨e2, hA2, hT2⟩
+    · left; exact congrArg R2.project hStut1
+    · exact R2.sim (R1.project s) e2 (R1.project s') hInv hA2 hT2
+
 /-! ## 3. Modular Single-Key Subsystem Obligations & Generic Registry Proof Reuse -/
 
 /-- Construct a `LeanPoo.Proof.Obligation` depending exclusively on a single

@@ -1,7 +1,8 @@
 import PooContracts
 import PooObjectSystem
-import UnifiedSurfaceCoverage
+import RuntimeArchitectureTraits
 import SharedStructuresAndLifecycle
+import ForeignTlsForkSafety
 
 /-!
   LeanPoo record-style prototype & MOP integration for the Official Gambit SMP
@@ -26,9 +27,9 @@ open LeanPoo.Object
 open LeanPoo.Functional.Transformation
 open Gambit.PooContracts
 open Gambit.PooObjectSystem
-open Gambit.Common.AtomicLifecycleClasses
-open Gambit.Common.IsolationAndBoundaryClasses
-open Gambit.Common.UnifiedSurfaceCoverage
+open Gambit.Common.OwnershipAndPublication
+open Gambit.Common.SafepointAndContextBoundary
+open Gambit.Common.RuntimeArchitectureTraits
 open Gambit.SharedStructuresAndLifecycle
 
 /-! ## 1. Zero-Boilerplate Subsystem Registry Proof Reuse -/
@@ -230,33 +231,110 @@ theorem runtime_sync_mop_dispatch_sound
     generic.referenceCall req = .ok res ∧ updated.CacheSound :=
   mop_dispatch_cached_eq_reference_and_preserves_soundness generic updated hSound req res hCall
 
-/-! ## 4. Top-Level `GambitCommon` Six-Class Bug-Surface Reuse (`OfficialGambit`) -/
+/-! ## 4. Concrete `ProtocolRefinement` Homomorphisms onto Top-Level Architecture Traits -/
 
-/-- Official Gambit inherits the joint atomic-lifecycle protocol
-    (`___release_foreign × openssl_initialized × ___rc_header/___device`)
-    directly from top-level `GambitCommon`. -/
-theorem official_atomic_lifecycle_inherited_trace_sound
-    {s0 s1 : (SingleWinnerState × OnceInitState) × RefcountDrainState}
-    {tr : List ((SingleWinnerEffect ⊕ OnceInitEffect) ⊕ RefcountDrainEffect)}
-    (hInit : (singleWinnerInv s0.1.1 ∧ onceInitInv s0.1.2) ∧ refcountDrainInv s0.2)
-    (hTr : AuthorizedTrace jointAtomicLifecycleProtocol.toEffectSystem s0 tr s1) :
-    (singleWinnerInv s1.1.1 ∧ onceInitInv s1.1.2) ∧ refcountDrainInv s1.2 :=
-  joint_atomic_lifecycle_trace_sound hInit hTr
+/-- Concrete Official Gambit `___release_foreign` state machine refines the
+    top-level `OwnershipTransfer` architecture trait via `ProtocolRefinement`. -/
+def foreignReleaseRefinement :
+    ProtocolRefinement
+      (fun (_ : ForeignReleaseState) (_ : Unit) => True)
+      (fun s _ s' => s' = foreignReleaseStep s)
+      ownershipTransferProtocol where
+  project s :=
+    { claimable   := decide (s.fnVal ≠ 0)
+    , payloadLive := decide (s.ptrVal ≠ 0)
+    , claimCount  := s.calls }
+  sim := by
+    intro s _ s' _ _ hTr
+    subst hTr
+    unfold foreignReleaseStep
+    by_cases hFn : s.fnVal ≠ 0
+    · right
+      refine ⟨.atomicClaim, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, ownershipTransferProtocol]; simp [hFn]
+      · dsimp [SmpProtocol.transition, ownershipTransferProtocol]; simp [hFn]
+    · left
+      simp [hFn]
 
-/-- Official Gambit inherits the joint isolation/boundary protocol
-    (`leaf C locks × signal/fork boundary × per-device/stack-local isolation`)
-    directly from top-level `GambitCommon`. -/
-theorem official_isolation_boundary_inherited_trace_sound
-    {s0 s1 : (LeafSafepointState × SignalForkState) × PerOwnerState}
-    {tr : List ((LeafSafepointEffect ⊕ SignalForkEffect) ⊕ PerOwnerEffect)}
-    (hInit : (leafSafepointInv s0.1.1 ∧ signalForkInv s0.1.2) ∧ perOwnerInv s0.2)
-    (hTr : AuthorizedTrace jointIsolationBoundaryProtocol.toEffectSystem s0 tr s1) :
-    (leafSafepointInv s1.1.1 ∧ signalForkInv s1.1.2) ∧ perOwnerInv s1.2 :=
-  joint_isolation_boundary_trace_sound hInit hTr
+/-- Official Gambit `___release_foreign` inherits unbounded `ownershipTransferInv`
+    directly through `ProtocolRefinement.trace_sound`. -/
+theorem official_foreign_release_refines_ownership_transfer
+    {s0 s1 : ForeignReleaseState} {tr : List Unit}
+    (hInit : ownershipTransferInv (foreignReleaseRefinement.project s0))
+    (hTr : AuthorizedTrace foreignReleaseRefinement.toSmpProtocol.toEffectSystem s0 tr s1) :
+    ownershipTransferInv (foreignReleaseRefinement.project s1) :=
+  foreignReleaseRefinement.trace_sound hInit hTr
 
-/-- Every top-level SMP bug class has concrete verified coverage on `officialGambit`. -/
-theorem official_gambit_all_six_bug_classes_covered :
-    ∀ c : SmpBugClass, (trackInstances .officialGambit c).length > 0 :=
-  fun c => every_bug_class_covered_on_both_tracks .officialGambit c
+/-- Concrete Official Gambit 3-state `openssl_initialized` state machine
+    refines the top-level `MonotonicPublication` architecture trait. -/
+def opensslInitRefinement :
+    ProtocolRefinement
+      (fun (s : OpensslInitState) (ev : OpensslEvent) =>
+        match ev with
+        | .claimStart       => s.phase = 0 ∧ s.activeIniters = 0
+        | .initSuccess      => s.phase = 1 ∧ s.activeIniters = 1
+        | .initFailRollback => s.phase = 1 ∧ s.activeIniters = 1
+        | .observeReady     => s.phase = 2)
+      (fun s ev s' => s' = opensslStep s ev)
+      monotonicPublicationProtocol where
+  project s :=
+    { phase         := if s.phase = 0 then .uninit
+                       else if s.phase = 1 then .initializing
+                       else .ready
+    , activeInit    := s.activeIniters
+    , everPublished := decide (s.completedInits > 0) }
+  sim := by
+    intro s ev s' _ hAuth hTr
+    subst hTr
+    cases ev with
+    | claimStart =>
+      rcases hAuth with ⟨hp, ha⟩
+      right
+      refine ⟨.beginInit, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, monotonicPublicationProtocol]; simp [hp]
+      · dsimp [SmpProtocol.transition, monotonicPublicationProtocol]; simp [opensslStep, hp, ha]
+    | initSuccess =>
+      rcases hAuth with ⟨hp, ha⟩
+      right
+      refine ⟨.commitReady, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, monotonicPublicationProtocol]; simp [hp]
+      · dsimp [SmpProtocol.transition, monotonicPublicationProtocol]; simp [opensslStep, hp, ha]
+    | initFailRollback =>
+      rcases hAuth with ⟨hp, ha⟩
+      right
+      refine ⟨.rollbackFailedInit, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, monotonicPublicationProtocol]; simp [hp]
+      · dsimp [SmpProtocol.transition, monotonicPublicationProtocol]; simp [opensslStep, hp, ha]
+    | observeReady =>
+      left
+      rfl
+
+/-- Official Gambit `openssl_initialized` inherits unbounded
+    `monotonicPublicationInv` directly through `ProtocolRefinement.trace_sound`. -/
+theorem official_openssl_refines_monotonic_publication
+    {s0 s1 : OpensslInitState} {tr : List OpensslEvent}
+    (hInit : monotonicPublicationInv (opensslInitRefinement.project s0))
+    (hTr : AuthorizedTrace opensslInitRefinement.toSmpProtocol.toEffectSystem s0 tr s1) :
+    monotonicPublicationInv (opensslInitRefinement.project s1) :=
+  opensslInitRefinement.trace_sound hInit hTr
+
+/-- Official Gambit inherits the composed lifecycle & boundary architecture
+    product theorems directly from `GambitCommon`. -/
+theorem official_lifecycle_architecture_trace_sound
+    {s0 s1 : (OwnershipTransferState × PublicationState) × RefcountState}
+    {tr : List ((OwnershipTransferEffect ⊕ PublicationEffect) ⊕ RefcountEffect)}
+    (hInit : (ownershipTransferInv s0.1.1 ∧ monotonicPublicationInv s0.1.2) ∧ refcountReclamationInv s0.2)
+    (hTr : AuthorizedTrace lifecycleArchitectureProtocol.toEffectSystem s0 tr s1) :
+    (ownershipTransferInv s1.1.1 ∧ monotonicPublicationInv s1.1.2) ∧ refcountReclamationInv s1.2 :=
+  lifecycle_architecture_trace_sound hInit hTr
+
+theorem official_boundary_architecture_trace_sound
+    {Owner Val : Type} [DecidableEq Owner]
+    {s0 s1 : (SafepointLockState × ContextBoundaryState) × OwnerPartitionedState Owner Val}
+    {tr : List ((SafepointLockEffect ⊕ ContextBoundaryEffect) ⊕ OwnerWriteEffect Owner Val)}
+    (hInit : (safepointLockInv s0.1.1 ∧ contextBoundaryInv s0.1.2) ∧ ownerPartitionedInv s0.2)
+    (hTr : AuthorizedTrace (boundaryArchitectureProtocol Owner Val).toEffectSystem s0 tr s1) :
+    (safepointLockInv s1.1.1 ∧ contextBoundaryInv s1.1.2) ∧ ownerPartitionedInv s1.2 :=
+  boundary_architecture_trace_sound hInit hTr
 
 end Gambit.Official.PooRuntimeReuse

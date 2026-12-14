@@ -514,8 +514,9 @@ import HostAdmissionPlatformLeasesLaws
 #print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_guard_mixin_compose_sound
 #print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_authorized_trace_sound
 
--- Modern Design: Top-level GambitCommon six-class LeanPoo reuse
-#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_surface_class_patch_preserves_certificate
-#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_atomic_lifecycle_inherited_trace_sound
-#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_isolation_boundary_inherited_trace_sound
-#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_design_all_six_bug_classes_covered
+-- Modern Design: Concrete ProtocolRefinement instantiations of top-level GambitCommon architecture traits
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_oneshot_refines_ownership_transfer
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_split_stream_refines_refcount_reclamation
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_architecture_trait_patch_preserves_certificate
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_lifecycle_architecture_trace_sound
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_boundary_architecture_trace_sound

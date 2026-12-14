@@ -9,7 +9,9 @@ at:
   prototype & MOP object system:
   - `PooContracts.lean`: `derive_dictionary SmpProtocol` record-style protocol
     class, composable mixins (`guardMixin`, `strengthenInvMixin`,
-    `SmpProtocol.product`), generic `registry_patch_preserves_certificate`
+    `SmpProtocol.product`), simulation homomorphisms (`ProtocolRefinement`,
+    `ProtocolRefinement.toSmpProtocol`, `ProtocolRefinement.trace_sound`,
+    `ProtocolRefinement.compose`), generic `registry_patch_preserves_certificate`
     (`LeanPoo.Proof.Reuse`), `ResourceContract`, `ContractJoin`, `LinearState`,
     and `Multimethod` cache-soundness laws.
   - `PooObjectSystem.lean`: Scheme-POO `.def`-style prototype inheritance
@@ -18,13 +20,16 @@ at:
     built on `LeanPoo.Object.Definition` + `LeanPoo.Functional.MetadataClosure`
     with kernel-verified C4 diamond linearization and unified 2-argument
     `(RuntimeProfile × Subsystem)` MOP multiple dispatch.
-  - `AtomicLifecycleClasses.lean`, `IsolationAndBoundaryClasses.lean`, &
-    `UnifiedSurfaceCoverage.lean`: top-level reusable **LeanPoo** bug-class
-    `SmpProtocol` prototypes & unified 6-class `ProofObject` covering BOTH
-    `official-gambit/` and `modern-design/` (Single-Winner CAS Claim, 3-State
-    Once-Init with Rollback, Atomic Refcount Borrow/Drain, Leaf-Lock vs GC
-    Safepoint Disjointness, Async-Signal/Fork Lock-Free Boundary, and Per-Owner
-    State Isolation), paired with top-level `common/quint/common_bug_class_contracts.qnt`.
+  - `OwnershipAndPublication.lean`, `SafepointAndContextBoundary.lean`, &
+    `RuntimeArchitectureTraits.lean`: top-level GC-agnostic **LeanPoo** runtime
+    architecture traits (Exclusive Ownership Transfer, Monotonic 3-State
+    Publication with Rollback, Reference-Counted Reclamation, Leaf-Lock vs GC
+    Safepoint Disjointness, Typed Execution-Context Capability Boundaries
+    `Mutator`/`AsyncSignal`/`PostForkChild`, and Parameterized Owner-Partitioned
+    State Isolation) instantiated by concrete `ProtocolRefinement` homomorphisms
+    in BOTH `official-gambit/` and `modern-design/`, paired with importable
+    `common/quint/architecture_traits.qnt` and its state-machine contracts
+    (`ownership_publication_contracts.qnt`, `safepoint_context_boundary_contracts.qnt`).
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
     promise-chain publication, interrupt delivery & procedural interrupts,
@@ -116,10 +121,10 @@ at:
 
 | Engine | Exclusive Responsibility | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ List`), algebraic/refinement proofs, and **LeanPoo** record-style prototype composition, C4 diamond linearization, MOP dispatch & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (10) + `official-gambit/lean/*.lean` (11 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean`) | **449** machine-checked universal theorems (423 `#print axioms` audited), zero `sorry`, zero `native_decide`, standard core axioms only |
-| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, 6 top-level bug-class contracts) + red-team mutants | `common/quint/*.qnt` (6) + `official-gambit/quint/*.qnt` (19) + `modern-design/*/quint/*.qnt` (48) | **73** exhaustive TLC specs + **70** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
+| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), `ProtocolRefinement` simulation homomorphisms, and **LeanPoo** record-style prototype composition, C4 diamond linearization, MOP dispatch & `Proof.Reuse` | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (10) + `official-gambit/lean/*.lean` (11 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean`) | **453** machine-checked universal theorems (`457` `#print axioms` audit lines), zero `sorry`, zero `native_decide`, standard core axioms only |
+| **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races, reusable `architecture_traits.qnt` imported contracts) + red-team mutants | `common/quint/*.qnt` (1 library + 7 runnable) + `official-gambit/quint/*.qnt` (19) + `modern-design/*/quint/*.qnt` (48) | **74** exhaustive TLC specs + **71** symbolic Apalache BMC specs (`--max-steps=5..12`), `0` violations |
 | **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (6 modular harnesses) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` (`scripts/source_bound_checks/*.py`) | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **20/20** zero-drift verbatim C checks |
-| **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `scripts/static_gates/*.py`, `official-gambit/manifests/*.json`, `modern-design/*/manifest.json` | **36** modular coverage domains (31 `official-gambit` + 5 `modern-design`, dynamically composed per directory) + **10/10** mechanical static gates (Gates 1–9 subsystem invariants + **Gate 10 whole-`lib/*.c` class-level closure** across mutable statics, non-reentrant libc, `fork()` child reset, and atomic foreign/refcount mutations) + 21/21 self-tests |
+| **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `scripts/static_gates/*.py`, `official-gambit/manifests/*.json`, `modern-design/*/manifest.json` | **36** modular coverage domains (31 `official-gambit` + 5 `modern-design`, dynamically composed per directory) + **11/11** mechanical static gates (Gates 1–9 subsystem invariants + **Gate 10 zero-whitelist structural `lib/*.c` closure** + **Gate 11 zero-whitelist structural `lib/_*.scm` CAS-box & RMW closure**) + 22/22 self-tests |
 | **Red-Team Mutants** | **Specification non-vacuity** | **380** standalone negative mutants (268 Quint + 112 CBMC/PSO) + **25** live source-bound CBMC mutants | **405/405** re-injected bugs fail (`[NEG-CAUGHT]`) |
 
 ## Running Verification

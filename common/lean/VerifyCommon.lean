@@ -2,9 +2,9 @@
 
 import PooContracts
 import PooObjectSystem
-import AtomicLifecycleClasses
-import IsolationAndBoundaryClasses
-import UnifiedSurfaceCoverage
+import OwnershipAndPublication
+import SafepointAndContextBoundary
+import RuntimeArchitectureTraits
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -16,6 +16,7 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.PooContracts.guard_mixin_dictionary_commutes
 #print axioms Gambit.PooContracts.guard_mixin_compose_trace_sound
 #print axioms Gambit.PooContracts.SmpProtocol.product_trace_sound
+#print axioms Gambit.PooContracts.ProtocolRefinement.trace_sound
 #print axioms Gambit.PooContracts.single_subsystem_unaffected
 #print axioms Gambit.PooContracts.subsystem_patch_reuses_untouched_obligation
 #print axioms Gambit.PooContracts.registry_patch_preserves_certificate
@@ -43,14 +44,15 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
 #print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
 #print axioms Gambit.IntrusiveRingAlgebra.intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent
-#print axioms Gambit.Common.AtomicLifecycleClasses.single_winner_claim_trace_sound
-#print axioms Gambit.Common.AtomicLifecycleClasses.three_state_once_init_trace_sound
-#print axioms Gambit.Common.AtomicLifecycleClasses.atomic_refcount_drain_trace_sound
-#print axioms Gambit.Common.IsolationAndBoundaryClasses.leaf_lock_safepoint_trace_sound
-#print axioms Gambit.Common.IsolationAndBoundaryClasses.signal_fork_boundary_trace_sound
-#print axioms Gambit.Common.IsolationAndBoundaryClasses.per_owner_isolation_trace_sound
-#print axioms Gambit.Common.IsolationAndBoundaryClasses.per_owner_distinct_writes_commute
-#print axioms Gambit.Common.UnifiedSurfaceCoverage.unified_surface_patch_preserves_certificate
-#print axioms Gambit.Common.UnifiedSurfaceCoverage.joint_atomic_lifecycle_trace_sound
-#print axioms Gambit.Common.UnifiedSurfaceCoverage.joint_isolation_boundary_trace_sound
-#print axioms Gambit.Common.UnifiedSurfaceCoverage.every_bug_class_covered_on_both_tracks
+#print axioms Gambit.Common.OwnershipAndPublication.ownership_transfer_trace_sound
+#print axioms Gambit.Common.OwnershipAndPublication.monotonic_publication_trace_sound
+#print axioms Gambit.Common.OwnershipAndPublication.refcount_reclamation_trace_sound
+#print axioms Gambit.Common.SafepointAndContextBoundary.safepoint_lock_trace_sound
+#print axioms Gambit.Common.SafepointAndContextBoundary.async_signal_forbids_lock_and_safepoint
+#print axioms Gambit.Common.SafepointAndContextBoundary.post_fork_child_forbids_lock_and_safepoint
+#print axioms Gambit.Common.SafepointAndContextBoundary.execution_context_trace_sound
+#print axioms Gambit.Common.SafepointAndContextBoundary.partitioned_distinct_owners_commute
+#print axioms Gambit.Common.SafepointAndContextBoundary.owner_partitioned_trace_sound
+#print axioms Gambit.Common.RuntimeArchitectureTraits.architecture_trait_patch_preserves_certificate
+#print axioms Gambit.Common.RuntimeArchitectureTraits.lifecycle_architecture_trace_sound
+#print axioms Gambit.Common.RuntimeArchitectureTraits.boundary_architecture_trace_sound

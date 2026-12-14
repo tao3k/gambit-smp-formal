@@ -14,9 +14,9 @@ srcDir = "common/lean"
 roots = [
   "PooContracts",
   "PooObjectSystem",
-  "AtomicLifecycleClasses",
-  "IsolationAndBoundaryClasses",
-  "UnifiedSurfaceCoverage",
+  "OwnershipAndPublication",
+  "SafepointAndContextBoundary",
+  "RuntimeArchitectureTraits",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
