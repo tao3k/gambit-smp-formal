@@ -91,6 +91,7 @@ def evalExpr (env : QntEnv) : QntExpr → Option QntVal
       | _ => none
   | .call _ _ => none
   | .method _ _ _ => none
+  | _ => none
 
 /-- All guards of an action hold in `env`. -/
 def evalGuards (env : QntEnv) : List QntExpr → Bool

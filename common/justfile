@@ -21,37 +21,28 @@ build-lean-oleans out_dir:
 
 # Verify unbounded common Lean 4 + LeanPoo proofs and axiom purity via Lake
 verify-lean:
-    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common) ==="
-    "{{LAKE}}" --dir .. build GambitCommon
+    @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + POO-QNT audit) ==="
+    "{{LAKE}}" --dir .. build GambitCommon GambitCommonQuint GambitOfficialQuint GambitModernQuint GambitQuintAudit
     @OUT="$("{{LAKE}}" --dir .. env lean lean/VerifyCommon.lean)"; \
       echo "$OUT"; \
       if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
         echo "FAIL: sorryAx or native_decide detected in common Lean 4 proofs!"; exit 1; \
       fi
 
-# Exhaustive TLC verification for common Quint contracts (100% LeanPoo POO QNT)
-verify-quint-tlc:
-    @for spec in thread_abandonment_lock_order interrupt_delivery_contracts smp_foundation_contract scheduler_publication_contracts promise_multi_child_contracts ownership_publication_contracts safepoint_context_boundary_contracts; do \
-      echo "=== [POS] Quint TLC Exhaustive (common, LeanPoo POO QNT): $spec ==="; \
-      "{{QUINT}}" verify --backend=tlc --invariant=invAll "quint/$spec.qnt"; \
-    done
+# Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
+verify-spec spec:
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --all --only "{{spec}}" --root ..
 
-# Symbolic Apalache BMC verification for common Quint contracts (100% LeanPoo POO QNT)
+# Exhaustive TLC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
+verify-quint-tlc:
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --tlc --only common/quint/ --root ..
+
+# Symbolic Apalache BMC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): thread_abandonment_lock_order (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/thread_abandonment_lock_order.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): interrupt_delivery_contracts (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=12 quint/interrupt_delivery_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): smp_foundation_contract (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/smp_foundation_contract.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): scheduler_publication_contracts (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=12 quint/scheduler_publication_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): promise_multi_child_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/promise_multi_child_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): ownership_publication_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/ownership_publication_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): safepoint_context_boundary_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/safepoint_context_boundary_contracts.qnt
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --apalache --only common/quint/ --root ..
 
 # Symbolic CBMC verification for common C harnesses
 verify-cbmc:
@@ -78,39 +69,9 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_SIGNED_TICKET -DMUTANT_SIGNED_TICKET --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c; \
     check_cbmc MUTANT_PROC_DOUBLE_UNLOCK -DMUTANT_PROC_DOUBLE_UNLOCK --unwind 20 cbmc/smp_interrupt_cbmc.c
 
-# Red-team Quint TLC mutants for common specs (100% zero-sed LeanPoo POO-derived)
+# Red-team Quint TLC mutants for common specs (100% zero-sed LeanPoo POO-derived + cached server pool)
 verify-quint-mutants:
-    @check_poo_qnt() { \
-      local label="$1" mod="$2" src="$3"; \
-      echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
-        echo "FAIL: $label ($mod) escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
-    }; \
-    check_poo_qnt "thread->btq lock-order inversion" neg_abandon_lock_order_inversion quint/thread_abandonment_lock_order.qnt; \
-    check_poo_qnt "late joiner observed unabandoned mutex" neg_abandon_early_end_cv_clear quint/thread_abandonment_lock_order.qnt; \
-    check_poo_qnt "exiting thread linked new mutex during abandon" neg_abandon_missing_cont_barrier quint/thread_abandonment_lock_order.qnt; \
-    check_poo_qnt "non-canonical waiter/new-owner handoff" neg_abandon_noncanonical_handoff quint/thread_abandonment_lock_order.qnt; \
-    check_poo_qnt "stale interrupt next-link aliasing" neg_intr_stale_next_link quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "stranded INTR_OTHER queue on non-local exit" neg_intr_stranded_other_rearm quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "lost stack_trip without Dekker barrier" neg_intr_missing_dekker_fence quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "idle-processor async raise on terminated target" neg_intr_async_idle_raise quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "sync result-mutex owner leak on abandon" neg_intr_sync_mutex_leak quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "procedural interrupt lost wakeup" neg_intr_proc_lost_wakeup quint/interrupt_delivery_contracts.qnt; \
-    check_poo_qnt "uncoupled --enable-smp" neg_smp_uncoupled_configure quint/smp_foundation_contract.qnt; \
-    check_poo_qnt "non-atomic debug_settings" neg_smp_nonatomic_debug_cas quint/smp_foundation_contract.qnt; \
-    check_poo_qnt "unlocked tgroup self-loop" neg_tgroup_unlocked_enum quint/scheduler_publication_contracts.qnt; \
-    check_poo_qnt "unpinned migration peer steal" neg_migration_unpinned_steal quint/scheduler_publication_contracts.qnt; \
-    check_poo_qnt "unlocked lazy mailbox overwrite" neg_mailbox_unlocked_overwrite quint/scheduler_publication_contracts.qnt; \
-    check_poo_qnt "non-atomic promise publication" neg_promise_nonatomic_overwrite quint/scheduler_publication_contracts.qnt; \
-    check_poo_qnt "promise chain skipped intermediate" neg_promise_chain_skip_middle quint/scheduler_publication_contracts.qnt; \
-    check_poo_qnt "promise destructive child merge corrupts sibling" neg_promise_destructive_child_merge quint/promise_multi_child_contracts.qnt; \
-    check_poo_qnt "promise FORCE1 plain load bypasses acquire" neg_promise_force1_plain_load quint/promise_multi_child_contracts.qnt; \
-    check_poo_qnt "ownership non-atomic double claim" neg_ownership_double_claim quint/ownership_publication_contracts.qnt; \
-    check_poo_qnt "publication non-CAS concurrent init" neg_publication_concurrent_init quint/ownership_publication_contracts.qnt; \
-    check_poo_qnt "refcount premature free with active borrow" neg_refcount_premature_free quint/ownership_publication_contracts.qnt; \
-    check_poo_qnt "safepoint entered while leaf lock held" neg_safepoint_under_leaf_lock quint/safepoint_context_boundary_contracts.qnt; \
-    check_poo_qnt "async-signal or post-fork child acquires lock" neg_context_unsafe_lock quint/safepoint_context_boundary_contracts.qnt; \
-    check_poo_qnt "cross-owner shared slot clobber" neg_owner_cross_clobber quint/safepoint_context_boundary_contracts.qnt
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --mutants --only common/quint/ --root ..
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

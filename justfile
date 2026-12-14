@@ -26,6 +26,11 @@ verify-quint-emit:
     "{{LAKE}}" build gambit-quint-emit
     "{{LAKE}}" exe gambit-quint-emit --check .
 
+# Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
+verify-spec spec:
+    "{{LAKE}}" build gambit-quint-emit
+    "{{LAKE}}" exe gambit-quint-emit --verify --all --only "{{spec}}" --root .
+
 # Run GC-agnostic common SMP formal verification gate
 verify-common:
     @just common verify

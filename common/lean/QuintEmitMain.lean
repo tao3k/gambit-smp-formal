@@ -1,3 +1,5 @@
+import LeanPoo.Quint.Emit
+import LeanPoo.Quint.Runner
 import PooQuintTraits
 import PooQuintTrackSpecs
 import PooQuintCommonProtocols
@@ -5,21 +7,28 @@ import PooQuintCommonInterruptAndAbandon
 import PooQuintDomainSpecs
 import PooQuintOfficialTimeTtySched
 import PooQuintOfficialIoAndCte
+import PooQuintOfficialSyncPortFork
+import PooQuintOfficialWillCacheReap
+import PooQuintOfficialMemSymkeyDeq
+import PooQuintOfficialLifecycleShared
 import PooQuintModernDomainSpecs
 
 /-!
-  Deterministic LeanPoo POO Quint Emitter & Zero-Drift Verifier (`gambit-quint-emit`).
+  Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
+  Bounded Cached Model-Checking Driver (`gambit-quint-emit`).
 
-  Usage:
-    lake exe gambit-quint-emit --write <formal-root>
-    lake exe gambit-quint-emit --check <formal-root>
+  Delegates directly to `LeanPoo.Quint.runLazyCli` (`Thunk`-lazy emission and
+  mtime-preserving writes) and `LeanPoo.Quint.runVerifyCli` (content-addressed
+  `LeanPoo.Functional.ConstructionCache` + host-bounded multi-port Apalache
+  server pool + `IO.asTask` parallel sharding):
 
-  Ensures checked-in `.qnt` files emitted from `PooQuintTraits`,
-  `PooQuintCommonProtocols`, `PooQuintTrackSpecs`, and `PooQuintDomainSpecs`
-  remain byte-for-byte synchronized with their Lean 4 single-source-of-truth
-  prototypes and kernel-checked `BoundedQuintProjection`s.
+    lake exe gambit-quint-emit --write . [--only <substr>]
+    lake exe gambit-quint-emit --check . [--only <substr>]
+    lake exe gambit-quint-emit --list [--only <substr>]
+    lake exe gambit-quint-emit --verify [--tlc|--apalache|--mutants|--all] [--only <substr>] [--workers N] [--no-cache] [--root .]
 -/
 
+open LeanPoo.Quint
 open Gambit.Common.PooQuintTraits
 open Gambit.Common.PooQuintTrackSpecs
 open Gambit.Common.PooQuintCommonProtocols
@@ -27,89 +36,100 @@ open Gambit.Common.PooQuintCommonInterruptAndAbandon
 open Gambit.Common.PooQuintDomainSpecs
 open Gambit.Common.PooQuintOfficialTimeTtySched
 open Gambit.Common.PooQuintOfficialIoAndCte
+open Gambit.Common.PooQuintOfficialSyncPortFork
+open Gambit.Common.PooQuintOfficialWillCacheReap
+open Gambit.Common.PooQuintOfficialMemSymkeyDeq
+open Gambit.Common.PooQuintOfficialLifecycleShared
 open Gambit.Common.PooQuintModernDomainSpecs
 
-private def generatedTargets : List (String × String) :=
-  [ ("common/quint/ownership_publication_contracts.qnt",
-      lifecycleProjection.emitQuintFile),
-    ("common/quint/safepoint_context_boundary_contracts.qnt",
-      boundaryProjection.emitQuintFile),
-    ("common/quint/smp_foundation_contract.qnt",
-      smpFoundationProjection.emitQuintFile),
-    ("common/quint/scheduler_publication_contracts.qnt",
-      schedulerPublicationProjection.emitQuintFile),
-    ("common/quint/promise_multi_child_contracts.qnt",
-      promiseMultiChildProjection.emitQuintFile),
-    ("common/quint/thread_abandonment_lock_order.qnt",
-      threadAbandonmentProjection.emitQuintFile),
-    ("common/quint/interrupt_delivery_contracts.qnt",
-      interruptDeliveryProjection.emitQuintFile),
-    ("official-gambit/quint/official_runtime_trait_contracts.qnt",
-      officialTrackProjection.emitQuintFile),
-    ("official-gambit/quint/os_db_leaf_mutex_and_device_cleanup.qnt",
-      osDbDeviceCleanupProjection.emitQuintFile),
-    ("official-gambit/quint/foreign_tls_fork_safety_interleaving.qnt",
-      foreignTlsForkSafetyProjection.emitQuintFile),
-    ("official-gambit/quint/os_time_and_cwd_interleaving.qnt",
-      osTimeAndCwdProjection.emitQuintFile),
-    ("official-gambit/quint/tty_mode_stack_and_signals_interleaving.qnt",
-      ttyModeStackAndSignalsProjection.emitQuintFile),
-    ("official-gambit/quint/scheduler_stack_poll_interleaving.qnt",
-      schedulerStackPollProjection.emitQuintFile),
-    ("official-gambit/quint/device_condvar_btq_deq_interleaving.qnt",
-      deviceCondvarBtqDeqProjection.emitQuintFile),
-    ("official-gambit/quint/tls_want_op_and_err_buf_interleaving.qnt",
-      tlsWantOpAndErrBufProjection.emitQuintFile),
-    ("official-gambit/quint/cte_cas_trace_and_module_config_interleaving.qnt",
-      cteCasTraceModuleConfigProjection.emitQuintFile),
-    ("modern-design/quint/modern_runtime_trait_contracts.qnt",
-      modernTrackProjection.emitQuintFile),
-    ("modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt",
-      cacheReadyPublicationProjection.emitQuintFile),
-    ("modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt",
-      atomicOwnerClaimProjection.emitQuintFile),
-    ("modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt",
-      asymmetricHandshakeProjection.emitQuintFile),
-    ("modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt",
-      bindingActivationProjection.emitQuintFile),
-    ("modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt",
-      callbackProducerCarryProjection.emitQuintFile),
-    ("modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt",
-      controlWordLifecycleProjection.emitQuintFile) ]
+private def mkTarget {State Effect : Type} (relPath moduleName : String)
+    (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect) :
+    LazyVerifyTarget :=
+  { relPath := relPath
+    moduleName := moduleName
+    maxSteps := maxSteps
+    artifact := Thunk.mk fun _ => (mkProj ()).toArtifact relPath }
 
-private def joinPath (root rel : String) : System.FilePath :=
-  System.FilePath.mk root / rel
+private def verifyTargets : List LazyVerifyTarget :=
+  [ -- Common track (7/7 = 100% POO-QNT)
+    mkTarget "common/quint/ownership_publication_contracts.qnt"
+      "ownership_publication_contracts" 10 (fun _ => lifecycleProjection),
+    mkTarget "common/quint/safepoint_context_boundary_contracts.qnt"
+      "safepoint_context_boundary_contracts" 10 (fun _ => boundaryProjection),
+    mkTarget "common/quint/smp_foundation_contract.qnt"
+      "smp_foundation_contract" 10 (fun _ => smpFoundationProjection),
+    mkTarget "common/quint/scheduler_publication_contracts.qnt"
+      "scheduler_publication_contracts" 12 (fun _ => schedulerPublicationProjection),
+    mkTarget "common/quint/promise_multi_child_contracts.qnt"
+      "promise_multi_child_contracts" 10 (fun _ => promiseMultiChildProjection),
+    mkTarget "common/quint/thread_abandonment_lock_order.qnt"
+      "thread_abandonment_lock_order" 10 (fun _ => threadAbandonmentProjection),
+    mkTarget "common/quint/interrupt_delivery_contracts.qnt"
+      "interrupt_delivery_contracts" 12 (fun _ => interruptDeliveryProjection),
+    -- Official Gambit track (20/20 = 100% POO-QNT)
+    mkTarget "official-gambit/quint/official_runtime_trait_contracts.qnt"
+      "official_runtime_trait_contracts" 10 (fun _ => officialTrackProjection),
+    mkTarget "official-gambit/quint/os_db_leaf_mutex_and_device_cleanup.qnt"
+      "os_db_leaf_mutex_and_device_cleanup" 10 (fun _ => osDbDeviceCleanupProjection),
+    mkTarget "official-gambit/quint/foreign_tls_fork_safety_interleaving.qnt"
+      "foreign_tls_fork_safety_interleaving" 10 (fun _ => foreignTlsForkSafetyProjection),
+    mkTarget "official-gambit/quint/os_time_and_cwd_interleaving.qnt"
+      "os_time_and_cwd_interleaving" 10 (fun _ => osTimeAndCwdProjection),
+    mkTarget "official-gambit/quint/tty_mode_stack_and_signals_interleaving.qnt"
+      "tty_mode_stack_and_signals_interleaving" 10 (fun _ => ttyModeStackAndSignalsProjection),
+    mkTarget "official-gambit/quint/scheduler_stack_poll_interleaving.qnt"
+      "scheduler_stack_poll_interleaving" 12 (fun _ => schedulerStackPollProjection),
+    mkTarget "official-gambit/quint/device_condvar_btq_deq_interleaving.qnt"
+      "device_condvar_btq_deq_interleaving" 10 (fun _ => deviceCondvarBtqDeqProjection),
+    mkTarget "official-gambit/quint/tls_want_op_and_err_buf_interleaving.qnt"
+      "tls_want_op_and_err_buf_interleaving" 10 (fun _ => tlsWantOpAndErrBufProjection),
+    mkTarget "official-gambit/quint/cte_cas_trace_and_module_config_interleaving.qnt"
+      "cte_cas_trace_and_module_config_interleaving" 10 (fun _ => cteCasTraceModuleConfigProjection),
+    mkTarget "official-gambit/quint/tree_barrier_and_pstate_sync_lifecycle.qnt"
+      "tree_barrier_and_pstate_sync_lifecycle" 10 (fun _ => treeBarrierSyncProjection),
+    mkTarget "official-gambit/quint/device_port_seek_and_close_interleaving.qnt"
+      "device_port_seek_and_close_interleaving" 10 (fun _ => devicePortSeekCloseProjection),
+    mkTarget "official-gambit/quint/fork_reap_promise_will_exit_interleaving.qnt"
+      "fork_reap_promise_will_exit_interleaving" 10 (fun _ => forkReapPromiseWillExitProjection),
+    mkTarget "official-gambit/quint/will_cleanup_and_user_intr_contracts.qnt"
+      "will_cleanup_and_user_intr_contracts" 10 (fun _ => willCleanupUserIntrProjection),
+    mkTarget "official-gambit/quint/cache_handler_and_os_db_contracts.qnt"
+      "cache_handler_and_os_db_contracts" 10 (fun _ => cacheHandlerOsDbProjection),
+    mkTarget "official-gambit/quint/process_reap_and_multivm_gc_contracts.qnt"
+      "process_reap_and_multivm_gc_contracts" 10 (fun _ => processReapMultiVmGcProjection),
+    mkTarget "official-gambit/quint/perm_alloc_and_still_rc_contracts.qnt"
+      "perm_alloc_and_still_rc_contracts" 10 (fun _ => permAllocStillRcProjection),
+    mkTarget "official-gambit/quint/symkey_intern_and_snapshot_contracts.qnt"
+      "symkey_intern_and_snapshot_contracts" 10 (fun _ => symkeyInternSnapshotProjection),
+    mkTarget "official-gambit/quint/processor_deq_and_start_on_interleaving.qnt"
+      "processor_deq_and_start_on_interleaving" 5 (fun _ => processorDeqStartOnProjection),
+    mkTarget "official-gambit/quint/lifecycle_memory_io_contracts.qnt"
+      "lifecycle_memory_io_contracts" 10 (fun _ => lifecycleMemoryIoProjection),
+    mkTarget "official-gambit/quint/shared_runtime_structures.qnt"
+      "shared_runtime_structures" 12 (fun _ => sharedRuntimeStructuresProjection),
+    -- Modern Design track (7 POO-QNT specs)
+    mkTarget "modern-design/quint/modern_runtime_trait_contracts.qnt"
+      "modern_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
+    mkTarget "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
+      "cache_ready_publication_interleaving" 10 (fun _ => cacheReadyPublicationProjection),
+    mkTarget "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
+      "atomic_owner_claim_interleaving" 10 (fun _ => atomicOwnerClaimProjection),
+    mkTarget "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt"
+      "asymmetric_handshake_interleaving" 10 (fun _ => asymmetricHandshakeProjection),
+    mkTarget "modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt"
+      "binding_activation_interleaving" 10 (fun _ => bindingActivationProjection),
+    mkTarget "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
+      "callback_producer_carry_interleaving" 10 (fun _ => callbackProducerCarryProjection),
+    mkTarget "modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt"
+      "control_word_lifecycle_interleaving" 10 (fun _ => controlWordLifecycleProjection) ]
+
+private def emitTargets : List LazyQntArtifact :=
+  verifyTargets.map fun t =>
+    { relPath := t.relPath, moduleName := t.moduleName, artifact := t.artifact }
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | ["--write", root] =>
-      for (rel, content) in generatedTargets do
-        let path := joinPath root rel
-        if let some parent := path.parent then
-          IO.FS.createDirAll parent
-        IO.FS.writeFile path content
-        IO.println s!"[EMIT] wrote {rel} ({content.length} bytes)"
-      return 0
-  | ["--check", root] =>
-      let mut mismatches : Nat := 0
-      for (rel, expected) in generatedTargets do
-        let path := joinPath root rel
-        if !(← path.pathExists) then
-          IO.eprintln s!"[DRIFT] missing generated Quint file: {rel}"
-          mismatches := mismatches + 1
-        else
-          let actual ← IO.FS.readFile path
-          if actual != expected then
-            IO.eprintln s!"[DRIFT] {rel} differs from LeanPoo POO QNT emitter output!"
-            mismatches := mismatches + 1
-          else
-            IO.println s!"[OK] zero-drift verified: {rel} ({actual.length} bytes)"
-      if mismatches == 0 then
-        IO.println s!"[PASS] All {generatedTargets.length} LeanPoo-generated Quint specs match verbatim."
-        return 0
-      else
-        IO.eprintln s!"[FAIL] {mismatches} generated Quint file(s) drifted from Lean source."
-        return 1
+  | "--verify" :: rest =>
+      LeanPoo.Quint.runVerifyCli verifyTargets rest
   | _ =>
-      IO.eprintln "Usage: gambit-quint-emit (--write | --check) <formal-root>"
-      return 2
+      LeanPoo.Quint.runLazyCli emitTargets args

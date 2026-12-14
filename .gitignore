@@ -1,4 +1,5 @@
 _apalache-out/
+.cache/
 .lake/
 .lean-build/
 __pycache__/

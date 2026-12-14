@@ -43,32 +43,43 @@ at:
   - `PooQuintTraits.lean`, `PooQuintTrackSpecs.lean`, `PooQuintCommonProtocols.lean`,
     `PooQuintCommonInterruptAndAbandon.lean`, `PooQuintDomainSpecs.lean`,
     `PooQuintOfficialTimeTtySched.lean`, `PooQuintOfficialIoAndCte.lean`,
+    `PooQuintOfficialSyncPortFork.lean`, `PooQuintOfficialWillCacheReap.lean`,
+    `PooQuintOfficialMemSymkeyDeq.lean`, `PooQuintOfficialLifecycleShared.lean`,
     `PooQuintModernDomainSpecs.lean`, `PooQuintEvalBridge.lean`,
     `PooQuintKernelWitnesses.lean`, & `QuintEmitMain.lean`
-    (`lake exe gambit-quint-emit`): **LeanPoo POO-Managed QNT** layer built on
-    upstream `LeanPoo.Quint.Spec` / `LeanPoo.Quint.Emit` (`QntSpec`,
-    `composeSpecByC4`, `QntSpec.deriveMutant`, `BoundedQuintProjection`):
-    - Encodes all 6 orthogonal architecture traits plus core common and concrete
-      track protocols as composable POO `QntSpec.Mixin` layers with automatic
-      frame-condition synthesis (`frameVars_disjoint_updates`,
-      `frameVars_cover_all_vars`) and kernel-checked `QntSpec.dictionaryBridge`
-      commutation.
-    - Composes and emits **23** standalone `.qnt` files across all three layers
-      (**7/7 = 100%** of `common/quint/` with zero `sed` remaining in
-      `common/justfile`; **9** `official-gambit/quint/` specs; **7**
-      `modern-design/` specs), verified byte-for-byte for zero drift by
-      `just verify-quint-emit`.
-    - Derives **71** red-team negative mutant modules surgically via
-      `QntSpec.deriveMutant` (25 `common` + 26 `official-gambit` + 20
+    (`lake exe gambit-quint-emit`): **LeanPoo POO-Managed QNT** layer split
+    across decoupled acyclic Lake libraries (`GambitCommon`,
+    `GambitCommonQuint`, `GambitOfficialQuint`, `GambitModernQuint`,
+    `GambitQuintAudit`) and built on upstream `LeanPoo.Quint` (`Spec`, `Emit`,
+    `Cache`, `Runner`):
+    - Encodes all 6 orthogonal architecture traits plus all `common/` and
+      `official-gambit/` protocols and migrated `modern-design/` protocols as
+      composable POO `QntSpec.Mixin` layers with automatic frame-condition
+      synthesis (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and
+      kernel-checked `QntSpec.dictionaryBridge` commutation.
+    - Lazily composes and emits **34** standalone `.qnt` files across all three
+      layers (**7/7 = 100%** of `common/quint/` and **20/20 = 100%** of
+      `official-gambit/quint/` with **zero `sed`** remaining in `common/justfile`
+      or `official-gambit/justfile`, plus **7** `modern-design/` specs),
+      verified byte-for-byte for zero drift by `just verify-quint-emit`
+      (`Thunk`-lazy `runLazyCli` with mtime-preserving writes and `--only`).
+    - Derives **114** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 20
       `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),
       each carrying a kernel-checked `OraclePreserving` proof guaranteeing
       identical state schema and `invAll` oracle.
+    - Executes TLC, Apalache BMC, and all POO mutants via `LeanPoo.Quint.Runner`
+      & `LeanPoo.Quint.Cache` (source+import+toolchain content-addressed
+      `ConstructionCache` receipts, 0 servers on cache hit, host-bounded
+      4-slot Apalache server pool with exclusive slot leases, crash-safe stale
+      JVM reclamation, zero `_apalache-out/` workspace pollution, and atomic
+      single-spec `just verify-spec <name>`).
     - `PooQuintEvalBridge.lean` & `PooQuintKernelWitnesses.lean` provide a pure
       Lean 4 Quint Core AST evaluator (`evalExpr`, `evalAction`,
       `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
       (`evalAction_preserves_frameVars`), action-by-action transition simulation
       proofs linking `QntSpec` AST actions directly to unbounded `GambitCommon`
-      `Protocol` transitions, and 8 pure-`rfl` Lean-kernel red-team
+      `Protocol` transitions, and **14** pure-`rfl` Lean-kernel red-team
       counterexample refutation witnesses across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &

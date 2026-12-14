@@ -21,59 +21,20 @@ verify-lean:
         echo "FAIL: sorryAx or native_decide detected in official-gambit Lean 4 proofs!"; exit 1; \
       fi
 
+# Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
+verify-spec spec:
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --all --only "{{spec}}" --root ..
+
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts perm_alloc_and_still_rc_contracts symkey_intern_and_snapshot_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving device_port_seek_and_close_interleaving fork_reap_promise_will_exit_interleaving; do \
-      echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
-      "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
-    done
-    @for spec in os_db_leaf_mutex_and_device_cleanup foreign_tls_fork_safety_interleaving os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving tls_want_op_and_err_buf_interleaving cte_cas_trace_and_module_config_interleaving official_runtime_trait_contracts; do \
-      echo "=== [POS] Quint TLC Exhaustive (official-gambit, LeanPoo POO QNT): $spec ==="; \
-      "{{QUINT}}" verify --backend=tlc --invariant=invAll "quint/$spec.qnt"; \
-    done
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --tlc --only official-gambit/quint/ --root ..
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): shared_runtime_structures (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/shared_runtime_structures.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): lifecycle_memory_io_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/lifecycle_memory_io_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): perm_alloc_and_still_rc_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/perm_alloc_and_still_rc_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): symkey_intern_and_snapshot_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/symkey_intern_and_snapshot_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): process_reap_and_multivm_gc_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/process_reap_and_multivm_gc_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): will_cleanup_and_user_intr_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/will_cleanup_and_user_intr_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): cache_handler_and_os_db_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/cache_handler_and_os_db_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): os_time_and_cwd_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/os_time_and_cwd_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): tty_mode_stack_and_signals_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/tty_mode_stack_and_signals_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): scheduler_stack_poll_interleaving (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=12 quint/scheduler_stack_poll_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): device_condvar_btq_deq_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/device_condvar_btq_deq_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): os_db_leaf_mutex_and_device_cleanup (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/os_db_leaf_mutex_and_device_cleanup.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): tree_barrier_and_pstate_sync_lifecycle (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/tree_barrier_and_pstate_sync_lifecycle.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): processor_deq_and_start_on_interleaving (max-steps=5) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=5 quint/processor_deq_and_start_on_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): device_port_seek_and_close_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/device_port_seek_and_close_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): tls_want_op_and_err_buf_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/tls_want_op_and_err_buf_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): cte_cas_trace_and_module_config_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/cte_cas_trace_and_module_config_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit): fork_reap_promise_will_exit_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/fork_reap_promise_will_exit_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): foreign_tls_fork_safety_interleaving (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/foreign_tls_fork_safety_interleaving.qnt
-    @echo "=== [POS] Quint Apalache BMC (official-gambit, LeanPoo POO QNT): official_runtime_trait_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/official_runtime_trait_contracts.qnt
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --apalache --only official-gambit/quint/ --root ..
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -160,92 +121,7 @@ verify-cbmc-mutants:
 
 verify-quint-mutants:
     @just -f ../common/justfile verify-quint-mutants
-    @check_qnt() { \
-      local label="$1" expr="$2" src="$3" tmp="quint/.tmp_$4"; \
-      echo "=== [NEG] Quint mutant: $label ==="; \
-      sed "$expr" "$src" > "$tmp"; \
-      if cmp -s "$src" "$tmp"; then \
-        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
-      fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_qnt "gcht rehash vs live cursor" 's/and (gcht_cursors == 0)/and true/' quint/shared_runtime_structures.qnt mut_gcht.qnt; \
-    check_qnt "stranded idle-processor will" 's/p1_wills'\'' = 0,/p1_wills'\'' = p1_wills,/' quint/shared_runtime_structures.qnt mut_will_strand.qnt; \
-    check_qnt "nested will finalization self-deadlock" 's/val skip_nested = true/val skip_nested = false/' quint/shared_runtime_structures.qnt mut_will_reent.qnt; \
-    check_qnt "will guard leaked on call/cc escape" 's/val use_dynamic_wind = true/val use_dynamic_wind = false/' quint/shared_runtime_structures.qnt mut_will_cc.qnt; \
-    check_qnt "unlocked registered-modules lost entry" 's/val cas_ok = (mods_m1 == reg2_snap_m1)/val cas_ok = true/' quint/shared_runtime_structures.qnt mut_mods.qnt; \
-    check_qnt "split-mutex pipe concurrent FIFO corruption" 's/pipe_mutex == "none", \/\/ fixed: shares the SAME mutex as reader/true,/' quint/shared_runtime_structures.qnt mut_pipe.qnt; \
-    check_qnt "priority-set leaked thread lock" 's/prio_lock_held'\'' = false,/prio_lock_held'\'' = true,/' quint/lifecycle_memory_io_contracts.qnt mut_prio.qnt; \
-    check_qnt "unbounded heap resize underflow" 's/val clamped = if (base_calc < lower_bound) lower_bound else base_calc/val clamped = base_calc/' quint/lifecycle_memory_io_contracts.qnt mut_resize.qnt; \
-    check_qnt "os_condvar_select concurrent close UAF" 's/dev_refcount'\'' = dev_refcount + 1,/dev_refcount'\'' = dev_refcount,/' quint/lifecycle_memory_io_contracts.qnt mut_select_uaf.qnt; \
-    check_qnt "ticketlock missing load-acquire" 's/val acquire_fence = true/val acquire_fence = false/' quint/lifecycle_memory_io_contracts.qnt mut_ticketlock_acq.qnt; \
-    check_qnt "unlocked permanent allocator overlap" 's/val use_perm_lock = true/val use_perm_lock = false/' quint/perm_alloc_and_still_rc_contracts.qnt mut_perm_lock.qnt; \
-    check_qnt "unlocked symkey duplicate intern" 's/val use_sym_lock = true/val use_sym_lock = false/' quint/symkey_intern_and_snapshot_contracts.qnt mut_sym_lock.qnt; \
-    check_qnt "unlocked global-var duplicate slot" 's/val use_glo_lock = true/val use_glo_lock = false/' quint/perm_alloc_and_still_rc_contracts.qnt mut_glo_lock.qnt; \
-    check_qnt "non-atomic still-object refcount lost update" 's/val atomic_still_rc = true/val atomic_still_rc = false/' quint/perm_alloc_and_still_rc_contracts.qnt mut_still_rc.qnt; \
-    check_qnt "non-CAS GCHT rehash-clear cursor leak" 's/val cas_clear_rehash = true/val cas_clear_rehash = false/' quint/perm_alloc_and_still_rc_contracts.qnt mut_gcht_clear.qnt; \
-    check_qnt "unlocked symkey foldl missed symbol" 's/val use_snapshot = true/val use_snapshot = false/' quint/symkey_intern_and_snapshot_contracts.qnt mut_sym_fold.qnt; \
-    check_qnt "exact-fit symkey snapshot livelock" 's/val use_geometric_headroom = true/val use_geometric_headroom = false/' quint/symkey_intern_and_snapshot_contracts.qnt mut_snap_livelock.qnt; \
-    check_qnt "sigchld waitpid(-1) steals unregistered child" 's/val defer_reap_to_per_pid = true/val defer_reap_to_per_pid = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_sigchld_steal.qnt; \
-    check_qnt "sigchld handler acquires emulated mutex" 's/val handler_signal_safe = true/val handler_signal_safe = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_sigchld_mut.qnt; \
-    check_qnt "multivm gc unsynchronized global count skips slot" 's/val use_snapshot = true/val use_snapshot = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_multivm_glo.qnt; \
-    check_qnt "shell environ lock held across STW GC" 's/val unlock_before_scm_alloc = true/val unlock_before_scm_alloc = false/' quint/process_reap_and_multivm_gc_contracts.qnt mut_shell_gc.qnt; \
-    check_qnt "non-atomic will-execute double runs action" 's/val use_cas_claim = true/val use_cas_claim = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_will_exec.qnt; \
-    check_qnt "final-will registry take-all gap drops live will on exit" 's/val use_cas_compaction = true/val use_cas_compaction = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_final_will_gap.qnt; \
-    check_qnt "non-atomic exit-cleanup runs twice" 's/val use_cas_cleanup = true/val use_cas_cleanup = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_exit_cleanup.qnt; \
-    check_qnt "blind user-interrupt clear loses concurrent deferral" 's/val use_cas_user_intr = true/val use_cas_user_intr = false/' quint/will_cleanup_and_user_intr_contracts.qnt mut_user_intr_loss.qnt; \
-    check_qnt "reciprocal cache CAS before dynwind leaks box on abort" 's/val arm_before_cas = true/val arm_before_cas = false/' quint/cache_handler_and_os_db_contracts.qnt mut_rcache_leak.qnt; \
-    check_qnt "reciprocal cache blind write downgrades precision" 's/val check_monotonic = true/val check_monotonic = false/' quint/cache_handler_and_os_db_contracts.qnt mut_rcache_down.qnt; \
-    check_qnt "unlocked handler table concurrent rehash race" 's/val use_handler_lock = true/val use_handler_lock = false/' quint/cache_handler_and_os_db_contracts.qnt mut_htbl_race.qnt; \
-    check_qnt "unlocked os_user_name races with os_user_info on static passwd" 's/val uname_uses_user_lock = true/val uname_uses_user_lock = false/' quint/cache_handler_and_os_db_contracts.qnt mut_os_uname_race.qnt; \
-    check_qnt "tree barrier missing release-acquire observes stale sync_op" 's/val use_release_acquire_sync = true/val use_release_acquire_sync = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_barrier_ra.qnt; \
-    check_qnt "sync condvar signal outside mutex races with shrink destroy" 's/val signal_under_sync_mut = true/val signal_under_sync_mut = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_sync_sig.qnt; \
-    check_qnt "vm resize growth failure leaks target_processor_count and intr_mut" 's/val restore_target_and_clean_intr_on_fail = true/val restore_target_and_clean_intr_on_fail = false/' quint/tree_barrier_and_pstate_sync_lifecycle.qnt mut_resize_fail.qnt; \
-    check_qnt "deq remove stale links wipe live idle processors" 's/val reset_links_on_remove = true/val reset_links_on_remove = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_deq_stale_links.qnt; \
-    check_qnt "wake-up-one-processor TOCTOU double-wakes same idle core" 's/val atomic_pop_in_wakeup_one = true/val atomic_pop_in_wakeup_one = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_wakeup_toctou.qnt; \
-    check_qnt "thread-start-on unlocked btq insert races with scheduler" 's/val lock_processor_in_start_on = true/val lock_processor_in_start_on = false/' quint/processor_deq_and_start_on_interleaving.qnt mut_start_on_unlocked.qnt; \
-    check_qnt "unlocked port byte-position seek corrupts buffers" 's/val seek_uses_port_mutex_and_recheck = true/val seek_uses_port_mutex_and_recheck = false/' quint/device_port_seek_and_close_interleaving.qnt mut_port_seek_unlocked.qnt; \
-    check_qnt "close-device omits condvar wakeup stranding io waiter" 's/val close_signals_device_condvar = true/val close_signals_device_condvar = false/' quint/device_port_seek_and_close_interleaving.qnt mut_close_no_signal.qnt; \
-    check_qnt "fork child locks heartbeat_mut causing deadlock" 's/val fork_child_lock_free = true/val fork_child_lock_free = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_fork_hb.qnt; \
-    check_qnt "retained middle promise grows unbounded forwarding chain" 's/val promise_absorb_into_root = true/val promise_absorb_into_root = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_prom_chain.qnt; \
-    check_qnt "sigchld sweep ignores registered exited children" 's/val sweep_registered_and_recheck_orphan = true/val sweep_registered_and_recheck_orphan = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_reg_zombie.qnt; \
-    check_qnt "emulated-sync signal handler locks or drops producer fence" 's/val signal_lock_free_and_prod_fenced = true/val signal_lock_free_and_prod_fenced = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_sig_emul.qnt; \
-    check_qnt "will claim races with plain action/testator loads" 's/val will_atomic_protocol = true/val will_atomic_protocol = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_will_plain.qnt; \
-    check_qnt "competing exit skips unfinished cleanup jobs" 's/val exit_three_state_wait = true/val exit_three_state_wait = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_exit_early.qnt; \
-    check_poo_qnt() { \
-      local label="$1" mod="$2" src="$3"; \
-      echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
-      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
-        echo "FAIL: $label ($mod) escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
-    }; \
-    check_poo_qnt "os db leaf mutex held across STW GC allocation" neg_osdb_lock_across_gc quint/os_db_leaf_mutex_and_device_cleanup.qnt; \
-    check_poo_qnt "device cleanup early return leaks WR fd and refcount" neg_devclean_early_return_leak quint/os_db_leaf_mutex_and_device_cleanup.qnt; \
-    check_poo_qnt "device group cleanup breaks on error leaving dangling group ptr" neg_devgrp_break_on_err quint/os_db_leaf_mutex_and_device_cleanup.qnt; \
-    check_poo_qnt "non-atomic foreign release double-frees or passes NULL" neg_foreign_release_nonatomic quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "zeroing foreign ptr before CAS causes torn NULL release" neg_foreign_ptr_cleared_before_cas quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "non-atomic openssl_initialized allows dual init" neg_openssl_dual_init quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "openssl init error wedges state at 1 without rollback" neg_openssl_no_rollback quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "process fork without post-publish poll strands zombie" neg_fork_no_post_publish_poll quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "process signal without NULL guard crashes on released dev" neg_process_signal_null_deref quint/foreign_tls_fork_safety_interleaving.qnt; \
-    check_poo_qnt "win32 boolean heartbeat mask clobber disables timer" neg_hb_boolean_mask_clobber quint/os_time_and_cwd_interleaving.qnt; \
-    check_poo_qnt "unlocked set_heartbeat_interval diverges cached vs kernel timer" neg_hb_unlocked_interval quint/os_time_and_cwd_interleaving.qnt; \
-    check_poo_qnt "unlocked set_current_directory races with path_normalize chdir" neg_cwd_unlocked_set quint/os_time_and_cwd_interleaving.qnt; \
-    check_poo_qnt "unlocked tty mode_save_stack in-place reversal race" neg_tty_unlocked_stack_reversal quint/tty_mode_stack_and_signals_interleaving.qnt; \
-    check_poo_qnt "sigwinch walks reversing mode_save_stack in signal handler" neg_tty_sigwinch_walks_stack quint/tty_mode_stack_and_signals_interleaving.qnt; \
-    check_poo_qnt "sigcont calls mode_restore directly in signal handler" neg_tty_sigcont_direct_restore quint/tty_mode_stack_and_signals_interleaving.qnt; \
-    check_poo_qnt "thread resume without stack-limit poll smashes msection header" neg_sched_no_stack_poll_on_resume quint/scheduler_stack_poll_interleaving.qnt; \
-    check_poo_qnt "device condvar unlocked btq-deq detach tears peer processor deq" neg_devcv_unlocked_condvar quint/device_condvar_btq_deq_interleaving.qnt; \
-    check_poo_qnt "device condvar detach without processor lock" neg_devcv_unlocked_proc quint/device_condvar_btq_deq_interleaving.qnt; \
-    check_poo_qnt "device condvar drops lock between detach and signal" neg_devcv_gap_before_signal quint/device_condvar_btq_deq_interleaving.qnt; \
-    check_poo_qnt "openssl select uninit want_op or tls close race" neg_tls_nonatomic_want_op quint/tls_want_op_and_err_buf_interleaving.qnt; \
-    check_poo_qnt "static error buffer corrupted under concurrent error formatting" neg_static_err_buf_clobber quint/tls_want_op_and_err_buf_interleaving.qnt; \
-    check_poo_qnt "unlocked top-cte RMW drops concurrent macro" neg_cte_unlocked_rmw quint/cte_cas_trace_and_module_config_interleaving.qnt; \
-    check_poo_qnt "unlocked trace/break hook clobbers concurrent flag" neg_trace_break_unlocked quint/cte_cas_trace_and_module_config_interleaving.qnt; \
-    check_poo_qnt "unlocked module-config RMW drops concurrent entry" neg_module_config_unlocked quint/cte_cas_trace_and_module_config_interleaving.qnt; \
-    check_poo_qnt "official cache serve before monotonic publication" neg_official_cache_serve_unpublished quint/official_runtime_trait_contracts.qnt; \
-    check_poo_qnt "official os_db/still_rc GC safepoint under leaf lock" neg_official_os_db_gc_under_leaf quint/official_runtime_trait_contracts.qnt
+    "{{LAKE}}" --dir .. build gambit-quint-emit
+    "{{LAKE}}" --dir .. exe gambit-quint-emit --verify --mutants --only official-gambit/quint/ --root ..
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

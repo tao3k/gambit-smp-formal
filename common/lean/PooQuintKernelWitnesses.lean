@@ -2,6 +2,10 @@ import PooQuintEvalBridge
 import PooQuintCommonInterruptAndAbandon
 import PooQuintOfficialTimeTtySched
 import PooQuintOfficialIoAndCte
+import PooQuintOfficialSyncPortFork
+import PooQuintOfficialWillCacheReap
+import PooQuintOfficialMemSymkeyDeq
+import PooQuintOfficialLifecycleShared
 import PooQuintModernDomainSpecs
 
 /-!
@@ -19,6 +23,10 @@ open Gambit.Common.PooQuintEvalBridge
 open Gambit.Common.PooQuintCommonInterruptAndAbandon
 open Gambit.Common.PooQuintOfficialTimeTtySched
 open Gambit.Common.PooQuintOfficialIoAndCte
+open Gambit.Common.PooQuintOfficialSyncPortFork
+open Gambit.Common.PooQuintOfficialWillCacheReap
+open Gambit.Common.PooQuintOfficialMemSymkeyDeq
+open Gambit.Common.PooQuintOfficialLifecycleShared
 open Gambit.Common.PooQuintModernDomainSpecs
 
 /-- All 12 newly migrated positive POO Quint specs satisfy `invAll` at `init`. -/
@@ -80,6 +88,66 @@ theorem neg_callback_seal_with_live_child_refuted_in_lean :
     `inv_no_precommit_activation` in 1 step. -/
 theorem neg_cw_activate_before_commit_refuted_in_lean :
     runTraceInv negCwActivateBeforeCommit ["w2_activate"] = some false :=
+  rfl
+
+/-- All 11 remaining official Gambit POO Quint specs satisfy `invAll` at `init`. -/
+theorem official_complete_specs_init_inv_ok :
+    runTraceInv treeBarrierSyncPositiveSpec [] = some true ∧
+    runTraceInv devicePortSeekClosePositiveSpec [] = some true ∧
+    runTraceInv forkReapPromiseWillExitPositiveSpec [] = some true ∧
+    runTraceInv willCleanupUserIntrPositiveSpec [] = some true ∧
+    runTraceInv cacheHandlerOsDbPositiveSpec [] = some true ∧
+    runTraceInv processReapMultiVmGcPositiveSpec [] = some true ∧
+    runTraceInv permAllocStillRcPositiveSpec [] = some true ∧
+    runTraceInv symkeyInternSnapshotPositiveSpec [] = some true ∧
+    runTraceInv processorDeqStartOnPositiveSpec [] = some true ∧
+    runTraceInv lifecycleMemoryIoPositiveSpec [] = some true ∧
+    runTraceInv sharedRuntimeStructuresPositiveSpec [] = some true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Official red-team witness: `negSyncSignalOutsideMutex` hits use-after-destroy
+    in 4 steps when P3 shrinks & destroys `sync_cv` before P1 signals. -/
+theorem neg_sync_signal_outside_mutex_refuted_in_lean :
+    runTraceInv negSyncSignalOutsideMutex
+      [ "p1_lock_write_and_publish", "p3_spin_receive_and_read",
+        "p3_cleanup_sync_and_exit", "p1_signal_and_unlock" ] = some false :=
+  rfl
+
+set_option maxRecDepth 4096 in
+/-- Official red-team witness: `negDeqStaleLinks` corrupts the concrete 4-node
+    `vm.processor-deq` ring in 4 steps via stale `prev`/`next` links on re-removal. -/
+theorem neg_deq_stale_links_refuted_in_lean :
+    runTraceInv negDeqStaleLinks
+      ["wait_enter_p1", "wait_enter_p2", "claim_idle_head", "wait_exit_p1"] = some false :=
+  rfl
+
+set_option maxRecDepth 4096 in
+/-- Official red-team witness: `negWakeupOneToctou` double-wakes the same idle
+    processor during one sleep cycle in 3 steps. -/
+theorem neg_wakeup_one_toctou_refuted_in_lean :
+    runTraceInv negWakeupOneToctou
+      ["wait_enter_p1", "wakeup_one", "wakeup_one"] = some false :=
+  rfl
+
+/-- Official red-team witness: `negSelectConcurrentCloseUaf` triggers UAF in 2 steps
+    when `concurrent_close_release` frees a device borrowed without refcount inc. -/
+theorem neg_select_concurrent_close_uaf_refuted_in_lean :
+    runTraceInv negSelectConcurrentCloseUaf
+      ["select1_borrow_and_enter", "concurrent_close_release"] = some false :=
+  rfl
+
+/-- Official red-team witness: `negGchtRehashVsCursor` violates GCHT RW-lock
+    exclusion in 2 steps when rehash starts while a cursor is pinned. -/
+theorem neg_gcht_rehash_vs_cursor_refuted_in_lean :
+    runTraceInv negGchtRehashVsCursor
+      ["gcht_cursor_pin", "gcht_start_rehash"] = some false :=
+  rfl
+
+/-- Official red-team witness: `negModulesUnlockedLoss` loses a concurrent module
+    registration in 4 steps when CAS check is dropped. -/
+theorem neg_modules_unlocked_loss_refuted_in_lean :
+    runTraceInv negModulesUnlockedLoss
+      ["mod_reg1_load", "mod_reg2_load", "mod_reg1_cas", "mod_reg2_cas"] = some false :=
   rfl
 
 end Gambit.Common.PooQuintKernelWitnesses

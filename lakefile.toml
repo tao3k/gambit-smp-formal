@@ -1,13 +1,21 @@
 name = "GambitSmpFormal"
 version = "0.2.0"
-defaultTargets = ["GambitCommon", "GambitOfficial", "GambitModern"]
+defaultTargets = [
+  "GambitCommon",
+  "GambitCommonQuint",
+  "GambitOfficialQuint",
+  "GambitModernQuint",
+  "GambitQuintAudit",
+  "GambitOfficial",
+  "GambitModern",
+]
 
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "d854ab1867822629326d746434e0bf206a134310"
+rev = "1bd9a9a0a61f042e64ba9fa10b0cd44b838c36e4"
 
-# GC-agnostic shared SMP protocol & LeanPoo proof-reuse / functional contract layer
+# GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
 name = "GambitCommon"
 srcDir = "common/lean"
@@ -19,19 +27,48 @@ roots = [
   "RuntimeArchitectureTraits",
   "RuntimeCapabilityDispatch",
   "PooQuintTraits",
-  "PooQuintTrackSpecs",
-  "PooQuintCommonProtocols",
-  "PooQuintCommonInterruptAndAbandon",
-  "PooQuintDomainSpecs",
-  "PooQuintOfficialTimeTtySched",
-  "PooQuintOfficialIoAndCte",
-  "PooQuintModernDomainSpecs",
   "PooQuintEvalBridge",
-  "PooQuintKernelWitnesses",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
   "IntrusiveRingAlgebra",
+]
+
+# Fine-grained POO-Quint specification libraries (decoupled per track to avoid full rebuilds)
+[[lean_lib]]
+name = "GambitCommonQuint"
+srcDir = "common/lean"
+roots = [
+  "PooQuintCommonProtocols",
+  "PooQuintCommonInterruptAndAbandon",
+]
+
+[[lean_lib]]
+name = "GambitOfficialQuint"
+srcDir = "common/lean"
+roots = [
+  "PooQuintTrackSpecs",
+  "PooQuintDomainSpecs",
+  "PooQuintOfficialTimeTtySched",
+  "PooQuintOfficialIoAndCte",
+  "PooQuintOfficialSyncPortFork",
+  "PooQuintOfficialWillCacheReap",
+  "PooQuintOfficialMemSymkeyDeq",
+  "PooQuintOfficialLifecycleShared",
+]
+
+[[lean_lib]]
+name = "GambitModernQuint"
+srcDir = "common/lean"
+roots = [
+  "PooQuintModernDomainSpecs",
+]
+
+[[lean_lib]]
+name = "GambitQuintAudit"
+srcDir = "common/lean"
+roots = [
+  "PooQuintKernelWitnesses",
   "VerifyCommon",
 ]
 
