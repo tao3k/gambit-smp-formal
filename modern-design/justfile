@@ -73,29 +73,14 @@ verify-lean:
 
 verify-quint-tlc-only:
     ../scripts/quint-runner.sh --verify --tlc --only modern-design/ --root .. --workers 4
-    @just generational-nursery verify-quint-tlc
     @just concurrent-major verify-quint-tlc
     @just lxr-immix verify-quint-tlc
     @just dynamic-domains verify-quint-tlc
-    @just io-reactor verify-quint-tlc
     @just srfi-230 verify-quint-tlc
-    @just gc-pacing-and-refc verify-quint-tlc
     @just effect-handlers verify-quint-tlc
     @just fiber-nurseries verify-quint-tlc
     @just parallel-futures verify-quint-tlc
     @just generators-and-unwind verify-quint-tlc
-    @just heterogeneous-parker-and-affinity verify-quint-tlc
-    @just multishot-replay-and-capabilities verify-quint-tlc
-    @just allocation-ticket-and-capture verify-quint-tlc
-    @just vm-registry-and-resize-transaction verify-quint-tlc
-    @just converter-owner-bridge-and-escape verify-quint-tlc
-    @just chain-seal-and-derivation verify-quint-tlc
-    @just continuation-restore-and-guards verify-quint-tlc
-    @just frame-activation-and-commit verify-quint-tlc
-    @just rc-storage-and-grace verify-quint-tlc
-    @just runtime-tls-and-image-enrollment verify-quint-tlc
-    @just sfun-admission-and-section-leases verify-quint-tlc
-    @just global-unload-and-module-handles verify-quint-tlc
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
@@ -103,26 +88,11 @@ verify-quint-tlc:
 
 verify-quint-apalache-only:
     ../scripts/quint-runner.sh --verify --apalache --only modern-design/ --root .. --workers 4
-    @just generational-nursery verify-quint-apalache
     @just dynamic-domains verify-quint-apalache
-    @just io-reactor verify-quint-apalache
-    @just gc-pacing-and-refc verify-quint-apalache
     @just effect-handlers verify-quint-apalache
     @just fiber-nurseries verify-quint-apalache
     @just parallel-futures verify-quint-apalache
     @just generators-and-unwind verify-quint-apalache
-    @just heterogeneous-parker-and-affinity verify-quint-apalache
-    @just multishot-replay-and-capabilities verify-quint-apalache
-    @just allocation-ticket-and-capture verify-quint-apalache
-    @just vm-registry-and-resize-transaction verify-quint-apalache
-    @just converter-owner-bridge-and-escape verify-quint-apalache
-    @just chain-seal-and-derivation verify-quint-apalache
-    @just continuation-restore-and-guards verify-quint-apalache
-    @just frame-activation-and-commit verify-quint-apalache
-    @just rc-storage-and-grace verify-quint-apalache
-    @just runtime-tls-and-image-enrollment verify-quint-apalache
-    @just sfun-admission-and-section-leases verify-quint-apalache
-    @just global-unload-and-module-handles verify-quint-apalache
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
@@ -165,33 +135,20 @@ verify-poo-quint-mutants:
 
 verify-mutants-only:
     @just verify-poo-quint-mutants
-    @just generational-nursery verify-mutants
+    @just generational-nursery verify-cbmc-mutants
     @just concurrent-major verify-mutants
     @just lxr-immix verify-mutants
     @just dynamic-domains verify-mutants
-    @just io-reactor verify-mutants
+    @just io-reactor verify-cbmc-mutants
     @just srfi-230 verify-mutants
     @just srfi-226-fibers verify-mutants
     @just fiber-channels verify-mutants
     @just work-stealing verify-mutants
-    @just gc-pacing-and-refc verify-mutants
     @just effect-handlers verify-mutants
     @just adaptive-heap-scaling verify-mutants
     @just fiber-nurseries verify-mutants
     @just parallel-futures verify-mutants
     @just generators-and-unwind verify-mutants
-    @just heterogeneous-parker-and-affinity verify-mutants
-    @just multishot-replay-and-capabilities verify-mutants
-    @just allocation-ticket-and-capture verify-mutants
-    @just vm-registry-and-resize-transaction verify-mutants
-    @just converter-owner-bridge-and-escape verify-mutants
-    @just chain-seal-and-derivation verify-mutants
-    @just continuation-restore-and-guards verify-mutants
-    @just frame-activation-and-commit verify-mutants
-    @just rc-storage-and-grace verify-mutants
-    @just runtime-tls-and-image-enrollment verify-mutants
-    @just sfun-admission-and-section-leases verify-mutants
-    @just global-unload-and-module-handles verify-mutants
 
 verify-mutants:
     @just -f ../common/justfile verify-mutants

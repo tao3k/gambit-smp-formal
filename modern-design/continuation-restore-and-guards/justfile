@@ -1,27 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/continuation-restore-and-guards) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/continuation_restore_guards_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only continuation_restore_guards_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/continuation-restore-and-guards) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/continuation_restore_guards_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only continuation_restore_guards_interleaving --root ../..
 
 verify-mutants:
-    @for pair in \
-      "restore_headroom|s/val require_headroom_bounds = true/val require_headroom_bounds = false/" \
-      "restore_oversize_accept|s/val forbid_accept_on_oversize_or_fail = true/val forbid_accept_on_oversize_or_fail = false/" \
-      "restore_mutate_frozen|s/val deny_frozen_mutation = true/val deny_frozen_mutation = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_cr_${lbl}.qnt"; \
-      sed "$expr" quint/continuation_restore_guards_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/continuation_restore_guards_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only continuation_restore_guards_interleaving --root ../..

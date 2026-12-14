@@ -1,27 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
-TMPDIR := env("TMPDIR", "/tmp")
-
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/converter-owner-bridge-and-escape) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/converter_owner_bridge_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only converter_owner_bridge_interleaving --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/converter-owner-bridge-and-escape) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/converter_owner_bridge_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only converter_owner_bridge_interleaving --root ../..
 
 verify-mutants:
-    @for pair in \
-      "sign_with_live_borrower|s/val require_zero_borrowers_for_sign = true/val require_zero_borrowers_for_sign = false/" \
-      "close_before_final_use|s/val require_final_sign_for_owner_close = true/val require_final_sign_for_owner_close = false/" \
-      "reuse_after_owner_close|s/val invalidate_on_owner_close = true/val invalidate_on_owner_close = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_cb_${lbl}.qnt"; \
-      sed "$expr" quint/converter_owner_bridge_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/converter_owner_bridge_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only converter_owner_bridge_interleaving --root ../..

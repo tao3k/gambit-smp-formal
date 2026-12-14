@@ -18,6 +18,13 @@ import PooQuintModernCustodyEmission
 import PooQuintModernHostSplitAnchor
 import PooQuintModernTablesLedgerEscrow
 import PooQuintModernDrainFfiWill
+import PooQuintModernParkerPacing
+import PooQuintModernIoReactor
+import PooQuintModernBridgeUnload
+import PooQuintModernTlsSfunAlloc
+import PooQuintModernFrameResize
+import PooQuintModernContMultishot
+import PooQuintModernSealGraceNursery
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -53,6 +60,13 @@ open Gambit.Common.PooQuintModernCustodyEmission
 open Gambit.Common.PooQuintModernHostSplitAnchor
 open Gambit.Common.PooQuintModernTablesLedgerEscrow
 open Gambit.Common.PooQuintModernDrainFfiWill
+open Gambit.Common.PooQuintModernParkerPacing
+open Gambit.Common.PooQuintModernIoReactor
+open Gambit.Common.PooQuintModernBridgeUnload
+open Gambit.Common.PooQuintModernTlsSfunAlloc
+open Gambit.Common.PooQuintModernFrameResize
+open Gambit.Common.PooQuintModernContMultishot
+open Gambit.Common.PooQuintModernSealGraceNursery
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
     (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect) :
@@ -119,7 +133,7 @@ private def verifyTargets : List LazyVerifyTarget :=
       "lifecycle_memory_io_contracts" 10 (fun _ => lifecycleMemoryIoProjection),
     mkTarget "official-gambit/quint/shared_runtime_structures.qnt"
       "shared_runtime_structures" 12 (fun _ => sharedRuntimeStructuresProjection),
-    -- Modern Design track (26 POO-QNT specs)
+    -- Modern Design track (41 POO-QNT specs)
     mkTarget "modern-design/quint/modern_runtime_trait_contracts.qnt"
       "modern_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
     mkTarget "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
@@ -171,7 +185,37 @@ private def verifyTargets : List LazyVerifyTarget :=
     mkTarget "modern-design/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt"
       "weak_admission_coverage_interleaving" 10 (fun _ => weakAdmissionCoverageProjection),
     mkTarget "modern-design/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt"
-      "will_cut_drain_interleaving" 10 (fun _ => willCutDrainProjection) ]
+      "will_cut_drain_interleaving" 10 (fun _ => willCutDrainProjection),
+    mkTarget "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt"
+      "dekker_parker_interleaving" 8 (fun _ => dekkerParkerProjection),
+    mkTarget "modern-design/gc-pacing-and-refc/quint/gc_pacing_and_refc_contracts.qnt"
+      "gc_pacing_and_refc_contracts" 8 (fun _ => gcPacingRefcProjection),
+    mkTarget "modern-design/io-reactor/quint/evented_io_reactor_park_contracts.qnt"
+      "evented_io_reactor_park_contracts" 8 (fun _ => eventedIoReactorProjection),
+    mkTarget "modern-design/converter-owner-bridge-and-escape/quint/converter_owner_bridge_interleaving.qnt"
+      "converter_owner_bridge_interleaving" 10 (fun _ => converterOwnerBridgeProjection),
+    mkTarget "modern-design/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt"
+      "global_unload_module_handle_interleaving" 10 (fun _ => globalUnloadModuleHandleProjection),
+    mkTarget "modern-design/runtime-tls-and-image-enrollment/quint/runtime_tls_image_interleaving.qnt"
+      "runtime_tls_image_interleaving" 10 (fun _ => runtimeTlsImageProjection),
+    mkTarget "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt"
+      "sfun_admission_leases_interleaving" 10 (fun _ => sfunAdmissionLeasesProjection),
+    mkTarget "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt"
+      "allocation_ticket_capture_interleaving" 10 (fun _ => allocationTicketCaptureProjection),
+    mkTarget "modern-design/frame-activation-and-commit/quint/frame_activation_commit_interleaving.qnt"
+      "frame_activation_commit_interleaving" 10 (fun _ => frameActivationCommitProjection),
+    mkTarget "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt"
+      "vm_registry_resize_interleaving" 10 (fun _ => vmRegistryResizeProjection),
+    mkTarget "modern-design/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt"
+      "continuation_restore_guards_interleaving" 10 (fun _ => continuationRestoreGuardsProjection),
+    mkTarget "modern-design/multishot-replay-and-capabilities/quint/multishot_freeze_and_cap_interleaving.qnt"
+      "multishot_freeze_and_cap_interleaving" 8 (fun _ => multishotFreezeCapProjection),
+    mkTarget "modern-design/chain-seal-and-derivation/quint/chain_seal_derivation_interleaving.qnt"
+      "chain_seal_derivation_interleaving" 10 (fun _ => chainSealDerivationProjection),
+    mkTarget "modern-design/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt"
+      "rc_storage_grace_interleaving" 10 (fun _ => rcStorageGraceProjection),
+    mkTarget "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt"
+      "generational_nursery_contracts" 10 (fun _ => generationalNurseryProjection) ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>

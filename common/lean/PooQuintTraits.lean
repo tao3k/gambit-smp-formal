@@ -37,6 +37,23 @@ open Gambit.Common.RuntimeArchitectureTraits
 def composeMixins (ms : List QntSpec.Mixin) : QntSpec.Mixin :=
   ms.foldr LeanPoo.Prototype.compose LeanPoo.Prototype.identity
 
+/-- Reusable Trait 1 (`ownership_transfer_inv`) expression builder for self-contained specs. -/
+def ownershipTransferInvExpr (claimable payloadLive claimCount nullCall : QntExpr) : QntExpr :=
+  (claimCount.le (.int 1)).and
+    ((claimable.eq (claimCount.eq (.int 0))).and
+      ((claimable.implies payloadLive).and nullCall.not))
+
+/-- Reusable Trait 3 (`refcount_reclamation_inv`) expression builder for self-contained specs. -/
+def refcountReclamationInvExpr
+    (baseAlive borrows reclaimed reclaimCount uaf : QntExpr) : QntExpr :=
+  (reclaimCount.le (.int 1)).and
+    ((reclaimed.eq (reclaimCount.eq (.int 1))).and
+      ((reclaimed.implies (baseAlive.not.and (borrows.eq (.int 0)))).and uaf.not))
+
+/-- Reusable Trait 4 (`safepoint_lock_inv`) expression builder for self-contained specs. -/
+def safepointLockInvExpr (leafHolders gcActive deadlock : QntExpr) : QntExpr :=
+  (gcActive.implies (leafHolders.eq (.int 0))).and deadlock.not
+
 /-! ## 1. Six Composable POO Architectural Trait Layers (`QntSpec.Mixin`) -/
 
 /-- Trait 1 POO layer: exclusive atomic ownership transfer (single-winner claim). -/

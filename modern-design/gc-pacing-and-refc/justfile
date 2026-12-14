@@ -1,6 +1,5 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
 LEAN := env("LEAN", "lean")
 
 verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-mutants
@@ -15,15 +14,12 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (modern-design/gc-pacing-and-refc): gc_pacing_and_refc_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=safe quint/gc_pacing_and_refc_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only gc_pacing_and_refc_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/gc-pacing-and-refc): gc_pacing_and_refc_contracts (max-steps=8) ==="
-    "{{QUINT}}" verify --invariant=safe --max-steps=8 quint/gc_pacing_and_refc_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only gc_pacing_and_refc_contracts --root ../..
 
 verify-quint-mutants:
-    @echo "=== [NEG] Quint Test Mutants (modern-design/gc-pacing-and-refc): 6 mutants ==="
-    "{{QUINT}}" test --backend=typescript quint/gc_pacing_and_refc_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only gc_pacing_and_refc_contracts --root ../..
 
 verify-mutants: verify-quint-mutants

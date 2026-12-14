@@ -48,7 +48,11 @@ at:
     `PooQuintModernDomainSpecs.lean`, `PooQuintModernObserverCapacity.lean`,
     `PooQuintModernCatcherCursor.lean`, `PooQuintModernCustodyEmission.lean`,
     `PooQuintModernHostSplitAnchor.lean`, `PooQuintModernTablesLedgerEscrow.lean`,
-    `PooQuintModernDrainFfiWill.lean`, `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
+    `PooQuintModernDrainFfiWill.lean`, `PooQuintModernParkerPacing.lean`,
+    `PooQuintModernIoReactor.lean`, `PooQuintModernBridgeUnload.lean`,
+    `PooQuintModernTlsSfunAlloc.lean`, `PooQuintModernFrameResize.lean`,
+    `PooQuintModernContMultishot.lean`, `PooQuintModernSealGraceNursery.lean`,
+    `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
     `QuintEmitMain.lean` (`lake exe gambit-quint-emit` /
     `scripts/quint-runner.sh`): **LeanPoo POO-Managed QNT** layer split
     across decoupled acyclic Lake libraries (`GambitCommon`,
@@ -60,15 +64,15 @@ at:
       composable POO `QntSpec.Mixin` layers with automatic frame-condition
       synthesis (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and
       kernel-checked `QntSpec.dictionaryBridge` commutation.
-    - Lazily composes and emits **53** standalone `.qnt` files across all three
+    - Lazily composes and emits **68** standalone `.qnt` files across all three
       layers (**7/7 = 100%** of `common/quint/`, **20/20 = 100%** of
-      `official-gambit/quint/`, and **26/49 = 53%** of `modern-design/` with
+      `official-gambit/quint/`, and **41/49 = 84%** of `modern-design/` with
       **zero `sed`** remaining in `common/justfile`, `official-gambit/justfile`,
-      or any of the 25 migrated `modern-design/*/justfile`s), verified
+      or any of the 40 migrated `modern-design/*/justfile`s), verified
       byte-for-byte for zero drift by `just verify-quint-emit` (`Thunk`-lazy
       `runLazyCli` with mtime-preserving writes and `--only`).
-    - Derives **171** red-team negative mutant modules surgically via
-      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 77
+    - Derives **225** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 131
       `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),
       each carrying a kernel-checked `OraclePreserving` proof guaranteeing
       identical state schema and `invAll` oracle.
@@ -84,7 +88,7 @@ at:
       `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
       (`evalAction_preserves_frameVars`), action-by-action transition simulation
       proofs linking `QntSpec` AST actions directly to unbounded `GambitCommon`
-      `Protocol` transitions, and **24** pure-`rfl` Lean-kernel red-team
+      `Protocol` transitions, and **39** pure-`rfl` Lean-kernel red-team
       counterexample refutation witnesses across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &

@@ -1,12 +1,11 @@
 # Modular verification recipes for Heterogeneous Parker & Affinity.
 # Zero-Mirror separation:
 #   - Lean 4 + LeanPoo: unbounded scheduling laws & certificate reuse
-#   - Quint (TLC + Apalache + mutants): multi-actor Dekker & permit interleavings
+#   - Quint (TLC + Apalache + POO mutants via quint-runner.sh): multi-actor Dekker & permit interleavings
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-LAKE  := env_var_or_default("LAKE", "lake")
-QUINT := env_var_or_default("QUINT", "quint")
+LAKE := env_var_or_default("LAKE", "lake")
 
 default: verify
 
@@ -16,17 +15,10 @@ verify-lean:
     "{{LAKE}}" --dir ../.. build HeterogeneousSchedulingLaws
 
 verify-quint-tlc:
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/dekker_parker_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only dekker_parker_interleaving --root ../..
 
 verify-quint-apalache:
-    "{{QUINT}}" verify --backend=apalache --max-steps=8 --invariant=inv_all quint/dekker_parker_interleaving.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only dekker_parker_interleaving --root ../..
 
 verify-mutants:
-    @set -e; \
-    for s in step_mutant_dekker step_mutant_permit step_mutant_wake; do \
-      if "{{QUINT}}" verify --backend=tlc --step="$s" --invariant=inv_all quint/dekker_parker_interleaving.qnt >/dev/null 2>&1; then \
-        echo "FAIL: mutant $s was NOT caught!"; exit 1; \
-      else \
-        echo "  [NEG-CAUGHT] dekker_parker_interleaving :: $s"; \
-      fi; \
-    done
+    ../../scripts/quint-runner.sh --verify --mutants --only dekker_parker_interleaving --root ../..

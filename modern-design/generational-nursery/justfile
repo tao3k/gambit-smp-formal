@@ -1,9 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-QUINT := env("QUINT", "quint")
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
-TMPDIR := env("TMPDIR", "/tmp")
 CBMC_FLAGS := env("CBMC_FLAGS", "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20")
 
 # Verify generational nursery & write-barrier domain standalone
@@ -19,12 +17,10 @@ verify-lean out_dir="":
     fi
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (generational-nursery): generational_nursery_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/generational_nursery_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only generational_nursery_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (generational-nursery): generational_nursery_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/generational_nursery_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only generational_nursery_contracts --root ../..
 
 verify-cbmc:
     @echo "=== [POS] CBMC Symbolic (generational-nursery): generational_nursery_cbmc ==="
@@ -42,20 +38,6 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_REMSET_CAP_OVERFLOW -DMUTANT_REMSET_CAP_OVERFLOW --signed-overflow-check --unwind 20 cbmc/generational_nursery_cbmc.c
 
 verify-quint-mutants:
-    @check_qnt() { \
-      local label="$1" expr="$2" tmp="{{TMPDIR}}/$3"; \
-      echo "=== [NEG] Quint mutant: $label ==="; \
-      sed "$expr" quint/generational_nursery_contracts.qnt > "$tmp"; \
-      if cmp -s quint/generational_nursery_contracts.qnt "$tmp"; then \
-        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
-      fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_qnt "missing generational write barrier" 's/val run_write_barrier = true/val run_write_barrier = false/' mut_md_wb.qnt; \
-    check_qnt "missing local_young_escaped_ cross-core UAF" 's/val set_escape_flag = true/val set_escape_flag = false/' mut_md_esc.qnt; \
-    check_qnt "local nursery sweep after conservative abort" 's/val skip_sweep_on_abort = true/val skip_sweep_on_abort = false/' mut_md_abort.qnt; \
-    check_qnt "local nursery executed during concurrent major GC" 's/val check_major_guard = true/val check_major_guard = false/' mut_md_major.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only generational_nursery_contracts --root ../..
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants

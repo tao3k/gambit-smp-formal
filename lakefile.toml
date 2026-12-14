@@ -68,6 +68,13 @@ roots = [
   "PooQuintModernHostSplitAnchor",
   "PooQuintModernTablesLedgerEscrow",
   "PooQuintModernDrainFfiWill",
+  "PooQuintModernParkerPacing",
+  "PooQuintModernIoReactor",
+  "PooQuintModernBridgeUnload",
+  "PooQuintModernTlsSfunAlloc",
+  "PooQuintModernFrameResize",
+  "PooQuintModernContMultishot",
+  "PooQuintModernSealGraceNursery",
 ]
 
 [[lean_lib]]
