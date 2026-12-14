@@ -39,11 +39,14 @@ at:
     homomorphisms** (all 6 traits × both `official-gambit/` and
     `modern-design/`), projected to Quint via reusable `PooQuintTraits.lean`
     combinators across all **76/76 (100%)** POO-managed specs.
-  - `PooQuintTraits.lean`, `PooQuintTrackSpecs.lean`, `PooQuintCommonProtocols.lean`,
-    `PooQuintCommonInterruptAndAbandon.lean`, `PooQuintOfficialDomainSpecs.lean`,
+  - `PooQuintTraits.lean`, `PooQuintTrackSpecs.lean`, `PooQuintCommonSmpAndSched.lean`,
+    `PooQuintCommonPromiseMultiChild.lean`, `PooQuintCommonAbandonLockOrder.lean`,
+    `PooQuintCommonInterruptDelivery.lean`, `PooQuintOfficialDomainSpecs.lean`,
     `PooQuintOfficialTimeTtySched.lean`, `PooQuintOfficialIoAndCte.lean`,
-    `PooQuintOfficialSyncPortFork.lean`, `PooQuintOfficialWillCacheReap.lean`,
-    `PooQuintOfficialMemSymkeyDeq.lean`, `PooQuintOfficialLifecycleShared.lean`,
+    `PooQuintOfficialSyncAndPort.lean`, `PooQuintOfficialForkLifecycle.lean`,
+    `PooQuintOfficialWillCleanup.lean`, `PooQuintOfficialCacheAndReap.lean`,
+    `PooQuintOfficialMemAndSymkey.lean`, `PooQuintOfficialProcessorDeq.lean`,
+    `PooQuintOfficialLifecycleShared.lean`,
     `PooQuintModernCacheOwnerSpecs.lean`, `PooQuintModernDomainSpecs.lean`, `PooQuintModernObserverCapacity.lean`,
     `PooQuintModernCatcherCursor.lean`, `PooQuintModernCustodyEmission.lean`,
     `PooQuintModernHostSplitAnchor.lean`, `PooQuintModernTablesLedgerEscrow.lean`,
@@ -55,8 +58,8 @@ at:
     `PooQuintModernLxrImmix.lean`, `PooQuintModernSrfi230.lean`,
     `PooQuintModernDynamicDomains.lean`, `PooQuintModernEffectHandlers.lean`,
     `PooQuintModernConcurrentMajor.lean`, `PooQuintEvalBridge.lean`,
-    `PooQuintKernelWitnesses.lean`, `PooQuintModernWitnesses.lean`, &
-    `QuintEmitMain.lean` (`lake exe gambit-quint-emit` /
+    `PooQuintTraitSimBridge.lean`, `PooQuintKernelWitnesses.lean`,
+    `PooQuintModernWitnesses.lean`, & `QuintEmitMain.lean` (`lake exe gambit-quint-emit` /
     `scripts/quint-runner.sh`): **LeanPoo POO-Managed QNT** layer split
     across decoupled acyclic Lake libraries (`GambitCommon`,
     `GambitCommonQuint`, `GambitOfficialQuint`, `GambitModernQuint`,
@@ -86,14 +89,15 @@ at:
       JVM reclamation, zero `_apalache-out/` workspace pollution, standalone CI
       runner binary handoff via `scripts/quint-runner.sh`, and atomic
       single-spec `just verify-spec <name>`).
-    - `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
-      `PooQuintModernWitnesses.lean` provide a pure Lean 4 Quint Core AST
-      evaluator (`evalExpr`, `evalAction`, `evalInvariants`, `runTraceInv`)
-      with universal semantic frame-preservation (`evalAction_preserves_frameVars`),
-      action-by-action transition simulation proofs linking `QntSpec` AST
-      actions directly to unbounded `GambitCommon` `Protocol` transitions, and
-      **45** pure-`rfl` Lean-kernel red-team counterexample refutation witnesses
-      across all three tiers.
+    - `PooQuintEvalBridge.lean`, `PooQuintTraitSimBridge.lean`,
+      `PooQuintKernelWitnesses.lean`, & `PooQuintModernWitnesses.lean` provide a
+      pure Lean 4 Quint Core AST evaluator (`evalExpr`, `evalAction`,
+      `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
+      (`evalAction_preserves_frameVars`), **17 action-by-action transition
+      simulation proofs covering all 6/6 GC-agnostic architectural trait layers**
+      directly linking `QntSpec` AST actions to unbounded `GambitCommon`
+      `Protocol` transitions, and **45** pure-`rfl` Lean-kernel red-team
+      counterexample refutation witnesses across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
     promise-chain publication, interrupt delivery & procedural interrupts,
@@ -197,7 +201,7 @@ at:
 
 | Engine | Exclusive Responsibility | Artifacts | Guarantee |
 |---|---|---|---|
-| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), **12/12** `ProtocolRefinement` simulation homomorphisms, **LeanPoo** `C4Dispatch` MOP, `DispatchTable`, CLOS `standardDispatchProtocol`, `Proof.Reuse`, **POO-managed `LeanPoo.Quint` `BoundedQuintProjection`s**, & **Lean Quint AST semantic evaluator bridge** | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (48, incl. `gambit-quint-emit`, `PooQuintEvalBridge`, & 45 pure-`rfl` kernel witnesses) + `official-gambit/lean/*.lean` (13 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean` + `VerifyModernDesign.lean`) | **642** `#print axioms` kernel audit lines (**606** unique theorems), zero `sorry`, zero `native_decide`, standard core axioms only, byte-for-byte QNT zero-drift (`just verify-quint-emit`) |
+| **Lean 4 + LeanPoo (Lake)** | **Unbounded parametric laws** (`∀ N, ∀ W, ∀ ps > 0, ∀ Owner Val`), **12/12** `ProtocolRefinement` simulation homomorphisms, **LeanPoo** `C4Dispatch` MOP, `DispatchTable`, CLOS `standardDispatchProtocol`, `Proof.Reuse`, **POO-managed `LeanPoo.Quint` `BoundedQuintProjection`s**, & **6/6 core trait Lean Quint AST semantic simulation bridge** | `lakefile.toml` (`LeanPoo`), `common/lean/*.lean` (54, incl. `gambit-quint-emit`, `PooQuintEvalBridge`, `PooQuintTraitSimBridge`, & 45 pure-`rfl` kernel witnesses) + `official-gambit/lean/*.lean` (13 modular files) + `modern-design/*/lean/*.lean` (52 + `ModernSurfaceReuse.lean` + `VerifyModernDesign.lean`) | **656** `#print axioms` kernel audit lines (**620** unique theorems), zero `sorry`, zero `native_decide`, standard core axioms only, byte-for-byte QNT zero-drift (`just verify-quint-emit`) |
 | **Quint (TLC + Apalache)** | **Multi-actor concurrent interleavings** (Dekker store-buffer races, CAS contention, lock-order cycles, drain/GC/signal races; **76/76 = 100%** LeanPoo POO C4-MOP generated suites with automatic frame conditions and zero `sed`) + red-team mutants | `common/quint/*.qnt` (7/7 POO-emitted) + `official-gambit/quint/*.qnt` (20/20 POO-emitted) + `modern-design/*/quint/*.qnt` + `modern-design/quint/` (49/49 POO-emitted) | **76/76** exhaustive TLC specs + **76/76** symbolic Apalache BMC specs (`--max-steps=4..12`), `0` violations |
 | **CBMC (+ Weak-Memory PSO)** | **Bit-exact C semantics, UB & verbatim source extraction** (`nondet_*`, `--mm pso`, real C functions extracted from `lib/*.c`) | `common/cbmc/*.c` (2) + `official-gambit/cbmc/*.c` (6 modular harnesses) + `modern-design/*/cbmc/*.c` (12) + `scripts/verify_cbmc_source_bound.py` (`scripts/source_bound_checks/*.py`) | Signed-overflow, pointer, array-bounds, pointer-overflow, PSO weak-memory, and **20/20** zero-drift verbatim C checks |
 | **Entry-Point & Static Gates** | **Whole-repo mechanical enforcement** & bidirectional code-to-model completeness | `scripts/audit_entry_points.py`, `scripts/audit_smp_static_invariants.py`, `scripts/static_gates/*.py`, `official-gambit/manifests/*.json`, `modern-design/*/manifest.json` | **36** modular coverage domains (31 `official-gambit` + 5 `modern-design`, dynamically composed per directory) + **11/11** mechanical static gates (Gates 1–9 subsystem invariants + **Gate 10 zero-whitelist structural `lib/*.c` closure** + **Gate 11 zero-whitelist structural `lib/_*.scm` CAS-box & RMW closure**) + 22/22 self-tests |

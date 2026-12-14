@@ -28,6 +28,7 @@ roots = [
   "RuntimeCapabilityDispatch",
   "PooQuintTraits",
   "PooQuintEvalBridge",
+  "PooQuintTraitSimBridge",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",
@@ -39,8 +40,10 @@ roots = [
 name = "GambitCommonQuint"
 srcDir = "common/lean"
 roots = [
-  "PooQuintCommonProtocols",
-  "PooQuintCommonInterruptAndAbandon",
+  "PooQuintCommonSmpAndSched",
+  "PooQuintCommonPromiseMultiChild",
+  "PooQuintCommonAbandonLockOrder",
+  "PooQuintCommonInterruptDelivery",
 ]
 
 [[lean_lib]]
@@ -51,9 +54,12 @@ roots = [
   "PooQuintOfficialDomainSpecs",
   "PooQuintOfficialTimeTtySched",
   "PooQuintOfficialIoAndCte",
-  "PooQuintOfficialSyncPortFork",
-  "PooQuintOfficialWillCacheReap",
-  "PooQuintOfficialMemSymkeyDeq",
+  "PooQuintOfficialSyncAndPort",
+  "PooQuintOfficialForkLifecycle",
+  "PooQuintOfficialWillCleanup",
+  "PooQuintOfficialCacheAndReap",
+  "PooQuintOfficialMemAndSymkey",
+  "PooQuintOfficialProcessorDeq",
   "PooQuintOfficialLifecycleShared",
 ]
 
