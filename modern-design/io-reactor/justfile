@@ -4,7 +4,7 @@ CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
 # Verify evented I/O reactor, FD-generation custody, and split stream refcount standalone
-verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[DOMAIN-PASS] modern-design/io-reactor verified."
 
 verify-lean out_dir="":
@@ -14,6 +14,9 @@ verify-lean out_dir="":
     else \
       "{{LEAN}}" lean/EventedIoReactorAndSplitRefcount.lean; \
     fi
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/io-reactor/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only evented_io_reactor_park_contracts --root ../..

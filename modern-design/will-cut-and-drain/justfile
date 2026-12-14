@@ -1,6 +1,9 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/will-cut-and-drain/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only will_cut_drain_interleaving --root ../..

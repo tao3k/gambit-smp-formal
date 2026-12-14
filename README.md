@@ -71,18 +71,19 @@ at:
       `QntSpec.Mixin` layers with automatic frame-condition synthesis
       (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`, packed 4-per-line
       frame emission) and kernel-checked `QntSpec.dictionaryBridge` commutation.
-    - Lazily composes and emits **77** zero-drift `.qnt` artifacts (**7/7** of
+    - Lazily composes and emits **80** zero-drift `.qnt` artifacts (**7/7** of
       `common/quint/`, **20/20** of `official-gambit/quint/`, **49** projected
-      `modern-design/` state machines, plus **1** zero-rewrite
-      `QntSpec.inheritFromFile` POO extension inheriting an existing on-disk
-      `.qnt` file directly via `import ... from "./..."`), verified byte-for-byte
-      by `just verify-quint-emit`.
-    - Directly loads, analyzes, caches, and verifies existing on-disk `.qnt`
-      specifications via `LeanPoo.Quint.Loader` (`--load --fast`, `--scan`,
-      `--file`) WITHOUT rewriting them into Lean ASTs—closing **52/52 (100%)**
-      `modern-design/` domain Quint coverage (`adaptive-heap-scaling`,
-      `fiber-channels`, `srfi-226-fibers`, `work-stealing`, with built-in
-      positive tests, 2000×25 Rust simulation, and `neg_*` red-team mutants).
+      `modern-design/` state machines, plus **4** zero-rewrite
+      `QntSpec.inheritFromFile` POO extensions inheriting existing on-disk
+      `.qnt` files directly via `import ... from "./..."`), verified
+      byte-for-byte by `just verify-quint-emit`.
+    - Directly loads, analyzes, caches, and verifies **24** existing on-disk
+      `.qnt` specifications + **4** zero-rewrite POO extensions via
+      `LeanPoo.Quint.Loader` (`--load --fast`, `--scan`, `--file`) WITHOUT
+      rewriting them into Lean ASTs—covering **52/52 (100%)** `modern-design/`
+      domains (**50** 0-JVM Rust checks: positive tests, 2000×25 simulation,
+      **8** randomized `neg_*` red-team mutants, and **6** POO-injected
+      red-team fault tests).
     - Derives **275** red-team negative mutant modules surgically via
       `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 181
       `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),

@@ -112,7 +112,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.quint
-          key: quint-dist-${{ runner.os }}-v1
+          key: quint-dist-${{ runner.os }}-v2
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
@@ -160,7 +160,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.quint
-          key: quint-dist-${{ runner.os }}-v1
+          key: quint-dist-${{ runner.os }}-v2
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
@@ -208,7 +208,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.quint
-          key: quint-dist-${{ runner.os }}-v1
+          key: quint-dist-${{ runner.os }}-v2
           restore-keys: |
             quint-dist-${{ runner.os }}-
 

@@ -4,7 +4,7 @@ QUINT := env("QUINT", "quint")
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
-verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+verify: verify-lean-standalone verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[EFFECT-HANDLERS-PASS] Algebraic effect handlers, dynamic-wind barriers & tail-resume verification succeeded."
 
 verify-lean out_dir:
@@ -14,6 +14,9 @@ verify-lean out_dir:
 
 verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/effect-handlers/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only effect_handlers_contracts --root ../..

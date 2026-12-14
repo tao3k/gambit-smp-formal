@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Formal SMP Protocol Model for Phase C27:
+// Formal SMP Protocol Model:
 //   (gambit parallel) Zero-Mutex-Poll Work-Stealing Pool, Dekker-Fenced
 //   Sleeper Wakeup, Steal-Cascade Liveness, Single-Run Futures & Structured
 //   Fork-Join Exception Quiescence.

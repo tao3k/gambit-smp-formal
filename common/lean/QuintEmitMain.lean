@@ -266,12 +266,27 @@ private def verifyTargets : List LazyVerifyTarget :=
     mkTarget "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt"
       "concurrent_major_satb_contracts" 6 (fun _ => concurrentMajorSatbProjection)
       (some "concurrent_major_satb_base"),
-    -- Zero-rewrite POO extension inheriting existing on-disk .qnt via QntSpec.inheritFromFile
+    -- Zero-rewrite POO extensions inheriting existing on-disk .qnt via QntSpec.inheritFromFile
     { relPath := fiberChannelWaiterBitPooExtArtifact.relPath
       moduleName := "fiber_channel_waiter_bit_poo_ext"
       maxSteps := 10
       supportsTlc := false
-      artifact := Thunk.mk fun _ => fiberChannelWaiterBitPooExtArtifact } ]
+      artifact := Thunk.mk fun _ => fiberChannelWaiterBitPooExtArtifact },
+    { relPath := workStealingForkJoinPooExtArtifact.relPath
+      moduleName := "parallel_workstealing_forkjoin_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => workStealingForkJoinPooExtArtifact },
+    { relPath := vyukovMpmcChannelPooExtArtifact.relPath
+      moduleName := "vyukov_mpmc_channel_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => vyukovMpmcChannelPooExtArtifact },
+    { relPath := effectDirectScopedHandlerPooExtArtifact.relPath
+      moduleName := "effect_direct_scoped_handler_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => effectDirectScopedHandlerPooExtArtifact } ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>
@@ -292,7 +307,7 @@ private def runLoadedCli (args : List String) : IO UInt32 := do
   else
     let rootDir := (findFlagVal args "--root").getD "."
     let projected : Std.HashSet String :=
-      verifyTargets.foldl (fun s t => s.insert t.relPath) {}
+      (verifyTargets.filter (fun t => t.supportsTlc)).foldl (fun s t => s.insert t.relPath) {}
     let mut directFiles : Array String := #[]
     let mut seen : Std.HashSet String := {}
     for dir in directScanRoots do

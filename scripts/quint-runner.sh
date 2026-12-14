@@ -12,6 +12,14 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DEFAULT="$ROOT_DIR/.lake/build/bin/gambit-quint-emit"
 LAKE_BIN="${LAKE:-lake}"
 
+# Pre-warm Quint's Rust evaluator binary serially before parallel `--fast`
+# workers launch, preventing concurrent download EEXIST races on fresh CI runners.
+if [[ " $* " == *" --fast "* ]] && command -v quint >/dev/null 2>&1; then
+  if ! compgen -G "${HOME}/.quint/rust-evaluator-*/quint_evaluator" >/dev/null 2>&1; then
+    quint run --max-samples=1 --max-steps=1 "${ROOT_DIR}/common/quint/smp_foundation_contract.qnt" >/dev/null 2>&1 || true
+  fi
+fi
+
 if [ -n "${QUINT_RUNNER:-}" ] && [ -x "${QUINT_RUNNER}" ]; then
   exec "${QUINT_RUNNER}" "$@"
 elif command -v "${LAKE_BIN}" >/dev/null 2>&1; then
