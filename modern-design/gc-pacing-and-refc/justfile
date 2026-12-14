@@ -23,3 +23,6 @@ verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only gc_pacing_and_refc_contracts --root ../..
 
 verify-mutants: verify-quint-mutants
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/gc-pacing-and-refc/quint --root .

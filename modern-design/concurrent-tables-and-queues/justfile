@@ -17,3 +17,6 @@ verify-quint-apalache:
 
 verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only concurrent_tables_and_queues_contracts --root ../..
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/concurrent-tables-and-queues/quint --root .

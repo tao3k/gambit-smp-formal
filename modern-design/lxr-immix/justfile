@@ -36,3 +36,6 @@ verify-cbmc-mutants:
     else echo "PASS [NEG-CAUGHT]: USE_SLAB_LOCK=0"; fi
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/lxr-immix/quint --root .

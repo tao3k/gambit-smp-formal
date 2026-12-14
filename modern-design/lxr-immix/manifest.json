@@ -3,6 +3,7 @@
   "formal_artifacts": [
     "modern-design/lxr-immix/lean/ImmixEvacuationAndSlab.lean",
     "modern-design/lxr-immix/quint/immix_evac_and_slab_contracts.qnt",
+    "modern-design/lxr-immix/quint/immix_evac_and_slab_lifecycle.qnt",
     "modern-design/lxr-immix/cbmc/immix_evac_and_slab_cbmc.c"
   ],
   "scan_files": [

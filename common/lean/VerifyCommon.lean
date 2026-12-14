@@ -45,6 +45,7 @@ import PooQuintModernDynamicDomains
 import PooQuintModernEffectHandlers
 import PooQuintModernConcurrentMajor
 import PooQuintLoadedExtensions
+import PooQuintLoadedExtensionsRuntime
 import PooQuintEvalBridge
 import PooQuintTraitSimBridge
 import PooQuintKernelWitnesses
@@ -282,3 +283,7 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.PooQuintLoadedExtensions.workStealingForkJoinPooExt_is_extension
 #print axioms Gambit.Common.PooQuintLoadedExtensions.vyukovMpmcChannelPooExt_is_extension
 #print axioms Gambit.Common.PooQuintLoadedExtensions.effectDirectScopedHandlerPooExt_is_extension
+#print axioms Gambit.Common.PooQuintLoadedExtensionsRuntime.fiberParkerCoalescingPooExt_is_extension
+#print axioms Gambit.Common.PooQuintLoadedExtensionsRuntime.srfi226ScopedPromptPooExt_is_extension
+#print axioms Gambit.Common.PooQuintLoadedExtensionsRuntime.srfi226OneshotInspectPooExt_is_extension
+#print axioms Gambit.Common.PooQuintLoadedExtensionsRuntime.effectZeroClosureGeneratorPooExt_is_extension

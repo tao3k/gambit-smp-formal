@@ -90,6 +90,7 @@ roots = [
   "PooQuintModernEffectHandlers",
   "PooQuintModernConcurrentMajor",
   "PooQuintLoadedExtensions",
+  "PooQuintLoadedExtensionsRuntime",
 ]
 
 [[lean_lib]]

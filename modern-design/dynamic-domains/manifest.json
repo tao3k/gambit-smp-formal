@@ -3,6 +3,7 @@
   "formal_artifacts": [
     "modern-design/dynamic-domains/lean/DynamicVmDomainsAndPacing.lean",
     "modern-design/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt",
+    "modern-design/dynamic-domains/quint/dynamic_vm_domains_lifecycle.qnt",
     "modern-design/dynamic-domains/cbmc/dynamic_vm_domains_cbmc.c"
   ],
   "scan_files": [

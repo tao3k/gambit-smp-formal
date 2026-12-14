@@ -4,6 +4,8 @@
       "domain": "local_nursery_reclamation",
       "formal_artifacts": [
         "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt",
+        "modern-design/generational-nursery/quint/gc_fromspace_reclaim.qnt",
+        "modern-design/generational-nursery/quint/per_domain_rest_slab_and_io_check.qnt",
         "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
         "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
       ],
@@ -68,6 +70,8 @@
       "domain": "generational_write_barrier",
       "formal_artifacts": [
         "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt",
+        "modern-design/generational-nursery/quint/gc_fromspace_reclaim.qnt",
+        "modern-design/generational-nursery/quint/per_domain_rest_slab_and_io_check.qnt",
         "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
         "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
       ],

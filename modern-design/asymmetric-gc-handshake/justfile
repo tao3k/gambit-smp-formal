@@ -17,3 +17,6 @@ verify-quint-apalache:
 
 verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only asymmetric_handshake_interleaving --root ../..
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/asymmetric-gc-handshake/quint --root .

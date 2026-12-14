@@ -10,3 +10,6 @@ verify-quint-apalache:
 
 verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only host_admission_platform_leases_interleaving --root ../..
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/host-admission-and-platform-leases/quint --root .

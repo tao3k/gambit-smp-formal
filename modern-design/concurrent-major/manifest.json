@@ -3,6 +3,7 @@
   "formal_artifacts": [
     "modern-design/concurrent-major/lean/ConcurrentMajorSatbAndHandshake.lean",
     "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt",
+    "modern-design/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
     "modern-design/concurrent-major/cbmc/concurrent_major_satb_cbmc.c"
   ],
   "scan_files": [

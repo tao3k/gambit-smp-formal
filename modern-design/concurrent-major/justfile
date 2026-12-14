@@ -43,3 +43,6 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_SKIP_LOCAL_MARK_FLUSH --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_LOCAL_MARK_FLUSH=1 cbmc/concurrent_major_satb_cbmc.c
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/concurrent-major/quint --root .

@@ -42,3 +42,6 @@ verify-cbmc-mutants:
     check_cbmc USE_CARD_BARRIER=0 --mm pso -DUSE_CHASE_LEV_SEQ_CST=1 -DUSE_ATOMIC_EXCHANGE_SATB=1 -DUSE_CARD_BARRIER=0 cbmc/srfi230_and_chase_lev_cbmc.c
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-quint-loaded:
+    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/srfi-230/quint --root .

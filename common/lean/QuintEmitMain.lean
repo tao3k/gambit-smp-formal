@@ -40,6 +40,7 @@ import PooQuintModernDynamicDomains
 import PooQuintModernEffectHandlers
 import PooQuintModernConcurrentMajor
 import PooQuintLoadedExtensions
+import PooQuintLoadedExtensionsRuntime
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -96,6 +97,7 @@ open Gambit.Common.PooQuintModernDynamicDomains
 open Gambit.Common.PooQuintModernEffectHandlers
 open Gambit.Common.PooQuintModernConcurrentMajor
 open Gambit.Common.PooQuintLoadedExtensions
+open Gambit.Common.PooQuintLoadedExtensionsRuntime
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
     (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect)
@@ -286,7 +288,27 @@ private def verifyTargets : List LazyVerifyTarget :=
       moduleName := "effect_direct_scoped_handler_poo_ext"
       maxSteps := 10
       supportsTlc := false
-      artifact := Thunk.mk fun _ => effectDirectScopedHandlerPooExtArtifact } ]
+      artifact := Thunk.mk fun _ => effectDirectScopedHandlerPooExtArtifact },
+    { relPath := fiberParkerCoalescingPooExtArtifact.relPath
+      moduleName := "fiber_parker_inflight_wake_coalescing_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => fiberParkerCoalescingPooExtArtifact },
+    { relPath := srfi226ScopedPromptPooExtArtifact.relPath
+      moduleName := "srfi226_scoped_prompt_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => srfi226ScopedPromptPooExtArtifact },
+    { relPath := srfi226OneshotInspectPooExtArtifact.relPath
+      moduleName := "srfi226_oneshot_inspect_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => srfi226OneshotInspectPooExtArtifact },
+    { relPath := effectZeroClosureGeneratorPooExtArtifact.relPath
+      moduleName := "effect_zeroclosure_generator_poo_ext"
+      maxSteps := 10
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => effectZeroClosureGeneratorPooExtArtifact } ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>
