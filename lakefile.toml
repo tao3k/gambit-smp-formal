@@ -48,7 +48,7 @@ name = "GambitOfficialQuint"
 srcDir = "common/lean"
 roots = [
   "PooQuintTrackSpecs",
-  "PooQuintDomainSpecs",
+  "PooQuintOfficialDomainSpecs",
   "PooQuintOfficialTimeTtySched",
   "PooQuintOfficialIoAndCte",
   "PooQuintOfficialSyncPortFork",
@@ -61,6 +61,7 @@ roots = [
 name = "GambitModernQuint"
 srcDir = "common/lean"
 roots = [
+  "PooQuintModernCacheOwnerSpecs",
   "PooQuintModernDomainSpecs",
   "PooQuintModernObserverCapacity",
   "PooQuintModernCatcherCursor",
@@ -114,6 +115,7 @@ roots = [
   "SharedStructuresAndLifecycle",
   "GlobalPermAndSymkey",
   "PooRuntimeReuse",
+  "PooRuntimeRefinements",
   "VerifyAll",
 ]
 

@@ -38,7 +38,7 @@ verify-common:
 verify-official:
     @just official-gambit verify
 
-# Run Modern Design formal verification gate (common + 16 modular domains)
+# Run Modern Design formal verification gate (common + 52 modular domains)
 verify-modern-design:
     @just modern-design verify
 

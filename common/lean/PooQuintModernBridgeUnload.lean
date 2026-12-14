@@ -4,10 +4,10 @@ import PooQuintTraits
   POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
   Converter-Owner Bridge Escape Settlement and Global Unload Module-Handle Drain.
 
-  Replaces relative `import architecture_traits.*` with reusable `PooQuintTraits`
-  combinators (`safepointLockInvExpr`, `ownershipTransferInvExpr`,
-  `refcountReclamationInvExpr`), producing 100% self-contained specs with automatic
-  frame synthesis, Lean kernel `rfl` executability, and zero `sed` mutants.
+  Composes reusable `PooQuintTraits` combinators (`safepointLockInvExpr`,
+  `ownershipTransferInvExpr`, `refcountReclamationInvExpr`) to produce 100%
+  self-contained specs with automatic frame synthesis, Lean kernel `rfl`
+  executability, and zero `sed` mutants.
 -/
 
 namespace Gambit.Common.PooQuintModernBridgeUnload
