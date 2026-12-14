@@ -1,0 +1,36 @@
+{
+  "domain": "modern_gc_pacing_and_refc",
+  "formal_artifacts": [
+    "modern-design/gc-pacing-and-refc/lean/GcPacingRefcAndPackedLocks.lean",
+    "modern-design/gc-pacing-and-refc/quint/gc_pacing_and_refc_contracts.qnt",
+    "modern-design/gc-pacing-and-refc/quint/gc_pacing_refc_and_lbo.qnt",
+    "modern-design/gc-pacing-and-refc/cbmc/amp4_refc_and_pacing_pso.c"
+  ],
+  "scan_files": [
+    "lib/_mem/refc-binary.inc",
+    "lib/_mem/lxr-drc.inc",
+    "lib/_mem/configuration.inc"
+  ],
+  "symbol_patterns": [
+    "refc",
+    "pacing"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/refc-binary.inc",
+      "scope": "refc",
+      "role": "gc_pacing_and_refc",
+      "modeled_in": [
+        "GcPacingRefcAndPackedLocks",
+        "MUTANT_GC_PACING_AND_REFC_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/gc-pacing-and-refc/lean/GcPacingRefcAndPackedLocks.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/refc-binary.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

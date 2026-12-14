@@ -1,0 +1,33 @@
+{
+  "domain": "modern_binding_observer_and_reentry",
+  "formal_artifacts": [
+    "modern-design/binding-observer-and-reentry/lean/BindingObserverReentryLaws.lean",
+    "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/binding-views.inc",
+    "lib/_mem/global-bindings.inc"
+  ],
+  "symbol_patterns": [
+    "binding",
+    "global"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/binding-views.inc",
+      "scope": "binding",
+      "role": "binding_observer_and_reentry",
+      "modeled_in": [
+        "BindingObserverReentryLaws",
+        "MUTANT_BINDING_OBSERVER_AND_REENTRY_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/binding-observer-and-reentry/lean/BindingObserverReentryLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/binding-views.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

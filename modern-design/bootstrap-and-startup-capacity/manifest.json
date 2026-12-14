@@ -1,0 +1,33 @@
+{
+  "domain": "modern_bootstrap_and_startup_capacity",
+  "formal_artifacts": [
+    "modern-design/bootstrap-and-startup-capacity/lean/BootstrapStartupCapacityLaws.lean",
+    "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/startup-reservation.inc",
+    "lib/_setup/program-setup.inc"
+  ],
+  "symbol_patterns": [
+    "startup",
+    "setup"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/startup-reservation.inc",
+      "scope": "startup",
+      "role": "bootstrap_and_startup_capacity",
+      "modeled_in": [
+        "BootstrapStartupCapacityLaws",
+        "MUTANT_BOOTSTRAP_AND_STARTUP_CAPACITY_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/bootstrap-and-startup-capacity/lean/BootstrapStartupCapacityLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/startup-reservation.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

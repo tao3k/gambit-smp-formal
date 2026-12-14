@@ -1,0 +1,33 @@
+{
+  "domain": "modern_allocation_ticket_and_capture",
+  "formal_artifacts": [
+    "modern-design/allocation-ticket-and-capture/lean/AllocationTicketCaptureLaws.lean",
+    "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/object-allocation.inc",
+    "lib/_mem/local-nursery.inc"
+  ],
+  "symbol_patterns": [
+    "alloc_scmobj",
+    "local_nursery"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/object-allocation.inc",
+      "scope": "alloc_scmobj",
+      "role": "allocation_ticket_and_capture",
+      "modeled_in": [
+        "AllocationTicketCaptureLaws",
+        "MUTANT_ALLOCATION_TICKET_AND_CAPTURE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/allocation-ticket-and-capture/lean/AllocationTicketCaptureLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/object-allocation.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

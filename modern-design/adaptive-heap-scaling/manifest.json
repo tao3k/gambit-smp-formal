@@ -1,0 +1,35 @@
+{
+  "domain": "modern_adaptive_heap_scaling",
+  "formal_artifacts": [
+    "modern-design/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c",
+    "modern-design/adaptive-heap-scaling/lean/AdaptiveHeapScalingAndSafepoints.lean",
+    "modern-design/adaptive-heap-scaling/quint/adaptive_heap_scaling_and_reclaim.qnt",
+    "modern-design/adaptive-heap-scaling/quint/gc_amplification_refinement.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/capacity-resize.inc",
+    "lib/_mem/allocation-limits.inc"
+  ],
+  "symbol_patterns": [
+    "resize_heap",
+    "gc_gen_nursery_cap_sections"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/capacity-resize.inc",
+      "scope": "resize_heap",
+      "role": "adaptive_heap_scaling_and_safepoints",
+      "modeled_in": [
+        "adaptive_heap_scaling_cbmc",
+        "MUTANT_ADAPTIVE_HEAP_SCALING_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/capacity-resize.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

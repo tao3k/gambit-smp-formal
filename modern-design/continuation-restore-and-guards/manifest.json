@@ -1,0 +1,33 @@
+{
+  "domain": "modern_continuation_restore_and_guards",
+  "formal_artifacts": [
+    "modern-design/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean",
+    "modern-design/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/continuation-roots.inc",
+    "lib/srfi/226/unwind.scm"
+  ],
+  "symbol_patterns": [
+    "continuation",
+    "unwind"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/continuation-roots.inc",
+      "scope": "continuation",
+      "role": "continuation_restore_and_guards",
+      "modeled_in": [
+        "ContinuationRestoreGuardsLaws",
+        "MUTANT_CONTINUATION_RESTORE_AND_GUARDS_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

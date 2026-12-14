@@ -1,0 +1,37 @@
+{
+  "domain": "modern_fiber_channels_and_select",
+  "formal_artifacts": [
+    "modern-design/fiber-channels/lean/FiberChannelsAndSyncPrimitives.lean",
+    "modern-design/fiber-channels/quint/fiber_channel_waiter_bit.qnt",
+    "modern-design/fiber-channels/quint/vyukov_mpmc_channel_and_fk_pool.qnt",
+    "modern-design/fiber-channels/cbmc/fiber_channels_dekker_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/gambit/fiber/channel.scm",
+    "lib/gambit/fiber/channel-ring.scm",
+    "lib/gambit/fiber/channel-fast.scm",
+    "lib/gambit/fiber/broadcast.scm",
+    "lib/gambit/fiber/cancel.scm"
+  ],
+  "symbol_patterns": [
+    "channel"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/fiber/channel-ring.scm",
+      "scope": "vyukov_mpmc",
+      "role": "mpmc_ring_and_waiter_bit",
+      "modeled_in": [
+        "fiber_channel_waiter_bit",
+        "MUTANT_DROP_CHANNEL_WAITER_BIT_DEKKER"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-channel 4-way select, Vyukov MPMC rings, and broadcast rings under high fanout.",
+    "non_local_or_error_flow": "Channel close and cancellation wake every cross-scheduler waiter without leaks.",
+    "external_observers": "No lost message, duplicate delivery, or missed close notification.",
+    "liveness_or_bounded_progress": "Zero-OFD select fast-path with Dekker waiter-bit handoff.",
+    "platform_macro_or_startup": "Weak-memory Dekker protocol verified by fiber_channels_dekker_cbmc.c."
+  }
+}

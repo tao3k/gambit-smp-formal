@@ -1,0 +1,35 @@
+{
+  "domain": "modern_parallel_futures_and_pool",
+  "formal_artifacts": [
+    "modern-design/parallel-futures/lean/ParallelFuturesAndPoolShutdown.lean",
+    "modern-design/parallel-futures/quint/parallel_future_satb_and_pool_shutdown.qnt",
+    "modern-design/parallel-futures/quint/future_barrier_escape_isolation_and_pool_dekker.qnt"
+  ],
+  "scan_files": [
+    "lib/gambit/parallel/future.scm",
+    "lib/gambit/parallel/pool.scm",
+    "lib/gambit/parallel/deque.scm",
+    "lib/gambit/parallel/atomics.scm"
+  ],
+  "symbol_patterns": [
+    "future"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/parallel/future.scm",
+      "scope": "future_touch",
+      "role": "parallel_future_completion_and_unwind",
+      "modeled_in": [
+        "parallel_future_satb_and_pool_shutdown",
+        "MUTANT_FUTURE_SATB_ESCAPE"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Nested parallel futures across multi-worker fork-join pools.",
+    "non_local_or_error_flow": "Continuation barrier escape isolation and exception propagation on pool unwind.",
+    "external_observers": "SATB publication ensures completed future values remain visible across GC.",
+    "liveness_or_bounded_progress": "Dekker pool shutdown drains all queued futures without worker hang.",
+    "platform_macro_or_startup": "SMP atomic claim prevents double execution across work-stealing workers."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "domain": "modern_concurrent_tables_and_queues",
+  "formal_artifacts": [
+    "modern-design/concurrent-tables-and-queues/lean/ConcurrentQueuesAndWeakTables.lean",
+    "modern-design/concurrent-tables-and-queues/quint/concurrent_tables_and_queues_contracts.qnt",
+    "modern-design/concurrent-tables-and-queues/quint/multicore_memory_challenge.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/hash-table-api.inc",
+    "lib/_mem/weak-tables.inc",
+    "lib/_conc/concurrent_ds.h"
+  ],
+  "symbol_patterns": [
+    "___GCHASHTABLE_FLAGS",
+    "___gc_hash_table_rehash"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/hash-table-api.inc",
+      "scope": "___gc_hash_table_rehash",
+      "role": "atomic_gcht_flags_rehash",
+      "modeled_in": [
+        "concurrent_tables_and_queues_contracts",
+        "MUTANT_PLAIN_GCHT_FLAGS_READ"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Concurrent weak-table cursor pin/unpin interleaved with in-situ and resizing rehash.",
+    "non_local_or_error_flow": "Concurrent GC key movement and weak-entry clearing preserve cursor safety.",
+    "external_observers": "Lock-free readers never observe torn flags or unpinned slot permutations.",
+    "liveness_or_bounded_progress": "Linear scan fallback when cursors are pinned prevents livelock.",
+    "platform_macro_or_startup": "C11 acquire/release pairing across SMP and single-threaded fallback."
+  }
+}

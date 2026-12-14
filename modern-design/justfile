@@ -65,12 +65,13 @@ verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache v
 # Verify all unbounded Lean 4 + LeanPoo proofs (common + 52 modern-design domains) & axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + modern-design) ==="
-    "{{LAKE}}" --dir .. build GambitCommon GambitModern
+    "{{LAKE}}" --dir .. build GambitCommon GambitOfficialCodeBound GambitModern
     @OUT="$("{{LAKE}}" --dir .. env lean VerifyModernDesign.lean)"; \
       echo "$OUT"; \
       if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
         echo "FAIL: sorryAx or native_decide detected in modern-design Lean 4 proofs!"; exit 1; \
       fi
+    "{{LAKE}}" --dir .. exe gambit-manifest-verify --formal-root .. --manifests-dir modern-design --min-domains 54 --schema-only
 
 verify-quint-loaded:
     ../scripts/quint-runner.sh --load --fast --root .. --workers 4
@@ -103,6 +104,12 @@ verify-cbmc-only:
     @just effect-handlers verify-cbmc
     @just adaptive-heap-scaling verify-cbmc
     @just fiber-nurseries verify-cbmc
+    @just heterogeneous-parker-and-affinity verify-cbmc
+    @just gc-pacing-and-refc verify-cbmc
+    @just frame-activation-and-commit verify-cbmc
+    @just asymmetric-gc-handshake verify-cbmc
+    @just rc-storage-and-grace verify-cbmc
+    @just concurrency-substrate verify-cbmc
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -121,6 +128,7 @@ verify-cbmc-mutants-only:
     @just effect-handlers verify-cbmc-mutants
     @just adaptive-heap-scaling verify-cbmc-mutants
     @just fiber-nurseries verify-cbmc-mutants
+    @just concurrency-substrate verify-cbmc-mutants
 
 verify-poo-quint-mutants:
     ../scripts/quint-runner.sh --verify --mutants --only modern-design/ --root .. --workers 4 --max-rss-mb 4096 --timeout-ms 120000

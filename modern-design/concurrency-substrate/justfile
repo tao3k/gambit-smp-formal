@@ -1,9 +1,23 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-lean verify-quint-loaded
+CBMC := env("CBMC", "cbmc")
+
+verify: verify-lean verify-quint-loaded verify-cbmc verify-cbmc-mutants
 
 verify-lean:
     cd ../.. && lake build GambitAdversarial ConcurrencySubstrateLaws
 
 verify-quint-loaded:
     ../../scripts/quint-runner.sh --load --fast --scan modern-design/concurrency-substrate/quint --root ../..
+
+verify-cbmc:
+    "{{CBMC}}" --mm pso cbmc/conc_futex_parker_pso.c
+
+verify-cbmc-mutants:
+    @if "{{CBMC}}" --mm pso -DMUTANT_WEAK_DEKKER cbmc/conc_futex_parker_pso.c >/dev/null 2>&1; then \
+      echo "FAIL: MUTANT_WEAK_DEKKER was not caught!"; exit 1; \
+    fi
+    @if "{{CBMC}}" --mm pso -DMUTANT_SKIP_WAITER_BIT cbmc/conc_futex_parker_pso.c >/dev/null 2>&1; then \
+      echo "FAIL: MUTANT_SKIP_WAITER_BIT was not caught!"; exit 1; \
+    fi
+    @echo "[PASS] concurrency-substrate CBMC PSO mutants (2/2) caught."

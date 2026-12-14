@@ -1,0 +1,33 @@
+{
+  "domain": "modern_frame_cursor_and_roots",
+  "formal_artifacts": [
+    "modern-design/frame-cursor-and-roots/lean/FrameCursorRootsLaws.lean",
+    "modern-design/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/continuation-roots.inc",
+    "lib/_mem/object-scanning.inc"
+  ],
+  "symbol_patterns": [
+    "mark_array",
+    "continuation"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/continuation-roots.inc",
+      "scope": "mark_array",
+      "role": "frame_cursor_and_roots",
+      "modeled_in": [
+        "FrameCursorRootsLaws",
+        "MUTANT_FRAME_CURSOR_AND_ROOTS_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/frame-cursor-and-roots/lean/FrameCursorRootsLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

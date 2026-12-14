@@ -1,0 +1,33 @@
+{
+  "domain": "modern_cache_ready_publication",
+  "formal_artifacts": [
+    "modern-design/cache-ready-publication/lean/CacheReadyPublicationLaws.lean",
+    "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/global-storage.inc",
+    "lib/_mem/symbols.inc"
+  ],
+  "symbol_patterns": [
+    "symbol",
+    "global"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/global-storage.inc",
+      "scope": "symbol",
+      "role": "cache_ready_publication",
+      "modeled_in": [
+        "CacheReadyPublicationLaws",
+        "MUTANT_CACHE_READY_PUBLICATION_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/cache-ready-publication/lean/CacheReadyPublicationLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/global-storage.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

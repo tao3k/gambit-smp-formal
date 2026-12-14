@@ -1,0 +1,34 @@
+{
+  "domain": "modern_work_stealing_chase_lev",
+  "formal_artifacts": [
+    "modern-design/work-stealing/lean/ParallelWorkStealingAndDeque.lean",
+    "modern-design/work-stealing/quint/parallel_workstealing_forkjoin.qnt",
+    "modern-design/work-stealing/cbmc/work_stealing_chase_lev_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/_conc/concurrent_ds.h",
+    "lib/gambit/fiber/deque.scm",
+    "lib/gambit/parallel/deque.scm"
+  ],
+  "symbol_patterns": [
+    "deque"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_conc/concurrent_ds.h",
+      "scope": "chase_lev_deque",
+      "role": "lockfree_work_stealing_deque",
+      "modeled_in": [
+        "parallel_workstealing_forkjoin",
+        "MUTANT_CHASE_LEV_MISSING_SEQ_CST"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-thief concurrent Chase-Lev deque steal vs owner push/pop.",
+    "non_local_or_error_flow": "Last-element race resolved atomically via single-winner CAS.",
+    "external_observers": "Every pushed task executes at most once and never disappears.",
+    "liveness_or_bounded_progress": "Thief retry bounded by concurrent steals; owner push/pop wait-free on fast path.",
+    "platform_macro_or_startup": "Weak-memory PSO verified by work_stealing_chase_lev_cbmc.c."
+  }
+}

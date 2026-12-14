@@ -1,0 +1,33 @@
+{
+  "domain": "modern_atomic_owner_outcomes",
+  "formal_artifacts": [
+    "modern-design/atomic-owner-outcomes/lean/AtomicOwnerOutcomeLaws.lean",
+    "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/lifecycle.h",
+    "lib/_conc/futex.h"
+  ],
+  "symbol_patterns": [
+    "___lifecycle_cas",
+    "___conc_futex_mutex_lock"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/lifecycle.h",
+      "scope": "___lifecycle_cas",
+      "role": "atomic_owner_outcomes",
+      "modeled_in": [
+        "AtomicOwnerOutcomeLaws",
+        "MUTANT_ATOMIC_OWNER_OUTCOMES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/atomic-owner-outcomes/lean/AtomicOwnerOutcomeLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/lifecycle.h.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

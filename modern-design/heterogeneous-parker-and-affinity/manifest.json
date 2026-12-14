@@ -1,0 +1,47 @@
+{
+  "domain": "modern_heterogeneous_parker_and_affinity",
+  "formal_artifacts": [
+    "modern-design/heterogeneous-parker-and-affinity/lean/HeterogeneousSchedulingLaws.lean",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_parker_inflight_wake_coalescing_pso.c"
+  ],
+  "scan_files": [
+    "lib/lifecycle.h",
+    "lib/_conc/futex.h",
+    "lib/_conc/sched_yield.h",
+    "lib/gambit/fiber/scheduler.scm",
+    "lib/gambit/fiber/pool.scm"
+  ],
+  "symbol_patterns": [
+    "___gc_futex_wait_u32",
+    "___conc_futex_mutex_lock"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_conc/futex.h",
+      "scope": "___conc_futex_mutex_lock",
+      "role": "futex_parker_fastpath",
+      "modeled_in": [
+        "dekker_parker_interleaving",
+        "MUTANT_DROP_PARKER_DEKKER_FENCE"
+      ]
+    },
+    {
+      "file": "lib/gambit/fiber/scheduler.scm",
+      "scope": "fiber_parker",
+      "role": "coalescing_wake_protocol",
+      "modeled_in": [
+        "fiber_parker_inflight_wake_coalescing",
+        "MUTANT_UNOWNED_IO_SHARD_LOST_WAKE"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Heterogeneous P-core / E-core affinity pools with inflight wake coalescing.",
+    "non_local_or_error_flow": "Unowned I/O shard handoff and spurious futex wakeup recovery.",
+    "external_observers": "Cross-core wake producers verifying zero lost-wakeup deadlocks.",
+    "liveness_or_bounded_progress": "Bounded futex backoff with zero unbounded user-space spinloops.",
+    "platform_macro_or_startup": "Darwin os_sync_wait_on_address and Linux SYS_futex unified under lifecycle.h."
+  }
+}

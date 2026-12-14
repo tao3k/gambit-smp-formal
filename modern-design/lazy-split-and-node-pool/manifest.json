@@ -1,0 +1,33 @@
+{
+  "domain": "modern_lazy_split_and_node_pool",
+  "formal_artifacts": [
+    "modern-design/lazy-split-and-node-pool/lean/LazySplitNodePoolLaws.lean",
+    "modern-design/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/root-tasks.inc",
+    "lib/_mem/section-claim.inc"
+  ],
+  "symbol_patterns": [
+    "root",
+    "task"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/root-tasks.inc",
+      "scope": "root",
+      "role": "lazy_split_and_node_pool",
+      "modeled_in": [
+        "LazySplitNodePoolLaws",
+        "MUTANT_LAZY_SPLIT_AND_NODE_POOL_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/lazy-split-and-node-pool/lean/LazySplitNodePoolLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/root-tasks.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

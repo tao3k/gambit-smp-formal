@@ -1,0 +1,33 @@
+{
+  "domain": "modern_srfi230_atomics",
+  "formal_artifacts": [
+    "modern-design/srfi-230/lean/Srfi230AtomicsAndNursery.lean",
+    "modern-design/srfi-230/quint/srfi230_and_chase_lev_contracts.qnt",
+    "modern-design/srfi-230/cbmc/srfi230_and_chase_lev_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/srfi/230/230.scm",
+    "lib/srfi/230/230#.scm"
+  ],
+  "symbol_patterns": [
+    "atomic-box"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/srfi/230/230.scm",
+      "scope": "atomic-box-cas!",
+      "role": "srfi230_atomic_box",
+      "modeled_in": [
+        "srfi230_and_chase_lev_contracts",
+        "MUTANT_RELAXED_SRFI230_CAS"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Atomic boxes, fxboxes, flags, pairs, and memory fences across SMP cores.",
+    "non_local_or_error_flow": "Write-barrier and nursery promotion safety under concurrent atomic-box updates.",
+    "external_observers": "Linearizable acquire/release publication observed by concurrent readers.",
+    "liveness_or_bounded_progress": "Lock-free single-word CAS with zero hidden mutexes.",
+    "platform_macro_or_startup": "PSO weak-memory verification via srfi230_and_chase_lev_cbmc.c."
+  }
+}

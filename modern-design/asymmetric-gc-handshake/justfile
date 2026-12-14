@@ -1,10 +1,15 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env("LAKE", "lake")
+CBMC := env("CBMC", "cbmc")
 
 default: verify
 
-verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (asymmetric-gc-handshake): slice2_interrupt_idle_dekker_pso ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/slice2_interrupt_idle_dekker_pso.c
 
 verify-lean:
     "{{LAKE}}" --dir ../.. build AsymmetricHandshakeLaws

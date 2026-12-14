@@ -1,0 +1,34 @@
+{
+  "domain": "modern_multishot_replay_and_capabilities",
+  "formal_artifacts": [
+    "modern-design/multishot-replay-and-capabilities/lean/SnapshotAndCapabilityLaws.lean",
+    "modern-design/multishot-replay-and-capabilities/quint/multishot_freeze_and_cap_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/gambit/effect/capability.scm",
+    "lib/gambit/effect/resume.scm",
+    "lib/srfi/226/cont.scm"
+  ],
+  "symbol_patterns": [
+    "capability",
+    "replay"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/effect/capability.scm",
+      "scope": "capability",
+      "role": "multishot_replay_and_capabilities",
+      "modeled_in": [
+        "SnapshotAndCapabilityLaws",
+        "MUTANT_MULTISHOT_REPLAY_AND_CAPABILITIES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/multishot-replay-and-capabilities/lean/SnapshotAndCapabilityLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/gambit/effect/capability.scm.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

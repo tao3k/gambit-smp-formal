@@ -70,6 +70,8 @@ private def resolveTargetPath (formalRoot : System.FilePath) (gambitSrc : Option
 
 private structure CliOpts where
   formalRoot : System.FilePath := ⟨"."⟩
+  manifestsDirRel : String := "official-gambit/manifests"
+  minDomains : Nat := 31
   gambitSrc : Option System.FilePath := none
   receiptPath : Option System.FilePath := none
   schemaOnly : Bool := false
@@ -77,13 +79,35 @@ private structure CliOpts where
 private def parseCliArgs (args : List String) : CliOpts :=
   let rec go (xs : List String) (acc : CliOpts) : CliOpts :=
     match xs with
-    | "--formal-root" :: p :: rest => go rest { acc with formalRoot := ⟨p⟩ }
-    | "--gambit-src"  :: p :: rest => go rest { acc with gambitSrc := some ⟨p⟩ }
-    | "--receipt"     :: p :: rest => go rest { acc with receiptPath := some ⟨p⟩ }
-    | "--schema-only"      :: rest => go rest { acc with schemaOnly := true }
-    | _ :: rest                    => go rest acc
-    | []                           => acc
+    | "--formal-root"   :: p :: rest => go rest { acc with formalRoot := ⟨p⟩ }
+    | "--manifests-dir" :: p :: rest => go rest { acc with manifestsDirRel := p }
+    | "--min-domains"   :: n :: rest => go rest { acc with minDomains := n.toNat?.getD acc.minDomains }
+    | "--gambit-src"    :: p :: rest => go rest { acc with gambitSrc := some ⟨p⟩ }
+    | "--receipt"       :: p :: rest => go rest { acc with receiptPath := some ⟨p⟩ }
+    | "--schema-only"        :: rest => go rest { acc with schemaOnly := true }
+    | _ :: rest                      => go rest acc
+    | []                             => acc
   go args {}
+
+/-- Discover both flat `*.json` manifests (e.g. `official-gambit/manifests/*.json`)
+    and modular per-folder `<subdir>/manifest.json` (e.g. `modern-design/*/manifest.json`). -/
+private def discoverManifestFiles (formalRoot : System.FilePath) (relDir : String) :
+    IO (List (String × System.FilePath)) := do
+  let baseDir := formalRoot / relDir
+  if !(← baseDir.pathExists) then
+    return []
+  let entries ← baseDir.readDir
+  let mut found : List (String × System.FilePath) := []
+  for e in entries do
+    if e.fileName.startsWith "." then
+      continue
+    if e.fileName.endsWith ".json" then
+      found := (s!"{relDir}/{e.fileName}", e.path) :: found
+    else
+      let subManifest := e.path / "manifest.json"
+      if ← subManifest.pathExists then
+        found := (s!"{relDir}/{e.fileName}/manifest.json", subManifest) :: found
+  pure (found.mergeSort (fun a b => a.1 < b.1))
 
 private def parseJsonFile {α : Type} [Lean.FromJson α] (p : System.FilePath) : IO (Except String α) := do
   if !(← p.pathExists) then
@@ -93,47 +117,63 @@ private def parseJsonFile {α : Type} [Lean.FromJson α] (p : System.FilePath) :
   | .error e => return .error s!"JSON parse error in {p}: {e}"
   | .ok j    => return (fromJson? j)
 
+private def parseManifestFile (p : System.FilePath) : IO (Except String (List DomainManifest)) := do
+  if !(← p.pathExists) then
+    return .error s!"file not found: {p}"
+  let raw ← IO.FS.readFile p
+  match Json.parse raw with
+  | .error e => return .error s!"JSON parse error in {p}: {e}"
+  | .ok j    =>
+    match j.getObjValAs? (List DomainManifest) "domains" with
+    | .ok ms => return .ok ms
+    | .error _ =>
+      match fromJson? (α := DomainManifest) j with
+      | .ok m    => return .ok [m]
+      | .error e => return .error e
+
 def main (args : List String) : IO UInt32 := do
   let opts := parseCliArgs args
   let gambitSrc ← match opts.gambitSrc with
     | some p => if ← p.pathExists then pure (some p) else pure none
     | none   => pure none
 
-  let manifestsDir := opts.formalRoot / "official-gambit" / "manifests"
-  if !(← manifestsDir.pathExists) then
-    IO.eprintln s!"FAIL: manifests directory not found at {manifestsDir}"
-    return 1
-
-  let entries ← manifestsDir.readDir
-  let jsonFiles := (entries.toList.filter (fun e => e.fileName.endsWith ".json")).mergeSort
-    (fun a b => a.fileName < b.fileName)
+  let jsonFiles ← discoverManifestFiles opts.formalRoot opts.manifestsDirRel
   if jsonFiles.isEmpty then
-    IO.eprintln s!"FAIL: no *.json manifests found in {manifestsDir}"
+    IO.eprintln s!"FAIL: no manifests found under {opts.formalRoot / opts.manifestsDirRel}"
     return 1
 
   -- Schema-only standalone mode (formal CI without external execution receipt)
   if opts.schemaOnly || opts.receiptPath.isNone then
     let mut count : Nat := 0
-    for entry in jsonFiles do
-      match ← parseJsonFile (α := DomainManifest) entry.path with
+    for (relPath, fullPath) in jsonFiles do
+      match ← parseManifestFile fullPath with
       | .error err =>
-        IO.eprintln s!"FAIL [{entry.fileName}]: {err}"
+        IO.eprintln s!"FAIL [{relPath}]: {err}"
         return 1
-      | .ok m =>
-        if m.scan_files.isEmpty || m.primarySpec.isEmpty then
-          IO.eprintln s!"FAIL [{m.domain}]: empty scan_files or missing primary formal spec"
-          return 1
-        let specPath := opts.formalRoot / m.primarySpec
-        if !(← specPath.pathExists) then
-          IO.eprintln s!"FAIL [{m.domain}]: missing formal artifact {specPath}"
-          return 1
-        count := count + 1
+      | .ok ms =>
+        for m in ms do
+          if m.scan_files.isEmpty || m.primarySpec.isEmpty then
+            IO.eprintln s!"FAIL [{m.domain}]: empty scan_files or missing primary formal spec"
+            return 1
+          let specPath := opts.formalRoot / m.primarySpec
+          if !(← specPath.pathExists) then
+            IO.eprintln s!"FAIL [{m.domain}]: missing formal artifact {specPath}"
+            return 1
+          if let some gSrc := gambitSrc then
+            for sf in m.scan_files do
+              match resolveTargetPath opts.formalRoot (some gSrc) sf with
+              | some fp =>
+                if !(← fp.pathExists) then
+                  IO.eprintln s!"FAIL [{m.domain}]: missing real source file {fp}"
+                  return 1
+              | none => pure ()
+          count := count + 1
     let digestDeps := changedDependencies standardCodeSlotObligation (patchCodeDigest "fnv64:mutated")
     let tagDeps := changedDependencies standardCodeSlotObligation patchLayerTagOnly
     if digestDeps.isEmpty || !tagDeps.isEmpty then
       IO.eprintln "FAIL: upstream CodeBoundEntry.standardCodeSlotObligation check failed"
       return 1
-    IO.println s!"[LEANPOO-MANIFEST-SCHEMA-PASS] Validated {count} JSON manifests via LeanPoo.Object.CodeBoundEntry (schema + formal artifacts + slot invalidation). Supply --receipt <empirical_receipt.json> for full empirical scoring."
+    IO.println s!"[LEANPOO-MANIFEST-SCHEMA-PASS] Validated {count} JSON manifest domains ({jsonFiles.length} files) under {opts.manifestsDirRel} via LeanPoo.Object.CodeBoundEntry (schema + formal artifacts + slot invalidation). Supply --receipt <empirical_receipt.json> for full empirical scoring."
     return 0
 
   -- Full Anti-Self-Certification Empirical Mode
@@ -157,15 +197,14 @@ def main (args : List String) : IO UInt32 := do
   let mut totalProbes : Nat := 0
   let mut codeEntries : List CodeBoundEntry := []
 
-  for entry in jsonFiles do
-    let raw ← IO.FS.readFile entry.path
+  for (oracleRel, fullPath) in jsonFiles do
+    let raw ← IO.FS.readFile fullPath
     let manifest ← match (Json.parse raw).bind (fromJson? (α := DomainManifest)) with
       | .ok m    => pure m
       | .error e =>
-        IO.eprintln s!"FAIL [{entry.fileName}]: {e}"
+        IO.eprintln s!"FAIL [{oracleRel}]: {e}"
         return 1
 
-    let oracleRel := s!"official-gambit/manifests/{entry.fileName}"
     let mut digestPairs : List (String × String) := []
     for sf in manifest.scan_files do
       match resolveTargetPath opts.formalRoot gambitSrc sf with
@@ -310,7 +349,7 @@ def main (args : List String) : IO UInt32 := do
       zeroMutantsEscaped := zeroMutantsEscaped
       hasActiveRefutationKill := hasActiveKill && itfBiKills > 0
       zeroRuntimeFailures := zeroRuntimeFailures
-      d1SingleSourceManifest := verifiedDomains ≥ 31
+      d1SingleSourceManifest := verifiedDomains ≥ opts.minDomains
       d1LiveDigestVerified := allDigestsFresh && totalBoundFiles > 0
       d1TamperRefutationKilled := tamperKilled
       d1CertifiedObjectSlotProved := slotProved

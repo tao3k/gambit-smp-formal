@@ -1,0 +1,33 @@
+{
+  "domain": "modern_catcher_settlement_and_escrow",
+  "formal_artifacts": [
+    "modern-design/catcher-settlement-and-escrow/lean/CatcherSettlementAndEscrowLaws.lean",
+    "modern-design/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/copy-reservations.inc",
+    "lib/_mem/copy-planning.inc"
+  ],
+  "symbol_patterns": [
+    "copy",
+    "section"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/copy-reservations.inc",
+      "scope": "copy",
+      "role": "catcher_settlement_and_escrow",
+      "modeled_in": [
+        "CatcherSettlementAndEscrowLaws",
+        "MUTANT_CATCHER_SETTLEMENT_AND_ESCROW_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/catcher-settlement-and-escrow/lean/CatcherSettlementAndEscrowLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/copy-reservations.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

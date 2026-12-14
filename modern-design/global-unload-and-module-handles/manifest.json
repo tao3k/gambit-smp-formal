@@ -1,0 +1,33 @@
+{
+  "domain": "modern_global_unload_and_module_handles",
+  "formal_artifacts": [
+    "modern-design/global-unload-and-module-handles/lean/GlobalUnloadModuleHandleLaws.lean",
+    "modern-design/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_os_dyn/module-lifecycle.inc",
+    "lib/_os_dyn/module-loader.inc"
+  ],
+  "symbol_patterns": [
+    "module",
+    "dl"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_os_dyn/module-lifecycle.inc",
+      "scope": "module",
+      "role": "global_unload_and_module_handles",
+      "modeled_in": [
+        "GlobalUnloadModuleHandleLaws",
+        "MUTANT_GLOBAL_UNLOAD_AND_MODULE_HANDLES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/global-unload-and-module-handles/lean/GlobalUnloadModuleHandleLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_os_dyn/module-lifecycle.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

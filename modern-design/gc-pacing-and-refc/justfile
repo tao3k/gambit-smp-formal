@@ -1,9 +1,14 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LEAN := env("LEAN", "lean")
+CBMC := env("CBMC", "cbmc")
 
-verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[GC-PACING-REFC-PASS] Packed generation barrier, pacing, phantom RSS & RefC verification succeeded."
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (gc-pacing-and-refc): amp4_refc_and_pacing_pso ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/amp4_refc_and_pacing_pso.c
 
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/gc-pacing-and-refc): GcPacingRefcAndPackedLocks ---"

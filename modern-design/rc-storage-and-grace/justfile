@@ -1,6 +1,12 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-quint-tlc verify-quint-apalache verify-mutants
+CBMC := env("CBMC", "cbmc")
+
+verify: verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (rc-storage-and-grace): wave_a_still_cas_claim_pso ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/wave_a_still_cas_claim_pso.c
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only rc_storage_grace_interleaving --root ../..

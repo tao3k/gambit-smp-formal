@@ -1,0 +1,33 @@
+{
+  "domain": "modern_sfun_admission_and_section_leases",
+  "formal_artifacts": [
+    "modern-design/sfun-admission-and-section-leases/lean/SfunAdmissionLeasesLaws.lean",
+    "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_c_intf/sfun-entry.inc",
+    "lib/_os_dyn/c-closures.inc"
+  ],
+  "symbol_patterns": [
+    "sfun",
+    "closure"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_c_intf/sfun-entry.inc",
+      "scope": "sfun",
+      "role": "sfun_admission_and_section_leases",
+      "modeled_in": [
+        "SfunAdmissionLeasesLaws",
+        "MUTANT_SFUN_ADMISSION_AND_SECTION_LEASES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/sfun-admission-and-section-leases/lean/SfunAdmissionLeasesLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_c_intf/sfun-entry.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

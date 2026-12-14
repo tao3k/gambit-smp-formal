@@ -1,0 +1,38 @@
+{
+  "domain": "modern_srfi226_delimited_continuations",
+  "formal_artifacts": [
+    "modern-design/srfi-226-fibers/lean/FiberWaiterAndOneshotContinuations.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226DirectPromptAndSparseClearLaws.lean",
+    "modern-design/srfi-226-fibers/quint/srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt",
+    "modern-design/srfi-226-fibers/cbmc/srfi226_oneshot_reclaim_cbmc.c",
+    "modern-design/srfi-226-fibers/cbmc/srfi226_redblue_shadow_stack_pso.c"
+  ],
+  "scan_files": [
+    "lib/srfi/226/cont.scm",
+    "lib/srfi/226/marks.scm",
+    "lib/srfi/226/prompt.scm",
+    "lib/srfi/226/state.scm",
+    "lib/srfi/226/unwind.scm"
+  ],
+  "symbol_patterns": [
+    "call-with-continuation-prompt"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/srfi/226/cont.scm",
+      "scope": "oneshot_claim",
+      "role": "oneshot_continuation_reclaim",
+      "modeled_in": [
+        "srfi226_oneshot_atomic_inspect_and_satb_reclaim",
+        "MUTANT_ONESHOT_DOUBLE_CONSUME"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Nested continuation prompts, sparse shadow mark stacks, and dynamic-wind chains.",
+    "non_local_or_error_flow": "Abort, composable replay, and exception unwind preserve mark-stack dirty bits.",
+    "external_observers": "Concurrent SATB GC scanning never observes torn one-shot continuation frames.",
+    "liveness_or_bounded_progress": "Direct prompt return fast-path with O(1) sparse OSC clear.",
+    "platform_macro_or_startup": "Verified under PSO weak memory by srfi226_oneshot_reclaim_cbmc.c."
+  }
+}

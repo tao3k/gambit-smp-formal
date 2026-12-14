@@ -1,0 +1,33 @@
+{
+  "domain": "modern_emission_view_and_node_storage",
+  "formal_artifacts": [
+    "modern-design/emission-view-and-node-storage/lean/EmissionViewStorageLaws.lean",
+    "modern-design/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/root-origins.inc",
+    "lib/_mem/root-tasks.inc"
+  ],
+  "symbol_patterns": [
+    "root",
+    "task"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/root-origins.inc",
+      "scope": "root",
+      "role": "emission_view_and_node_storage",
+      "modeled_in": [
+        "EmissionViewStorageLaws",
+        "MUTANT_EMISSION_VIEW_AND_NODE_STORAGE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/emission-view-and-node-storage/lean/EmissionViewStorageLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/root-origins.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

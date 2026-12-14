@@ -1,0 +1,36 @@
+{
+  "domain": "modern_rc_storage_and_grace",
+  "formal_artifacts": [
+    "modern-design/rc-storage-and-grace/lean/RcStorageGraceLaws.lean",
+    "modern-design/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt",
+    "modern-design/rc-storage-and-grace/quint/still_and_rest_fastpath.qnt",
+    "modern-design/rc-storage-and-grace/cbmc/wave_a_still_cas_claim_pso.c"
+  ],
+  "scan_files": [
+    "lib/rc.h",
+    "lib/_mem/rc-allocation.inc",
+    "lib/_mem/still-refcount.inc"
+  ],
+  "symbol_patterns": [
+    "rc",
+    "still"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/rc.h",
+      "scope": "rc",
+      "role": "rc_storage_and_grace",
+      "modeled_in": [
+        "RcStorageGraceLaws",
+        "MUTANT_RC_STORAGE_AND_GRACE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/rc-storage-and-grace/lean/RcStorageGraceLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/rc.h.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

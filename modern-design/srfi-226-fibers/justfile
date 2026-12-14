@@ -19,8 +19,9 @@ verify-lean out_dir="":
     fi
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Symbolic (srfi-226-fibers): srfi226_oneshot_reclaim_cbmc ==="
+    @echo "=== [POS] CBMC Symbolic & PSO (srfi-226-fibers): srfi226_oneshot_reclaim_cbmc + srfi226_redblue_shadow_stack_pso ==="
     "{{CBMC}}" --bounds-check --signed-overflow-check cbmc/srfi226_oneshot_reclaim_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_redblue_shadow_stack_pso.c
 
 verify-mutants:
     @for m in 1 2 3 4 5 6; do \

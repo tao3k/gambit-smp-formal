@@ -1,0 +1,35 @@
+{
+  "domain": "modern_runtime_tls_and_image_enrollment",
+  "formal_artifacts": [
+    "modern-design/runtime-tls-and-image-enrollment/lean/RuntimeTlsImageLaws.lean",
+    "modern-design/runtime-tls-and-image-enrollment/quint/runtime_tls_image_interleaving.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_runtime_and_compiler_contracts.qnt"
+  ],
+  "scan_files": [
+    "lib/_os_thread/affinity-pstate.inc",
+    "lib/_os_thread/cpu-topology.inc",
+    "lib/_setup/module-setup.inc"
+  ],
+  "symbol_patterns": [
+    "pstate",
+    "topology"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_os_thread/affinity-pstate.inc",
+      "scope": "pstate",
+      "role": "runtime_tls_and_image_enrollment",
+      "modeled_in": [
+        "RuntimeTlsImageLaws",
+        "MUTANT_RUNTIME_TLS_AND_IMAGE_ENROLLMENT_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/runtime-tls-and-image-enrollment/lean/RuntimeTlsImageLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_os_thread/affinity-pstate.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

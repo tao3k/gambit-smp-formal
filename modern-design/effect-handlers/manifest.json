@@ -1,0 +1,40 @@
+{
+  "domain": "modern_effect_handlers",
+  "formal_artifacts": [
+    "modern-design/effect-handlers/cbmc/effect_handlers_cbmc.c",
+    "modern-design/effect-handlers/lean/EffectHandlersAndDynwindBarriers.lean",
+    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_and_tail_resume.qnt",
+    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_poo_ext.qnt",
+    "modern-design/effect-handlers/quint/effect_handlers_contracts.qnt",
+    "modern-design/effect-handlers/quint/effect_return_clause_scope_and_multival.qnt",
+    "modern-design/effect-handlers/quint/effect_tail_handler_delegation_and_scope_isolation.qnt",
+    "modern-design/effect-handlers/quint/effect_unwind_and_multishot_freeze.qnt"
+  ],
+  "scan_files": [
+    "lib/gambit/effect/handler.scm",
+    "lib/gambit/effect/resume.scm",
+    "lib/gambit/effect/capability.scm"
+  ],
+  "symbol_patterns": [
+    "handler",
+    "resume"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/effect/handler.scm",
+      "scope": "handler",
+      "role": "effect_handlers",
+      "modeled_in": [
+        "effect_handlers_cbmc",
+        "MUTANT_EFFECT_HANDLERS_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/effect-handlers/cbmc/effect_handlers_cbmc.c.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/gambit/effect/handler.scm.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

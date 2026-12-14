@@ -1,0 +1,47 @@
+{
+  "domain": "modern_fiber_nurseries",
+  "formal_artifacts": [
+    "modern-design/fiber-nurseries/cbmc/fiber_timers_and_select_cbmc.c",
+    "modern-design/fiber-nurseries/lean/FiberNurseriesAndUnwindGuards.lean",
+    "modern-design/fiber-nurseries/quint/fiber_barrier_timeout_and_notify_select.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_cancel_token_and_notify.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_condvar_and_promise.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_mutex_barrier_and_timeout_scope.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_nursery_cancel_and_guards.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_nursery_contracts.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_nursery_finally_unwind_and_close_aba.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_once_latch_and_bounded_map.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_oneshot_and_mutex_waitbit.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_rwlock_and_race.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_semaphore_close_task_abort_and_locals.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_timer_and_cancel_channel.qnt"
+  ],
+  "scan_files": [
+    "lib/gambit/fiber/nursery.scm",
+    "lib/gambit/fiber/mutex.scm",
+    "lib/gambit/fiber/barrier.scm",
+    "lib/gambit/fiber/condvar.scm"
+  ],
+  "symbol_patterns": [
+    "nursery",
+    "mutex"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/fiber/nursery.scm",
+      "scope": "nursery",
+      "role": "fiber_nurseries",
+      "modeled_in": [
+        "fiber_timers_and_select_cbmc",
+        "MUTANT_FIBER_NURSERIES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/fiber-nurseries/cbmc/fiber_timers_and_select_cbmc.c.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/gambit/fiber/nursery.scm.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

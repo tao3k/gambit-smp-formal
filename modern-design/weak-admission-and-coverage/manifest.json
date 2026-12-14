@@ -1,0 +1,36 @@
+{
+  "domain": "modern_weak_admission_and_coverage",
+  "formal_artifacts": [
+    "modern-design/weak-admission-and-coverage/lean/WeakAdmissionCoverageLaws.lean",
+    "modern-design/weak-admission-and-coverage/lean/WeakTableOverflowAndSerialLaws.lean",
+    "modern-design/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt",
+    "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial.qnt",
+    "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial_poo_ext.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/weak-tables.inc",
+    "lib/_mem/hash-table-api.inc"
+  ],
+  "symbol_patterns": [
+    "weak",
+    "___GCHASHTABLE_FLAGS"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/weak-tables.inc",
+      "scope": "weak",
+      "role": "weak_admission_and_coverage",
+      "modeled_in": [
+        "WeakAdmissionCoverageLaws",
+        "MUTANT_WEAK_ADMISSION_AND_COVERAGE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/weak-admission-and-coverage/lean/WeakAdmissionCoverageLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/weak-tables.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "domain": "modern_asymmetric_gc_handshake",
+  "formal_artifacts": [
+    "modern-design/asymmetric-gc-handshake/lean/AsymmetricHandshakeLaws.lean",
+    "modern-design/asymmetric-gc-handshake/quint/asymmetric_gc_deep_protocols.qnt",
+    "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/slice2_interrupt_idle_dekker_pso.c"
+  ],
+  "scan_files": [
+    "lib/_setup/sync-ops.inc",
+    "lib/_setup/interrupts.inc"
+  ],
+  "symbol_patterns": [
+    "execute_sync_op",
+    "___raise_interrupt"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_setup/sync-ops.inc",
+      "scope": "execute_sync_op",
+      "role": "asymmetric_gc_handshake",
+      "modeled_in": [
+        "AsymmetricHandshakeLaws",
+        "MUTANT_ASYMMETRIC_GC_HANDSHAKE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/asymmetric-gc-handshake/lean/AsymmetricHandshakeLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_setup/sync-ops.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

@@ -6,10 +6,15 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env_var_or_default("LAKE", "lake")
+CBMC := env("CBMC", "cbmc")
 
 default: verify
 
-verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+
+verify-cbmc:
+    @echo "=== [POS] CBMC Weak-Memory PSO (heterogeneous-parker-and-affinity): fiber_parker_inflight_wake_coalescing_pso ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_parker_inflight_wake_coalescing_pso.c
 
 verify-lean:
     "{{LAKE}}" --dir ../.. build HeterogeneousSchedulingLaws

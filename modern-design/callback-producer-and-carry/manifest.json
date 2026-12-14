@@ -1,0 +1,33 @@
+{
+  "domain": "modern_callback_producer_and_carry",
+  "formal_artifacts": [
+    "modern-design/callback-producer-and-carry/lean/CallbackProducerCarryLaws.lean",
+    "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_setup/c-call-handler.inc",
+    "lib/_c_intf/sfun-entry.inc"
+  ],
+  "symbol_patterns": [
+    "c_call",
+    "sfun"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_setup/c-call-handler.inc",
+      "scope": "c_call",
+      "role": "callback_producer_and_carry",
+      "modeled_in": [
+        "CallbackProducerCarryLaws",
+        "MUTANT_CALLBACK_PRODUCER_AND_CARRY_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/callback-producer-and-carry/lean/CallbackProducerCarryLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_setup/c-call-handler.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

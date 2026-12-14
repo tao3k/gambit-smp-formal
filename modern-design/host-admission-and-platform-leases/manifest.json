@@ -1,0 +1,35 @@
+{
+  "domain": "modern_host_admission_and_platform_leases",
+  "formal_artifacts": [
+    "modern-design/host-admission-and-platform-leases/lean/HostAdmissionPlatformLeasesLaws.lean",
+    "modern-design/host-admission-and-platform-leases/quint/host_admission_platform_leases_interleaving.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/smp_process_reap_custody.qnt"
+  ],
+  "scan_files": [
+    "lib/_os_setup/sys-info-and-module-setup.inc",
+    "lib/_os_shell/module-lifecycle.inc",
+    "lib/_os_io/process-spawn.inc"
+  ],
+  "symbol_patterns": [
+    "process",
+    "setup"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_os_setup/sys-info-and-module-setup.inc",
+      "scope": "process",
+      "role": "host_admission_and_platform_leases",
+      "modeled_in": [
+        "HostAdmissionPlatformLeasesLaws",
+        "MUTANT_HOST_ADMISSION_AND_PLATFORM_LEASES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/host-admission-and-platform-leases/lean/HostAdmissionPlatformLeasesLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_os_setup/sys-info-and-module-setup.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "domain": "modern_delayed_ledger_and_accounting",
+  "formal_artifacts": [
+    "modern-design/delayed-ledger-and-accounting/lean/DelayedLedgerAccountingLaws.lean",
+    "modern-design/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/lxr-drc.inc",
+    "lib/_mem/allocation-statistics.inc"
+  ],
+  "symbol_patterns": [
+    "lxr",
+    "refc"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/lxr-drc.inc",
+      "scope": "lxr",
+      "role": "delayed_ledger_and_accounting",
+      "modeled_in": [
+        "DelayedLedgerAccountingLaws",
+        "MUTANT_DELAYED_LEDGER_AND_ACCOUNTING_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/delayed-ledger-and-accounting/lean/DelayedLedgerAccountingLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/lxr-drc.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

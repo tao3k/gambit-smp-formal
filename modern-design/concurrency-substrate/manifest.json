@@ -1,0 +1,35 @@
+{
+  "domain": "modern_concurrency_substrate",
+  "formal_artifacts": [
+    "modern-design/concurrency-substrate/lean/ConcurrencySubstrateLaws.lean",
+    "modern-design/concurrency-substrate/quint/concurrency_substrate_interleaving.qnt"
+  ],
+  "scan_files": [
+    "lib/_conc/prologue.h",
+    "lib/_conc/os_futex.h",
+    "lib/_conc/futex.h",
+    "lib/conc_primitives.h"
+  ],
+  "symbol_patterns": [
+    "___conc_futex_mutex_lock",
+    "___conc_work_park_prepare"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_conc/prologue.h",
+      "scope": "___conc_futex_mutex_lock",
+      "role": "concurrency_substrate",
+      "modeled_in": [
+        "ConcurrencySubstrateLaws",
+        "MUTANT_CONCURRENCY_SUBSTRATE_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/concurrency-substrate/lean/ConcurrencySubstrateLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_conc/prologue.h.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

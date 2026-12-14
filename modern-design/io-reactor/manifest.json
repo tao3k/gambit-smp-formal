@@ -1,0 +1,51 @@
+{
+  "domain": "modern_io_reactor_and_typed_device_custody",
+  "formal_artifacts": [
+    "modern-design/io-reactor/lean/EventedIoReactorAndSplitRefcount.lean",
+    "modern-design/io-reactor/quint/evented_io_reactor_park.qnt",
+    "modern-design/io-reactor/quint/smp_io_select_close_custody.qnt",
+    "modern-design/io-reactor/cbmc/evented_io_reactor_cbmc.c",
+    "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c"
+  ],
+  "scan_files": [
+    "lib/_os_io/device-open-core.inc",
+    "lib/_os_io/device-open-net-dir.inc",
+    "lib/_os_io/device-select-and-setup.inc",
+    "lib/_os_io/process-spawn.inc",
+    "lib/_os_tty/module-setup.inc",
+    "lib/gambit/fiber/io/reactor.scm",
+    "lib/gambit/fiber/io/park.scm"
+  ],
+  "symbol_patterns": [
+    "___device_borrow_from_foreign",
+    "___os_condvar_select",
+    "sigchld_pending"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_os_io/device-open-core.inc",
+      "scope": "device_borrow",
+      "role": "typed_device_handle_borrow",
+      "modeled_in": [
+        "evented_io_reactor_park",
+        "MUTANT_RAW_FOREIGN_PTR_DEREF"
+      ]
+    },
+    {
+      "file": "lib/_os_io/device-select-and-setup.inc",
+      "scope": "___os_condvar_select",
+      "role": "atomic_btq_owner_and_sigchld",
+      "modeled_in": [
+        "smp_io_select_close_custody",
+        "MUTANT_PLAIN_BTQ_OWNER_WRITE"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Split-refcount FD custody and multi-device select across arbitrary descriptor counts.",
+    "non_local_or_error_flow": "Concurrent close/release while foreign borrowers or reactor waiters are parked.",
+    "external_observers": "Concurrent thread-state / ##io-condvar? readers observing atomic BTQ owner bits.",
+    "liveness_or_bounded_progress": "Zero lost-wakeup edge Dekker handoff between reactor park and I/O completion.",
+    "platform_macro_or_startup": "C11 atomic stage/sigchld/owner pairing verified across SMP and single-threaded fallback."
+  }
+}
