@@ -8,6 +8,9 @@ import RuntimeArchitectureTraits
 import RuntimeCapabilityDispatch
 import PooQuintTraits
 import PooQuintTrackSpecs
+import PooQuintCommonProtocols
+import PooQuintDomainSpecs
+import PooQuintEvalBridge
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -84,3 +87,20 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.PooQuintTrackSpecs.track_mutants_preserve_oracle
 #print axioms Gambit.Common.PooQuintTrackSpecs.officialTrack_projection_unbounded_trace_sound
 #print axioms Gambit.Common.PooQuintTrackSpecs.modernTrack_projection_unbounded_trace_sound
+#print axioms Gambit.Common.PooQuintCommonProtocols.smpFoundation_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintCommonProtocols.schedulerPublication_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintCommonProtocols.promiseMultiChild_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintCommonProtocols.common_protocol_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintDomainSpecs.domain_specs_frame_disjoint_and_total
+#print axioms Gambit.Common.PooQuintDomainSpecs.official_domain_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintDomainSpecs.modern_domain_mutants_preserve_oracle
+#print axioms Gambit.Common.PooQuintEvalBridge.evalAction_preserves_frameVars
+#print axioms Gambit.Common.PooQuintEvalBridge.evalInvariants_eq_of_same_invariants
+#print axioms Gambit.Common.PooQuintEvalBridge.ownership_claim_ast_simulates_protocol
+#print axioms Gambit.Common.PooQuintEvalBridge.publication_begin_ast_simulates_protocol
+#print axioms Gambit.Common.PooQuintEvalBridge.publication_commit_ast_simulates_protocol
+#print axioms Gambit.Common.PooQuintEvalBridge.publication_rollback_ast_simulates_protocol
+#print axioms Gambit.Common.PooQuintEvalBridge.safepoint_enter_ast_simulates_protocol
+#print axioms Gambit.Common.PooQuintEvalBridge.positive_specs_init_inv_ok
+#print axioms Gambit.Common.PooQuintEvalBridge.neg_ownership_double_claim_refuted_in_lean
+#print axioms Gambit.Common.PooQuintEvalBridge.neg_safepoint_under_leaf_lock_refuted_in_lean

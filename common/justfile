@@ -31,27 +31,27 @@ verify-lean:
 
 # Exhaustive TLC verification for common Quint contracts
 verify-quint-tlc:
-    @for spec in smp_foundation_contract thread_abandonment_lock_order scheduler_publication_contracts promise_multi_child_contracts interrupt_delivery_contracts; do \
+    @for spec in thread_abandonment_lock_order interrupt_delivery_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (common): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
-    @for spec in ownership_publication_contracts safepoint_context_boundary_contracts; do \
+    @for spec in smp_foundation_contract scheduler_publication_contracts promise_multi_child_contracts ownership_publication_contracts safepoint_context_boundary_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (common, LeanPoo POO QNT): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=invAll "quint/$spec.qnt"; \
     done
 
 # Symbolic Apalache BMC verification for common Quint contracts
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (common): smp_foundation_contract (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/smp_foundation_contract.qnt
     @echo "=== [POS] Quint Apalache BMC (common): thread_abandonment_lock_order (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/thread_abandonment_lock_order.qnt
-    @echo "=== [POS] Quint Apalache BMC (common): scheduler_publication_contracts (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/scheduler_publication_contracts.qnt
-    @echo "=== [POS] Quint Apalache BMC (common): promise_multi_child_contracts (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/promise_multi_child_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (common): interrupt_delivery_contracts (max-steps=12) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/interrupt_delivery_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): smp_foundation_contract (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/smp_foundation_contract.qnt
+    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): scheduler_publication_contracts (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=12 quint/scheduler_publication_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): promise_multi_child_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/promise_multi_child_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): ownership_publication_contracts (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/ownership_publication_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): safepoint_context_boundary_contracts (max-steps=10) ==="
@@ -95,18 +95,9 @@ verify-quint-mutants:
         rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
       else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
     }; \
-    check_qnt "uncoupled --enable-smp" 's/val tv = (m == "enable") or (s == "enable" and m == "default")/val tv = (m == "enable")/' quint/smp_foundation_contract.qnt mut_smp_cfg.qnt; \
-    check_qnt "non-atomic debug_settings" 's/val ok = (dbg_settings == t1_read)/val ok = true/' quint/smp_foundation_contract.qnt mut_smp_dbg.qnt; \
     check_qnt "thread->btq lock-order inversion" 's/t_holder'\'' = t_holder,/t_holder'\'' = t_holder.set(2, "ender"),/' quint/thread_abandonment_lock_order.qnt mut_abandon_lock.qnt; \
     check_qnt "late joiner observed unabandoned mutex" 's/val defer_end_cv_clear = true/val defer_end_cv_clear = false/' quint/thread_abandonment_lock_order.qnt mut_end_cv.qnt; \
     check_qnt "exiting thread linked new mutex during abandon" 's/val set_cont_barrier = true/val set_cont_barrier = false/' quint/thread_abandonment_lock_order.qnt mut_cont_bar.qnt; \
-    check_qnt "unlocked tgroup self-loop" 's/tgroup_lock'\'' = "enum",/tgroup_lock'\'' = "none",/' quint/scheduler_publication_contracts.qnt mut_tgroup.qnt; \
-    check_qnt "unpinned migration peer steal" 's/mig_pinned_proc'\'' = 2,/mig_pinned_proc'\'' = 0,/' quint/scheduler_publication_contracts.qnt mut_mig.qnt; \
-    check_qnt "unlocked lazy mailbox overwrite" 's/val winner = if (published_mb == 0) 2 else published_mb/val winner = 2/' quint/scheduler_publication_contracts.qnt mut_mb.qnt; \
-    check_qnt "non-atomic promise publication" 's/val winner = if (promise_cell == 0) 20 else promise_cell/val winner = 20/' quint/scheduler_publication_contracts.qnt mut_prom.qnt; \
-    check_qnt "promise chain skipped intermediate" 's/val merge_middle = true/val merge_middle = false/' quint/scheduler_publication_contracts.qnt mut_prom_chain.qnt; \
-    check_qnt "promise destructive child merge corrupts sibling" 's/val forward_root_only = true/val forward_root_only = false/' quint/promise_multi_child_contracts.qnt mut_prom_child.qnt; \
-    check_qnt "promise FORCE1 plain load bypasses acquire" 's/val force1_acquire = true/val force1_acquire = false/' quint/promise_multi_child_contracts.qnt mut_prom_force1.qnt; \
     check_qnt "stale interrupt next-link aliasing" 's/val detach_on_pop = true/val detach_on_pop = false/' quint/interrupt_delivery_contracts.qnt mut_intr_detach.qnt; \
     check_qnt "stranded INTR_OTHER queue on non-local exit" 's/val rearm_when_more = true/val rearm_when_more = false/' quint/interrupt_delivery_contracts.qnt mut_intr_rearm.qnt; \
     check_qnt "lost stack_trip without Dekker barrier" 's/val dekker_fence = true/val dekker_fence = false/' quint/interrupt_delivery_contracts.qnt mut_intr_dekker.qnt; \
@@ -120,6 +111,15 @@ verify-quint-mutants:
         echo "FAIL: $label ($mod) escaped!"; exit 1; \
       else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
     }; \
+    check_poo_qnt "uncoupled --enable-smp" neg_smp_uncoupled_configure quint/smp_foundation_contract.qnt; \
+    check_poo_qnt "non-atomic debug_settings" neg_smp_nonatomic_debug_cas quint/smp_foundation_contract.qnt; \
+    check_poo_qnt "unlocked tgroup self-loop" neg_tgroup_unlocked_enum quint/scheduler_publication_contracts.qnt; \
+    check_poo_qnt "unpinned migration peer steal" neg_migration_unpinned_steal quint/scheduler_publication_contracts.qnt; \
+    check_poo_qnt "unlocked lazy mailbox overwrite" neg_mailbox_unlocked_overwrite quint/scheduler_publication_contracts.qnt; \
+    check_poo_qnt "non-atomic promise publication" neg_promise_nonatomic_overwrite quint/scheduler_publication_contracts.qnt; \
+    check_poo_qnt "promise chain skipped intermediate" neg_promise_chain_skip_middle quint/scheduler_publication_contracts.qnt; \
+    check_poo_qnt "promise destructive child merge corrupts sibling" neg_promise_destructive_child_merge quint/promise_multi_child_contracts.qnt; \
+    check_poo_qnt "promise FORCE1 plain load bypasses acquire" neg_promise_force1_plain_load quint/promise_multi_child_contracts.qnt; \
     check_poo_qnt "ownership non-atomic double claim" neg_ownership_double_claim quint/ownership_publication_contracts.qnt; \
     check_poo_qnt "publication non-CAS concurrent init" neg_publication_concurrent_init quint/ownership_publication_contracts.qnt; \
     check_poo_qnt "refcount premature free with active borrow" neg_refcount_premature_free quint/ownership_publication_contracts.qnt; \
