@@ -1,0 +1,27 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+TMPDIR := env("TMPDIR", "/tmp")
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-quint-tlc:
+    @echo "=== [POS] Quint TLC (modern-design/collector-ticket-and-cleanup-ingress) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/collector_ticket_cleanup_ingress_interleaving.qnt
+
+verify-quint-apalache:
+    @echo "=== [POS] Quint Apalache BMC (modern-design/collector-ticket-and-cleanup-ingress) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/collector_ticket_cleanup_ingress_interleaving.qnt
+
+verify-mutants:
+    @for pair in \
+      "retire_with_result_debt|s/val retire_requires_zero_debt = true/val retire_requires_zero_debt = false/" \
+      "free_without_valid_cert|s/val free_requires_valid_cert = true/val free_requires_valid_cert = false/" \
+      "serving_exceeds_head|s/val serve_checks_head_bound = true/val serve_checks_head_bound = false/"; do \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_ctci_${lbl}.qnt"; \
+      sed "$expr" quint/collector_ticket_cleanup_ingress_interleaving.qnt > "$tmp"; \
+      if cmp -s quint/collector_ticket_cleanup_ingress_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
+      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
+        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
+      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    done

@@ -1,5 +1,5 @@
 -- Master verification entrypoint importing all unbounded Lean 4 + LeanPoo proofs for
--- the next-generation Modern Design runtime (common SMP protocols + 48 modular
+-- the next-generation Modern Design runtime (common SMP protocols + 52 modular
 -- modern-design domains: generational-nursery, concurrent-major, lxr-immix,
 -- dynamic-domains, io-reactor, srfi-230, srfi-226-fibers, fiber-channels,
 -- work-stealing, gc-pacing-and-refc, effect-handlers, adaptive-heap-scaling,
@@ -18,8 +18,10 @@
 -- rc-storage-and-grace, lazy-split-and-node-pool,
 -- nr-inflight-and-anchor-retirement, runtime-tls-and-image-enrollment,
 -- sfun-admission-and-section-leases, dedicated-copy-and-default-leases,
--- emission-view-and-node-storage, global-unload-and-module-handles, and
--- frame-cursor-and-roots).
+-- emission-view-and-node-storage, global-unload-and-module-handles,
+-- frame-cursor-and-roots, binding-observer-and-reentry,
+-- bootstrap-and-startup-capacity, collector-ticket-and-cleanup-ingress, and
+-- host-admission-and-platform-leases).
 
 import PooContracts
 import PooObjectSystem
@@ -75,6 +77,10 @@ import DedicatedCopyLeasesLaws
 import EmissionViewStorageLaws
 import GlobalUnloadModuleHandleLaws
 import FrameCursorRootsLaws
+import BindingObserverReentryLaws
+import BootstrapStartupCapacityLaws
+import CollectorTicketCleanupIngressLaws
+import HostAdmissionPlatformLeasesLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -487,3 +493,19 @@ import FrameCursorRootsLaws
 -- Modern Design: Frame cursor native bounds & sealed root completeness (LeanPoo reuse)
 #print axioms Gambit.ModernDesign.FrameCursorAndRoots.frame_cursor_roots_trace_sound
 #print axioms Gambit.ModernDesign.FrameCursorAndRoots.frame_cursor_registry_patch_preserves_certificate
+
+-- Modern Design: Binding observer & reentry epoch laws (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.BindingObserverAndReentry.binding_observer_guard_mixin_compose_sound
+#print axioms Gambit.ModernDesign.BindingObserverAndReentry.binding_observer_authorized_trace_sound
+
+-- Modern Design: Bootstrap cohort & startup physical capacity laws (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.BootstrapAndStartupCapacity.startup_capacity_guard_mixin_compose_sound
+#print axioms Gambit.ModernDesign.BootstrapAndStartupCapacity.startup_capacity_authorized_trace_sound
+
+-- Modern Design: Collector FIFO tickets, cleanup ingress & detachment certificates (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.CollectorTicketAndCleanupIngress.collector_cleanup_guard_mixin_compose_sound
+#print axioms Gambit.ModernDesign.CollectorTicketAndCleanupIngress.collector_cleanup_authorized_trace_sound
+
+-- Modern Design: Compiled host admission & platform target-lease laws (LeanPoo guardMixin)
+#print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_guard_mixin_compose_sound
+#print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_authorized_trace_sound

@@ -228,3 +228,132 @@ int main(void) {{
   return 0;
 }}
 """
+
+
+def build_foreign_release_and_proc_signal_harness(
+    release_foreign_fn: str, proc_signal_fn: str
+) -> str:
+    return f"""
+#include <assert.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <errno.h>
+
+#define USE_POSIX 1
+#define ___P(a, b) a
+#define ___EXP_FUNC(t, n) t n
+#define ___CAST(t, x) ((t)(x))
+#define ___VOLATILE volatile
+typedef intptr_t ___WORD;
+typedef intptr_t ___SCMOBJ;
+typedef int pid_t;
+#define ___NO_ERR 0
+#define ___UNKNOWN_ERR 1
+#define ___FIX(x) ((___SCMOBJ)(x))
+#define ___sFOREIGN 1
+#define WNOHANG 1
+#define WIFEXITED(s) ((s) == 0)
+#define WIFSIGNALED(s) (0)
+
+typedef struct {{
+  ___WORD subtype;
+  ___WORD release_fn;
+  ___WORD ptr;
+}} mock_foreign_t;
+
+typedef struct {{
+  int pid;
+  int got_status;
+  int lock_held;
+}} ___device_process;
+
+#define ___TESTSUBTYPE(obj, st) (((mock_foreign_t*)(obj))->subtype == (st))
+#define ___FOREIGN_RELEASE_FN_FIELD(obj) (((mock_foreign_t*)(obj))->release_fn)
+#define ___FOREIGN_PTR_FIELD(obj) (((mock_foreign_t*)(obj))->ptr)
+
+static int g_cas_calls = 0;
+static int g_store_rel_calls = 0;
+static int g_release_calls = 0;
+static int g_torn_null_calls = 0;
+static int g_kill_calls = 0;
+
+static ___WORD mock_word_load_acquire(volatile ___WORD *p) {{
+  return *p;
+}}
+static void mock_word_store_release(volatile ___WORD *p, ___WORD v) {{
+  g_store_rel_calls++;
+  *p = v;
+}}
+static ___WORD mock_cas_word(volatile ___WORD *p, ___WORD oldv, ___WORD newv) {{
+  g_cas_calls++;
+  ___WORD prev = *p;
+  if (prev == oldv) *p = newv;
+  return prev;
+}}
+
+#define ___WORD_LOAD_ACQUIRE(p) mock_word_load_acquire((p))
+#define ___WORD_STORE_RELEASE(p, v) mock_word_store_release((p), (v))
+#define ___COMPARE_AND_SWAP_WORD(p, o, n) mock_cas_word((p), (o), (n))
+
+static void device_process_status_lock(___device_process *d) {{
+  assert(d != NULL);
+  d->lock_held = 1;
+}}
+static void device_process_status_unlock(___device_process *d) {{
+  assert(d != NULL);
+  d->lock_held = 0;
+}}
+static int ___waitpid_no_EINTR(int pid, int *st, int flags) {{
+  (void)pid; (void)st; (void)flags;
+  return 0;
+}}
+static int ___device_process_status_set(___device_process *d, int st) {{
+  (void)st;
+  d->got_status = 1;
+  return 0;
+}}
+static int kill(int pid, int sig) {{
+  (void)pid; (void)sig;
+  g_kill_calls++;
+  return 0;
+}}
+
+static ___SCMOBJ mock_release_cb(void *p) {{
+  g_release_calls++;
+  if (p == NULL) g_torn_null_calls++;
+  return ___FIX(___NO_ERR);
+}}
+
+/* === VERBATIM FROM lib/c_intf.c & lib/os_io.c === */
+{release_foreign_fn}
+
+{proc_signal_fn}
+
+int main(void) {{
+  int dummy_res = 42;
+  mock_foreign_t f = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_release_cb, (___WORD)(uintptr_t)&dummy_res }};
+  ___SCMOBJ fobj = (___SCMOBJ)(uintptr_t)&f;
+
+  assert(___release_foreign(fobj) == ___FIX(___NO_ERR));
+  assert(g_cas_calls == 1);
+  assert(g_store_rel_calls == 1);
+  assert(g_release_calls == 1);
+  assert(g_torn_null_calls == 0);
+  assert(f.release_fn == 0 && f.ptr == 0);
+
+  /* Second release is a no-op */
+  assert(___release_foreign(fobj) == ___FIX(___NO_ERR));
+  assert(g_release_calls == 1);
+
+  /* ___os_device_process_signal on released foreign object must return -ESRCH without NULL deref */
+  assert(___os_device_process_signal(fobj, 15) == ___FIX(-ESRCH));
+  assert(g_kill_calls == 0);
+
+  /* Live process device receives signal normally */
+  ___device_process dp = {{ 99, 0, 0 }};
+  mock_foreign_t f2 = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_release_cb, (___WORD)(uintptr_t)&dp }};
+  assert(___os_device_process_signal((___SCMOBJ)(uintptr_t)&f2, 15) == ___FIX(0));
+  assert(g_kill_calls == 1 && dp.lock_held == 0);
+  return 0;
+}}
+"""

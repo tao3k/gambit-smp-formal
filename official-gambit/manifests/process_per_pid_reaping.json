@@ -96,6 +96,14 @@
     },
     {
       "file": "lib/os_io.c",
+      "scope": "___os_device_process_fork",
+      "role": "locked_pid_publish_and_post_poll",
+      "modeled_in": [
+        "process_per_pid_reap_no_lost_status_and_signal_safe"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
       "scope": "___os_device_process_signal",
       "role": "locked_kill",
       "modeled_in": [

@@ -91,6 +91,8 @@ jobs:
           quint --version
 
       - name: Verify common + official-gambit Quint (TLC, Apalache, Mutants)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           just -f official-gambit/justfile verify-quint-tlc
           just -f official-gambit/justfile verify-quint-apalache
@@ -119,6 +121,8 @@ jobs:
           quint --version
 
       - name: Verify modern-design Quint (TLC + Apalache)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           just -f modern-design/justfile verify-quint-tlc-only
           just -f modern-design/justfile verify-quint-apalache-only
@@ -150,6 +154,8 @@ jobs:
           quint --version
 
       - name: Run modern-design Quint mutants (shard ${{ matrix.shard }}/2)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mapfile -t domains < <(find modern-design -mindepth 2 -maxdepth 2 -name justfile -exec dirname {} \; | sort)
           total=${#domains[@]}

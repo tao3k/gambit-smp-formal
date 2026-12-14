@@ -33,6 +33,7 @@ roots = [
   "DevicePortSeekCloseAndErrFmt",
   "CteCasTraceHookAndModuleConfig",
   "ForkReapPromiseWillExit",
+  "ForeignTlsForkSafety",
   "SharedStructuresAndLifecycle",
   "GlobalPermAndSymkey",
   "PooRuntimeReuse",
@@ -279,6 +280,26 @@ roots = ["GlobalUnloadModuleHandleLaws"]
 name = "FrameCursorRootsLaws"
 srcDir = "modern-design/frame-cursor-and-roots/lean"
 roots = ["FrameCursorRootsLaws"]
+
+[[lean_lib]]
+name = "BindingObserverReentryLaws"
+srcDir = "modern-design/binding-observer-and-reentry/lean"
+roots = ["BindingObserverReentryLaws"]
+
+[[lean_lib]]
+name = "BootstrapStartupCapacityLaws"
+srcDir = "modern-design/bootstrap-and-startup-capacity/lean"
+roots = ["BootstrapStartupCapacityLaws"]
+
+[[lean_lib]]
+name = "CollectorTicketCleanupIngressLaws"
+srcDir = "modern-design/collector-ticket-and-cleanup-ingress/lean"
+roots = ["CollectorTicketCleanupIngressLaws"]
+
+[[lean_lib]]
+name = "HostAdmissionPlatformLeasesLaws"
+srcDir = "modern-design/host-admission-and-platform-leases/lean"
+roots = ["HostAdmissionPlatformLeasesLaws"]
 
 [[lean_lib]]
 name = "GambitModern"

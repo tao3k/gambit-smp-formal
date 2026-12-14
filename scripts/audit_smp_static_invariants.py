@@ -12,6 +12,7 @@ from static_gates import (
     check_cte_trace_and_module_config_invariants,
     check_device_port_seek_close_and_reentrant_err_invariants,
     check_fork_signal_will_and_exit_invariants,
+    check_foreign_tls_fork_and_dyn_safety,
     check_mutex_unlock_before_destroy,
     check_scheduler_deq_and_start_on_invariants,
     check_signal_handler_async_safety,
@@ -372,6 +373,58 @@ def run_self_tests() -> None:
         kern_p8.unlink()
         print("PASS [SELF-TEST 8c]: Caught plain will reads and 2-state ##exit-cleanup")
 
+        # Self-test 9a: non-atomic ___release_foreign, non-atomic openssl_initialized,
+        # unlocked ___os_device_process_fork, unguarded dlerror(), and static alt_seq
+        c_intf_p9 = base / "lib" / "c_intf.c"
+        c_intf_p9.write_text(
+            "___EXP_FUNC(___SCMOBJ,___release_foreign)(___SCMOBJ obj) {\n"
+            "  ptr = ___FOREIGN_PTR_FIELD(obj);\n"
+            "  ___FOREIGN_RELEASE_FN_FIELD(obj) = 0;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        kern_p9 = base / "lib" / "_kernel.scm"
+        kern_p9.write_text(
+            "(define-prim (##foreign-released? f) ___FOREIGN_PTR_FIELD(___ARG1))\n",
+            encoding="utf-8",
+        )
+        io_p9 = base / "lib" / "os_io.c"
+        orig_io9 = io_p9.read_text(encoding="utf-8")
+        io_p9.write_text(
+            "___HIDDEN int openssl_initialized = 0;\n"
+            "___SCMOBJ ___os_make_tls_context(void) { if (openssl_initialized == 0) openssl_initialized = 1; }\n"
+            "___SCMOBJ ___os_device_process_fork(void) {\n"
+            "  ___thread_sigmask (SIG_SETMASK, &all, &previous);\n"
+            "  ___NONNULLPOINTER_to_SCMOBJ(x);\n"
+            "  d->pid = pid;\n"
+            "}\n"
+            "___SCMOBJ ___os_device_process_signal(void) { device_process_status_lock (d); }\n"
+            "___SCMOBJ ___os_device_process_pid(void) { return d->pid; }\n",
+            encoding="utf-8",
+        )
+        dyn_p9 = base / "lib" / "os_dyn.c"
+        dyn_p9.write_text(
+            "void f(void) { ___NONNULLCHARSTRING_to_SCMOBJ(ps, dlerror (), &r, 0); }\n",
+            encoding="utf-8",
+        )
+        tty_h9 = base / "lib" / "os_tty.h"
+        tty_h9.write_text("char *key_seq;\n", encoding="utf-8")
+        tty_c9 = base / "lib" / "os_tty.c"
+        orig_tty9 = tty_c9.read_text(encoding="utf-8")
+        tty_c9.write_text("static char alt_seq[3];\n", encoding="utf-8")
+        e9 = check_foreign_tls_fork_and_dyn_safety(base)
+        assert any("FOREIGN-RELEASE" in e for e in e9) and any("OPENSSL-ONCE" in e for e in e9) \
+            and any("PROC-FORK" in e for e in e9) and any("PROC-NULL-GUARD" in e for e in e9) \
+            and any("DLERROR-NULL" in e for e in e9) and any("TTY-ALT-SEQ" in e for e in e9), \
+            f"Self-test 9a failed: {e9}"
+        c_intf_p9.unlink()
+        kern_p9.unlink()
+        dyn_p9.unlink()
+        tty_h9.unlink()
+        io_p9.write_text(orig_io9, encoding="utf-8")
+        tty_c9.write_text(orig_tty9, encoding="utf-8")
+        print("PASS [SELF-TEST 9a]: Caught non-atomic foreign release, OpenSSL init race, fork PID/NULL bugs, dlerror NULL, and static alt_seq")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -390,7 +443,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 8 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 9 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

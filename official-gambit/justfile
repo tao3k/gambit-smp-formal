@@ -23,7 +23,7 @@ verify-lean:
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
-    @for spec in shared_runtime_structures lifecycle_memory_io_contracts perm_alloc_and_still_rc_contracts symkey_intern_and_snapshot_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving device_port_seek_and_close_interleaving tls_want_op_and_err_buf_interleaving cte_cas_trace_and_module_config_interleaving fork_reap_promise_will_exit_interleaving; do \
+    @for spec in shared_runtime_structures lifecycle_memory_io_contracts perm_alloc_and_still_rc_contracts symkey_intern_and_snapshot_contracts process_reap_and_multivm_gc_contracts will_cleanup_and_user_intr_contracts cache_handler_and_os_db_contracts os_time_and_cwd_interleaving tty_mode_stack_and_signals_interleaving scheduler_stack_poll_interleaving device_condvar_btq_deq_interleaving os_db_leaf_mutex_and_device_cleanup tree_barrier_and_pstate_sync_lifecycle processor_deq_and_start_on_interleaving device_port_seek_and_close_interleaving tls_want_op_and_err_buf_interleaving cte_cas_trace_and_module_config_interleaving fork_reap_promise_will_exit_interleaving foreign_tls_fork_safety_interleaving; do \
       echo "=== [POS] Quint TLC Exhaustive (official-gambit): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -66,6 +66,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/cte_cas_trace_and_module_config_interleaving.qnt
     @echo "=== [POS] Quint Apalache BMC (official-gambit): fork_reap_promise_will_exit_interleaving (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/fork_reap_promise_will_exit_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (official-gambit): foreign_tls_fork_safety_interleaving (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/foreign_tls_fork_safety_interleaving.qnt
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc
@@ -79,6 +81,8 @@ verify-cbmc:
     "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_global_mem_cbmc.c
     @echo "=== [POS] CBMC Symbolic (official-gambit): smp_fork_reap_exit_cbmc ==="
     "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_fork_reap_exit_cbmc.c
+    @echo "=== [POS] CBMC Symbolic (official-gambit): smp_foreign_tls_fork_cbmc ==="
+    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_foreign_tls_fork_cbmc.c
 
 verify-cbmc-mutants:
     @just -f ../common/justfile verify-cbmc-mutants
@@ -140,7 +144,13 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_ZOMBIE_UNREAPED_REGISTERED -DMUTANT_ZOMBIE_UNREAPED_REGISTERED --unwind 20 cbmc/smp_fork_reap_exit_cbmc.c; \
     check_cbmc MUTANT_SIGNAL_EMULATED_LOCK_OR_NO_FENCE -DMUTANT_SIGNAL_EMULATED_LOCK_OR_NO_FENCE --unwind 20 cbmc/smp_fork_reap_exit_cbmc.c; \
     check_cbmc MUTANT_WILL_PLAIN_TESTATOR_RACE -DMUTANT_WILL_PLAIN_TESTATOR_RACE --unwind 20 cbmc/smp_fork_reap_exit_cbmc.c; \
-    check_cbmc MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP -DMUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP --unwind 20 cbmc/smp_fork_reap_exit_cbmc.c
+    check_cbmc MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP -DMUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP --unwind 20 cbmc/smp_fork_reap_exit_cbmc.c; \
+    check_cbmc MUT_NON_ATOMIC_RELEASE -DMUT_NON_ATOMIC_RELEASE --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c; \
+    check_cbmc MUT_ZERO_PTR_BEFORE_CAS -DMUT_ZERO_PTR_BEFORE_CAS --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c; \
+    check_cbmc MUT_OPENSSL_RACE -DMUT_OPENSSL_RACE --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c; \
+    check_cbmc MUT_OPENSSL_NO_ROLLBACK -DMUT_OPENSSL_NO_ROLLBACK --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c; \
+    check_cbmc MUT_FORK_NO_POST_POLL -DMUT_FORK_NO_POST_POLL --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c; \
+    check_cbmc MUT_DLERROR_NULL_DEREF -DMUT_DLERROR_NULL_DEREF --pointer-check --unwind 10 cbmc/smp_foreign_tls_fork_cbmc.c
 
 verify-quint-mutants:
     @just -f ../common/justfile verify-quint-mutants
@@ -215,6 +225,12 @@ verify-quint-mutants:
     check_qnt "sigchld sweep ignores registered exited children" 's/val sweep_registered_and_recheck_orphan = true/val sweep_registered_and_recheck_orphan = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_reg_zombie.qnt; \
     check_qnt "emulated-sync signal handler locks or drops producer fence" 's/val signal_lock_free_and_prod_fenced = true/val signal_lock_free_and_prod_fenced = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_sig_emul.qnt; \
     check_qnt "will claim races with plain action/testator loads" 's/val will_atomic_protocol = true/val will_atomic_protocol = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_will_plain.qnt; \
-    check_qnt "competing exit skips unfinished cleanup jobs" 's/val exit_three_state_wait = true/val exit_three_state_wait = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_exit_early.qnt
+    check_qnt "competing exit skips unfinished cleanup jobs" 's/val exit_three_state_wait = true/val exit_three_state_wait = false/' quint/fork_reap_promise_will_exit_interleaving.qnt mut_exit_early.qnt; \
+    check_qnt "non-atomic foreign release double-frees or passes NULL" 's/val foreign_release_uses_atomic_cas = true/val foreign_release_uses_atomic_cas = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_foreign_rel_cas.qnt; \
+    check_qnt "zeroing foreign ptr before CAS causes torn NULL release" 's/val foreign_ptr_cleared_after_cas = true/val foreign_ptr_cleared_after_cas = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_foreign_ptr_ord.qnt; \
+    check_qnt "non-atomic openssl_initialized allows dual init" 's/val openssl_init_uses_3state_cas = true/val openssl_init_uses_3state_cas = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_openssl_race.qnt; \
+    check_qnt "openssl init error wedges state at 1 without rollback" 's/val openssl_init_rolls_back_on_fail = true/val openssl_init_rolls_back_on_fail = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_openssl_rollback.qnt; \
+    check_qnt "process fork without post-publish poll strands zombie" 's/val fork_runs_post_publish_poll = true/val fork_runs_post_publish_poll = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_fork_poll.qnt; \
+    check_qnt "process signal without NULL guard crashes on released dev" 's/val process_signal_guards_null_dev = true/val process_signal_guards_null_dev = false/' quint/foreign_tls_fork_safety_interleaving.qnt mut_proc_sig_null.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

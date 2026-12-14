@@ -6,6 +6,7 @@ import SchedulerBarrierAndResize
 import DevicePortSeekCloseAndErrFmt
 import CteCasTraceHookAndModuleConfig
 import ForkReapPromiseWillExit
+import ForeignTlsForkSafety
 
 /-!
 # Official Gambit Shared Structures & Lifecycle Proof Facade

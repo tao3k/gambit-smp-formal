@@ -1,0 +1,126 @@
+{
+  "domain": "foreign_tls_fork_and_dyn_safety",
+  "formal_artifacts": [
+    "official-gambit/quint/foreign_tls_fork_safety_interleaving.qnt",
+    "official-gambit/lean/ForeignTlsForkSafety.lean",
+    "official-gambit/cbmc/smp_foreign_tls_fork_cbmc.c"
+  ],
+  "scan_files": [
+    "lib/c_intf.c",
+    "lib/_kernel.scm",
+    "lib/os_io.c",
+    "lib/os_dyn.c",
+    "lib/os_tty.h",
+    "lib/os_tty.c"
+  ],
+  "symbol_patterns": [
+    "___release_foreign|##foreign-released\\?|openssl_initialized|___os_device_process_fork|___os_device_process_signal|___os_device_process_pid|dlerror|alt_seq"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##foreign-release!",
+      "role": "scheme_foreign_release_entry",
+      "modeled_in": [
+        "foreign_release_atomic_single_winner_no_torn_null",
+        "MUT_NON_ATOMIC_RELEASE"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##foreign-released?",
+      "role": "acquire_foreign_released_predicate",
+      "modeled_in": [
+        "foreign_release_atomic_single_winner_no_torn_null",
+        "MUT_ZERO_PTR_BEFORE_CAS"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "foreign-released?",
+      "role": "public_foreign_released_predicate",
+      "modeled_in": [
+        "foreign_release_atomic_single_winner_no_torn_null"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "##os-device-process-pid",
+      "role": "process_pid_c_lambda_binding",
+      "modeled_in": [
+        "per_device_alt_seq_and_null_guards"
+      ]
+    },
+    {
+      "file": "lib/c_intf.c",
+      "scope": "<file-scope>",
+      "role": "atomic_single_winner_release_foreign",
+      "modeled_in": [
+        "foreign_release_atomic_single_winner_no_torn_null",
+        "MUT_NON_ATOMIC_RELEASE",
+        "MUT_ZERO_PTR_BEFORE_CAS"
+      ]
+    },
+    {
+      "file": "lib/os_dyn.c",
+      "scope": "dynamic_load_module",
+      "role": "null_guarded_dlerror_conversion",
+      "modeled_in": [
+        "per_device_alt_seq_and_null_guards",
+        "MUT_DLERROR_NULL_DEREF"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "<file-scope>",
+      "role": "atomic_openssl_state_and_process_fork_signal_decls",
+      "modeled_in": [
+        "openssl_once_init_safety_all_traces",
+        "process_fork_post_publish_poll_no_stranded_zombie",
+        "per_device_alt_seq_and_null_guards"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_make_tls_context",
+      "role": "lock_free_3state_openssl_once_init",
+      "modeled_in": [
+        "openssl_once_init_safety_all_traces",
+        "MUT_OPENSSL_RACE",
+        "MUT_OPENSSL_NO_ROLLBACK"
+      ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_fork",
+      "role": "process_fork_alloc_before_mask_locked_pid_and_post_poll",
+      "modeled_in": [
+        "process_fork_post_publish_poll_no_stranded_zombie",
+        "MUT_FORK_NO_POST_POLL"
+      ]
+    },
+    {
+      "file": "lib/os_tty.c",
+      "scope": "___device_tty_read_raw_no_lineeditor",
+      "role": "per_device_win32_alt_seq_write",
+      "modeled_in": [
+        "per_device_alt_seq_and_null_guards"
+      ]
+    },
+    {
+      "file": "lib/os_tty.h",
+      "scope": "___device_tty_struct",
+      "role": "per_device_win32_alt_seq_field",
+      "modeled_in": [
+        "per_device_alt_seq_and_null_guards"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded N concurrent foreign-release! threads invoke release_fn at most once (and exactly once for N>=1) without torn NULL; D distinct Win32 TTY devices maintain isolated per-device alt_seq buffers.",
+    "non_local_or_error_flow": "OpenSSL 3-state CAS rolls back 1 -> 0 on init or version failure so subsequent callers retry cleanly; ___os_device_process_fork allocates dev before masking signals and releases on fork() error; dlerror()==NULL falls back to ___DYNAMIC_LOADING_LOOKUP_ERR.",
+    "external_observers": "Acquire load in ##foreign-released? and ___os_device_process_signal/pid guarantees released foreign pointers never observe stale release_fn or trigger NULL dereference.",
+    "liveness_or_bounded_progress": "Post-publish device_process_status_poll_no_sweep reaps children that exited while d->pid==0 during a cross-core SIGCHLD sweep, preventing stranded zombies.",
+    "platform_macro_or_startup": "Uses Gambit native ___WORD_LOAD_ACQUIRE/___COMPARE_AND_SWAP_WORD/___WORD_STORE_RELEASE across SMP and ___SINGLE_THREADED_VMS, POSIX dlopen/SIGCHLD, OpenSSL >=1.1 and <1.1, and Win32 console TTY."
+  }
+}
