@@ -1,5 +1,6 @@
 // Finite-state interleaving model for module-handle refcount vs global unload drain.
 module global_unload_module_handle_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val block_new_handles_on_unload = true
   val wait_zero_handles_before_unload = true
   val atomic_handle_refcount = true
@@ -114,8 +115,14 @@ module global_unload_module_handle_interleaving {
 
   val inv_all = and {
     active_handles >= 0,
-    not(uaf_handle_bug),
-    unloaded implies (unload_requested and active_handles == 0 and h1_pc != 2 and h2_pc != 2),
+    refcount_reclamation_inv(
+      not(unload_requested),
+      active_handles,
+      unloaded,
+      if (unloaded) 1 else 0,
+      uaf_handle_bug
+    ),
+    unloaded implies (h1_pc != 2 and h2_pc != 2),
     (h1_pc == 2 and h2_pc == 2) implies active_handles == 2,
   }
 }

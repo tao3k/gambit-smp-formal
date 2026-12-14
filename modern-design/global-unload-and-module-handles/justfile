@@ -18,7 +18,7 @@ verify-mutants:
       "handle_after_unload_req|s/val block_new_handles_on_unload = true/val block_new_handles_on_unload = false/" \
       "unload_with_active_handles|s/val wait_zero_handles_before_unload = true/val wait_zero_handles_before_unload = false/" \
       "nonatomic_handle_rc|s/val atomic_handle_refcount = true/val atomic_handle_refcount = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_gu_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_gu_${lbl}.qnt"; \
       sed "$expr" quint/global_unload_module_handle_interleaving.qnt > "$tmp"; \
       if cmp -s quint/global_unload_module_handle_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

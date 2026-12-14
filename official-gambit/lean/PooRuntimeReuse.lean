@@ -1,6 +1,7 @@
 import PooContracts
 import PooObjectSystem
 import RuntimeArchitectureTraits
+import RuntimeCapabilityDispatch
 import SharedStructuresAndLifecycle
 import ForeignTlsForkSafety
 
@@ -23,6 +24,7 @@ namespace Gambit.Official.PooRuntimeReuse
 
 open LeanPoo
 open LeanPoo.Proof
+open LeanPoo.Proof.DispatchProtocol
 open LeanPoo.Object
 open LeanPoo.Functional.Transformation
 open Gambit.PooContracts
@@ -30,6 +32,7 @@ open Gambit.PooObjectSystem
 open Gambit.Common.OwnershipAndPublication
 open Gambit.Common.SafepointAndContextBoundary
 open Gambit.Common.RuntimeArchitectureTraits
+open Gambit.Common.RuntimeCapabilityDispatch
 open Gambit.SharedStructuresAndLifecycle
 
 /-! ## 1. Zero-Boilerplate Subsystem Registry Proof Reuse -/
@@ -317,6 +320,187 @@ theorem official_openssl_refines_monotonic_publication
     (hTr : AuthorizedTrace opensslInitRefinement.toProtocol.toEffectSystem s0 tr s1) :
     monotonicPublicationInv (opensslInitRefinement.project s1) :=
   opensslInitRefinement.trace_sound hInit hTr
+
+inductive RcBlockEffect where
+  | addref
+  | releaseNonFinal
+  | releaseFinal
+  deriving DecidableEq, Repr
+
+/-- Concrete Official Gambit `___rc_header` atomic refcount state machine
+    refines the top-level `RefcountReclamation` architecture trait. -/
+def rcBlockRefinement :
+    ProtocolRefinement
+      (fun (s : RcBlockState) (e : RcBlockEffect) =>
+        match e with
+        | .addref          => s.rc > 0
+        | .releaseNonFinal => s.rc > 1
+        | .releaseFinal    => s.rc = 1)
+      (fun s e s' =>
+        match e with
+        | .addref          => s' = { s with rc := s.rc + 1 }
+        | .releaseNonFinal => s' = { s with rc := s.rc - 1 }
+        | .releaseFinal    => s' = { rc := 0, frees := s.frees + 1 })
+      refcountReclamationProtocol where
+  project s :=
+    { refcount     := s.rc
+    , reclaimed    := decide (s.rc = 0)
+    , reclaimCount := s.frees }
+  sim := by
+    intro s e s' _ hAuth hTr
+    cases e with
+    | addref =>
+      dsimp only at hAuth hTr; subst hTr
+      right
+      refine ⟨.retain, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, refcountReclamationProtocol]
+        exact ⟨hAuth, by simp [Nat.ne_of_gt hAuth]⟩
+      · dsimp [SmpProtocol.transition, refcountReclamationProtocol]
+        simp [Nat.ne_of_gt hAuth]
+    | releaseNonFinal =>
+      dsimp only at hAuth hTr; subst hTr
+      right
+      refine ⟨.releaseKeepAlive, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, refcountReclamationProtocol]
+        exact ⟨hAuth, by simp [show s.rc ≠ 0 by omega]⟩
+      · dsimp [SmpProtocol.transition, refcountReclamationProtocol]
+        simp [show s.rc ≠ 0 by omega, show s.rc - 1 ≠ 0 by omega]
+    | releaseFinal =>
+      dsimp only at hAuth hTr; subst hTr
+      right
+      refine ⟨.releaseFinalReclaim, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, refcountReclamationProtocol]
+        exact ⟨hAuth, by simp [hAuth]⟩
+      · dsimp [SmpProtocol.transition, refcountReclamationProtocol]
+        simp
+
+theorem official_rc_block_refines_refcount_reclamation
+    {s0 s1 : RcBlockState} {tr : List RcBlockEffect}
+    (hInit : refcountReclamationInv (rcBlockRefinement.project s0))
+    (hTr : AuthorizedTrace rcBlockRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    refcountReclamationInv (rcBlockRefinement.project s1) :=
+  rcBlockRefinement.trace_sound hInit hTr
+
+inductive LeafMutexProcEffect where
+  | acquire (q : Nat)
+  | release (q : Nat)
+  | enterGc (q : Nat)
+  | exitGc (q : Nat)
+  deriving DecidableEq, Repr
+
+/-- For EVERY processor `p : Nat`, Official Gambit's `LeafMutexGcState` refines
+    the top-level `SafepointLock` architecture trait via per-processor projection
+    (peer processor steps stutter; own processor steps map 1-to-1). -/
+def leafMutexSafepointRefinement (p : Nat) :
+    ProtocolRefinement
+      (fun (s : LeafMutexGcState) (e : LeafMutexProcEffect) =>
+        match e with
+        | .acquire q => s.mutexHolder = none ∧ s.inStwGc q = false
+        | .release q => s.mutexHolder = some q
+        | .enterGc q => s.mutexHolder ≠ some q
+        | .exitGc _  => True)
+      (fun s e s' =>
+        match e with
+        | .acquire q => s' = { s with mutexHolder := some q }
+        | .release _ => s' = { s with mutexHolder := none }
+        | .enterGc q => s' = { s with inStwGc := fun r => if r = q then true else s.inStwGc r }
+        | .exitGc q  => s' = { s with inStwGc := fun r => if r = q then false else s.inStwGc r })
+      safepointLockProtocol where
+  project s :=
+    { leafLockHolders := if s.mutexHolder = some p then 1 else 0
+    , gcSafepoint     := s.inStwGc p }
+  sim := by
+    intro s e s' _ hAuth hTr
+    cases e with
+    | acquire q =>
+      dsimp only at hAuth hTr; subst hTr
+      by_cases hqp : q = p
+      · subst hqp
+        right
+        refine ⟨.acquireLeafLock, ?_, ?_⟩
+        · dsimp [SmpProtocol.authorized, safepointLockProtocol]; exact hAuth.2
+        · dsimp [SmpProtocol.transition, safepointLockProtocol]; simp [hAuth.1]
+      · left
+        have hNe : some q ≠ some p := fun h => hqp (Option.some.inj h)
+        simp [hAuth.1, hNe]
+    | release q =>
+      dsimp only at hAuth hTr; subst hTr
+      by_cases hqp : q = p
+      · subst hqp
+        right
+        refine ⟨.releaseLeafLock, ?_, ?_⟩
+        · dsimp [SmpProtocol.authorized, safepointLockProtocol]; simp [hAuth]
+        · dsimp [SmpProtocol.transition, safepointLockProtocol]; simp [hAuth]
+      · left
+        have hNe : some q ≠ some p := fun h => hqp (Option.some.inj h)
+        simp [hAuth, hNe]
+    | enterGc q =>
+      dsimp only at hAuth hTr; subst hTr
+      by_cases hqp : q = p
+      · subst hqp
+        cases hGc : s.inStwGc q with
+        | false =>
+          right
+          refine ⟨.enterSafepoint, ?_, ?_⟩
+          · dsimp [SmpProtocol.authorized, safepointLockProtocol]; simp [hAuth]
+          · dsimp [SmpProtocol.transition, safepointLockProtocol]; simp
+        | true =>
+          left; simp
+      · left
+        have hNe : p ≠ q := Ne.symm hqp
+        simp [hNe]
+    | exitGc q =>
+      dsimp only at hAuth hTr; subst hTr
+      by_cases hqp : q = p
+      · subst hqp
+        cases hGc : s.inStwGc q with
+        | true =>
+          right
+          refine ⟨.exitSafepoint, ?_, ?_⟩
+          · dsimp [SmpProtocol.authorized, safepointLockProtocol]
+          · dsimp [SmpProtocol.transition, safepointLockProtocol]; simp
+        | false =>
+          left; simp
+      · left
+        have hNe : p ≠ q := Ne.symm hqp
+        simp [hNe]
+
+theorem official_leaf_mutex_refines_safepoint_lock (p : Nat)
+    {s0 s1 : LeafMutexGcState} {tr : List LeafMutexProcEffect}
+    (hInit : safepointLockInv ((leafMutexSafepointRefinement p).project s0))
+    (hTr : AuthorizedTrace (leafMutexSafepointRefinement p).toProtocol.toEffectSystem s0 tr s1) :
+    safepointLockInv ((leafMutexSafepointRefinement p).project s1) :=
+  (leafMutexSafepointRefinement p).trace_sound hInit hTr
+
+/-! ## 5. Shared MOP Capability Dispatch, Shape-Cache & CLOS Lifecycle Reuse -/
+
+/-- Official Gambit's `officialGambitCapabilityPolicy` refines the shared base
+    capability protocol across arbitrary unbounded traces. -/
+theorem official_capability_trace_refines_base
+    {s0 s1 : RuntimeDispatchState} {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv s0)
+    (hTr : AuthorizedTrace officialGambitCapabilityRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    runtimeDispatchInv s1 :=
+  officialGambitCapabilityRefinement.trace_sound hInit hTr
+
+/-- Official Gambit's live warming shape-cache preserves both
+    `runtimeDispatchInv` and `CacheSound` over arbitrary traces. -/
+theorem official_cached_capability_trace_sound
+    {cs0 cs1 : CachedState RuntimeDispatchState CapabilityCall (CapabilityInput → Bool)}
+    {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv cs0.domain ∧ cs0.policy.CacheSound)
+    (hTr : AuthorizedTrace (cachedPolicyProtocol runtimeDispatchBaseProtocol).toEffectSystem cs0 tr cs1) :
+    runtimeDispatchInv cs1.domain ∧ cs1.policy.CacheSound :=
+  blue_live_cached_capability_trace_sound hInit hTr
+
+/-- Official Gambit inherits CLOS `:around`/`:before`/`:primary`/`:after`
+    lifecycle trace soundness from `GambitCommon`. -/
+theorem official_clos_lifecycle_trace_sound
+    {s0 s1 : RuntimeDispatchState} {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv s0)
+    (hTr : AuthorizedTrace gambitLifecycleProtocol.toEffectSystem s0 tr s1) :
+    runtimeDispatchInv s1 :=
+  blue_standard_lifecycle_trace_sound hInit hTr
 
 /-- Official Gambit inherits the composed lifecycle & boundary architecture
     product theorems directly from `GambitCommon`. -/

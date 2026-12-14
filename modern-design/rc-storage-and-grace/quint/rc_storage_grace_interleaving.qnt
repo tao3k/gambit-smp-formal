@@ -7,6 +7,7 @@
 //   3. `block_late_admit_after_close = false` -> late descendant/lookup admitted after close
 
 module rc_storage_grace_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val require_zero_lookups_for_unlink = true
   val require_zero_scans_for_unlink = true
   val block_late_admit_after_close = true
@@ -181,7 +182,14 @@ module rc_storage_grace_interleaving {
     admission_closed and cohort_drained and active_descendants == 0 and
     active_lookups == 0 and active_scans == 0
   )
-  val inv_retire_clean = domain_retired implies (node_unlinked and diag_borrowed == 0)
+  val inv_retire_clean =
+    refcount_reclamation_inv(
+      not(node_unlinked),
+      diag_borrowed,
+      domain_retired,
+      if (domain_retired) 1 else 0,
+      false
+    )
 
   val inv_all = and {
     inv_drain_exact,

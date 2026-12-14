@@ -2,6 +2,7 @@
 // Scheme-Function Admission Lifecycle & Section Leases Custody.
 
 module sfun_admission_leases_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val require_marker_released_before_deliver = true
   val require_marker_released_before_close_guard = true
   val require_zero_leases_and_closed_before_retire = true
@@ -107,6 +108,13 @@ module sfun_admission_leases_interleaving {
 
   val inv_delivered_clean = delivered implies (body_done and not(marker_held))
   val inv_guard_closed_clean = guard_closed implies not(marker_held)
-  val inv_section_retired_clean = section_retired implies (active_leases == 0 and guard_closed)
+  val inv_section_retired_clean =
+    refcount_reclamation_inv(
+      not(guard_closed),
+      active_leases,
+      section_retired,
+      if (section_retired) 1 else 0,
+      false
+    )
   val inv_all = inv_delivered_clean and inv_guard_closed_clean and inv_section_retired_clean
 }

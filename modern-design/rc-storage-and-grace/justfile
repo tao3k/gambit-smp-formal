@@ -18,7 +18,7 @@ verify-mutants:
       "rc_unlink_active_lookup|s/val require_zero_lookups_for_unlink = true/val require_zero_lookups_for_unlink = false/" \
       "rc_retire_during_scan|s/val require_zero_scans_for_unlink = true/val require_zero_scans_for_unlink = false/" \
       "rc_late_admit|s/val block_late_admit_after_close = true/val block_late_admit_after_close = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_rc_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_rc_${lbl}.qnt"; \
       sed "$expr" quint/rc_storage_grace_interleaving.qnt > "$tmp"; \
       if cmp -s quint/rc_storage_grace_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

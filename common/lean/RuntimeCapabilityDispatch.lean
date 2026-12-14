@@ -373,4 +373,143 @@ theorem blue_track_specializations_enforce_extra_guards :
     modernDesignCapabilityPolicy.referenceCall (⟨0, true, 0, 0, 0⟩, (.mutator, .heapAlloc 4)) = .ok false := by
   constructor <;> eval_gambit_mop
 
+/-! ## 5. CLOS Standard Method Combination (`:around`/`:before`/`:primary`/`:after`) Lifecycle Protocol -/
+
+/-- Fallback action when no `:primary` method applies: safe no-op returning `false`. -/
+def lifecycleOnMissing (_call : CapabilityCall) : StateM RuntimeDispatchState Bool :=
+  fun s => (false, s)
+
+/-- `:around` gate on `Restricted × BlockingOp`: short-circuits without calling
+    `next` so restricted contexts never execute blocking primaries. -/
+def restrictedBlockingAround :
+    SubMethod CapabilityCall (StateM RuntimeDispatchState) Bool :=
+  fun _next _call s => (false, s)
+
+/-- `:before` hook on `Mutator × RuntimeOp`: non-allocating pre-dispatch check
+    (leaves `gcActive` and `leafLockHolders` strictly untouched). -/
+def mutatorPreCheckBefore :
+    SideMethod CapabilityCall (StateM RuntimeDispatchState) :=
+  fun _call s => ((), s)
+
+/-- `:primary` on `RuntimeContext × AtomicSignalBump`: increments `signalEpoch`
+    lock-free without touching `gcActive` or `leafLockHolders`. -/
+def atomicSignalBumpPrimary :
+    SubMethod CapabilityCall (StateM RuntimeDispatchState) Bool :=
+  fun _next _call s => (true, { s with signalEpoch := s.signalEpoch + 1 })
+
+/-- `:primary` on `Mutator × LeafMutexOp`: bounded leaf-lock critical section
+    only when `gcActive = false`, never triggering a GC safepoint. -/
+def leafMutexOpPrimary :
+    SubMethod CapabilityCall (StateM RuntimeDispatchState) Bool :=
+  fun _next _call s =>
+    if s.gcActive then (false, s) else (true, s)
+
+/-- `:after` cleanup on `RuntimeContext × RuntimeOp`: drains observed epoch
+    monotonically (`drainedEpoch := s.signalEpoch`). -/
+def epochDrainAfter :
+    SideMethod CapabilityCall (StateM RuntimeDispatchState) :=
+  fun _call s => ((), { s with drainedEpoch := s.signalEpoch })
+
+def gambitLifecycleBase :
+    Multimethod CapabilityCall
+      (Contribution CapabilityCall (StateM RuntimeDispatchState) Bool)
+      (StateM RuntimeDispatchState Bool) :=
+  MOP.standard2 lifecycleOnMissing
+
+/-- Populated 2-axis CLOS standard generic (`:around` / `:before` / `:primary` /
+    `:after`) governing Gambit SMP runtime operations across both tracks. -/
+def gambitLifecycleGeneric :
+    Multimethod CapabilityCall
+      (Contribution CapabilityCall (StateM RuntimeDispatchState) Bool)
+      (StateM RuntimeDispatchState Bool) :=
+  { gambitLifecycleBase with
+    index :=
+      (((((MethodIndex.empty.prepend (on2 "Restricted" "BlockingOp")
+          (.always (.around restrictedBlockingAround))).prepend
+        (on2 "Mutator" "RuntimeOp")
+          (.always (.before mutatorPreCheckBefore))).prepend
+        (on2 "RuntimeContext" "AtomicSignalBump")
+          (.always (.primary atomicSignalBumpPrimary))).prepend
+        (on2 "Mutator" "LeafMutexOp")
+          (.always (.primary leafMutexOpPrimary))).prepend
+        (on2 "RuntimeContext" "RuntimeOp")
+          (.always (.after epochDrainAfter)))
+    cache := {} }
+
+theorem gambitLifecycleGeneric_combine :
+    gambitLifecycleGeneric.combine = fun contributions args =>
+      let methods := contributions.toList.foldr
+        (fun contribution methods => methods.prepend contribution)
+        ({} : Methods CapabilityCall (StateM RuntimeDispatchState) Bool)
+      (effective methods lifecycleOnMissing) args :=
+  rfl
+
+/-- Modular per-contribution invariant proof: each `:around`/`:before`/`:primary`/`:after`
+    method is verified independently via `IndexAll.prepend`. -/
+theorem gambitLifecycleGeneric_allPreserves :
+    allCandidates (ContributionPreservesInv runtimeDispatchInv) gambitLifecycleGeneric := by
+  unfold allCandidates gambitLifecycleGeneric
+  apply IndexAll.prepend
+  · apply IndexAll.prepend
+    · apply IndexAll.prepend
+      · apply IndexAll.prepend
+        · apply IndexAll.prepend
+          · exact IndexAll.empty _
+          · intro _ _ s _ hInv; exact hInv
+        · intro s _ hInv; exact hInv
+      · intro _ _ s _ hInv
+        rcases hInv with ⟨hGc, hEp, hSafe⟩
+        exact ⟨hGc, by dsimp [atomicSignalBumpPrimary]; omega, hSafe⟩
+    · intro _ _ s _ hInv
+      dsimp [leafMutexOpPrimary]
+      split <;> exact hInv
+  · intro s _ hInv
+    rcases hInv with ⟨hGc, _, hSafe⟩
+    exact ⟨hGc, Nat.le_refl _, hSafe⟩
+
+/-- Certified `SmpProtocol` generated automatically from `gambitLifecycleGeneric`
+    via `LeanPoo.Proof.DispatchProtocol.standardDispatchProtocol`. -/
+@[instance_reducible] def gambitLifecycleProtocol :
+    SmpProtocol RuntimeDispatchState CapabilityCall :=
+  standardDispatchProtocol runtimeDispatchInv
+    (fun _ _ => True)
+    gambitLifecycleGeneric
+    lifecycleOnMissing
+    gambitLifecycleGeneric_combine
+    gambitLifecycleGeneric_allPreserves
+    (fun _ _ hInv => hInv)
+
+/-- **BLUE TEAM 5 (CLOS Standard Combination Trace Soundness)**: Arbitrary
+    unbounded traces of CLOS `:around`/`:before`/`:primary`/`:after` dispatched
+    operations preserve `runtimeDispatchInv`. -/
+theorem blue_standard_lifecycle_trace_sound
+    {s0 s1 : RuntimeDispatchState} {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv s0)
+    (hTr : AuthorizedTrace gambitLifecycleProtocol.toEffectSystem s0 tr s1) :
+    runtimeDispatchInv s1 :=
+  gambitLifecycleProtocol.trace_sound hInit hTr
+
+/-- **RED TEAM 5 (Rogue `:before` Enters GC While Holding Leaf Lock)**: A rogue
+    `:before` side method that flips `gcActive := true` without releasing held
+    leaf locks breaks `runtimeDispatchInv` on `leafLockHeldState` and is rejected
+    by `ContributionPreservesInv`. -/
+def rogueGcTriggerBefore :
+    SideMethod CapabilityCall (StateM RuntimeDispatchState) :=
+  fun _call s => ((), { s with gcActive := true })
+
+theorem red_rogue_before_breaks_leaf_gc_invariant :
+    runtimeDispatchInv leafLockHeldState ∧
+    ¬ runtimeDispatchInv (rogueGcTriggerBefore (.mutator, .leafMutexOp) leafLockHeldState).2 ∧
+    ¬ ContributionPreservesInv (R := Bool) runtimeDispatchInv (.before rogueGcTriggerBefore) := by
+  have hInit : runtimeDispatchInv leafLockHeldState := by
+    refine ⟨?_, Nat.le_refl 0, rfl⟩
+    intro h; cases h
+  have hBroken : ¬ runtimeDispatchInv (rogueGcTriggerBefore (.mutator, .leafMutexOp) leafLockHeldState).2 := by
+    intro hInv
+    have hZ := hInv.1 rfl
+    cases hZ
+  refine ⟨hInit, hBroken, ?_⟩
+  intro hPres
+  exact hBroken (hPres leafLockHeldState (.mutator, .leafMutexOp) hInit)
+
 end Gambit.Common.RuntimeCapabilityDispatch

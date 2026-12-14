@@ -13,6 +13,7 @@
 //      interrupts and duplicate delivery.
 
 module will_cleanup_and_user_intr_contracts {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   // 1. Concurrent ##will-execute! (2 processors racing on the same will)
   var will_action_live: bool
   var will_testator_live: bool
@@ -409,10 +410,12 @@ module will_cleanup_and_user_intr_contracts {
     stutter,
   }
 
-  val inv_will_once = will_exec_count <= 1 and not(will_corrupt_testator)
+  val inv_will_once =
+    ownership_transfer_inv(will_action_live, will_testator_live, will_exec_count, will_corrupt_testator)
   val inv_final_will_no_loss =
     (exit_drained implies exit_executed_live == 1) and not(reg_resurrected)
-  val inv_cleanup_once = cleanup_runs <= 1
+  val inv_cleanup_once =
+    ownership_transfer_inv(not(cleaning_up), true, cleanup_runs, false)
   val inv_user_intr_no_loss = not(user_intr_lost) and user_intr_delivered <= 1
 
   val inv_all =

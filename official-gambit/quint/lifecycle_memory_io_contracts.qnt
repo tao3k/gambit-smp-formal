@@ -2,6 +2,7 @@
 // SFUN marker rooting, os_io condvar-select multi-borrower refcount custody,
 // and multi-waiter ticketlock load-acquire ordering.
 module lifecycle_memory_io_contracts {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   // --- 1. Priority-set lock release across multiple threads ---
   var prio_lock_held: bool
   var prio_updates: int
@@ -327,7 +328,14 @@ module lifecycle_memory_io_contracts {
 
   val inv_priority_lock = prio_done implies not(prio_lock_held)
   val inv_resize_floor = resize_checked implies (target_sections >= 2 * target_procs)
-  val inv_no_select_uaf = not(select_uaf)
+  val inv_no_select_uaf =
+    refcount_reclamation_inv(
+      not(close_done),
+      (if (s1_stage == 2) 1 else 0) + (if (s2_stage == 2) 1 else 0) + (if (s3_stage == 2) 1 else 0),
+      dev_freed,
+      if (dev_freed) 1 else 0,
+      select_uaf
+    )
   val inv_no_marker_dangling = not(marker_dangling)
   val inv_no_double_steal = not(waiter_saw_stale)
 

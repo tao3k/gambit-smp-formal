@@ -28,6 +28,9 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.PooContracts.mop_register_preserves_cache_soundness
 #print axioms Gambit.PooObjectSystem.runtime_profile_closed_unique
 #print axioms Gambit.PooObjectSystem.full_modern_diamond_c4_merge_exact
+#print axioms Gambit.PooObjectSystem.unifiedRuntimePopulated_built_via_mop_edit
+#print axioms Gambit.PooObjectSystem.runtimeDispatchTable_sound
+#print axioms Gambit.PooObjectSystem.runtimeDispatchTable_call_correct
 #print axioms Gambit.PooObjectSystem.unified_mop_dispatch_official_modern_js_exact
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
 #print axioms Gambit.SmpFoundation.unsigned_faa_reversible
@@ -65,3 +68,5 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_leaf_mutex_blocks_gc_alloc_even_for_mutator
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.red_register_overwrite_reopens_signal_blocking
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_track_specializations_enforce_extra_guards
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_standard_lifecycle_trace_sound
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.red_rogue_before_breaks_leaf_gc_invariant

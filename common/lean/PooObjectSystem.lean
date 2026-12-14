@@ -1,8 +1,7 @@
 import LeanPoo.Object.Definition
 import LeanPoo.Functional.MetadataClosure
 import LeanPoo.Functional.ContractJoin
-import LeanPoo.Object.MultimethodSemantics
-import LeanPoo.Object.MultimethodCombination
+import LeanPoo.Object.MOP
 import LeanPoo.C4.Precedence
 
 /-!
@@ -324,7 +323,7 @@ def buildRuntimeObjectFamily : Except C4.Error (Object.Memoized RuntimeSlot (Run
   gcMixin.defineWith "FullModernRuntime" ["FiberWorkStealingMixin", "ImmixLxrGcMixin"] do
     Object.Declaration.Builder.value .maxSpinLockDepth ⟨1, by decide⟩
 
-/-! ## 6. Shared MOP Single- & Multiple-Dispatch (`Target × Subsystem`) -/
+/-! ## 6. Shared MOP Single- & Multiple-Dispatch (`RuntimeProfile × RuntimeSubsystemKind`) + `DispatchTable` -/
 
 inductive MopPhase where
   | guard
@@ -334,10 +333,37 @@ inductive MopPhase where
 
 abbrev MopStep (_ : MopPhase) := String
 
-structure TargetSubsystemRequest where
-  runtimeOrder   : List String
-  subsystemOrder : List String
-  deriving Repr
+/-- Lean 4 native runtime profile hierarchy with C4 precedence via `C4Dispatch`. -/
+inductive RuntimeProfile where
+  | officialPosixSmp
+  | universalJs
+  | fullModernRuntime
+  deriving DecidableEq, Repr
+
+instance : C4Dispatch RuntimeProfile where
+  precedence
+    | .officialPosixSmp  => officialPosixSmpOrder
+    | .universalJs       => universalJsOrder
+    | .fullModernRuntime => fullModernOrder
+
+/-- Lean 4 native runtime subsystem hierarchy with C4 precedence via `C4Dispatch`. -/
+inductive RuntimeSubsystemKind where
+  | gcAllocation
+  | fiberScheduler
+  | osDbLookup
+  | willClaim
+  | reciprocalCache
+  deriving DecidableEq, Repr
+
+instance : C4Dispatch RuntimeSubsystemKind where
+  precedence
+    | .gcAllocation    => ["GcAllocation", "RuntimeSubsystem"]
+    | .fiberScheduler  => ["FiberScheduler", "RuntimeSubsystem"]
+    | .osDbLookup      => ["OsDbLookup", "RuntimeSubsystem"]
+    | .willClaim       => ["WillClaim", "RuntimeSubsystem"]
+    | .reciprocalCache => ["ReciprocalCache", "RuntimeSubsystem"]
+
+abbrev TargetSubsystemRequest := RuntimeProfile × RuntimeSubsystemKind
 
 /-- Qualified MOP method combination collecting `(guards, primaries, cleanups)`
     in lexicographic C4 multiple-dispatch precedence order. -/
@@ -347,60 +373,160 @@ def combineTargetSubsystem
     List String × List String × List String :=
   (methods.lookup .guard, methods.lookup .primary, methods.lookup .cleanup)
 
-/-- Shared 2-argument MOP generic dispatching on `(RuntimeProfile × Subsystem)`
-    lineages across both `official-gambit` and `modern-design`. -/
+/-- Shared 2-argument MOP generic dispatching on `(RuntimeProfile × RuntimeSubsystemKind)`
+    lineages via `LeanPoo.Object.MOP.qualified2` across both `official-gambit`
+    and `modern-design`. -/
 def runtimeSubsystemGeneric :
     Multimethod TargetSubsystemRequest (Sigma MopStep)
       (List String × List String × List String) :=
-  Multimethod.qualified 2
-    (fun req => [req.runtimeOrder, req.subsystemOrder])
-    combineTargetSubsystem
+  MOP.qualified2 combineTargetSubsystem
 
-/-- Unified MOP dispatch trie demonstrating inherited single- and multi-axis
-    specialization across `OfficialPosixSmp`, `UniversalJs`, and
-    `FullModernRuntime`. -/
-def unifiedRuntimeDispatchIndex :
-    MethodIndex (MethodCandidate TargetSubsystemRequest (Sigma MopStep)) :=
-  .node []
-    [ (.prototype "FullModernRuntime", .node []
-        [ (.prototype "GcAllocation", .node
-            [ .always ⟨.guard, "nursery-local-bump-check"⟩
-            , .always ⟨.primary, "immix-line-recycle-alloc"⟩ ] [])
-        , (.prototype "FiberScheduler", .node
-            [ .always ⟨.primary, "chase-lev-hetero-parker-steal"⟩ ] []) ])
-    , (.prototype "PosixSmpRuntime", .node []
-        [ (.prototype "OsDbLookup", .node
-            [ .always ⟨.guard, "lock-os-db-family-mutex"⟩
-            , .always ⟨.cleanup, "unlock-os-db-at-done"⟩ ] [])
-        , (.prototype "WillClaim", .node
-            [ .always ⟨.primary, "cas-word-will-claim"⟩ ] []) ])
-    , (.prototype "CTargetRuntime", .node []
-        [ (.prototype "OsDbLookup", .node
-            [ .always ⟨.primary, "libc-db-static-read"⟩ ] []) ])
-    , (.prototype "UniversalJsRuntime", .node []
-        [ (.any, .node
-            [ .always ⟨.primary, "universal-js-zero-c-code"⟩ ] []) ]) ]
+/-- Declarative `Multimethod.Edit` script populating the 2-axis MOP generic via
+    `MOP.defqual` and `MOP.on2` (zero hand-assembled `MethodIndex.node` trees). -/
+def unifiedRuntimeMopEdit :
+    Multimethod.Edit TargetSubsystemRequest (Sigma MopStep)
+      (List String × List String × List String) Unit := do
+  MOP.defqual .primary [.prototype "UniversalJsRuntime", .any] "universal-js-zero-c-code"
+  MOP.defqual .primary (MOP.on2 "CTargetRuntime" "OsDbLookup") "libc-db-static-read"
+  MOP.defqual .primary (MOP.on2 "PosixSmpRuntime" "WillClaim") "cas-word-will-claim"
+  MOP.defqual .cleanup (MOP.on2 "PosixSmpRuntime" "OsDbLookup") "unlock-os-db-at-done"
+  MOP.defqual .guard   (MOP.on2 "PosixSmpRuntime" "OsDbLookup") "lock-os-db-family-mutex"
+  MOP.defqual .primary (MOP.on2 "FullModernRuntime" "FiberScheduler") "chase-lev-hetero-parker-steal"
+  MOP.defqual .primary (MOP.on2 "FullModernRuntime" "GcAllocation") "immix-line-recycle-alloc"
+  MOP.defqual .guard   (MOP.on2 "FullModernRuntime" "GcAllocation") "nursery-local-bump-check"
 
+/-- Populated 2-argument MOP generic built via `MethodIndex.prepend` and proven
+    equal to `runtimeSubsystemGeneric.build unifiedRuntimeMopEdit`. -/
 def unifiedRuntimePopulated :
     Multimethod TargetSubsystemRequest (Sigma MopStep)
       (List String × List String × List String) :=
-  { runtimeSubsystemGeneric with index := unifiedRuntimeDispatchIndex }
+  { runtimeSubsystemGeneric with
+    index :=
+      ((((((((MethodIndex.empty.prepend [.prototype "UniversalJsRuntime", .any]
+          (.always ⟨.primary, "universal-js-zero-c-code"⟩)).prepend
+        (MOP.on2 "CTargetRuntime" "OsDbLookup")
+          (.always ⟨.primary, "libc-db-static-read"⟩)).prepend
+        (MOP.on2 "PosixSmpRuntime" "WillClaim")
+          (.always ⟨.primary, "cas-word-will-claim"⟩)).prepend
+        (MOP.on2 "PosixSmpRuntime" "OsDbLookup")
+          (.always ⟨.cleanup, "unlock-os-db-at-done"⟩)).prepend
+        (MOP.on2 "PosixSmpRuntime" "OsDbLookup")
+          (.always ⟨.guard, "lock-os-db-family-mutex"⟩)).prepend
+        (MOP.on2 "FullModernRuntime" "FiberScheduler")
+          (.always ⟨.primary, "chase-lev-hetero-parker-steal"⟩)).prepend
+        (MOP.on2 "FullModernRuntime" "GcAllocation")
+          (.always ⟨.primary, "immix-line-recycle-alloc"⟩)).prepend
+        (MOP.on2 "FullModernRuntime" "GcAllocation")
+          (.always ⟨.guard, "nursery-local-bump-check"⟩))
+    cache := {} }
 
-def evalUnifiedRuntimeMop (req : TargetSubsystemRequest) :
-    List String × List String × List String :=
-  let cands := unifiedRuntimePopulated.candidatesFor (unifiedRuntimePopulated.precedence req)
-  unifiedRuntimePopulated.combine (MethodCandidate.select cands req) req
+theorem unifiedRuntimePopulated_built_via_mop_edit :
+    runtimeSubsystemGeneric.build unifiedRuntimeMopEdit = .ok unifiedRuntimePopulated := by
+  rfl
 
-/-- Kernel-verified MOP multiple dispatch across all three runtime profiles
-    (`FullModernRuntime`, `OfficialPosixSmp`, `UniversalJs`) via `rfl`
-    (zero axioms, zero `native_decide`). -/
+theorem unifiedRuntimePopulated_cacheSound :
+    unifiedRuntimePopulated.CacheSound :=
+  Multimethod.cacheSound_of_empty _ rfl
+
+/-- Typed multi-generic `DispatchTable` key for shared runtime MOP generics. -/
+inductive RuntimeGenericKey where
+  | subsystemStrategy
+  deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Hashable, Repr
+
+abbrev RuntimeGenericArgs : RuntimeGenericKey → Type
+  | .subsystemStrategy => TargetSubsystemRequest
+
+abbrev RuntimeGenericMethod : RuntimeGenericKey → Type
+  | .subsystemStrategy => Sigma MopStep
+
+abbrev RuntimeGenericResult : RuntimeGenericKey → Type
+  | .subsystemStrategy => List String × List String × List String
+
+/-- Shared `DispatchTable` installing `unifiedRuntimePopulated`. -/
+def runtimeDispatchTable :
+    DispatchTable RuntimeGenericKey RuntimeGenericArgs RuntimeGenericMethod RuntimeGenericResult :=
+  DispatchTable.empty.install .subsystemStrategy unifiedRuntimePopulated
+
+theorem runtimeDispatchTable_sound : runtimeDispatchTable.Sound := by
+  unfold runtimeDispatchTable
+  exact DispatchTable.install_sound
+    (Key := RuntimeGenericKey) (Args := RuntimeGenericArgs)
+    (Method := RuntimeGenericMethod) (Result := RuntimeGenericResult)
+    DispatchTable.empty DispatchTable.sound_empty
+    RuntimeGenericKey.subsystemStrategy unifiedRuntimePopulated unifiedRuntimePopulated_cacheSound
+
+/-- Calling `.subsystemStrategy` through the cached `DispatchTable` yields the
+    exact same result as uncached C4 `referenceCall` and preserves table-wide
+    `DispatchTable.Sound`. -/
+theorem runtimeDispatchTable_call_correct
+    (req : TargetSubsystemRequest)
+    (res : List String × List String × List String)
+    (updated : DispatchTable RuntimeGenericKey RuntimeGenericArgs RuntimeGenericMethod RuntimeGenericResult)
+    (hCall : runtimeDispatchTable.call .subsystemStrategy req = .ok (res, updated)) :
+    unifiedRuntimePopulated.referenceCall req = .ok res ∧ updated.Sound := by
+  have hGet : runtimeDispatchTable.get? .subsystemStrategy = some unifiedRuntimePopulated := by
+    simp [runtimeDispatchTable, DispatchTable.install, DispatchTable.get?]
+  have hCorr := DispatchTable.call_correct runtimeDispatchTable runtimeDispatchTable_sound
+    .subsystemStrategy unifiedRuntimePopulated hGet req
+  rw [hCall] at hCorr
+  have hRef : unifiedRuntimePopulated.referenceCall req = .ok res := by
+    cases hR : unifiedRuntimePopulated.referenceCall req with
+    | error e => simp [hR, Except.map, Except.mapError] at hCorr
+    | ok r =>
+      simp [hR, Except.map, Except.mapError] at hCorr
+      rw [hCorr]
+  exact ⟨hRef, DispatchTable.call_sound runtimeDispatchTable updated
+    runtimeDispatchTable_sound .subsystemStrategy req res hCall⟩
+
+private theorem lookup_node_nil {M : Type} (v : List M) (cs : List (Specializer × MethodIndex M)) :
+    (MethodIndex.node v cs).lookup [] = v := by
+  conv => lhs; unfold MethodIndex.lookup
+
+private theorem lookup_node_cons {M : Type} (v : List M) (cs : List (Specializer × MethodIndex M))
+    (k : Specializer) (ks : List Specializer) :
+    (MethodIndex.node v cs).lookup (k :: ks) =
+      ((MethodIndex.child? cs k).map (fun c => c.lookup ks)).getD [] := by
+  conv => lhs; unfold MethodIndex.lookup
+
+private theorem alter_node_nil {M : Type} (v : List M) (cs : List (Specializer × MethodIndex M))
+    (f : List M → List M) :
+    (MethodIndex.node v cs).alter [] f = .node (f v) cs := by
+  conv => lhs; unfold MethodIndex.alter
+
+private theorem alter_node_cons {M : Type} (v : List M) (cs : List (Specializer × MethodIndex M))
+    (k : Specializer) (ks : List Specializer) (f : List M → List M) :
+    (MethodIndex.node v cs).alter (k :: ks) f =
+      let child := (MethodIndex.child? cs k).getD MethodIndex.empty
+      let updated := child.alter ks f
+      let children :=
+        if cs.any (fun entry => entry.1 == k) then
+          cs.map fun entry => if entry.1 == k then (k, updated) else entry
+        else cs ++ [(k, updated)]
+      .node v children := by
+  conv => lhs; unfold MethodIndex.alter
+
+/-- Kernel-verified 2-axis `C4Dispatch` MOP multiple dispatch across all three
+    runtime profiles (`FullModernRuntime`, `OfficialPosixSmp`, `UniversalJs`)
+    via `referenceCall` (zero axioms, zero `native_decide`). -/
 theorem unified_mop_dispatch_official_modern_js_exact :
-    evalUnifiedRuntimeMop ⟨fullModernOrder, ["GcAllocation", "RuntimeSubsystem"]⟩ =
-      (["nursery-local-bump-check"], ["immix-line-recycle-alloc"], []) ∧
-    evalUnifiedRuntimeMop ⟨officialPosixSmpOrder, ["OsDbLookup", "RuntimeSubsystem"]⟩ =
-      (["lock-os-db-family-mutex"], ["libc-db-static-read"], ["unlock-os-db-at-done"]) ∧
-    evalUnifiedRuntimeMop ⟨universalJsOrder, ["ReciprocalCache", "RuntimeSubsystem"]⟩ =
-      ([], ["universal-js-zero-c-code"], []) :=
-  ⟨rfl, rfl, rfl⟩
+    unifiedRuntimePopulated.referenceCall (.fullModernRuntime, .gcAllocation) =
+      .ok (["nursery-local-bump-check"], ["immix-line-recycle-alloc"], []) ∧
+    unifiedRuntimePopulated.referenceCall (.officialPosixSmp, .osDbLookup) =
+      .ok (["lock-os-db-family-mutex"], ["libc-db-static-read"], ["unlock-os-db-at-done"]) ∧
+    unifiedRuntimePopulated.referenceCall (.universalJs, .reciprocalCache) =
+      .ok ([], ["universal-js-zero-c-code"], []) := by
+  refine ⟨?_, ?_, ?_⟩ <;> (
+    simp [unifiedRuntimePopulated, runtimeSubsystemGeneric,
+      MOP.qualified2, MOP.on2, Multimethod.qualified, combineTargetSubsystem,
+      QualifiedMethods.lookup,
+      officialPosixSmpOrder, universalJsOrder, fullModernOrder,
+      C4Dispatch.precedence,
+      Multimethod.referenceCall,
+      MethodIndex.prepend, MethodIndex.empty,
+      MethodIndex.reference, MethodIndex.tuples, MethodIndex.child?,
+      alter_node_nil, alter_node_cons, lookup_node_nil, lookup_node_cons,
+      MethodCandidate.selected, MethodCandidate.applies, MethodCandidate.method,
+      BEq.beq, instBEqSpecializer.beq]
+    exact ⟨rfl, rfl, rfl⟩)
 
 end Gambit.PooObjectSystem

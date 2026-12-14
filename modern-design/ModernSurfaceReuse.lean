@@ -1,5 +1,8 @@
 import PooContracts
+import PooObjectSystem
 import RuntimeArchitectureTraits
+import RuntimeCapabilityDispatch
+import CacheReadyPublicationLaws
 import FiberWaiterAndOneshotContinuations
 import EventedIoReactorAndSplitRefcount
 
@@ -19,11 +22,16 @@ import EventedIoReactorAndSplitRefcount
 namespace Gambit.ModernDesign.ModernSurfaceReuse
 
 open LeanPoo.Proof
+open LeanPoo.Proof.DispatchProtocol
+open LeanPoo.Object
 open LeanPoo.Functional.Transformation
 open Gambit.PooContracts
+open Gambit.PooObjectSystem
 open Gambit.Common.OwnershipAndPublication
 open Gambit.Common.SafepointAndContextBoundary
 open Gambit.Common.RuntimeArchitectureTraits
+open Gambit.Common.RuntimeCapabilityDispatch
+open Gambit.ModernDesign.CacheReadyPublication
 open Gambit.ModernDesign.FiberWaiterAndOneshotContinuations
 open Gambit.ModernDesign.EventedIoReactorAndSplitRefcount
 
@@ -145,7 +153,99 @@ theorem modern_split_stream_refines_refcount_reclamation
     refcountReclamationInv (splitStreamRefinement.project s1) :=
   splitStreamRefinement.trace_sound hInit hTr
 
-/-! ## 3. Top-Level Architecture Trait Certificate Reuse & Product Composition -/
+/-! ## 3. Cache-Ready Publication Refines `MonotonicPublication` -/
+
+/-- Concrete Modern Design `CacheEntryState` (`CacheReadyPublication`) refines
+    the top-level `MonotonicPublication` architecture trait across all 5
+    actions (`publish` simulates `commitReady`; `pin`/`unpin`/`retire`/`reclaim`
+    stutter on `ready`). -/
+def cacheEntryPublicationRefinement :
+    ProtocolRefinement
+      pubAuth
+      (fun s a s' => s' = pubStep s a)
+      monotonicPublicationProtocol where
+  project s :=
+    { phase :=
+        match s.phase with
+        | .unallocated | .rolledBack   => .uninit
+        | .constructing | .initialized => .initializing
+        | .published | .retired        => .ready
+    , activeInit :=
+        match s.phase with
+        | .constructing | .initialized => 1
+        | _                            => 0
+    , everPublished :=
+        match s.phase with
+        | .published | .retired => true
+        | _                     => false }
+  sim := by
+    intro s a s' _ hAuth hTr
+    subst hTr
+    cases a with
+    | publish =>
+      rcases hAuth with ⟨hInit, _, _⟩
+      right
+      refine ⟨.commitReady, ?_, ?_⟩
+      · dsimp [SmpProtocol.authorized, monotonicPublicationProtocol]; simp [hInit]
+      · dsimp [SmpProtocol.transition, monotonicPublicationProtocol, pubStep]
+    | pin =>
+      left; simp [pubStep]
+    | unpin =>
+      left; simp [pubStep]
+    | retire =>
+      dsimp only [pubAuth] at hAuth
+      left; simp [pubStep, hAuth]
+    | reclaim =>
+      left; simp [pubStep]
+
+theorem modern_cache_entry_refines_monotonic_publication
+    {s0 s1 : CacheEntryState} {tr : List PubAct}
+    (hInit : monotonicPublicationInv (cacheEntryPublicationRefinement.project s0))
+    (hTr : AuthorizedTrace cacheEntryPublicationRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    monotonicPublicationInv (cacheEntryPublicationRefinement.project s1) :=
+  cacheEntryPublicationRefinement.trace_sound hInit hTr
+
+/-! ## 4. Shared MOP Capability Dispatch, `DispatchTable` & CLOS Lifecycle Reuse -/
+
+/-- Modern Design's `modernDesignCapabilityPolicy` refines the shared base
+    capability protocol across arbitrary unbounded traces. -/
+theorem modern_capability_trace_refines_base
+    {s0 s1 : RuntimeDispatchState} {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv s0)
+    (hTr : AuthorizedTrace modernDesignCapabilityRefinement.toProtocol.toEffectSystem s0 tr s1) :
+    runtimeDispatchInv s1 :=
+  modernDesignCapabilityRefinement.trace_sound hInit hTr
+
+/-- Modern Design's live warming shape-cache preserves both
+    `runtimeDispatchInv` and `CacheSound` over arbitrary traces. -/
+theorem modern_cached_capability_trace_sound
+    {cs0 cs1 : CachedState RuntimeDispatchState CapabilityCall (CapabilityInput → Bool)}
+    {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv cs0.domain ∧ cs0.policy.CacheSound)
+    (hTr : AuthorizedTrace (cachedPolicyProtocol runtimeDispatchBaseProtocol).toEffectSystem cs0 tr cs1) :
+    runtimeDispatchInv cs1.domain ∧ cs1.policy.CacheSound :=
+  blue_live_cached_capability_trace_sound hInit hTr
+
+/-- Modern Design inherits CLOS `:around`/`:before`/`:primary`/`:after`
+    lifecycle trace soundness from `GambitCommon`. -/
+theorem modern_clos_lifecycle_trace_sound
+    {s0 s1 : RuntimeDispatchState} {tr : List CapabilityCall}
+    (hInit : runtimeDispatchInv s0)
+    (hTr : AuthorizedTrace gambitLifecycleProtocol.toEffectSystem s0 tr s1) :
+    runtimeDispatchInv s1 :=
+  blue_standard_lifecycle_trace_sound hInit hTr
+
+/-- Modern Design calls into the shared `runtimeDispatchTable` with exact
+    reference equivalence and preserved table-wide `DispatchTable.Sound`. -/
+theorem modern_dispatch_table_call_correct
+    (req : TargetSubsystemRequest)
+    (res : List String × List String × List String)
+    (updated : DispatchTable RuntimeGenericKey RuntimeGenericArgs RuntimeGenericMethod RuntimeGenericResult)
+    (hCall : runtimeDispatchTable.call .subsystemStrategy req = .ok (res, updated)) :
+    unifiedRuntimePopulated.referenceCall req = .ok res ∧ updated.Sound :=
+  runtimeDispatchTable_call_correct req res updated hCall
+
+/-! ## 5. Top-Level Architecture Trait Certificate Reuse & Product Composition -/
 
 theorem modern_architecture_trait_patch_preserves_certificate
     {Owner Val : Type}
