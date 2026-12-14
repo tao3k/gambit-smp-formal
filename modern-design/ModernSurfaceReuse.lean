@@ -54,7 +54,7 @@ def oneshotCellRefinement :
 theorem modern_oneshot_refines_ownership_transfer
     {c0 c1 : CellState} {tr : List Unit}
     (hInit : ownershipTransferInv (oneshotCellRefinement.project c0))
-    (hTr : AuthorizedTrace oneshotCellRefinement.toSmpProtocol.toEffectSystem c0 tr c1) :
+    (hTr : AuthorizedTrace oneshotCellRefinement.toProtocol.toEffectSystem c0 tr c1) :
     ownershipTransferInv (oneshotCellRefinement.project c1) :=
   oneshotCellRefinement.trace_sound hInit hTr
 
@@ -141,7 +141,7 @@ def splitStreamRefinement :
 theorem modern_split_stream_refines_refcount_reclamation
     {s0 s1 : SplitState} {tr : List SplitStreamEvent}
     (hInit : refcountReclamationInv (splitStreamRefinement.project s0))
-    (hTr : AuthorizedTrace splitStreamRefinement.toSmpProtocol.toEffectSystem s0 tr s1) :
+    (hTr : AuthorizedTrace splitStreamRefinement.toProtocol.toEffectSystem s0 tr s1) :
     refcountReclamationInv (splitStreamRefinement.project s1) :=
   splitStreamRefinement.trace_sound hInit hTr
 

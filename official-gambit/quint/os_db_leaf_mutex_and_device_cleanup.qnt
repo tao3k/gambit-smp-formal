@@ -16,6 +16,7 @@
 //   val drain_all_group_devices_on_err = true
 
 module os_db_leaf_mutex_and_device_cleanup {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   val unlock_before_scm_alloc = true
   val always_release_on_close_err = true
   val drain_all_group_devices_on_err = true
@@ -242,10 +243,12 @@ module os_db_leaf_mutex_and_device_cleanup {
   }
 
   // Invariant 1: No C leaf mutex is ever held across a GC-capable Scheme allocation
-  val inv_no_mutex_gc_abba_deadlock = all {
-    not(abba_deadlock),
-    (p0_pc == "in_scm_alloc" or p0_pc == "in_gc_wait") implies (db_mut_owner != "p0"),
-  }
+  val inv_no_mutex_gc_abba_deadlock =
+    safepoint_lock_inv(
+      if (db_mut_owner == "p0") 1 else 0,
+      p0_pc == "in_scm_alloc" or p0_pc == "in_gc_wait",
+      abba_deadlock
+    )
 
   // Invariant 2: Once d0 cleanup finishes, both directions were attempted and refcount released
   val inv_no_device_fd_or_ref_leak =

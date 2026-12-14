@@ -18,7 +18,7 @@ verify-mutants:
       "weak_cas_failure_releases_parent|s/val preserve_parent_on_weak_fail = true/val preserve_parent_on_weak_fail = false/" \
       "dual_worker_claim_race|s/val atomic_worker_claim = true/val atomic_worker_claim = false/" \
       "stale_commit_bypasses_floor|s/val enforce_observation_floor = true/val enforce_observation_floor = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_aoo_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_aoo_${lbl}.qnt"; \
       sed "$expr" quint/atomic_owner_claim_interleaving.qnt > "$tmp"; \
       if cmp -s quint/atomic_owner_claim_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

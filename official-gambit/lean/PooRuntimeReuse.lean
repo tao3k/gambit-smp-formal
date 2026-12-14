@@ -261,7 +261,7 @@ def foreignReleaseRefinement :
 theorem official_foreign_release_refines_ownership_transfer
     {s0 s1 : ForeignReleaseState} {tr : List Unit}
     (hInit : ownershipTransferInv (foreignReleaseRefinement.project s0))
-    (hTr : AuthorizedTrace foreignReleaseRefinement.toSmpProtocol.toEffectSystem s0 tr s1) :
+    (hTr : AuthorizedTrace foreignReleaseRefinement.toProtocol.toEffectSystem s0 tr s1) :
     ownershipTransferInv (foreignReleaseRefinement.project s1) :=
   foreignReleaseRefinement.trace_sound hInit hTr
 
@@ -314,7 +314,7 @@ def opensslInitRefinement :
 theorem official_openssl_refines_monotonic_publication
     {s0 s1 : OpensslInitState} {tr : List OpensslEvent}
     (hInit : monotonicPublicationInv (opensslInitRefinement.project s0))
-    (hTr : AuthorizedTrace opensslInitRefinement.toSmpProtocol.toEffectSystem s0 tr s1) :
+    (hTr : AuthorizedTrace opensslInitRefinement.toProtocol.toEffectSystem s0 tr s1) :
     monotonicPublicationInv (opensslInitRefinement.project s1) :=
   opensslInitRefinement.trace_sound hInit hTr
 

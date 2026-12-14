@@ -5,6 +5,7 @@
 //    + NULL-guarded ___os_device_process_signal
 
 module foreign_tls_fork_safety_interleaving {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   // Feature flags toggled by red-team mutants in official-gambit/justfile
   val foreign_release_uses_atomic_cas = true
   val foreign_ptr_cleared_after_cas = true
@@ -310,6 +311,7 @@ module foreign_tls_fork_safety_interleaving {
     rel_calls <= 1,
     rel_torn_null == 0,
     not(obs_released_saw_live_fn),
+    monotonic_publication_inv(ssl_state, ssl_active, ssl_inits_done > 0),
     ssl_max_concurrent <= 1,
     ssl_inits_done <= 1,
     (ssl_state == 2) implies (ssl_inits_done == 1),

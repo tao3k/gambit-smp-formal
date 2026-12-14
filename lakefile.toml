@@ -5,7 +5,7 @@ defaultTargets = ["GambitCommon", "GambitOfficial", "GambitModern"]
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "d8adf138948c854e7564234bc046387b4a5ee63b"
+rev = "be5608f42becfcc8e662fb8fef7373c634d5a831"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse / functional contract layer
 [[lean_lib]]
@@ -17,6 +17,7 @@ roots = [
   "OwnershipAndPublication",
   "SafepointAndContextBoundary",
   "RuntimeArchitectureTraits",
+  "RuntimeCapabilityDispatch",
   "SmpFoundation",
   "ThreadLockOrderAndScheduler",
   "InterruptDelivery",

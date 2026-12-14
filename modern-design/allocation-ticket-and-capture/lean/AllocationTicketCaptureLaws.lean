@@ -85,10 +85,10 @@ def ticketProtocol : SmpProtocol TicketLedgerState TicketAct where
     · omega
     · simp only [hG, decide_true, ↓reduceIte]; omega
     · simp only [hG, decide_true, ↓reduceIte]; omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
 
 /-- Unbounded single-ticket exclusivity: a single ticket (`issued = 1`) can NEVER be both
     committed (`committed ≥ 1`) and private-freed (`privateFreed ≥ 1`). -/

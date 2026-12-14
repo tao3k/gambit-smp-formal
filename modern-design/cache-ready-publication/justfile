@@ -18,7 +18,7 @@ verify-mutants:
       "publish_before_init|s/val init_before_publish = true/val init_before_publish = false/" \
       "rollback_after_publish|s/val forbid_rollback_after_publish = true/val forbid_rollback_after_publish = false/" \
       "retire_ignoring_pins|s/val drain_pins_before_reclaim = true/val drain_pins_before_reclaim = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="{{TMPDIR}}/mut_crp_${lbl}.qnt"; \
+      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_crp_${lbl}.qnt"; \
       sed "$expr" quint/cache_ready_publication_interleaving.qnt > "$tmp"; \
       if cmp -s quint/cache_ready_publication_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
       if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \

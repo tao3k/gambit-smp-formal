@@ -2,6 +2,7 @@
 -- official Gambit SMP correctness contracts and auditing axiom purity.
 
 import PooContracts
+import RuntimeCapabilityDispatch
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import SharedStructuresAndLifecycle
@@ -82,6 +83,9 @@ import PooRuntimeReuse
 #print axioms Gambit.Official.PooRuntimeReuse.official_openssl_refines_monotonic_publication
 #print axioms Gambit.Official.PooRuntimeReuse.official_lifecycle_architecture_trace_sound
 #print axioms Gambit.Official.PooRuntimeReuse.official_boundary_architecture_trace_sound
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_official_and_modern_tracks_monotonically_refine_base
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_live_cached_capability_trace_sound
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_track_specializations_enforce_extra_guards
 #print axioms Gambit.InterruptDelivery.unbounded_detached_queue_safety
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip

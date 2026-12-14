@@ -10,6 +10,7 @@
 //    allowing recursive exit by the cleanup owner without self-deadlock.
 
 module fork_reap_promise_will_exit_interleaving {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   val fork_child_lock_free = true
   val promise_absorb_into_root = true
   val sweep_registered_and_recheck_orphan = true
@@ -249,8 +250,17 @@ module fork_reap_promise_will_exit_interleaving {
     not(competing_child_corrupted),
     sweep_done implies (reg_child_reaped and orphan_reaped),
     not(sig_deadlock_bug) and not(prod_lost_wakeup_bug),
-    not(will_plain_race_bug),
+    ownership_transfer_inv(
+      will_action_live,
+      will_testator_live,
+      if (will_claim_winner == 0) 0 else 1,
+      will_plain_race_bug
+    ),
+    monotonic_publication_inv(
+      exit_state,
+      if (exit_state == 1) 1 else 0,
+      exit_jobs_done
+    ),
     not(t2_exited_early_bug) and not(t1_recursive_deadlock_bug),
-    (exit_state == 2) implies exit_jobs_done,
   }
 }

@@ -25,9 +25,10 @@
 
 import PooContracts
 import PooObjectSystem
-import AtomicLifecycleClasses
-import IsolationAndBoundaryClasses
-import UnifiedSurfaceCoverage
+import OwnershipAndPublication
+import SafepointAndContextBoundary
+import RuntimeArchitectureTraits
+import RuntimeCapabilityDispatch
 import ModernSurfaceReuse
 import SmpFoundation
 import ThreadLockOrderAndScheduler
@@ -520,3 +521,6 @@ import HostAdmissionPlatformLeasesLaws
 #print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_architecture_trait_patch_preserves_certificate
 #print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_lifecycle_architecture_trace_sound
 #print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_boundary_architecture_trace_sound
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_official_and_modern_tracks_monotonically_refine_base
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_live_cached_capability_trace_sound
+#print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_track_specializations_enforce_extra_guards

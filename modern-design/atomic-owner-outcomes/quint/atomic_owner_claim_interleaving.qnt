@@ -4,6 +4,7 @@
 // Unbounded CAS normalization & floor laws live in `AtomicOwnerOutcomeLaws.lean`.
 
 module atomic_owner_claim_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val preserve_parent_on_weak_fail = true
   val atomic_worker_claim = true
   val enforce_observation_floor = true
@@ -157,5 +158,12 @@ module atomic_owner_claim_interleaving {
   val inv_custody = not(orphaned_parent_custody) and (activation_word != 1 or parent_holds_custody)
   val inv_single_claim = not(dual_claim_violation) and (active_claimants <= 1)
   val inv_floor = not(stale_commit_accepted)
-  val inv_all = inv_custody and inv_single_claim and inv_floor
+  val inv_ownership_trait =
+    (activation_word != 0) implies ownership_transfer_inv(
+      activation_word == 1,
+      parent_holds_custody,
+      active_claimants,
+      dual_claim_violation or orphaned_parent_custody
+    )
+  val inv_all = inv_custody and inv_single_claim and inv_floor and inv_ownership_trait
 }

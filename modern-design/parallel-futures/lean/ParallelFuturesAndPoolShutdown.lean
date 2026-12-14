@@ -219,20 +219,19 @@ def futureObl : Obligation ParallelKey ParallelVal :=
 def poolShutObl : Obligation ParallelKey ParallelVal :=
   singleSubsystemObligation .poolShutdown poolShutInv
 
+def parallelInvs : ∀ k : ParallelKey, ParallelVal k → Prop
+  | .future       => futureInv
+  | .poolShutdown => poolShutInv
+
 theorem parallel_future_patch_reuses_pool_certificate
     (obj : ProofObject ParallelKey ParallelVal)
     (hObls : obj.obligations = [futureObl, poolShutObl])
     (cert : Certificate obj)
     (nextF : FutureState) (hNext : futureInv nextF) :
-    Certificate (append obj (Patch.set .future nextF)) := by
-  apply close obj (Patch.set .future nextF) cert
-  · intro obl hMem hAff
-    rw [hObls] at hMem
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hMem
-    rcases hMem with rfl | rfl
-    · simpa [futureObl, singleSubsystemObligation, append, Patch.set] using hNext
-    · exact False.elim (hAff (single_subsystem_unaffected (Value := ParallelVal) .poolShutdown .future poolShutInv nextF (by decide)))
-  · intro obl hAdded
-    simp [Patch.set] at hAdded
+    Certificate (append obj (Patch.set .future nextF)) :=
+  registry_patch_preserves_certificate
+    ([ParallelKey.future, ParallelKey.poolShutdown]) parallelInvs
+    obj (by simpa [futureObl, poolShutObl, registryObligations, parallelInvs] using hObls)
+    cert .future nextF hNext
 
 end Gambit.ModernDesign.ParallelFuturesAndPoolShutdown

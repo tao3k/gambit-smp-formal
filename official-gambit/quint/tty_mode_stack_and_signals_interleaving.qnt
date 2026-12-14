@@ -17,6 +17,7 @@
 //        or re-entrant list corruption).
 
 module tty_mode_stack_and_signals_interleaving {
+  import architecture_traits.* from "../../common/quint/architecture_traits"
   val use_mode_stack_mutex = true
   val sigwinch_uses_epoch = true
   val sigcont_uses_deferred_epoch = true
@@ -329,8 +330,9 @@ module tty_mode_stack_and_signals_interleaving {
   val inv_no_stack_corruption = not(stack_corrupted) and (active_reversers <= 1)
   val inv_signal_safety = not(signal_handler_uaf_or_cycle) and not(signal_self_deadlock)
   val inv_epoch_monotonic =
-    dev_last_winch_epoch <= sigwinch_epoch and
-    last_sigcont_epoch <= sigcont_epoch and
+    context_op_permitted("async_signal", "atomic_signal_bump") and
+    context_boundary_inv(sigwinch_epoch, dev_last_winch_epoch, if (signal_handler_uaf_or_cycle) 1 else 0) and
+    context_boundary_inv(sigcont_epoch, last_sigcont_epoch, if (signal_self_deadlock) 1 else 0) and
     not(lost_winch_after_idle) and
     not(lost_cont_after_idle)
   val inv_all = inv_no_stack_corruption and inv_signal_safety and inv_epoch_monotonic

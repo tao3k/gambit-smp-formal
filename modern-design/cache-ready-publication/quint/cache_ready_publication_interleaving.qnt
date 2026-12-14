@@ -4,6 +4,7 @@
 // Unbounded parametric laws live in `CacheReadyPublicationLaws.lean` (Zero-Mirror).
 
 module cache_ready_publication_interleaving {
+  import architecture_traits.* from "../../../common/quint/architecture_traits"
   val init_before_publish = true
   val forbid_rollback_after_publish = true
   val drain_pins_before_reclaim = true
@@ -168,7 +169,7 @@ module cache_ready_publication_interleaving {
   }
 
   val inv_no_uninit_read = not(read_uninitialized)
-  val inv_no_uaf = not(read_after_free) and (not(entry_freed) or active_pins == 0)
+  val inv_no_uaf = refcount_reclamation_inv(entry_visible, active_pins, entry_freed, if (entry_freed) 1 else 0, read_after_free)
   val inv_pin_count = active_pins == (if (r1_pinned) 1 else 0) + (if (r2_pinned) 1 else 0)
   val inv_all = inv_no_uninit_read and inv_no_uaf and inv_pin_count
 }

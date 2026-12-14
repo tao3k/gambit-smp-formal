@@ -7,13 +7,19 @@ at:
 
 - `common/`: GC-agnostic SMP protocols and the shared **LeanPoo** record-style
   prototype & MOP object system:
-  - `PooContracts.lean`: `derive_dictionary SmpProtocol` record-style protocol
-    class, composable mixins (`guardMixin`, `strengthenInvMixin`,
-    `SmpProtocol.product`), simulation homomorphisms (`ProtocolRefinement`,
-    `ProtocolRefinement.toSmpProtocol`, `ProtocolRefinement.trace_sound`,
-    `ProtocolRefinement.compose`), generic `registry_patch_preserves_certificate`
-    (`LeanPoo.Proof.Reuse`), `ResourceContract`, `ContractJoin`, `LinearState`,
-    and `Multimethod` cache-soundness laws.
+  - `PooContracts.lean`: thin facade re-exporting upstream `LeanPoo`'s verified
+    `LeanPoo.Proof.Protocol` (`derive_dictionary`, `trace_sound`, `guardMixin`,
+    `strengthenInvMixin`, `product`), `LeanPoo.Proof.Refinement`
+    (`ProtocolRefinement`, `ProtocolRefinement.toProtocol`, `trace_sound`,
+    `compose`), `LeanPoo.Proof.Registry` (`registry_patch_preserves_certificate`,
+    `registry_batch_preserves_certificate`), `LeanPoo.Object.MOP`, and
+    `LeanPoo.Proof.DispatchProtocol`.
+  - `RuntimeCapabilityDispatch.lean`: 2-axis `C4Dispatch` MOP capability
+    architecture (`RuntimeContext × RuntimeOp`) built on `LeanPoo.Object.MOP` +
+    `LeanPoo.Proof.DispatchProtocol`, with monotonic `contribute` /
+    `registerWhen` track specializations (`officialGambitCapabilityPolicy` and
+    `modernDesignCapabilityPolicy`), live warming `cachedPolicyProtocol`, and
+    kernel-verified Red-Team vs Blue-Team proofs (0 `sorryAx`, 0 `native_decide`).
   - `PooObjectSystem.lean`: Scheme-POO `.def`-style prototype inheritance
     (`BaseRuntime` → `CTargetRuntime` / `UniversalJsRuntime` /
     `PosixSmpRuntime` / `ModernDesignRuntime` → C4 diamond `FullModernRuntime`)

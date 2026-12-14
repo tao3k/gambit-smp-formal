@@ -155,7 +155,7 @@ verify-cbmc-mutants:
 verify-quint-mutants:
     @just -f ../common/justfile verify-quint-mutants
     @check_qnt() { \
-      local label="$1" expr="$2" src="$3" tmp="{{TMPDIR}}/$4"; \
+      local label="$1" expr="$2" src="$3" tmp="quint/.tmp_$4"; \
       echo "=== [NEG] Quint mutant: $label ==="; \
       sed "$expr" "$src" > "$tmp"; \
       if cmp -s "$src" "$tmp"; then \

@@ -132,20 +132,19 @@ def weakTableObl : Obligation ConcurrentDsKey ConcurrentDsVal :=
 def sizeCounterObl : Obligation ConcurrentDsKey ConcurrentDsVal :=
   singleSubsystemObligation .sizeCounter (fun raw => clampedTableSize raw ≥ 0)
 
+def concurrentDsInvs : ∀ k : ConcurrentDsKey, ConcurrentDsVal k → Prop
+  | .weakTable   => weakTableInv
+  | .sizeCounter => fun raw => clampedTableSize raw ≥ 0
+
 theorem weak_table_patch_reuses_size_counter_certificate
     (obj : ProofObject ConcurrentDsKey ConcurrentDsVal)
     (hObls : obj.obligations = [weakTableObl, sizeCounterObl])
     (cert : Certificate obj)
     (nextW : WeakTableState) (hNext : weakTableInv nextW) :
-    Certificate (append obj (Patch.set .weakTable nextW)) := by
-  apply close obj (Patch.set .weakTable nextW) cert
-  · intro obl hMem hAff
-    rw [hObls] at hMem
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hMem
-    rcases hMem with rfl | rfl
-    · simpa [weakTableObl, singleSubsystemObligation, append, Patch.set] using hNext
-    · exact False.elim (hAff (single_subsystem_unaffected (Value := ConcurrentDsVal) .sizeCounter .weakTable (fun raw => clampedTableSize raw ≥ 0) nextW (by decide)))
-  · intro obl hAdded
-    simp [Patch.set] at hAdded
+    Certificate (append obj (Patch.set .weakTable nextW)) :=
+  registry_patch_preserves_certificate
+    ([ConcurrentDsKey.weakTable, ConcurrentDsKey.sizeCounter]) concurrentDsInvs
+    obj (by simpa [weakTableObl, sizeCounterObl, registryObligations, concurrentDsInvs] using hObls)
+    cert .weakTable nextW hNext
 
 end Gambit.ModernDesign.ConcurrentQueuesAndWeakTables
