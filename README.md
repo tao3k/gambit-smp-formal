@@ -41,7 +41,10 @@ at:
     `common/quint/architecture_traits.qnt` reused across **17** concrete track
     Quint specs (9 Official + 8 Modern).
   - `PooQuintTraits.lean`, `PooQuintTrackSpecs.lean`, `PooQuintCommonProtocols.lean`,
-    `PooQuintDomainSpecs.lean`, `PooQuintEvalBridge.lean`, & `QuintEmitMain.lean`
+    `PooQuintCommonInterruptAndAbandon.lean`, `PooQuintDomainSpecs.lean`,
+    `PooQuintOfficialTimeTtySched.lean`, `PooQuintOfficialIoAndCte.lean`,
+    `PooQuintModernDomainSpecs.lean`, `PooQuintEvalBridge.lean`,
+    `PooQuintKernelWitnesses.lean`, & `QuintEmitMain.lean`
     (`lake exe gambit-quint-emit`): **LeanPoo POO-Managed QNT** layer built on
     upstream `LeanPoo.Quint.Spec` / `LeanPoo.Quint.Emit` (`QntSpec`,
     `composeSpecByC4`, `QntSpec.deriveMutant`, `BoundedQuintProjection`):
@@ -50,27 +53,23 @@ at:
       frame-condition synthesis (`frameVars_disjoint_updates`,
       `frameVars_cover_all_vars`) and kernel-checked `QntSpec.dictionaryBridge`
       commutation.
-    - Composes and emits **11** standalone `.qnt` files across all three layers
-      (5 `common/quint/`: `ownership_publication_contracts.qnt`,
-      `safepoint_context_boundary_contracts.qnt`, `smp_foundation_contract.qnt`,
-      `scheduler_publication_contracts.qnt`, `promise_multi_child_contracts.qnt`;
-      3 `official-gambit/quint/`: `official_runtime_trait_contracts.qnt`,
-      `os_db_leaf_mutex_and_device_cleanup.qnt`,
-      `foreign_tls_fork_safety_interleaving.qnt`; 3 `modern-design/`:
-      `modern_runtime_trait_contracts.qnt`,
-      `cache-ready-publication/quint/cache_ready_publication_interleaving.qnt`,
-      `atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt`),
-      verified byte-for-byte for zero drift by `just verify-quint-emit`.
-    - Derives **34** red-team negative mutant modules surgically via
-      `QntSpec.deriveMutant` (zero `sed` scripts, zero synthetic `enforce_*`
-      switches), each carrying a kernel-checked `OraclePreserving` proof
-      guaranteeing identical state schema and `invAll` oracle.
-    - `PooQuintEvalBridge.lean` provides a pure Lean 4 Quint Core AST evaluator
-      (`evalExpr`, `evalAction`, `evalInvariants`, `runTraceInv`) with universal
-      semantic frame-preservation (`evalAction_preserves_frameVars`),
-      action-by-action transition simulation proofs linking `QntSpec` AST actions
-      directly to unbounded `GambitCommon` `Protocol` transitions, and
-      kernel-checked red-team counterexample execution witnesses.
+    - Composes and emits **23** standalone `.qnt` files across all three layers
+      (**7/7 = 100%** of `common/quint/` with zero `sed` remaining in
+      `common/justfile`; **9** `official-gambit/quint/` specs; **7**
+      `modern-design/` specs), verified byte-for-byte for zero drift by
+      `just verify-quint-emit`.
+    - Derives **71** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (25 `common` + 26 `official-gambit` + 20
+      `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),
+      each carrying a kernel-checked `OraclePreserving` proof guaranteeing
+      identical state schema and `invAll` oracle.
+    - `PooQuintEvalBridge.lean` & `PooQuintKernelWitnesses.lean` provide a pure
+      Lean 4 Quint Core AST evaluator (`evalExpr`, `evalAction`,
+      `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
+      (`evalAction_preserves_frameVars`), action-by-action transition simulation
+      proofs linking `QntSpec` AST actions directly to unbounded `GambitCommon`
+      `Protocol` transitions, and 8 pure-`rfl` Lean-kernel red-team
+      counterexample refutation witnesses across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
     promise-chain publication, interrupt delivery & procedural interrupts,

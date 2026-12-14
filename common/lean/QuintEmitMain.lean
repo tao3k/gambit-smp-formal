@@ -1,7 +1,11 @@
 import PooQuintTraits
 import PooQuintTrackSpecs
 import PooQuintCommonProtocols
+import PooQuintCommonInterruptAndAbandon
 import PooQuintDomainSpecs
+import PooQuintOfficialTimeTtySched
+import PooQuintOfficialIoAndCte
+import PooQuintModernDomainSpecs
 
 /-!
   Deterministic LeanPoo POO Quint Emitter & Zero-Drift Verifier (`gambit-quint-emit`).
@@ -19,7 +23,11 @@ import PooQuintDomainSpecs
 open Gambit.Common.PooQuintTraits
 open Gambit.Common.PooQuintTrackSpecs
 open Gambit.Common.PooQuintCommonProtocols
+open Gambit.Common.PooQuintCommonInterruptAndAbandon
 open Gambit.Common.PooQuintDomainSpecs
+open Gambit.Common.PooQuintOfficialTimeTtySched
+open Gambit.Common.PooQuintOfficialIoAndCte
+open Gambit.Common.PooQuintModernDomainSpecs
 
 private def generatedTargets : List (String × String) :=
   [ ("common/quint/ownership_publication_contracts.qnt",
@@ -32,18 +40,42 @@ private def generatedTargets : List (String × String) :=
       schedulerPublicationProjection.emitQuintFile),
     ("common/quint/promise_multi_child_contracts.qnt",
       promiseMultiChildProjection.emitQuintFile),
+    ("common/quint/thread_abandonment_lock_order.qnt",
+      threadAbandonmentProjection.emitQuintFile),
+    ("common/quint/interrupt_delivery_contracts.qnt",
+      interruptDeliveryProjection.emitQuintFile),
     ("official-gambit/quint/official_runtime_trait_contracts.qnt",
       officialTrackProjection.emitQuintFile),
     ("official-gambit/quint/os_db_leaf_mutex_and_device_cleanup.qnt",
       osDbDeviceCleanupProjection.emitQuintFile),
     ("official-gambit/quint/foreign_tls_fork_safety_interleaving.qnt",
       foreignTlsForkSafetyProjection.emitQuintFile),
+    ("official-gambit/quint/os_time_and_cwd_interleaving.qnt",
+      osTimeAndCwdProjection.emitQuintFile),
+    ("official-gambit/quint/tty_mode_stack_and_signals_interleaving.qnt",
+      ttyModeStackAndSignalsProjection.emitQuintFile),
+    ("official-gambit/quint/scheduler_stack_poll_interleaving.qnt",
+      schedulerStackPollProjection.emitQuintFile),
+    ("official-gambit/quint/device_condvar_btq_deq_interleaving.qnt",
+      deviceCondvarBtqDeqProjection.emitQuintFile),
+    ("official-gambit/quint/tls_want_op_and_err_buf_interleaving.qnt",
+      tlsWantOpAndErrBufProjection.emitQuintFile),
+    ("official-gambit/quint/cte_cas_trace_and_module_config_interleaving.qnt",
+      cteCasTraceModuleConfigProjection.emitQuintFile),
     ("modern-design/quint/modern_runtime_trait_contracts.qnt",
       modernTrackProjection.emitQuintFile),
     ("modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt",
       cacheReadyPublicationProjection.emitQuintFile),
     ("modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt",
-      atomicOwnerClaimProjection.emitQuintFile) ]
+      atomicOwnerClaimProjection.emitQuintFile),
+    ("modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt",
+      asymmetricHandshakeProjection.emitQuintFile),
+    ("modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt",
+      bindingActivationProjection.emitQuintFile),
+    ("modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt",
+      callbackProducerCarryProjection.emitQuintFile),
+    ("modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt",
+      controlWordLifecycleProjection.emitQuintFile) ]
 
 private def joinPath (root rel : String) : System.FilePath :=
   System.FilePath.mk root / rel

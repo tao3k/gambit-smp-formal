@@ -29,23 +29,19 @@ verify-lean:
         echo "FAIL: sorryAx or native_decide detected in common Lean 4 proofs!"; exit 1; \
       fi
 
-# Exhaustive TLC verification for common Quint contracts
+# Exhaustive TLC verification for common Quint contracts (100% LeanPoo POO QNT)
 verify-quint-tlc:
-    @for spec in thread_abandonment_lock_order interrupt_delivery_contracts; do \
-      echo "=== [POS] Quint TLC Exhaustive (common): $spec ==="; \
-      "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
-    done
-    @for spec in smp_foundation_contract scheduler_publication_contracts promise_multi_child_contracts ownership_publication_contracts safepoint_context_boundary_contracts; do \
+    @for spec in thread_abandonment_lock_order interrupt_delivery_contracts smp_foundation_contract scheduler_publication_contracts promise_multi_child_contracts ownership_publication_contracts safepoint_context_boundary_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (common, LeanPoo POO QNT): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=invAll "quint/$spec.qnt"; \
     done
 
-# Symbolic Apalache BMC verification for common Quint contracts
+# Symbolic Apalache BMC verification for common Quint contracts (100% LeanPoo POO QNT)
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (common): thread_abandonment_lock_order (max-steps=10) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/thread_abandonment_lock_order.qnt
-    @echo "=== [POS] Quint Apalache BMC (common): interrupt_delivery_contracts (max-steps=12) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/interrupt_delivery_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): thread_abandonment_lock_order (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/thread_abandonment_lock_order.qnt
+    @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): interrupt_delivery_contracts (max-steps=12) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=12 quint/interrupt_delivery_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): smp_foundation_contract (max-steps=10) ==="
     "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/smp_foundation_contract.qnt
     @echo "=== [POS] Quint Apalache BMC (common, LeanPoo POO QNT): scheduler_publication_contracts (max-steps=12) ==="
@@ -82,35 +78,25 @@ verify-cbmc-mutants:
     check_cbmc MUTANT_SIGNED_TICKET -DMUTANT_SIGNED_TICKET --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c; \
     check_cbmc MUTANT_PROC_DOUBLE_UNLOCK -DMUTANT_PROC_DOUBLE_UNLOCK --unwind 20 cbmc/smp_interrupt_cbmc.c
 
-# Red-team Quint TLC mutants for common specs
+# Red-team Quint TLC mutants for common specs (100% zero-sed LeanPoo POO-derived)
 verify-quint-mutants:
-    @check_qnt() { \
-      local label="$1" expr="$2" src="$3" tmp="quint/.tmp_$4"; \
-      echo "=== [NEG] Quint mutant: $label ==="; \
-      sed "$expr" "$src" > "$tmp"; \
-      if cmp -s "$src" "$tmp"; then \
-        rm -f "$tmp"; echo "FAIL: mutant pattern for $label matched nothing!"; exit 1; \
-      fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: $label escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_qnt "thread->btq lock-order inversion" 's/t_holder'\'' = t_holder,/t_holder'\'' = t_holder.set(2, "ender"),/' quint/thread_abandonment_lock_order.qnt mut_abandon_lock.qnt; \
-    check_qnt "late joiner observed unabandoned mutex" 's/val defer_end_cv_clear = true/val defer_end_cv_clear = false/' quint/thread_abandonment_lock_order.qnt mut_end_cv.qnt; \
-    check_qnt "exiting thread linked new mutex during abandon" 's/val set_cont_barrier = true/val set_cont_barrier = false/' quint/thread_abandonment_lock_order.qnt mut_cont_bar.qnt; \
-    check_qnt "stale interrupt next-link aliasing" 's/val detach_on_pop = true/val detach_on_pop = false/' quint/interrupt_delivery_contracts.qnt mut_intr_detach.qnt; \
-    check_qnt "stranded INTR_OTHER queue on non-local exit" 's/val rearm_when_more = true/val rearm_when_more = false/' quint/interrupt_delivery_contracts.qnt mut_intr_rearm.qnt; \
-    check_qnt "lost stack_trip without Dekker barrier" 's/val dekker_fence = true/val dekker_fence = false/' quint/interrupt_delivery_contracts.qnt mut_intr_dekker.qnt; \
-    check_qnt "idle-processor async raise on terminated target" 's/val async_safe_on_terminated = true/val async_safe_on_terminated = false/' quint/interrupt_delivery_contracts.qnt mut_intr_async_idle.qnt; \
-    check_qnt "sync result-mutex owner leak on abandon" 's/val sync_uses_anonymous_lock = true/val sync_uses_anonymous_lock = false/' quint/interrupt_delivery_contracts.qnt mut_intr_sync_leak.qnt; \
-    check_qnt "procedural interrupt lost wakeup" 's/val ack_before_drain = true/val ack_before_drain = false/' quint/interrupt_delivery_contracts.qnt mut_proc_ack.qnt; \
-    check_poo_qnt() { \
+    @check_poo_qnt() { \
       local label="$1" mod="$2" src="$3"; \
       echo "=== [NEG] Quint POO-derived mutant: $label ($mod) ==="; \
       if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll "$src" >/dev/null 2>&1; then \
         echo "FAIL: $label ($mod) escaped!"; exit 1; \
       else echo "PASS [NEG-CAUGHT]: $label ($mod)"; fi; \
     }; \
+    check_poo_qnt "thread->btq lock-order inversion" neg_abandon_lock_order_inversion quint/thread_abandonment_lock_order.qnt; \
+    check_poo_qnt "late joiner observed unabandoned mutex" neg_abandon_early_end_cv_clear quint/thread_abandonment_lock_order.qnt; \
+    check_poo_qnt "exiting thread linked new mutex during abandon" neg_abandon_missing_cont_barrier quint/thread_abandonment_lock_order.qnt; \
+    check_poo_qnt "non-canonical waiter/new-owner handoff" neg_abandon_noncanonical_handoff quint/thread_abandonment_lock_order.qnt; \
+    check_poo_qnt "stale interrupt next-link aliasing" neg_intr_stale_next_link quint/interrupt_delivery_contracts.qnt; \
+    check_poo_qnt "stranded INTR_OTHER queue on non-local exit" neg_intr_stranded_other_rearm quint/interrupt_delivery_contracts.qnt; \
+    check_poo_qnt "lost stack_trip without Dekker barrier" neg_intr_missing_dekker_fence quint/interrupt_delivery_contracts.qnt; \
+    check_poo_qnt "idle-processor async raise on terminated target" neg_intr_async_idle_raise quint/interrupt_delivery_contracts.qnt; \
+    check_poo_qnt "sync result-mutex owner leak on abandon" neg_intr_sync_mutex_leak quint/interrupt_delivery_contracts.qnt; \
+    check_poo_qnt "procedural interrupt lost wakeup" neg_intr_proc_lost_wakeup quint/interrupt_delivery_contracts.qnt; \
     check_poo_qnt "uncoupled --enable-smp" neg_smp_uncoupled_configure quint/smp_foundation_contract.qnt; \
     check_poo_qnt "non-atomic debug_settings" neg_smp_nonatomic_debug_cas quint/smp_foundation_contract.qnt; \
     check_poo_qnt "unlocked tgroup self-loop" neg_tgroup_unlocked_enum quint/scheduler_publication_contracts.qnt; \

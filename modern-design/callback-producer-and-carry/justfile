@@ -6,22 +6,16 @@ TMPDIR := env("TMPDIR", "/tmp")
 verify: verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC (modern-design/callback-producer-and-carry) ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/callback_producer_carry_interleaving.qnt
+    @echo "=== [POS] Quint TLC (modern-design/callback-producer-and-carry, LeanPoo POO QNT) ==="
+    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/callback_producer_carry_interleaving.qnt
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/callback-producer-and-carry) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/callback_producer_carry_interleaving.qnt
+    @echo "=== [POS] Quint Apalache BMC (modern-design/callback-producer-and-carry, LeanPoo POO QNT) ==="
+    "{{QUINT}}" verify --invariant=invAll --max-steps=10 quint/callback_producer_carry_interleaving.qnt
 
 verify-mutants:
-    @for pair in \
-      "seal_with_live_child|s/val require_children_landed_to_seal = true/val require_children_landed_to_seal = false/" \
-      "publish_before_seal|s/val require_sealed_to_publish = true/val require_sealed_to_publish = false/" \
-      "retire_before_release_settled|s/val require_release_settled_to_retire = true/val require_release_settled_to_retire = false/"; do \
-      lbl="${pair%%|*}"; expr="${pair#*|}"; tmp="quint/.tmp_mut_cp_${lbl}.qnt"; \
-      sed "$expr" quint/callback_producer_carry_interleaving.qnt > "$tmp"; \
-      if cmp -s quint/callback_producer_carry_interleaving.qnt "$tmp"; then rm -f "$tmp"; echo "FAIL: pattern $lbl matched nothing"; exit 1; fi; \
-      if "{{QUINT}}" verify --backend=tlc --invariant=inv_all "$tmp" >/dev/null 2>&1; then \
-        rm -f "$tmp"; echo "FAIL: mutant $lbl escaped!"; exit 1; \
-      else rm -f "$tmp"; echo "PASS [NEG-CAUGHT]: $lbl"; fi; \
+    @for mod in neg_callback_seal_with_live_child neg_callback_publish_before_seal neg_callback_retire_before_settled; do \
+      if "{{QUINT}}" verify --backend=tlc --main="$mod" --invariant=invAll quint/callback_producer_carry_interleaving.qnt >/dev/null 2>&1; then \
+        echo "FAIL: POO mutant $mod escaped!"; exit 1; \
+      else echo "PASS [NEG-CAUGHT]: $mod"; fi; \
     done
