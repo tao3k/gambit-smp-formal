@@ -78,6 +78,9 @@ import PooRuntimeReuse
 #print axioms Gambit.Official.PooRuntimeReuse.reciprocal_cache_and_os_db_joint_trace_sound
 #print axioms Gambit.Official.PooRuntimeReuse.target_c4_merge_precedence_exact
 #print axioms Gambit.Official.PooRuntimeReuse.runtime_sync_mop_dispatch_sound
+#print axioms Gambit.Official.PooRuntimeReuse.official_atomic_lifecycle_inherited_trace_sound
+#print axioms Gambit.Official.PooRuntimeReuse.official_isolation_boundary_inherited_trace_sound
+#print axioms Gambit.Official.PooRuntimeReuse.official_gambit_all_six_bug_classes_covered
 #print axioms Gambit.InterruptDelivery.unbounded_detached_queue_safety
 #print axioms Gambit.InterruptDelivery.intr_other_never_stranded
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip

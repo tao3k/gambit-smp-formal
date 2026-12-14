@@ -31,7 +31,7 @@ verify-lean:
 
 # Exhaustive TLC verification for common Quint contracts
 verify-quint-tlc:
-    @for spec in smp_foundation_contract thread_abandonment_lock_order scheduler_publication_contracts promise_multi_child_contracts interrupt_delivery_contracts; do \
+    @for spec in smp_foundation_contract thread_abandonment_lock_order scheduler_publication_contracts promise_multi_child_contracts interrupt_delivery_contracts common_bug_class_contracts; do \
       echo "=== [POS] Quint TLC Exhaustive (common): $spec ==="; \
       "{{QUINT}}" verify --backend=tlc --invariant=inv_all "quint/$spec.qnt"; \
     done
@@ -48,6 +48,8 @@ verify-quint-apalache:
     "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/promise_multi_child_contracts.qnt
     @echo "=== [POS] Quint Apalache BMC (common): interrupt_delivery_contracts (max-steps=12) ==="
     "{{QUINT}}" verify --invariant=inv_all --max-steps=12 quint/interrupt_delivery_contracts.qnt
+    @echo "=== [POS] Quint Apalache BMC (common): common_bug_class_contracts (max-steps=10) ==="
+    "{{QUINT}}" verify --invariant=inv_all --max-steps=10 quint/common_bug_class_contracts.qnt
 
 # Symbolic CBMC verification for common C harnesses
 verify-cbmc:
@@ -104,6 +106,12 @@ verify-quint-mutants:
     check_qnt "lost stack_trip without Dekker barrier" 's/val dekker_fence = true/val dekker_fence = false/' quint/interrupt_delivery_contracts.qnt mut_intr_dekker.qnt; \
     check_qnt "idle-processor async raise on terminated target" 's/val async_safe_on_terminated = true/val async_safe_on_terminated = false/' quint/interrupt_delivery_contracts.qnt mut_intr_async_idle.qnt; \
     check_qnt "sync result-mutex owner leak on abandon" 's/val sync_uses_anonymous_lock = true/val sync_uses_anonymous_lock = false/' quint/interrupt_delivery_contracts.qnt mut_intr_sync_leak.qnt; \
-    check_qnt "procedural interrupt lost wakeup" 's/val ack_before_drain = true/val ack_before_drain = false/' quint/interrupt_delivery_contracts.qnt mut_proc_ack.qnt
+    check_qnt "procedural interrupt lost wakeup" 's/val ack_before_drain = true/val ack_before_drain = false/' quint/interrupt_delivery_contracts.qnt mut_proc_ack.qnt; \
+    check_qnt "bug-class C1 non-atomic double claim" 's/val cas_single_winner = true/val cas_single_winner = false/' quint/common_bug_class_contracts.qnt mut_cls_c1.qnt; \
+    check_qnt "bug-class C2 non-CAS concurrent once-init" 's/val once_init_cas = true/val once_init_cas = false/' quint/common_bug_class_contracts.qnt mut_cls_c2.qnt; \
+    check_qnt "bug-class C3 premature free with active borrow" 's/val refcount_atomic_drain = true/val refcount_atomic_drain = false/' quint/common_bug_class_contracts.qnt mut_cls_c3.qnt; \
+    check_qnt "bug-class C4 GC safepoint while leaf lock held" 's/val leaf_lock_blocks_safepoint = true/val leaf_lock_blocks_safepoint = false/' quint/common_bug_class_contracts.qnt mut_cls_c4.qnt; \
+    check_qnt "bug-class C5 fork child acquires parent lock" 's/val fork_child_lock_free = true/val fork_child_lock_free = false/' quint/common_bug_class_contracts.qnt mut_cls_c5.qnt; \
+    check_qnt "bug-class C6 shared buffer cross-owner clobber" 's/val per_owner_isolated = true/val per_owner_isolated = false/' quint/common_bug_class_contracts.qnt mut_cls_c6.qnt
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

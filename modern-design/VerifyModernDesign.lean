@@ -25,6 +25,10 @@
 
 import PooContracts
 import PooObjectSystem
+import AtomicLifecycleClasses
+import IsolationAndBoundaryClasses
+import UnifiedSurfaceCoverage
+import ModernSurfaceReuse
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -509,3 +513,9 @@ import HostAdmissionPlatformLeasesLaws
 -- Modern Design: Compiled host admission & platform target-lease laws (LeanPoo guardMixin)
 #print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_guard_mixin_compose_sound
 #print axioms Gambit.ModernDesign.HostAdmissionAndPlatformLeases.host_lease_authorized_trace_sound
+
+-- Modern Design: Top-level GambitCommon six-class LeanPoo reuse
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_surface_class_patch_preserves_certificate
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_atomic_lifecycle_inherited_trace_sound
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_isolation_boundary_inherited_trace_sound
+#print axioms Gambit.ModernDesign.ModernSurfaceReuse.modern_design_all_six_bug_classes_covered

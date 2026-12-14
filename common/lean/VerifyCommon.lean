@@ -2,6 +2,9 @@
 
 import PooContracts
 import PooObjectSystem
+import AtomicLifecycleClasses
+import IsolationAndBoundaryClasses
+import UnifiedSurfaceCoverage
 import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
@@ -40,3 +43,14 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
 #print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
 #print axioms Gambit.IntrusiveRingAlgebra.intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent
+#print axioms Gambit.Common.AtomicLifecycleClasses.single_winner_claim_trace_sound
+#print axioms Gambit.Common.AtomicLifecycleClasses.three_state_once_init_trace_sound
+#print axioms Gambit.Common.AtomicLifecycleClasses.atomic_refcount_drain_trace_sound
+#print axioms Gambit.Common.IsolationAndBoundaryClasses.leaf_lock_safepoint_trace_sound
+#print axioms Gambit.Common.IsolationAndBoundaryClasses.signal_fork_boundary_trace_sound
+#print axioms Gambit.Common.IsolationAndBoundaryClasses.per_owner_isolation_trace_sound
+#print axioms Gambit.Common.IsolationAndBoundaryClasses.per_owner_distinct_writes_commute
+#print axioms Gambit.Common.UnifiedSurfaceCoverage.unified_surface_patch_preserves_certificate
+#print axioms Gambit.Common.UnifiedSurfaceCoverage.joint_atomic_lifecycle_trace_sound
+#print axioms Gambit.Common.UnifiedSurfaceCoverage.joint_isolation_boundary_trace_sound
+#print axioms Gambit.Common.UnifiedSurfaceCoverage.every_bug_class_covered_on_both_tracks

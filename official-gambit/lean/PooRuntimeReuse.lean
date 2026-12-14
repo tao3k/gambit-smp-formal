@@ -1,5 +1,6 @@
 import PooContracts
 import PooObjectSystem
+import UnifiedSurfaceCoverage
 import SharedStructuresAndLifecycle
 
 /-!
@@ -25,6 +26,9 @@ open LeanPoo.Object
 open LeanPoo.Functional.Transformation
 open Gambit.PooContracts
 open Gambit.PooObjectSystem
+open Gambit.Common.AtomicLifecycleClasses
+open Gambit.Common.IsolationAndBoundaryClasses
+open Gambit.Common.UnifiedSurfaceCoverage
 open Gambit.SharedStructuresAndLifecycle
 
 /-! ## 1. Zero-Boilerplate Subsystem Registry Proof Reuse -/
@@ -225,5 +229,34 @@ theorem runtime_sync_mop_dispatch_sound
     (hCall : generic.call req = .ok (res, updated)) :
     generic.referenceCall req = .ok res ∧ updated.CacheSound :=
   mop_dispatch_cached_eq_reference_and_preserves_soundness generic updated hSound req res hCall
+
+/-! ## 4. Top-Level `GambitCommon` Six-Class Bug-Surface Reuse (`OfficialGambit`) -/
+
+/-- Official Gambit inherits the joint atomic-lifecycle protocol
+    (`___release_foreign × openssl_initialized × ___rc_header/___device`)
+    directly from top-level `GambitCommon`. -/
+theorem official_atomic_lifecycle_inherited_trace_sound
+    {s0 s1 : (SingleWinnerState × OnceInitState) × RefcountDrainState}
+    {tr : List ((SingleWinnerEffect ⊕ OnceInitEffect) ⊕ RefcountDrainEffect)}
+    (hInit : (singleWinnerInv s0.1.1 ∧ onceInitInv s0.1.2) ∧ refcountDrainInv s0.2)
+    (hTr : AuthorizedTrace jointAtomicLifecycleProtocol.toEffectSystem s0 tr s1) :
+    (singleWinnerInv s1.1.1 ∧ onceInitInv s1.1.2) ∧ refcountDrainInv s1.2 :=
+  joint_atomic_lifecycle_trace_sound hInit hTr
+
+/-- Official Gambit inherits the joint isolation/boundary protocol
+    (`leaf C locks × signal/fork boundary × per-device/stack-local isolation`)
+    directly from top-level `GambitCommon`. -/
+theorem official_isolation_boundary_inherited_trace_sound
+    {s0 s1 : (LeafSafepointState × SignalForkState) × PerOwnerState}
+    {tr : List ((LeafSafepointEffect ⊕ SignalForkEffect) ⊕ PerOwnerEffect)}
+    (hInit : (leafSafepointInv s0.1.1 ∧ signalForkInv s0.1.2) ∧ perOwnerInv s0.2)
+    (hTr : AuthorizedTrace jointIsolationBoundaryProtocol.toEffectSystem s0 tr s1) :
+    (leafSafepointInv s1.1.1 ∧ signalForkInv s1.1.2) ∧ perOwnerInv s1.2 :=
+  joint_isolation_boundary_trace_sound hInit hTr
+
+/-- Every top-level SMP bug class has concrete verified coverage on `officialGambit`. -/
+theorem official_gambit_all_six_bug_classes_covered :
+    ∀ c : SmpBugClass, (trackInstances .officialGambit c).length > 0 :=
+  fun c => every_bug_class_covered_on_both_tracks .officialGambit c
 
 end Gambit.Official.PooRuntimeReuse

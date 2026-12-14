@@ -17,6 +17,7 @@ from static_gates import (
     check_scheduler_deq_and_start_on_invariants,
     check_signal_handler_async_safety,
     check_universal_target_c_code,
+    check_whole_surface_closure,
     run_all_gates,
 )
 
@@ -425,6 +426,29 @@ def run_self_tests() -> None:
         tty_c9.write_text(orig_tty9, encoding="utf-8")
         print("PASS [SELF-TEST 9a]: Caught non-atomic foreign release, OpenSSL init race, fork PID/NULL bugs, dlerror NULL, and static alt_seq")
 
+        # Self-test 10a: Whole-surface closure gate catches unaudited static, non-reentrant libc,
+        # raw fork without lock-free reset, and non-atomic foreign/refcount mutation in SMP path
+        ws_p = base / "lib" / "os_time.c"
+        orig_ws = ws_p.read_text(encoding="utf-8")
+        ws_p.write_text(
+            "static char racy_global_buf[64];\n"
+            "void bad_surface(void *h, int x) {\n"
+            "  char *p = strtok(racy_global_buf, \",\");\n"
+            "  pid_t pid = fork ();\n"
+            "  ___FOREIGN_PTR(x) = 0;\n"
+            "  h->refcount++;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e10 = check_whole_surface_closure(base)
+        assert any("WHOLE-SURFACE-STATIC" in e for e in e10) \
+            and any("WHOLE-SURFACE-LIBC" in e for e in e10) \
+            and any("WHOLE-SURFACE-FORK" in e for e in e10) \
+            and sum(1 for e in e10 if "WHOLE-SURFACE-ATOMIC" in e) == 2, \
+            f"Self-test 10a failed: {e10}"
+        ws_p.write_text(orig_ws, encoding="utf-8")
+        print("PASS [SELF-TEST 10a]: Whole-surface closure gate caught unaudited static, non-reentrant libc, unreset fork, and non-atomic foreign/refcount")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -443,7 +467,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 9 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 10 mechanical SMP static invariant gates passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 
