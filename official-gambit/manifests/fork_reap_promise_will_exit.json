@@ -17,7 +17,7 @@
     "lib/_num.scm"
   ],
   "symbol_patterns": [
-    "___reset_heartbeat_interrupt_handling_after_fork|___reset_all_interrupt_handling_after_fork|___raise_interrupt_from_signal_pstate|device_process_poll_and_release|##will-action-load-acquire|##will-testator-load-acquire|##will-testator-exchange!|##exit-cleanup-state|##exiting-box|##with-cas-lock|##with-reciprocal-cache"
+    "___reset_heartbeat_interrupt_handling_after_fork|___reset_all_interrupt_handling_after_fork|___raise_interrupt_from_signal_pstate|device_process_poll_and_release|##will-action-load-acquire|##will-testator-load-acquire|##will-testator-exchange!|##exit-cleanup-state|##exiting-box|##with-lazy-mutex|##with-reciprocal-cache"
   ],
   "expected_sites": [
     {
@@ -189,16 +189,40 @@
     },
     {
       "file": "lib/_kernel.scm",
-      "scope": "##with-cas-lock",
-      "role": "shared_atomic_cas_spinlock_helper",
+      "scope": "##with-lazy-mutex",
+      "role": "shared_blocking_lazy_mutex_helper",
       "modeled_in": [
         "will_atomic_claim_and_exit_cleanup_three_state_sound"
       ]
     },
     {
+      "file": "lib/_kernel.scm",
+      "scope": "inspect-state",
+      "role": "blocking_promise_metadata_inspect",
+      "modeled_in": [
+        "promise_absorb_bounded_depth_and_acyclic"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "commit-value!",
+      "role": "blocking_promise_metadata_commit",
+      "modeled_in": [
+        "promise_absorb_bounded_depth_and_acyclic"
+      ]
+    },
+    {
+      "file": "lib/_kernel.scm",
+      "scope": "absorb-child!",
+      "role": "blocking_promise_metadata_absorb",
+      "modeled_in": [
+        "promise_absorb_bounded_depth_and_acyclic"
+      ]
+    },
+    {
       "file": "lib/_io.scm",
       "scope": "##wr-string",
-      "role": "shared_cas_lock_foreign_write_handler_caller",
+      "role": "shared_lazy_mutex_foreign_write_handler_caller",
       "modeled_in": [
         "will_atomic_claim_and_exit_cleanup_three_state_sound"
       ]
@@ -206,7 +230,7 @@
     {
       "file": "lib/_repl.scm",
       "scope": "##with-structure-display-exception-handler-lock",
-      "role": "shared_cas_lock_exc_handler_caller",
+      "role": "shared_lazy_mutex_exc_handler_caller",
       "modeled_in": [
         "will_atomic_claim_and_exit_cleanup_three_state_sound"
       ]

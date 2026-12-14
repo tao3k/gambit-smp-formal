@@ -13,7 +13,7 @@
     "lib/os_setup.c"
   ],
   "symbol_patterns": [
-    "##reciprocal-cache-box|##structure-display-exception-handler-lock|##foreign-write-handler-lock|os_db_locks"
+    "##reciprocal-cache-box|##structure-display-exception-handler-mutex|##foreign-write-handler-mutex|os_db_locks"
   ],
   "expected_sites": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "file": "lib/_repl.scm",
-      "scope": "##structure-display-exception-handler-lock",
-      "role": "cas_spinlock_box",
+      "scope": "##structure-display-exception-handler-mutex",
+      "role": "lazy_blocking_mutex_box",
       "modeled_in": [
         "handler_table_cas_spinlock_and_outside_callback_no_deadlock"
       ]
@@ -45,7 +45,7 @@
     {
       "file": "lib/_repl.scm",
       "scope": "##with-structure-display-exception-handler-lock",
-      "role": "dynwind_guarded_lock",
+      "role": "lazy_blocking_mutex_guard",
       "modeled_in": [
         "handler_table_cas_spinlock_and_outside_callback_no_deadlock",
         "MUTANT_HANDLER_TABLE_UNLOCKED"
@@ -54,7 +54,7 @@
     {
       "file": "lib/_io.scm",
       "scope": "##wr-string",
-      "role": "foreign_write_handler_lock_and_helpers",
+      "role": "foreign_write_handler_lazy_mutex_and_helpers",
       "modeled_in": [
         "handler_table_cas_spinlock_and_outside_callback_no_deadlock",
         "MUTANT_HANDLER_TABLE_UNLOCKED"

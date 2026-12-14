@@ -88,7 +88,11 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     raise_sig_fn = extract_c_function(setup_c, r"^void\s+___raise_interrupt_from_signal_pstate\b")
     fork_reset_hb_fn = extract_c_function(os_time_c, r"^void\s+___reset_heartbeat_interrupt_handling_after_fork\b")
     release_foreign_fn = extract_c_function(c_intf_c, r"^___EXP_FUNC\(___SCMOBJ,___release_foreign\)")
-    borrow_foreign_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+___device\s+\*device_borrow_from_foreign\b")
+    borrow_foreign_fn = (
+        extract_c_function(os_io_c, r"^___device\s+\*___device_borrow_from_foreign\b")
+        + "\n"
+        + extract_c_function(os_io_c, r"^___HIDDEN\s+___device\s+\*device_borrow_from_foreign\b")
+    )
     proc_signal_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___os_device_process_signal\b")
     proc_status_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___os_device_process_status\b")
 
@@ -337,14 +341,17 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct locked-fork mutant on ___reset_heartbeat_interrupt_handling_after_fork", file=sys.stderr)
             return 1
 
-        mut_foreign_rel_nolock = release_foreign_fn.replace(
-            "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut);",
+        mut_foreign_rel_nolock = re.sub(
+            r"___MUTEX_LOCK\(___GSTATE->foreign_ptr_mut(?:\[[^\]]+\])?\);",
             "/* MUTANT: foreign_ptr_mut lock removed */",
-            1,
-        ).replace(
-            "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut);",
+            release_foreign_fn,
+            count=1,
+        )
+        mut_foreign_rel_nolock = re.sub(
+            r"___MUTEX_UNLOCK\(___GSTATE->foreign_ptr_mut(?:\[[^\]]+\])?\);",
             "/* MUTANT: foreign_ptr_mut unlock removed */",
-            1,
+            mut_foreign_rel_nolock,
+            count=1,
         )
         if mut_foreign_rel_nolock == release_foreign_fn:
             print("FAIL: could not construct unlocked-release mutant on ___release_foreign", file=sys.stderr)

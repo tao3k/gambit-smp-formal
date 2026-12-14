@@ -281,12 +281,24 @@ typedef struct {{
 
 typedef ___device_process ___device;
 
+#define ___FOREIGN_PTR_LOCK_STRIPES 4
+#define ___FOREIGN_PTR_MUT_STRIPE(obj) ((((uintptr_t)(obj)) >> 4) & (___FOREIGN_PTR_LOCK_STRIPES - 1))
+#define ___SIZE_T size_t
+
 typedef struct {{
-  int foreign_ptr_mut;
+  int foreign_ptr_mut[___FOREIGN_PTR_LOCK_STRIPES];
 }} mock_gstate_t;
 
-static mock_gstate_t g_gstate = {{ 0 }};
+static mock_gstate_t g_gstate = {{ {{ 0 }} }};
 #define ___GSTATE (&g_gstate)
+
+static int any_foreign_stripe_locked(void) {{
+  int i;
+  for (i = 0; i < ___FOREIGN_PTR_LOCK_STRIPES; i++)
+    if (g_gstate.foreign_ptr_mut[i] != 0)
+      return 1;
+  return 0;
+}}
 
 #define ___TESTSUBTYPE(obj, st) (((mock_foreign_t*)(obj))->subtype == (st))
 #define ___FOREIGN_RELEASE_FN_FIELD(obj) (((mock_foreign_t*)(obj))->release_fn)
@@ -315,7 +327,7 @@ static void mock_mutex_unlock(int *m) {{
 #define ___MUTEX_UNLOCK(m) mock_mutex_unlock(&(m))
 
 static void mock_word_store_release(volatile ___WORD *p, ___WORD v) {{
-  assert(g_gstate.foreign_ptr_mut == 1);
+  assert(any_foreign_stripe_locked());
   g_store_rel_calls++;
   *p = v;
 }}
@@ -376,7 +388,7 @@ static int kill(int pid, int sig) {{
 }}
 
 static ___SCMOBJ mock_device_cleanup_cb(void *p) {{
-  assert(g_gstate.foreign_ptr_mut == 0); /* release_fn MUST run outside foreign_ptr_mut */
+  assert(!any_foreign_stripe_locked()); /* release_fn MUST run outside foreign_ptr_mut */
   g_release_calls++;
   if (p == NULL) {{
     g_torn_null_calls++;

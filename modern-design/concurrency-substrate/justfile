@@ -1,0 +1,9 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+verify: verify-lean verify-quint-loaded
+
+verify-lean:
+    cd ../.. && lake build GambitAdversarial ConcurrencySubstrateLaws
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/concurrency-substrate/quint --root ../..

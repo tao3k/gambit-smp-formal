@@ -56,6 +56,7 @@ mod binding-observer-and-reentry
 mod bootstrap-and-startup-capacity
 mod collector-ticket-and-cleanup-ingress
 mod host-admission-and-platform-leases
+mod concurrency-substrate
 
 # Run full Modern Design verification gate (common + 52 modular domain folders)
 verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants

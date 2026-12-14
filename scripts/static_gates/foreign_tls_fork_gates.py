@@ -24,9 +24,9 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
         rel_fn = _extract_c_block(txt, "___EXP_FUNC(___SCMOBJ,___release_foreign)", 1800)
         if rel_fn:
             for tok in (
-                "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut)",
+                "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut",
                 "___WORD_STORE_RELEASE",
-                "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut)",
+                "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut",
                 "___FOREIGN_RELEASE_FN_FIELD",
                 "___FOREIGN_PTR_FIELD",
             ):
@@ -34,9 +34,9 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
                     errors.append(
                         f"FOREIGN-RELEASE: lib/c_intf.c ___release_foreign missing `{tok}`"
                     )
-            idx_lock = rel_fn.find("___MUTEX_LOCK(___GSTATE->foreign_ptr_mut)")
+            idx_lock = rel_fn.find("___MUTEX_LOCK(___GSTATE->foreign_ptr_mut")
             idx_ptr_clear = rel_fn.find("___WORD_STORE_RELEASE")
-            idx_unlock = rel_fn.find("___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut)")
+            idx_unlock = rel_fn.find("___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut")
             idx_call = rel_fn.find("release_fn (ptr)")
             if not (0 <= idx_lock < idx_ptr_clear < idx_unlock < idx_call):
                 errors.append(
@@ -57,23 +57,28 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
     if os_io.exists():
         txt = os_io.read_text(encoding="utf-8", errors="ignore")
         if "device_borrow_from_foreign" in txt or "___FOREIGN_PTR_FIELD" in txt:
-            borrow_fn = _extract_c_block(txt, "___HIDDEN ___device *device_borrow_from_foreign", 900)
+            borrow_fn = (
+                _extract_c_block(txt, "___device *___device_borrow_from_foreign", 900)
+                or _extract_c_block(txt, "___HIDDEN ___device *device_borrow_from_foreign", 900)
+            )
             if not borrow_fn:
                 errors.append(
-                    "FOREIGN-DEVICE-BORROW: lib/os_io.c missing device_borrow_from_foreign helper"
+                    "FOREIGN-DEVICE-BORROW: lib/os_io.c missing ___device_borrow_from_foreign helper"
                 )
             else:
                 for tok in (
-                    "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut)",
+                    "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut",
                     "device_add_ref",
-                    "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut)",
+                    "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut",
                 ):
                     if tok not in borrow_fn:
                         errors.append(
-                            f"FOREIGN-DEVICE-BORROW: device_borrow_from_foreign missing `{tok}`"
+                            f"FOREIGN-DEVICE-BORROW: ___device_borrow_from_foreign missing `{tok}`"
                         )
-            # Enforce ZERO raw ___FOREIGN_PTR_FIELD dereferences outside device_borrow_from_foreign
-            borrow_start = txt.find("___HIDDEN ___device *device_borrow_from_foreign")
+            # Enforce ZERO raw ___FOREIGN_PTR_FIELD dereferences outside ___device_borrow_from_foreign
+            borrow_start = txt.find("___device *___device_borrow_from_foreign")
+            if borrow_start < 0:
+                borrow_start = txt.find("___HIDDEN ___device *device_borrow_from_foreign")
             borrow_end = borrow_start + 700 if borrow_start >= 0 else -1
             for m_fp in re.finditer(r"___FOREIGN_PTR_FIELD\s*\(", txt):
                 if not (borrow_start <= m_fp.start() < borrow_end):
@@ -118,8 +123,12 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
                         f"PROC-FORK: ___os_device_process_fork missing `{tok}`"
                     )
 
-        proc_setup = _extract_c_block(txt, "e = ___device_process_setup_from_pid", 1200)
-        if proc_setup and "device_process_status_poll_no_sweep (d)" not in proc_setup:
+        proc_setup_def = _extract_c_block(txt, "___SCMOBJ ___device_process_setup_from_pid", 2400)
+        proc_setup_call = _extract_c_block(txt, "e = ___device_process_setup_from_pid", 1200)
+        if (proc_setup_def or proc_setup_call) and (
+            "device_process_status_poll_no_sweep (d)" not in proc_setup_def
+            and "device_process_status_poll_no_sweep (d)" not in proc_setup_call
+        ):
             errors.append(
                 "PROC-SETUP-REAP: lib/os_io.c ordinary open-process (___device_process_setup_from_pid) "
                 "must call device_process_status_poll_no_sweep (d) after registration"

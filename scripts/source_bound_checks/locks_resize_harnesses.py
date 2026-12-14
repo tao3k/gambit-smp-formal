@@ -19,11 +19,14 @@ typedef struct vm_state_s {{
 typedef vm_state_t *___virtual_machine_state;
 typedef void *___processor_state;
 
+#define ___FOREIGN_PTR_LOCK_STRIPES 4
+#define ___FOREIGN_PTR_MUT_STRIPE(obj) ((((uintptr_t)(obj)) >> 4) & (___FOREIGN_PTR_LOCK_STRIPES - 1))
+
 typedef struct {{
   int setup_state;
   int vm_list_mut_locked;
   int vm_list_mut_destroyed;
-  int foreign_ptr_mut;
+  int foreign_ptr_mut[___FOREIGN_PTR_LOCK_STRIPES];
   vm_state_t vmstate0;
 }} gstate_t;
 

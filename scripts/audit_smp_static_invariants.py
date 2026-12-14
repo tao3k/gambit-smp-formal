@@ -18,6 +18,7 @@ from static_gates import (
     check_scheme_structural_closure,
     check_signal_handler_async_safety,
     check_universal_target_c_code,
+    check_whole_codebase_ast_invariants,
     check_whole_surface_closure,
     run_all_gates,
 )
@@ -533,6 +534,39 @@ def run_self_tests() -> None:
         io_p12.write_text(orig_io12, encoding="utf-8")
         print("PASS [SELF-TEST 12a]: Caught CTE plain read, bare mutex-lock!, exit spin-yield, promise ABA, raw FOREIGN_PTR, and open-process missing reap")
 
+        # 13a. Whole-codebase AST laws (zero-regex): raw foreign ptr in os_tty.c, bare mutex,
+        #      boolean CAS spinlock, plain read of CAS global, missing reap in setup_from_pid
+        tty_p13 = base / "lib" / "os_tty.c"
+        orig_tty13 = tty_p13.read_text(encoding="utf-8")
+        tty_p13.write_text(
+            "___SCMOBJ ___os_device_tty_bad(___SCMOBJ dev) {\n"
+            "  ___device_tty *d = ___CAST(___device_tty*, ___FOREIGN_PTR_FIELD(dev));\n"
+            "  return ___VOID;\n}\n",
+            encoding="utf-8",
+        )
+        scm_p13 = base / "lib" / "_ast_test.scm"
+        scm_p13.write_text(
+            "(define ##ast-box (##vector #f))\n"
+            "(define-prim (##ast-bare-lock m)\n"
+            "  (macro-mutex-lock! m #f (macro-current-thread))\n"
+            "  (macro-mutex-unlock! m))\n"
+            "(define-prim (##ast-spin-lock lock)\n"
+            "  (let spin ()\n"
+            "    (if (##not (##eq? (##vector-cas! ##ast-box 0 #t #f) #f))\n"
+            "        (spin))))\n"
+            "(define-prim (##ast-plain-read) (##vector-ref ##ast-box 0))\n",
+            encoding="utf-8",
+        )
+        e13 = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW1" in e for e in e13) \
+            and any("AST-LAW2" in e for e in e13) \
+            and any("AST-LAW3" in e for e in e13) \
+            and any("AST-LAW4" in e for e in e13), \
+            f"Self-test 13a (whole-codebase AST laws) failed: {e13}"
+        tty_p13.write_text(orig_tty13, encoding="utf-8")
+        scm_p13.unlink()
+        print("PASS [SELF-TEST 13a]: Whole-codebase AST laws caught os_tty raw FOREIGN_PTR, bare mutex, CAS spinlock, and unpaired plain read")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
@@ -551,7 +585,7 @@ def main() -> int:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
             return 1
-        print("[STATIC-AUDIT-PASS] All 11 mechanical SMP static invariant gates passed (0 violations).")
+        print("[STATIC-AUDIT-PASS] All 12 mechanical SMP static invariant gates (incl. 5 whole-codebase AST laws) passed (0 violations).")
     elif not args.self_test:
         ap.error("Provide --gambit-src and/or --self-test")
 

@@ -2,6 +2,8 @@ name = "GambitSmpFormal"
 version = "0.2.0"
 defaultTargets = [
   "GambitCommon",
+  "GambitAdversarial",
+  "ConcurrencySubstrateLaws",
   "GambitCommonQuint",
   "GambitOfficialQuint",
   "GambitModernQuint",
@@ -399,3 +401,15 @@ roots = ["HostAdmissionPlatformLeasesLaws"]
 name = "GambitModern"
 srcDir = "modern-design"
 roots = ["ModernSurfaceReuse", "VerifyModernDesign"]
+
+# Shared adversarial environment mixins (strict-priority, ABA, sync-exception, weak-memory)
+[[lean_lib]]
+name = "GambitAdversarial"
+srcDir = "common/lean"
+roots = ["PooAdversarialMixins"]
+
+# Modern-design unified concurrency substrate (generational handles, ranked tiers, reap, promises)
+[[lean_lib]]
+name = "ConcurrencySubstrateLaws"
+srcDir = "modern-design/concurrency-substrate/lean"
+roots = ["ConcurrencySubstrateLaws"]

@@ -7,6 +7,7 @@ import SafepointAndContextBoundary
 import RuntimeArchitectureTraits
 import RuntimeCapabilityDispatch
 import PooQuintTraits
+import PooAdversarialMixins
 import PooQuintTrackSpecs
 import PooQuintCommonSmpAndSched
 import PooQuintCommonPromiseMultiChild
@@ -292,3 +293,13 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.Common.PooQuintLoadedExtensionsCore.srfi226DirectScopedMarksPooExt_is_extension
 #print axioms Gambit.Common.PooQuintLoadedExtensionsCore.srfi226ZeroCloneRebindPooExt_is_extension
 #print axioms Gambit.Common.PooQuintLoadedExtensionsCore.weakTableOverflowAndSerialPooExt_is_extension
+
+-- Reusable LeanPoo adversarial environment mixins (strict-priority, closure-sharing ABA, sync-exception, weak-memory)
+#print axioms Gambit.Common.PooAdversarialMixins.spin_wait_strict_priority_livelock
+#print axioms Gambit.Common.PooAdversarialMixins.blocking_wait_strict_priority_terminates
+#print axioms Gambit.Common.PooAdversarialMixins.raw_ptr_cas_suffers_aba
+#print axioms Gambit.Common.PooAdversarialMixins.versioned_token_blocks_aba
+#print axioms Gambit.Common.PooAdversarialMixins.bare_lock_leaks_on_sync_exception
+#print axioms Gambit.Common.PooAdversarialMixins.scoped_with_mutex_never_leaks
+#print axioms Gambit.Common.PooAdversarialMixins.plain_load_can_read_stale_payload
+#print axioms Gambit.Common.PooAdversarialMixins.acquire_release_never_reads_stale_payload

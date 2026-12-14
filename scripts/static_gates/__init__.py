@@ -11,6 +11,7 @@ from .c_gates import (
 from .fork_reap_will_exit_gates import check_fork_signal_will_and_exit_invariants
 from .foreign_tls_fork_gates import check_foreign_tls_fork_and_dyn_safety
 from .scheme_structural_gates import check_scheme_structural_closure
+from .whole_codebase_ast_gates import check_whole_codebase_ast_invariants
 from .whole_surface_closure_gates import check_whole_surface_closure
 from .scheme_io_gates import (
     check_cte_trace_and_module_config_invariants,
@@ -33,4 +34,5 @@ def run_all_gates(root: pathlib.Path) -> list[str]:
     errors.extend(check_foreign_tls_fork_and_dyn_safety(root))
     errors.extend(check_whole_surface_closure(root))
     errors.extend(check_scheme_structural_closure(root))
+    errors.extend(check_whole_codebase_ast_invariants(root))
     return errors

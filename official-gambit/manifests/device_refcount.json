@@ -22,6 +22,14 @@
       ]
     },
     {
+      "file": "lib/os_io.h",
+      "scope": "<file-scope>",
+      "role": "exported_device_release_decl",
+      "modeled_in": [
+        "no_select_uaf_unbounded"
+      ]
+    },
+    {
       "file": "lib/os_io.c",
       "scope": "<file-scope>",
       "role": "definition",

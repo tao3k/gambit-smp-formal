@@ -88,6 +88,7 @@ import BindingObserverReentryLaws
 import BootstrapStartupCapacityLaws
 import CollectorTicketCleanupIngressLaws
 import HostAdmissionPlatformLeasesLaws
+import ConcurrencySubstrateLaws
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -555,3 +556,14 @@ import HostAdmissionPlatformLeasesLaws
 #print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.tail_replace_mark_preserves_depth
 #print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.rebind_fast_unwind_target_exact
 #print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.sparse_clear_equiv_full_clear
+
+-- Modern Design: unified concurrency substrate (generational handles, ranked tiers, reap, blocking promises)
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.borrowHandle_preserves_wf_and_no_uaf
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.releaseHandle_preserves_wf
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.stale_handle_fails_after_release_and_realloc
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.disjoint_slot_borrows_commute
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.rank_ordered_chain_strict_lt
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.tier1_rank_order_acyclic
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.tier1_leaf_lock_never_inverts_stw_gc
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.unified_register_and_poll_zero_zombies
+#print axioms Gambit.ModernDesign.ConcurrencySubstrate.blocking_promise_design_satisfies_all_adversaries
