@@ -469,6 +469,70 @@ def run_self_tests() -> None:
         scm_p.unlink()
         print("PASS [SELF-TEST 11a]: Zero-whitelist Scheme gate caught dynamic CAS-box bypass and unlocked global RMW")
 
+        # Self-test 12a: CTE plain ##vector-ref reader, bare macro-mutex-lock! in _module/_repl,
+        # ##thread-yield! spin in ##exit-cleanup / ##exit-with-err-code-no-cleanup,
+        # raw t2 reinstall (ABA) in absorb-child!, raw ___FOREIGN_PTR_FIELD in os_io.c,
+        # and missing post-registration reap in ordinary open-process.
+        eval_p12 = base / "lib" / "_eval.scm"
+        eval_p12.write_text("(define (##cte-top-cte cte) (##vector-ref cte 0))\n", encoding="utf-8")
+        mod_p12 = base / "lib" / "_module.scm"
+        mod_p12.write_text(
+            "(define-primitive (module-search-order-add! dir)\n"
+            "  (macro-mutex-lock! ##module-config-mutex #f (macro-current-thread))\n"
+            "  (##set-module-search-order! dir)\n"
+            "  (macro-mutex-unlock! ##module-config-mutex))\n",
+            encoding="utf-8",
+        )
+        repl_p12 = base / "lib" / "_repl.scm"
+        repl_p12.write_text(
+            "(define-prim (##trace proc)\n"
+            "  (macro-mutex-lock! ##trace-break-mutex #f (macro-current-thread))\n"
+            "  (macro-mutex-unlock! ##trace-break-mutex))\n",
+            encoding="utf-8",
+        )
+        e12_io = check_cte_trace_and_module_config_invariants(base)
+        assert any("CTE-ACQUIRE-READ" in e for e in e12_io) \
+            and any("MODULE-CFG-LOCK" in e for e in e12_io) \
+            and any("REPL-TRACE-LOCK" in e for e in e12_io), \
+            f"Self-test 12a (CTE/module/repl) failed: {e12_io}"
+        eval_p12.unlink()
+        mod_p12.unlink()
+        repl_p12.unlink()
+
+        kern_p12 = base / "lib" / "_kernel.scm"
+        kern_p12.write_text(
+            "(define-prim (##exit-cleanup) (let wait () (##thread-yield!) 'done))\n"
+            "(define-prim (##exit-with-err-code-no-cleanup err) (let park () (##thread-yield!) (park)))\n"
+            "(define (absorb-child! r1 tok res) (##vector-cas! r1 1 t2 #t))\n",
+            encoding="utf-8",
+        )
+        e12_k = check_fork_signal_will_and_exit_invariants(base)
+        assert sum(1 for e in e12_k if "EXIT-NO-SPIN-YIELD" in e) >= 2 \
+            and any("PROMISE-ABA-TOKEN" in e for e in e12_k), \
+            f"Self-test 12a (exit/ABA) failed: {e12_k}"
+        kern_p12.unlink()
+
+        io_p12 = base / "lib" / "os_io.c"
+        orig_io12 = io_p12.read_text(encoding="utf-8")
+        io_p12.write_text(
+            "___SCMOBJ ___os_device_process_status(___SCMOBJ dev) {\n"
+            "  ___device_process *d = ___CAST(___device_process*, ___FOREIGN_PTR_FIELD(dev));\n"
+            "  return d->status;\n"
+            "}\n"
+            "void open_proc(void) {\n"
+            "  e = ___device_process_setup_from_pid(&d, dgroup, pid, 0, 1, 3);\n"
+            "  device_transfer_close_responsibility((___device*)d);\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e12_c = check_foreign_tls_fork_and_dyn_safety(base)
+        assert any("FOREIGN-DEVICE-BORROW" in e for e in e12_c) \
+            and any("PROC-SETUP-REAP" in e for e in e12_c) \
+            and any("PROC-NULL-GUARD" in e for e in e12_c), \
+            f"Self-test 12a (foreign-borrow/open-process) failed: {e12_c}"
+        io_p12.write_text(orig_io12, encoding="utf-8")
+        print("PASS [SELF-TEST 12a]: Caught CTE plain read, bare mutex-lock!, exit spin-yield, promise ABA, raw FOREIGN_PTR, and open-process missing reap")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")

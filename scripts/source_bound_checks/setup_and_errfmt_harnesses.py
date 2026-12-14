@@ -231,7 +231,10 @@ int main(void) {{
 
 
 def build_foreign_release_and_proc_signal_harness(
-    release_foreign_fn: str, proc_signal_fn: str
+    release_foreign_fn: str,
+    borrow_fn: str,
+    proc_signal_fn: str,
+    proc_status_fn: str,
 ) -> str:
     return f"""
 #include <assert.h>
@@ -239,9 +242,12 @@ def build_foreign_release_and_proc_signal_harness(
 #include <stddef.h>
 #include <errno.h>
 
+extern int nondet_int(void);
+
 #define USE_POSIX 1
 #define ___P(a, b) a
 #define ___EXP_FUNC(t, n) t n
+#define ___HIDDEN static
 #define ___CAST(t, x) ((t)(x))
 #define ___VOLATILE volatile
 typedef intptr_t ___WORD;
@@ -249,6 +255,8 @@ typedef intptr_t ___SCMOBJ;
 typedef int pid_t;
 #define ___NO_ERR 0
 #define ___UNKNOWN_ERR 1
+#define ___CLOSED_DEVICE_ERR (-99)
+#define ___FAL (-100)
 #define ___FIX(x) ((___SCMOBJ)(x))
 #define ___sFOREIGN 1
 #define WNOHANG 1
@@ -262,45 +270,88 @@ typedef struct {{
 }} mock_foreign_t;
 
 typedef struct {{
+  int refcount;
+  int destroyed;
+  int freed;
   int pid;
   int got_status;
+  int status;
   int lock_held;
 }} ___device_process;
+
+typedef ___device_process ___device;
+
+typedef struct {{
+  int foreign_ptr_mut;
+}} mock_gstate_t;
+
+static mock_gstate_t g_gstate = {{ 0 }};
+#define ___GSTATE (&g_gstate)
 
 #define ___TESTSUBTYPE(obj, st) (((mock_foreign_t*)(obj))->subtype == (st))
 #define ___FOREIGN_RELEASE_FN_FIELD(obj) (((mock_foreign_t*)(obj))->release_fn)
 #define ___FOREIGN_PTR_FIELD(obj) (((mock_foreign_t*)(obj))->ptr)
 
-static int g_cas_calls = 0;
+static int g_lock_calls = 0;
 static int g_store_rel_calls = 0;
 static int g_release_calls = 0;
 static int g_torn_null_calls = 0;
 static int g_kill_calls = 0;
+static ___SCMOBJ g_preempt_target = 0;
+static int g_preempt_armed = 0;
 
-static ___WORD mock_word_load_acquire(volatile ___WORD *p) {{
-  return *p;
+___SCMOBJ ___release_foreign(___SCMOBJ obj);
+
+static void mock_mutex_lock(int *m) {{
+  assert(*m == 0);
+  g_lock_calls++;
+  *m = 1;
 }}
+static void mock_mutex_unlock(int *m) {{
+  assert(*m == 1);
+  *m = 0;
+}}
+#define ___MUTEX_LOCK(m) mock_mutex_lock(&(m))
+#define ___MUTEX_UNLOCK(m) mock_mutex_unlock(&(m))
+
 static void mock_word_store_release(volatile ___WORD *p, ___WORD v) {{
+  assert(g_gstate.foreign_ptr_mut == 1);
   g_store_rel_calls++;
   *p = v;
 }}
-static ___WORD mock_cas_word(volatile ___WORD *p, ___WORD oldv, ___WORD newv) {{
-  g_cas_calls++;
-  ___WORD prev = *p;
-  if (prev == oldv) *p = newv;
-  return prev;
+#define ___WORD_STORE_RELEASE(p, v) mock_word_store_release((p), (v))
+
+static void device_add_ref(___device *d) {{
+  assert(d != NULL && !d->destroyed && !d->freed && d->refcount >= 1);
+  d->refcount++;
 }}
 
-#define ___WORD_LOAD_ACQUIRE(p) mock_word_load_acquire((p))
-#define ___WORD_STORE_RELEASE(p, v) mock_word_store_release((p), (v))
-#define ___COMPARE_AND_SWAP_WORD(p, o, n) mock_cas_word((p), (o), (n))
+static ___SCMOBJ ___device_release(___device *d) {{
+  assert(d != NULL && !d->freed && d->refcount >= 1);
+  d->refcount--;
+  if (d->refcount == 0) {{
+    d->destroyed = 1;
+    d->freed = 1;
+  }}
+  return ___FIX(___NO_ERR);
+}}
+
+/* Adversarial preemption: simulates reader descheduled after loading pointer,
+   allowing another core to call ___release_foreign() before reader touches d! */
+static void maybe_preempt_and_release(void) {{
+  if (g_preempt_armed && g_preempt_target != 0) {{
+    g_preempt_armed = 0;
+    ___release_foreign(g_preempt_target);
+  }}
+}}
 
 static void device_process_status_lock(___device_process *d) {{
-  assert(d != NULL);
+  maybe_preempt_and_release();
+  assert(d != NULL && !d->destroyed && !d->freed && d->refcount >= 1);
   d->lock_held = 1;
 }}
 static void device_process_status_unlock(___device_process *d) {{
-  assert(d != NULL);
+  assert(d != NULL && !d->destroyed && !d->freed && d->lock_held == 1);
   d->lock_held = 0;
 }}
 static int ___waitpid_no_EINTR(int pid, int *st, int flags) {{
@@ -308,9 +359,15 @@ static int ___waitpid_no_EINTR(int pid, int *st, int flags) {{
   return 0;
 }}
 static int ___device_process_status_set(___device_process *d, int st) {{
-  (void)st;
+  assert(d != NULL && !d->destroyed && !d->freed);
   d->got_status = 1;
+  d->status = st;
   return 0;
+}}
+static ___SCMOBJ ___device_process_status_poll(___device_process *d) {{
+  maybe_preempt_and_release();
+  assert(d != NULL && !d->destroyed && !d->freed && d->refcount >= 1);
+  return ___FIX(___NO_ERR);
 }}
 static int kill(int pid, int sig) {{
   (void)pid; (void)sig;
@@ -318,42 +375,66 @@ static int kill(int pid, int sig) {{
   return 0;
 }}
 
-static ___SCMOBJ mock_release_cb(void *p) {{
+static ___SCMOBJ mock_device_cleanup_cb(void *p) {{
+  assert(g_gstate.foreign_ptr_mut == 0); /* release_fn MUST run outside foreign_ptr_mut */
   g_release_calls++;
-  if (p == NULL) g_torn_null_calls++;
-  return ___FIX(___NO_ERR);
+  if (p == NULL) {{
+    g_torn_null_calls++;
+    return ___FIX(___NO_ERR);
+  }}
+  return ___device_release((___device*)p);
 }}
 
 /* === VERBATIM FROM lib/c_intf.c & lib/os_io.c === */
 {release_foreign_fn}
 
+{borrow_fn}
+
 {proc_signal_fn}
 
-int main(void) {{
-  int dummy_res = 42;
-  mock_foreign_t f = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_release_cb, (___WORD)(uintptr_t)&dummy_res }};
-  ___SCMOBJ fobj = (___SCMOBJ)(uintptr_t)&f;
+{proc_status_fn}
 
-  assert(___release_foreign(fobj) == ___FIX(___NO_ERR));
-  assert(g_cas_calls == 1);
-  assert(g_store_rel_calls == 1);
-  assert(g_release_calls == 1);
-  assert(g_torn_null_calls == 0);
-  assert(f.release_fn == 0 && f.ptr == 0);
+int main(void) {{
+  /* Case 1: Single-winner release + idempotent second release + NULL-safe readers */
+  ___device_process dp1 = {{ 1, 0, 0, 77, 1, 0, 0 }};
+  mock_foreign_t f1 = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_device_cleanup_cb, (___WORD)(uintptr_t)&dp1 }};
+  ___SCMOBJ fobj1 = (___SCMOBJ)(uintptr_t)&f1;
+
+  assert(___release_foreign(fobj1) == ___FIX(___NO_ERR));
+  assert(g_lock_calls >= 1 && g_store_rel_calls == 1);
+  assert(g_release_calls == 1 && g_torn_null_calls == 0);
+  assert(f1.release_fn == 0 && f1.ptr == 0);
+  assert(dp1.refcount == 0 && dp1.destroyed == 1 && dp1.freed == 1);
 
   /* Second release is a no-op */
-  assert(___release_foreign(fobj) == ___FIX(___NO_ERR));
+  assert(___release_foreign(fobj1) == ___FIX(___NO_ERR));
   assert(g_release_calls == 1);
 
-  /* ___os_device_process_signal on released foreign object must return -ESRCH without NULL deref */
-  assert(___os_device_process_signal(fobj, 15) == ___FIX(-ESRCH));
+  /* Readers on already-released foreign object return safe errors without UAF */
+  assert(___os_device_process_signal(fobj1, 15) == ___FIX(-ESRCH));
+  assert(___os_device_process_status(fobj1) == ___FIX(___CLOSED_DEVICE_ERR));
   assert(g_kill_calls == 0);
 
-  /* Live process device receives signal normally */
-  ___device_process dp = {{ 99, 0, 0 }};
-  mock_foreign_t f2 = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_release_cb, (___WORD)(uintptr_t)&dp }};
-  assert(___os_device_process_signal((___SCMOBJ)(uintptr_t)&f2, 15) == ___FIX(0));
-  assert(g_kill_calls == 1 && dp.lock_held == 0);
+  /* Case 2: Adversarial preemption — reader borrows live device, gets descheduled,
+     another core calls ___release_foreign(), reader resumes and uses status_lock,
+     then releases final refcount with ZERO UAF and ZERO destroyed-mutex lock. */
+  ___device_process dp2 = {{ 1, 0, 0, 99, 0, 0, 0 }};
+  mock_foreign_t f2 = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_device_cleanup_cb, (___WORD)(uintptr_t)&dp2 }};
+  ___SCMOBJ fobj2 = (___SCMOBJ)(uintptr_t)&f2;
+  g_preempt_target = fobj2;
+  g_preempt_armed = 1;
+  assert(___os_device_process_signal(fobj2, 15) == ___FIX(0));
+  assert(g_kill_calls == 1 && dp2.lock_held == 0);
+  assert(dp2.refcount == 0 && dp2.destroyed == 1 && dp2.freed == 1);
+
+  /* Case 3: Same adversarial preemption during ___os_device_process_status */
+  ___device_process dp3 = {{ 1, 0, 0, 101, 1, 42, 0 }};
+  mock_foreign_t f3 = {{ ___sFOREIGN, (___WORD)(uintptr_t)mock_device_cleanup_cb, (___WORD)(uintptr_t)&dp3 }};
+  ___SCMOBJ fobj3 = (___SCMOBJ)(uintptr_t)&f3;
+  g_preempt_target = fobj3;
+  g_preempt_armed = 1;
+  assert(___os_device_process_status(fobj3) == ___FIX(42));
+  assert(dp3.lock_held == 0 && dp3.refcount == 0 && dp3.destroyed == 1 && dp3.freed == 1);
   return 0;
 }}
 """

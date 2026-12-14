@@ -17,7 +17,7 @@
     "lib/_num.scm"
   ],
   "symbol_patterns": [
-    "___reset_heartbeat_interrupt_handling_after_fork|___reset_all_interrupt_handling_after_fork|___raise_interrupt_from_signal_pstate|device_process_poll_and_release|##will-action-load-acquire|##will-testator-load-acquire|##will-testator-exchange!|##cleaning-up-box|##exiting-box|##with-cas-lock|##with-reciprocal-cache"
+    "___reset_heartbeat_interrupt_handling_after_fork|___reset_all_interrupt_handling_after_fork|___raise_interrupt_from_signal_pstate|device_process_poll_and_release|##will-action-load-acquire|##will-testator-load-acquire|##will-testator-exchange!|##exit-cleanup-state|##exiting-box|##with-cas-lock|##with-reciprocal-cache"
   ],
   "expected_sites": [
     {
@@ -153,19 +153,21 @@
     },
     {
       "file": "lib/_kernel.scm",
-      "scope": "##cleaning-up-box",
-      "role": "three_state_exit_cleanup_box",
+      "scope": "##exit-cleanup-state",
+      "role": "three_state_condvar_exit_cleanup_state",
       "modeled_in": [
         "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "condvar_wait_enables_lower_priority_owner_progress",
         "MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP"
       ]
     },
     {
       "file": "lib/_kernel.scm",
       "scope": "##exit-cleanup",
-      "role": "three_state_exit_cleanup_wait_and_owner_reentry",
+      "role": "three_state_condvar_exit_cleanup_wait_and_owner_reentry",
       "modeled_in": [
         "will_atomic_claim_and_exit_cleanup_three_state_sound",
+        "condvar_wait_enables_lower_priority_owner_progress",
         "MUTANT_EXIT_SKIPS_INPROGRESS_CLEANUP"
       ]
     },

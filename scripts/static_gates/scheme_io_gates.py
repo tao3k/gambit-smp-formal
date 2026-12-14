@@ -198,6 +198,14 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
     eval_scm = root / "lib" / "_eval.scm"
     if eval_scm.exists():
         txt = eval_scm.read_text(encoding="utf-8", errors="ignore")
+        m_top = re.search(r"\(define\s+\(##cte-top-cte\s+cte\)", txt)
+        if m_top:
+            body = txt[m_top.start() : m_top.start() + 200]
+            if "##vector-ref-acquire" not in body:
+                errors.append(
+                    "CTE-ACQUIRE-READ: lib/_eval.scm ##cte-top-cte must pair with ##vector-cas! "
+                    "using ##vector-ref-acquire instead of plain ##vector-ref"
+                )
         m_mut = re.search(r"\(define\s+\(##cte-mutate-top-cte!(?=\s|\))", txt)
         if m_mut:
             body = txt[m_mut.start() : m_mut.start() + 500]
@@ -221,10 +229,15 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
             m_fn = re.search(rf"\(define-prim\s+\({re.escape(fn)}\s+proc\)", txt)
             if m_fn:
                 body = txt[m_fn.start() : m_fn.start() + 900]
-                if "##trace-break-mutex" not in body:
+                if "##trace-break-mutex" not in body or "##with-mutex" not in body:
                     errors.append(
                         f"REPL-TRACE-LOCK: lib/_repl.scm {fn} must serialize entry-hook and list "
-                        "updates under ##trace-break-mutex"
+                        "updates under exception-safe (##with-mutex ##trace-break-mutex ...)"
+                    )
+                if "macro-mutex-lock!" in body:
+                    errors.append(
+                        f"REPL-TRACE-LOCK: lib/_repl.scm {fn} must not use bare macro-mutex-lock! "
+                        "(leaks mutex on synchronous exception); use ##with-mutex"
                     )
 
     mod_scm = root / "lib" / "_module.scm"
@@ -239,10 +252,15 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
             m_fn = re.search(rf"\(define-(?:prim&proc|primitive)\s+\({re.escape(fn)}(?=\s|\))", txt)
             if m_fn:
                 body = txt[m_fn.start() : m_fn.start() + 800]
-                if "##module-config-mutex" not in body:
+                if "##with-module-config-lock" not in body and "##with-mutex" not in body:
                     errors.append(
                         f"MODULE-CFG-LOCK: lib/_module.scm {fn} must serialize read-modify-write "
-                        "under ##module-config-mutex"
+                        "via exception-safe ##with-module-config-lock / ##with-mutex"
+                    )
+                if "macro-mutex-lock!" in body:
+                    errors.append(
+                        f"MODULE-CFG-LOCK: lib/_module.scm {fn} must not use bare macro-mutex-lock! "
+                        "(leaks mutex on caught path-conversion exception); use ##with-mutex"
                     )
 
     setup_c = root / "lib" / "setup.c"

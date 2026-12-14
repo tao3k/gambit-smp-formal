@@ -117,4 +117,120 @@ theorem will_atomic_claim_and_exit_cleanup_three_state_sound
     decideExitCaller (.done : ExitCleanupPhase Tid) other = .proceedAlreadyDone := by
   simp [decideExitCaller, hNe]
 
+/-! ## Shared-Closure `delay-force` ABA Immunity vs Raw-Closure Refutation -/
+
+inductive PromiseSlot1 where
+  | initialClosure (fnId : Nat)
+  | absorbedToken (tokenId : Nat) (fnId : Nat)
+  deriving DecidableEq, Repr
+
+/-- CAS claim succeeds iff current slot equals expected token. -/
+def casClaim {α : Type} [DecidableEq α] (cur expected : α) : Bool :=
+  decide (cur = expected)
+
+/-- Installing a freshly allocated `absorbedToken` on every absorption guarantees
+    that a stale racer holding either the initial closure OR any earlier token
+    (`staleTok ≠ newTok`) can NEVER CAS-claim `root`, even when `gsc` shares
+    the exact same compiled closure `fnId` across promises. -/
+theorem promise_unique_token_blocks_shared_closure_aba
+    (fnId staleTok newTok : Nat) (hFresh : staleTok ≠ newTok) :
+    casClaim (PromiseSlot1.absorbedToken newTok fnId) (PromiseSlot1.initialClosure fnId) = false ∧
+    casClaim (PromiseSlot1.absorbedToken newTok fnId) (PromiseSlot1.absorbedToken staleTok fnId) = false := by
+  simp [casClaim, hFresh.symm]
+
+/-- Constructive refutation: keying CAS on raw closure identity `fnId` allows a
+    stale racer to falsely win CAS after absorption when two promises share `fnId`. -/
+theorem raw_closure_cas_allows_aba_corruption (fnId : Nat) :
+    casClaim fnId fnId = true := by
+  simp [casClaim]
+
+/-! ## Strict-Priority Scheduler Liveness: Blocking Condvar vs Spin-Yield Starvation -/
+
+inductive WaitStrategy where
+  | spinYield
+  | blockOnCondvar
+  deriving DecidableEq, Repr
+
+structure PriorityExitState where
+  ownerPri   : Nat
+  waiterPri  : Nat
+  ownerDone  : Bool
+  waiterMode : WaitStrategy
+  deriving DecidableEq, Repr
+
+/-- Next thread selected by a single-processor strict-priority scheduler (`-:p1`).
+    Returns `true` iff the lower-priority cleanup owner is scheduled to make progress. -/
+def strictPrioritySelectsOwner (s : PriorityExitState) : Bool :=
+  match s.waiterMode with
+  | .blockOnCondvar => true
+  | .spinYield => decide (s.ownerPri ≥ s.waiterPri)
+
+/-- Blocking competing exit callers on a condition variable renders the waiter
+    non-runnable so the cleanup owner ALWAYS makes progress for ANY priorities
+    (`∀ ownerPri waiterPri : Nat`). -/
+theorem condvar_wait_enables_lower_priority_owner_progress
+    (ownerPri waiterPri : Nat) :
+    strictPrioritySelectsOwner ⟨ownerPri, waiterPri, false, .blockOnCondvar⟩ = true :=
+  rfl
+
+/-- Constructive refutation: under strict-priority scheduling with `waiterPri > ownerPri`,
+    spin-yielding keeps the high-priority waiter runnable and starves the owner forever. -/
+theorem spin_yield_starves_lower_priority_owner
+    (ownerPri waiterPri : Nat) (hInv : ownerPri < waiterPri) :
+    strictPrioritySelectsOwner ⟨ownerPri, waiterPri, false, .spinYield⟩ = false := by
+  simp [strictPrioritySelectsOwner]
+  omega
+
+/-! ## Joint Foreign-Release & Concurrent Device-Borrow Lifetime Safety -/
+
+structure ForeignDeviceLife where
+  ptrLive  : Bool
+  refcount : Nat
+  freed    : Bool
+  deriving DecidableEq, Repr
+
+/-- Synchronized borrow under `foreign_ptr_mut`: if `ptrLive`, increments `refcount`. -/
+def borrowDeviceLocked (s : ForeignDeviceLife) : ForeignDeviceLife × Bool :=
+  if s.ptrLive then ({ s with refcount := s.refcount + 1 }, true) else (s, false)
+
+/-- Synchronized release under `foreign_ptr_mut` + `___device_release` outside lock. -/
+def releaseForeignLocked (s : ForeignDeviceLife) : ForeignDeviceLife :=
+  if s.ptrLive then
+    let rc' := s.refcount - 1
+    { ptrLive := false, refcount := rc', freed := decide (rc' = 0) }
+  else s
+
+/-- Reader releases its borrowed reference after completing its operation. -/
+def readerReleaseBorrowed (s : ForeignDeviceLife) : ForeignDeviceLife :=
+  let rc' := s.refcount - 1
+  { s with refcount := rc', freed := s.freed || decide (rc' = 0) }
+
+/-- Synchronized borrow followed by concurrent preemption & `___release_foreign`
+    ALWAYS keeps the device live (`freed = false ∧ refcount ≥ 1`) throughout the
+    reader's critical section for ANY initial `rc ≥ 1`, and cleanly frees on final release. -/
+theorem foreign_ptr_mut_borrow_prevents_uaf (rc : Nat) (hRc : 1 ≤ rc) :
+    let s0 : ForeignDeviceLife := ⟨true, rc, false⟩
+    let (s1, got) := borrowDeviceLocked s0
+    let s2 := releaseForeignLocked s1
+    let s3 := readerReleaseBorrowed s2
+    got = true ∧ s2.freed = false ∧ 1 ≤ s2.refcount ∧
+    (rc = 1 → s3.freed = true ∧ s3.refcount = 0) := by
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · simp [borrowDeviceLocked, releaseForeignLocked]
+    omega
+  · simp [borrowDeviceLocked, releaseForeignLocked]
+    omega
+  · intro h1
+    subst h1
+    simp [borrowDeviceLocked, releaseForeignLocked, readerReleaseBorrowed]
+
+/-- Constructive refutation: an unprotected `LOAD_ACQUIRE` without synchronized
+    `device_add_ref` lets concurrent `___release_foreign` free the device (`freed = true`)
+    before the reader acquires `status_lock`. -/
+theorem unpinned_load_acquire_allows_uaf :
+    let s0 : ForeignDeviceLife := ⟨true, 1, false⟩
+    let sAfterPreempt := releaseForeignLocked s0
+    sAfterPreempt.freed = true ∧ sAfterPreempt.refcount = 0 :=
+  ⟨rfl, rfl⟩
+
 end Gambit.SharedStructuresAndLifecycle

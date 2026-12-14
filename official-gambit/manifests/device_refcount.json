@@ -2,7 +2,8 @@
   "domain": "device_refcount",
   "formal_artifacts": [
     "official-gambit/quint/lifecycle_memory_io_contracts.qnt",
-    "official-gambit/lean/RuntimeStructuresAndQueues.lean"
+    "official-gambit/lean/RuntimeStructuresAndQueues.lean",
+    "official-gambit/lean/ForkReapPromiseWillExit.lean"
   ],
   "scan_files": [
     "lib/os_io.h",
@@ -89,8 +90,147 @@
       "scope": "___os_condvar_select",
       "role": "select_borrow_release",
       "modeled_in": [
-        "no_select_uaf_unbounded"
+        "no_select_uaf_unbounded",
+        "foreign_ptr_mut_borrow_prevents_uaf"
       ]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_signal",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_pid",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_process_status",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_kind",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_force_output",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_close",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_seek",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_read",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_write",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_width",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_default_options",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_stream_options_set",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_client_socket_info",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_server_read",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_tcp_server_socket_info",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_read_subu8vector",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_write_subu8vector",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_socket_info",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_destination_set",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_socket_receive_buffer_size",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_udp_socket_send_buffer_size",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_directory_read",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
+    },
+    {
+      "file": "lib/os_io.c",
+      "scope": "___os_device_event_queue_read",
+      "role": "foreign_borrow_release",
+      "modeled_in": ["foreign_ptr_mut_borrow_prevents_uaf"]
     }
   ],
   "dimensions": {

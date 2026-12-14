@@ -41,6 +41,7 @@ import DynamicVmDomainsAndPacing
 import EventedIoReactorAndSplitRefcount
 import Srfi230AtomicsAndNursery
 import FiberWaiterAndOneshotContinuations
+import Srfi226DirectPromptAndSparseClearLaws
 import FiberChannelsAndSyncPrimitives
 import ParallelWorkStealingAndDeque
 import GcPacingRefcAndPackedLocks
@@ -68,6 +69,7 @@ import WillCutAndDrainLaws
 import VmRegistryResizeLaws
 import DelayedLedgerAccountingLaws
 import WeakAdmissionCoverageLaws
+import WeakTableOverflowAndSerialLaws
 import ConverterOwnerBridgeLaws
 import EscrowCriticalTailCustodyLaws
 import ChainSealDerivationLaws
@@ -532,3 +534,24 @@ import HostAdmissionPlatformLeasesLaws
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_official_and_modern_tracks_monotonically_refine_base
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_live_cached_capability_trace_sound
 #print axioms Gambit.Common.RuntimeCapabilityDispatch.blue_track_specializations_enforce_extra_guards
+
+-- Modern Design: Weak-table overflow multi-chunk cursor & SMP serial-number registry laws
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.scanWithCursor_append
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.persistent_cursor_multi_chunk_equiv
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.persistent_cursor_scans_spanning_weak_once
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.resetting_cursor_double_scans_spanning_weak
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.special_sentinel_disjoint_from_idle_and_aligned
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.nextCyclicSn_in_bounds
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.publishReverse_preserves_inv
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.publishForward_after_reverse_preserves_inv
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.reverse_then_forward_preserves_inv
+#print axioms Gambit.ModernDesign.WeakTableOverflowAndSerial.forward_before_reverse_breaks_inv
+
+-- Modern Design: SRFI-226 direct prompt return, scoped marks/barriers & sparse one-shot clear laws
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.prevalidate_reject_preserves_live_cell
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.promoted_cell_never_clears_subk
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.direct_prompt_return_preserves_all_arities
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.scoped_mark_guard_trace_sound
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.tail_replace_mark_preserves_depth
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.rebind_fast_unwind_target_exact
+#print axioms Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear.sparse_clear_equiv_full_clear

@@ -88,7 +88,9 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
     raise_sig_fn = extract_c_function(setup_c, r"^void\s+___raise_interrupt_from_signal_pstate\b")
     fork_reset_hb_fn = extract_c_function(os_time_c, r"^void\s+___reset_heartbeat_interrupt_handling_after_fork\b")
     release_foreign_fn = extract_c_function(c_intf_c, r"^___EXP_FUNC\(___SCMOBJ,___release_foreign\)")
+    borrow_foreign_fn = extract_c_function(os_io_c, r"^___HIDDEN\s+___device\s+\*device_borrow_from_foreign\b")
     proc_signal_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___os_device_process_signal\b")
+    proc_status_fn = extract_c_function(os_io_c, r"^___SCMOBJ\s+___os_device_process_status\b")
 
     # Also statically verify SYNC_SEND_MSG holds sync_mut across ___WORD_STORE_RELEASE and ___CONDVAR_SIGNAL,
     # and SYNC_GET_MSG uses ___WORD_LOAD_ACQUIRE.
@@ -152,7 +154,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("setup_params_release_acquire_publication", build_setup_params_release_acquire_harness(get_so_fn, set_so_fn, get_wl_fn, set_wl_fn), base_flags),
             ("error_number_to_string_r_reentrant", build_error_number_to_string_r_harness(err_num_r_fn), ["--signed-overflow-check", "--pointer-check", "--bounds-check", "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "24"]),
             ("signal_interrupt_and_fork_heartbeat_reset", build_signal_and_fork_reset_harness(raise_sig_fn, fork_reset_hb_fn), base_flags),
-            ("foreign_release_and_process_signal", build_foreign_release_and_proc_signal_harness(release_foreign_fn, proc_signal_fn), base_flags),
+            ("foreign_release_and_process_signal", build_foreign_release_and_proc_signal_harness(release_foreign_fn, borrow_foreign_fn, proc_signal_fn, proc_status_fn), base_flags),
         ]
 
         for label, harness, flags in checks:
@@ -335,14 +337,26 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             print("FAIL: could not construct locked-fork mutant on ___reset_heartbeat_interrupt_handling_after_fork", file=sys.stderr)
             return 1
 
-        mut_foreign_rel_nocas = re.sub(
-            r"___WORD prev = ___COMPARE_AND_SWAP_WORD[\s\S]*?0\);",
-            "___WORD prev = fn_word; ___FOREIGN_RELEASE_FN_FIELD(obj) = 0;",
-            release_foreign_fn,
-            count=1,
+        mut_foreign_rel_nolock = release_foreign_fn.replace(
+            "___MUTEX_LOCK(___GSTATE->foreign_ptr_mut);",
+            "/* MUTANT: foreign_ptr_mut lock removed */",
+            1,
+        ).replace(
+            "___MUTEX_UNLOCK(___GSTATE->foreign_ptr_mut);",
+            "/* MUTANT: foreign_ptr_mut unlock removed */",
+            1,
         )
-        if mut_foreign_rel_nocas == release_foreign_fn:
-            print("FAIL: could not construct CAS-bypass mutant on ___release_foreign", file=sys.stderr)
+        if mut_foreign_rel_nolock == release_foreign_fn:
+            print("FAIL: could not construct unlocked-release mutant on ___release_foreign", file=sys.stderr)
+            return 1
+
+        mut_borrow_no_ref = borrow_foreign_fn.replace(
+            "device_add_ref (d);",
+            "/* MUTANT: refcount borrow omitted (UAF on concurrent release) */",
+            1,
+        )
+        if mut_borrow_no_ref == borrow_foreign_fn:
+            print("FAIL: could not construct missing-refcount-borrow mutant on device_borrow_from_foreign", file=sys.stderr)
             return 1
 
         mut_proc_sig_nonull = proc_signal_fn.replace(
@@ -378,8 +392,9 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
             ("src_error_number_to_string_r_oob", build_error_number_to_string_r_harness(mut_err_num_oob), ["--signed-overflow-check", "--pointer-check", "--bounds-check", "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "24"]),
             ("src_signal_intr_calls_emulated_lock", build_signal_and_fork_reset_harness(mut_raise_sig_locked, fork_reset_hb_fn), base_flags),
             ("src_fork_reset_locks_heartbeat_mut", build_signal_and_fork_reset_harness(raise_sig_fn, mut_fork_reset_locked), base_flags),
-            ("src_foreign_release_cas_bypass", build_foreign_release_and_proc_signal_harness(mut_foreign_rel_nocas, proc_signal_fn), base_flags),
-            ("src_proc_signal_null_deref", build_foreign_release_and_proc_signal_harness(release_foreign_fn, mut_proc_sig_nonull), base_flags),
+            ("src_foreign_release_nolock", build_foreign_release_and_proc_signal_harness(mut_foreign_rel_nolock, borrow_foreign_fn, proc_signal_fn, proc_status_fn), base_flags),
+            ("src_foreign_borrow_no_refcount_uaf", build_foreign_release_and_proc_signal_harness(release_foreign_fn, mut_borrow_no_ref, proc_signal_fn, proc_status_fn), base_flags),
+            ("src_proc_signal_null_deref", build_foreign_release_and_proc_signal_harness(release_foreign_fn, borrow_foreign_fn, mut_proc_sig_nonull, proc_status_fn), base_flags),
         ]
 
         for label, harness, flags in mutants:
@@ -389,7 +404,7 @@ def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
                 return 1
             print(f"PASS [NEG-CAUGHT]: source-bound CBMC caught {label}")
 
-    print("PASS [SOURCE-BOUND-CBMC]: 20/20 verbatim production C functions verified + 25/25 mutants caught.")
+    print("PASS [SOURCE-BOUND-CBMC]: 20/20 verbatim production C checks verified + 26/26 mutants caught.")
     return 0
 
 

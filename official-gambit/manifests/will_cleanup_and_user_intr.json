@@ -2,6 +2,7 @@
   "domain": "will_cleanup_and_user_intr",
   "formal_artifacts": [
     "official-gambit/lean/ProcessEnvAndWillLifecycle.lean",
+    "official-gambit/lean/ForkReapPromiseWillExit.lean",
     "official-gambit/quint/will_cleanup_and_user_intr_contracts.qnt",
     "official-gambit/cbmc/smp_runtime_locks_cbmc.c"
   ],
@@ -10,7 +11,7 @@
     "lib/_thread.scm"
   ],
   "symbol_patterns": [
-    "##will-claim-action!|##cleaning-up-box|##user-interrupt-pending-box"
+    "##will-claim-action!|##exit-cleanup-state|##user-interrupt-pending-box"
   ],
   "expected_sites": [
     {
@@ -32,10 +33,11 @@
     },
     {
       "file": "lib/_kernel.scm",
-      "scope": "##cleaning-up-box",
-      "role": "shared_cas_box",
+      "scope": "##exit-cleanup-state",
+      "role": "condvar_protected_exit_cleanup_state",
       "modeled_in": [
-        "exit_cleanup_and_user_interrupt_cas_exact_once"
+        "exit_cleanup_and_user_interrupt_cas_exact_once",
+        "condvar_wait_enables_lower_priority_owner_progress"
       ]
     },
     {

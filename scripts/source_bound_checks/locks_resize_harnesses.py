@@ -23,6 +23,7 @@ typedef struct {{
   int setup_state;
   int vm_list_mut_locked;
   int vm_list_mut_destroyed;
+  int foreign_ptr_mut;
   vm_state_t vmstate0;
 }} gstate_t;
 

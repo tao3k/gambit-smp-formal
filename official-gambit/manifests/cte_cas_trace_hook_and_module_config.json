@@ -106,16 +106,8 @@
     },
     {
       "file": "lib/_module.scm",
-      "scope": "define-prim&proc",
-      "role": "serialized_whitelist_and_search_order_reset",
-      "modeled_in": [
-        "module_config_mutex_and_release_acquire_publication"
-      ]
-    },
-    {
-      "file": "lib/_module.scm",
-      "scope": "define-primitive",
-      "role": "serialized_search_order_add",
+      "scope": "##with-module-config-lock",
+      "role": "exception_safe_scoped_module_config_mutex",
       "modeled_in": [
         "module_config_mutex_and_release_acquire_publication"
       ]

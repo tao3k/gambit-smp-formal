@@ -91,6 +91,7 @@ roots = [
   "PooQuintModernConcurrentMajor",
   "PooQuintLoadedExtensions",
   "PooQuintLoadedExtensionsRuntime",
+  "PooQuintLoadedExtensionsCore",
 ]
 
 [[lean_lib]]
@@ -161,7 +162,10 @@ roots = ["Srfi230AtomicsAndNursery"]
 [[lean_lib]]
 name = "Srfi226Fibers"
 srcDir = "modern-design/srfi-226-fibers/lean"
-roots = ["FiberWaiterAndOneshotContinuations"]
+roots = [
+  "FiberWaiterAndOneshotContinuations",
+  "Srfi226DirectPromptAndSparseClearLaws",
+]
 
 [[lean_lib]]
 name = "FiberChannels"
@@ -296,7 +300,10 @@ roots = ["DelayedLedgerAccountingLaws"]
 [[lean_lib]]
 name = "WeakAdmissionCoverageLaws"
 srcDir = "modern-design/weak-admission-and-coverage/lean"
-roots = ["WeakAdmissionCoverageLaws"]
+roots = [
+  "WeakAdmissionCoverageLaws",
+  "WeakTableOverflowAndSerialLaws",
+]
 
 [[lean_lib]]
 name = "ConverterOwnerBridgeLaws"

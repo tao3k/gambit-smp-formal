@@ -19,7 +19,7 @@ import re
 CAS_BOX_DISCOVERY_RE = re.compile(r"\(\s*##vector-cas!\s+(##[^\s\)\(;\"]+)")
 VECTOR_SET_RE = re.compile(r"\(\s*##vector-set!\s+(##[^\s\)\(;\"]+)")
 GLOBAL_SET_RE = re.compile(r"\(\s*set!\s+(##[^\s\)\(;\"]+)\s+(.*)")
-SYNC_PRIMITIVE_RE = re.compile(r"mutex-lock!|lock!|vector-cas!")
+SYNC_PRIMITIVE_RE = re.compile(r"mutex-lock!|with-mutex|with-module-config-lock|lock!|vector-cas!")
 
 
 def _strip_scheme_line_comment(line: str) -> str:

@@ -74,11 +74,38 @@ def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
                 )
         m_ex = re.search(r"\(define-prim\s+\(##exit-cleanup\)", txt)
         if m_ex:
-            body = txt[m_ex.start() : m_ex.start() + 1400]
+            body = txt[m_ex.start() : m_ex.start() + 2400]
             if "'done" not in body:
                 errors.append(
                     "EXIT-3STATE: lib/_kernel.scm ##exit-cleanup must distinguish 'done from "
                     "in-progress owner so competing callers wait until cleanup completes"
+                )
+            if "##mutex-signal-and-condvar-wait!" not in body or "##condvar-signal!" not in body:
+                errors.append(
+                    "EXIT-NO-SPIN-YIELD: lib/_kernel.scm ##exit-cleanup must block competing callers "
+                    "on a condition variable (##mutex-signal-and-condvar-wait! / ##condvar-signal!) "
+                    "to prevent priority-inversion livelock"
+                )
+            if "##thread-yield!" in body:
+                errors.append(
+                    "EXIT-NO-SPIN-YIELD: lib/_kernel.scm ##exit-cleanup must not spin with ##thread-yield!"
+                )
+        m_exnc = re.search(r"\(define-prim\s+\(##exit-with-err-code-no-cleanup(?=\s|\))", txt)
+        if m_exnc:
+            body = txt[m_exnc.start() : m_exnc.start() + 900]
+            if "##thread-yield!" in body:
+                errors.append(
+                    "EXIT-NO-SPIN-YIELD: lib/_kernel.scm ##exit-with-err-code-no-cleanup must block "
+                    "losers on a condvar instead of spinning with ##thread-yield!"
+                )
+        m_abs = re.search(r"\(define\s+\(absorb-child!(?=\s|\))", txt)
+        if m_abs:
+            body = txt[m_abs.start() : m_abs.start() + 2600]
+            if "(##cons (extract-thunk" not in body:
+                errors.append(
+                    "PROMISE-ABA-TOKEN: lib/_kernel.scm ##force-out-of-line absorb-child! must "
+                    "install a freshly allocated (##cons (extract-thunk ...) #f) computation token "
+                    "so shared compiled closures never cause CAS ABA"
                 )
 
     return errors
