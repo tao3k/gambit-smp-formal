@@ -172,14 +172,10 @@ jobs:
           just -f modern-design/justfile verify-quint-apalache-only
 
   quint-modern-mutants:
-    name: "Quint Modern Design Mutants (Shard ${{ matrix.shard }}/2)"
+    name: "Quint Modern Design Mutants (POO-QNT)"
     needs: [lean4-unbounded]
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
@@ -215,25 +211,8 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Run modern-design Quint mutants (shard ${{ matrix.shard }}/2)
+      - name: Run all 181 modern-design POO-QNT mutants
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mapfile -t domains < <(find modern-design -mindepth 2 -maxdepth 2 -name justfile -exec dirname {} \; | sort)
-          total=${#domains[@]}
-          mid=$(( (total + 1) / 2 ))
-          if [ "${{ matrix.shard }}" = "1" ]; then
-            just -f modern-design/justfile verify-poo-quint-mutants
-            slice=("${domains[@]:0:$mid}")
-          else
-            slice=("${domains[@]:$mid}")
-          fi
-          for d in "${slice[@]}"; do
-            if grep -q 'quint-runner\.sh' "$d/justfile"; then
-              continue
-            elif grep -q '^verify-quint-mutants:' "$d/justfile"; then
-              just -f "$d/justfile" verify-quint-mutants
-            elif grep -q '^verify-mutants:' "$d/justfile" && ! grep -q 'cbmc' "$d/justfile"; then
-              just -f "$d/justfile" verify-mutants
-            fi
-          done
+          just -f modern-design/justfile verify-poo-quint-mutants

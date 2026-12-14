@@ -17,20 +17,17 @@ verify-lean out_dir="":
     fi
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (concurrent-major): concurrent_major_satb_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/concurrent_major_satb_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only concurrent_major_satb_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (concurrent-major): concurrent_major_satb_contracts (max-steps=8) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=8 quint/concurrent_major_satb_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only concurrent_major_satb_contracts --root ../..
 
 verify-cbmc:
     @echo "=== [POS] CBMC Weak-Memory PSO (concurrent-major): concurrent_major_satb_cbmc ==="
     "{{CBMC}}" --mm pso -DUSE_SATB_GUARD=1 --bounds-check --signed-overflow-check cbmc/concurrent_major_satb_cbmc.c
 
 verify-quint-mutants:
-    @echo "=== [NEG] Quint Mutant Suite (concurrent-major, 13 mutants + 3 positive runs) ==="
-    "{{QUINT}}" test --backend=typescript quint/concurrent_major_satb_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only concurrent_major_satb_contracts --root ../..
 
 verify-cbmc-mutants:
     @check_cbmc() { \

@@ -25,6 +25,13 @@ import PooQuintModernTlsSfunAlloc
 import PooQuintModernFrameResize
 import PooQuintModernContMultishot
 import PooQuintModernSealGraceNursery
+import PooQuintModernGeneratorsFutures
+import PooQuintModernFiberNursery
+import PooQuintModernLxrImmix
+import PooQuintModernSrfi230
+import PooQuintModernDynamicDomains
+import PooQuintModernEffectHandlers
+import PooQuintModernConcurrentMajor
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -67,14 +74,22 @@ open Gambit.Common.PooQuintModernTlsSfunAlloc
 open Gambit.Common.PooQuintModernFrameResize
 open Gambit.Common.PooQuintModernContMultishot
 open Gambit.Common.PooQuintModernSealGraceNursery
+open Gambit.Common.PooQuintModernGeneratorsFutures
+open Gambit.Common.PooQuintModernFiberNursery
+open Gambit.Common.PooQuintModernLxrImmix
+open Gambit.Common.PooQuintModernSrfi230
+open Gambit.Common.PooQuintModernDynamicDomains
+open Gambit.Common.PooQuintModernEffectHandlers
+open Gambit.Common.PooQuintModernConcurrentMajor
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
-    (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect) :
+    (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect)
+    (deltaBase : Option String := none) :
     LazyVerifyTarget :=
   { relPath := relPath
     moduleName := moduleName
     maxSteps := maxSteps
-    artifact := Thunk.mk fun _ => (mkProj ()).toArtifact relPath }
+    artifact := Thunk.mk fun _ => (mkProj ()).toArtifact relPath deltaBase }
 
 private def verifyTargets : List LazyVerifyTarget :=
   [ -- Common track (7/7 = 100% POO-QNT)
@@ -133,7 +148,7 @@ private def verifyTargets : List LazyVerifyTarget :=
       "lifecycle_memory_io_contracts" 10 (fun _ => lifecycleMemoryIoProjection),
     mkTarget "official-gambit/quint/shared_runtime_structures.qnt"
       "shared_runtime_structures" 12 (fun _ => sharedRuntimeStructuresProjection),
-    -- Modern Design track (41 POO-QNT specs)
+    -- Modern Design track (49/49 = 100% POO-QNT)
     mkTarget "modern-design/quint/modern_runtime_trait_contracts.qnt"
       "modern_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
     mkTarget "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
@@ -215,7 +230,27 @@ private def verifyTargets : List LazyVerifyTarget :=
     mkTarget "modern-design/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt"
       "rc_storage_grace_interleaving" 10 (fun _ => rcStorageGraceProjection),
     mkTarget "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt"
-      "generational_nursery_contracts" 10 (fun _ => generationalNurseryProjection) ]
+      "generational_nursery_contracts" 10 (fun _ => generationalNurseryProjection),
+    mkTarget "modern-design/generators-and-unwind/quint/generators_and_unwind_contracts.qnt"
+      "generators_and_unwind_contracts" 10 (fun _ => generatorsAndUnwindProjection),
+    mkTarget "modern-design/parallel-futures/quint/parallel_futures_contracts.qnt"
+      "parallel_futures_contracts" 10 (fun _ => parallelFuturesProjection),
+    mkTarget "modern-design/fiber-nurseries/quint/fiber_nursery_contracts.qnt"
+      "fiber_nursery_contracts" 8 (fun _ => fiberNurseryProjection),
+    mkTarget "modern-design/lxr-immix/quint/immix_evac_and_slab_contracts.qnt"
+      "immix_evac_and_slab_contracts" 4 (fun _ => immixEvacAndSlabProjection)
+      (some "immix_evac_and_slab_base"),
+    mkTarget "modern-design/srfi-230/quint/srfi230_and_chase_lev_contracts.qnt"
+      "srfi230_and_chase_lev_contracts" 6 (fun _ => srfi230AndChaseLevProjection)
+      (some "srfi230_and_chase_lev_base"),
+    mkTarget "modern-design/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt"
+      "dynamic_vm_domains_contracts" 6 (fun _ => dynamicVmDomainsProjection)
+      (some "dynamic_vm_domains_base"),
+    mkTarget "modern-design/effect-handlers/quint/effect_handlers_contracts.qnt"
+      "effect_handlers_contracts" 8 (fun _ => effectHandlersProjection),
+    mkTarget "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt"
+      "concurrent_major_satb_contracts" 6 (fun _ => concurrentMajorSatbProjection)
+      (some "concurrent_major_satb_base") ]
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>

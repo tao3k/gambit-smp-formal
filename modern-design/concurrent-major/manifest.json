@@ -18,7 +18,7 @@
       "role": "snapshot_boundary",
       "modeled_in": [
         "satb_preserves_reachability",
-        "safeStartInitialMark"
+        "safe_start_initial_mark"
       ]
     },
     {
@@ -42,7 +42,7 @@
       "scope": "major_remark_phase_b_coord",
       "role": "remark_boundary",
       "modeled_in": [
-        "safeRemarkDrain",
+        "safe_remark_drain_to_sweep",
         "MUTANT_SKIP_WEAK_CLEAR"
       ]
     },
@@ -51,7 +51,7 @@
       "scope": "major_remark_phase_c_parallel",
       "role": "parallel_sweep_prep",
       "modeled_in": [
-        "safeSweepStep"
+        "safe_sweep_step"
       ]
     }
   ],

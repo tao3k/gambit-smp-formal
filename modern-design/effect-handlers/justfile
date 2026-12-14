@@ -16,16 +16,13 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (modern-design/effect-handlers): effect_handlers_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=invAll quint/effect_handlers_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only effect_handlers_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/effect-handlers): effect_handlers_contracts (max-steps=8) ==="
-    "{{QUINT}}" verify --invariant=invAll --max-steps=8 quint/effect_handlers_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only effect_handlers_contracts --root ../..
 
 verify-quint-mutants:
-    @echo "=== [NEG] Quint Test Mutants (modern-design/effect-handlers): 2 mutants ==="
-    "{{QUINT}}" test --backend=typescript quint/effect_handlers_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only effect_handlers_contracts --root ../..
 
 verify-cbmc:
     @echo "=== [POS] CBMC (modern-design/effect-handlers): effect_handlers_cbmc ==="

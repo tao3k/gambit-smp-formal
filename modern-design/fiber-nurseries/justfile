@@ -16,16 +16,13 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (modern-design/fiber-nurseries): fiber_nursery_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=safety quint/fiber_nursery_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only fiber_nursery_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (modern-design/fiber-nurseries): fiber_nursery_contracts (max-steps=8) ==="
-    "{{QUINT}}" verify --invariant=safety --max-steps=8 quint/fiber_nursery_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only fiber_nursery_contracts --root ../..
 
 verify-quint-mutants:
-    @echo "=== [NEG] Quint Test Mutants (modern-design/fiber-nurseries): 2 mutants ==="
-    "{{QUINT}}" test --backend=typescript quint/fiber_nursery_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only fiber_nursery_contracts --root ../..
 
 verify-cbmc:
     @echo "=== [POS] CBMC PSO (modern-design/fiber-nurseries): fiber_timers_and_select_cbmc ==="

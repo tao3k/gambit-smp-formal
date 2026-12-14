@@ -52,44 +52,49 @@ at:
     `PooQuintModernIoReactor.lean`, `PooQuintModernBridgeUnload.lean`,
     `PooQuintModernTlsSfunAlloc.lean`, `PooQuintModernFrameResize.lean`,
     `PooQuintModernContMultishot.lean`, `PooQuintModernSealGraceNursery.lean`,
-    `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
+    `PooQuintModernGeneratorsFutures.lean`, `PooQuintModernFiberNursery.lean`,
+    `PooQuintModernLxrImmix.lean`, `PooQuintModernSrfi230.lean`,
+    `PooQuintModernDynamicDomains.lean`, `PooQuintModernEffectHandlers.lean`,
+    `PooQuintModernConcurrentMajor.lean`, `PooQuintEvalBridge.lean`,
+    `PooQuintKernelWitnesses.lean`, `PooQuintModernWitnesses.lean`, &
     `QuintEmitMain.lean` (`lake exe gambit-quint-emit` /
     `scripts/quint-runner.sh`): **LeanPoo POO-Managed QNT** layer split
     across decoupled acyclic Lake libraries (`GambitCommon`,
     `GambitCommonQuint`, `GambitOfficialQuint`, `GambitModernQuint`,
     `GambitQuintAudit`) and built on upstream `LeanPoo.Quint` (`Spec`, `Emit`,
     `Cache`, `Runner`):
-    - Encodes all 6 orthogonal architecture traits plus all `common/` and
-      `official-gambit/` protocols and migrated `modern-design/` protocols as
-      composable POO `QntSpec.Mixin` layers with automatic frame-condition
-      synthesis (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and
+    - Encodes all 6 orthogonal architecture traits plus all `common/`,
+      `official-gambit/`, and `modern-design/` protocols as composable POO
+      `QntSpec.Mixin` layers with automatic frame-condition synthesis
+      (`frameVars_disjoint_updates`, `frameVars_cover_all_vars`) and
       kernel-checked `QntSpec.dictionaryBridge` commutation.
-    - Lazily composes and emits **68** standalone `.qnt` files across all three
-      layers (**7/7 = 100%** of `common/quint/`, **20/20 = 100%** of
-      `official-gambit/quint/`, and **41/49 = 84%** of `modern-design/` with
-      **zero `sed`** remaining in `common/justfile`, `official-gambit/justfile`,
-      or any of the 40 migrated `modern-design/*/justfile`s), verified
-      byte-for-byte for zero drift by `just verify-quint-emit` (`Thunk`-lazy
-      `runLazyCli` with mtime-preserving writes and `--only`).
-    - Derives **225** red-team negative mutant modules surgically via
-      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 131
+    - Lazily composes and emits **76/76 (100%)** standalone `.qnt` files across
+      all three layers (**7/7 = 100%** of `common/quint/`, **20/20 = 100%** of
+      `official-gambit/quint/`, and **49/49 = 100%** of `modern-design/` with
+      **zero `sed`** anywhere in the entire repository), verified byte-for-byte
+      for zero drift by `just verify-quint-emit` (`Thunk`-lazy `runLazyCli`
+      with mtime-preserving writes and `--only`).
+    - Derives **275** red-team negative mutant modules surgically via
+      `QntSpec.deriveMutant` (25 `common` + 69 `official-gambit` + 181
       `modern-design`; zero `sed` scripts, zero synthetic `enforce_*` toggles),
       each carrying a kernel-checked `OraclePreserving` proof guaranteeing
       identical state schema and `invAll` oracle.
-    - Executes TLC, Apalache BMC, and all POO mutants via `LeanPoo.Quint.Runner`
-      & `LeanPoo.Quint.Cache` (source+import+toolchain content-addressed
+    - Executes TLC, Apalache BMC (76/76 = 100% specs pass both TLC and
+      Apalache BMC), and all 275 POO mutants via `LeanPoo.Quint.Runner` &
+      `LeanPoo.Quint.Cache` (source+import+toolchain content-addressed
       `ConstructionCache` receipts, 0 servers on cache hit, host-bounded
       4-slot Apalache server pool with exclusive slot leases, crash-safe stale
       JVM reclamation, zero `_apalache-out/` workspace pollution, standalone CI
       runner binary handoff via `scripts/quint-runner.sh`, and atomic
       single-spec `just verify-spec <name>`).
-    - `PooQuintEvalBridge.lean` & `PooQuintKernelWitnesses.lean` provide a pure
-      Lean 4 Quint Core AST evaluator (`evalExpr`, `evalAction`,
-      `evalInvariants`, `runTraceInv`) with universal semantic frame-preservation
-      (`evalAction_preserves_frameVars`), action-by-action transition simulation
-      proofs linking `QntSpec` AST actions directly to unbounded `GambitCommon`
-      `Protocol` transitions, and **39** pure-`rfl` Lean-kernel red-team
-      counterexample refutation witnesses across all three tiers.
+    - `PooQuintEvalBridge.lean`, `PooQuintKernelWitnesses.lean`, &
+      `PooQuintModernWitnesses.lean` provide a pure Lean 4 Quint Core AST
+      evaluator (`evalExpr`, `evalAction`, `evalInvariants`, `runTraceInv`)
+      with universal semantic frame-preservation (`evalAction_preserves_frameVars`),
+      action-by-action transition simulation proofs linking `QntSpec` AST
+      actions directly to unbounded `GambitCommon` `Protocol` transitions, and
+      **45** pure-`rfl` Lean-kernel red-team counterexample refutation witnesses
+      across all three tiers.
   - Core GC-agnostic protocols: atomic primitives, checked `vector-inc!`,
     thread lock hierarchy & three-stage exit visibility, scheduler &
     promise-chain publication, interrupt delivery & procedural interrupts,

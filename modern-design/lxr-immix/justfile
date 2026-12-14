@@ -17,20 +17,17 @@ verify-lean out_dir="":
     fi
 
 verify-quint-tlc:
-    @echo "=== [POS] Quint TLC Exhaustive (lxr-immix): immix_evac_and_slab_contracts ==="
-    "{{QUINT}}" verify --backend=tlc --invariant=inv_all quint/immix_evac_and_slab_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --tlc --only immix_evac_and_slab_contracts --root ../..
 
 verify-quint-apalache:
-    @echo "=== [POS] Quint Apalache BMC (lxr-immix): immix_evac_and_slab_contracts (max-steps=8) ==="
-    "{{QUINT}}" verify --invariant=inv_all --max-steps=8 quint/immix_evac_and_slab_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --apalache --only immix_evac_and_slab_contracts --root ../..
 
 verify-cbmc:
     @echo "=== [POS] CBMC Weak-Memory PSO (lxr-immix): immix_evac_and_slab_cbmc ==="
     "{{CBMC}}" --mm pso -DUSE_SLAB_LOCK=1 --bounds-check --signed-overflow-check cbmc/immix_evac_and_slab_cbmc.c
 
 verify-quint-mutants:
-    @echo "=== [NEG] Quint Mutant Suite (lxr-immix, 10 mutants + end-to-end) ==="
-    "{{QUINT}}" test --backend=typescript quint/immix_evac_and_slab_contracts.qnt
+    ../../scripts/quint-runner.sh --verify --mutants --only immix_evac_and_slab_contracts --root ../..
 
 verify-cbmc-mutants:
     @echo "=== [NEG] CBMC PSO mutant: USE_SLAB_LOCK=0 ==="

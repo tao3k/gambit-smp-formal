@@ -26,7 +26,7 @@
       "scope": "resize_heap",
       "role": "heap_resize_caller",
       "modeled_in": [
-        "safeResizeGenerational",
+        "safe_resize_generational",
         "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"
       ]
     }
