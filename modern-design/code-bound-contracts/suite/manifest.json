@@ -1,5 +1,8 @@
 {
   "defaultProfile": "gambit-inner-loop",
+  "requirePremises": true,
+  "premiseRoot": ".data/worktrees/gambit-modern-design",
+  "$sealed": ["requirePremises", "premiseRoot"],
   "profiles": {
     "gambit-inner-loop": {
       "extends": "conservative",
@@ -34,13 +37,33 @@
       "gambitBuild": ".cache/tasks/modern-design-c10-gcc-mtvm",
       "spec": "${self.formalRoot}/modern-design/${self.domain}/quint/${self.main}.qnt",
       "oracleFile": "${self.formalRoot}/modern-design/${self.domain}/manifest.json",
-      "maxSteps": 16
+      "maxSteps": 16,
+      "$required": ["name", "spec", "sources", "oracleFile", "adversarialGoals"],
+      "$appendOnly": ["sources", "adversarialGoals"],
+      "$each": {
+        "adversarialGoals": {
+          "step": "step",
+          "maxSamples": 400,
+          "maxSteps": 16,
+          "tier": "blocking",
+          "$sealed": ["tier"],
+          "$min": { "maxSamples": 200, "maxSteps": 10 },
+          "$required": ["name", "predicate", "mode"]
+        }
+      }
+    },
+    "gambit-deep-goals": {
+      "extends": "gambit-native-base",
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 600,
+          "maxSteps": 20
+        }
+      }
     },
     "gambit-c-conc": {
       "extends": "gambit-native-base",
-      "overlay": {
-        "runInOverlay": true
-      },
+      "overlay": { "runInOverlay": true },
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
@@ -49,9 +72,7 @@
     },
     "gambit-formal-replay": {
       "extends": "gambit-native-base",
-      "overlay": {
-        "runInOverlay": true
-      },
+      "overlay": { "runInOverlay": true },
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
@@ -68,6 +89,7 @@
     }
   },
   "includes": [
-    "./targets"
+    "./targets",
+    "./premises.json"
   ]
 }

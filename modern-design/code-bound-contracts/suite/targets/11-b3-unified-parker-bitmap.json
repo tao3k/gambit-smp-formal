@@ -1,8 +1,15 @@
 {
   "name": "b3-unified-parker-bitmap",
-  "extends": "gambit-scheme-smp",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-deep-goals"
+  ],
   "domain": "heterogeneous-parker-and-affinity",
-  "domains": ["b3-sched", "work-stealing", "parker"],
+  "domains": [
+    "b3-sched",
+    "work-stealing",
+    "parker"
+  ],
   "main": "unified_b3_parker_bitmap",
   "scmTest": "06-thread/smp_worksteal_parker_stress.scm",
   "sources": [
@@ -14,29 +21,17 @@
     {
       "name": "inv-unified-b3-parker-bitmap",
       "predicate": "invAll",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-proc64-wakes-parked-p1",
       "predicate": "unpinnedQ.get(64) > 0 and p1WakeDelivered and invAll",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     },
     {
       "name": "reach-sync-wakes-parked-p1",
       "predicate": "syncPending and p1WakeDelivered and invAll",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

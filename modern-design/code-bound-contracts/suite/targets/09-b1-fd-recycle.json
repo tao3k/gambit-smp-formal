@@ -1,12 +1,19 @@
 {
   "name": "b1-unified-fd-recycle",
-  "extends": "gambit-scheme-smp",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-deep-goals"
+  ],
   "domain": "io-reactor",
-  "domains": ["b1-io", "io-reactor", "tsan-hardening"],
+  "domains": [
+    "b1-io",
+    "io-reactor",
+    "tsan-hardening"
+  ],
   "main": "unified_reactor_fd_recycle",
   "scmTest": "09-io/smp_reactor_high_fd_stress.scm",
   "sources": [
-    "${self.gambitRoot}/lib/_os_setup/posix-fd-and-stats.inc",
+    "${self.gambitRoot}/lib/_os_files/posix-fd-and-stats.inc",
     "${self.gambitRoot}/lib/_os_io/select-reactor.inc",
     "${self.gambitRoot}/lib/_os_io/generic-devices.inc"
   ],
@@ -14,29 +21,17 @@
     {
       "name": "inv-no-recycled-fd-touch",
       "predicate": "invAll",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-kqueue-recycled-fd-safe",
       "predicate": "backend == 1 and fdOwner == 2 and not(regActive)",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     },
     {
       "name": "reach-high-fd-orphan-drained",
       "predicate": "fdCloseGen >= 2 and not(orphanEventPending) and invAll",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

@@ -2,7 +2,10 @@
   "name": "c5-sync-barrier",
   "extends": "gambit-formal-replay",
   "domain": "asymmetric-gc-handshake",
-  "domains": ["c5-sync", "asymmetric-gc-handshake"],
+  "domains": [
+    "c5-sync",
+    "asymmetric-gc-handshake"
+  ],
   "main": "asymmetric_handshake_interleaving",
   "replaySrc": "replay_sync_rc_gcht",
   "sources": [
@@ -15,19 +18,13 @@
       "name": "inv-handshake-and-fwd-linearizable",
       "predicate": "invAll",
       "mode": "refute",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 14,
-      "tier": "blocking"
+      "maxSteps": 14
     },
     {
       "name": "reach-published-forwarding",
       "predicate": "fwd_state == 2",
       "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 14,
-      "tier": "blocking"
+      "maxSteps": 14
     }
   ]
 }

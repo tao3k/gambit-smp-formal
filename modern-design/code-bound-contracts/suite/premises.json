@@ -1,0 +1,203 @@
+{
+  "ruleTemplates": {
+    "blocking-base": {
+      "tier": "blocking",
+      "$sealed": ["tier"]
+    },
+    "c-runtime": {
+      "extends": "blocking-base",
+      "suffixes": [".c", ".inc", ".h", ".h.in"],
+      "commentPrefixes": ["//", "/*", "*"]
+    },
+    "scm-runtime": {
+      "extends": "blocking-base",
+      "suffixes": [".scm"],
+      "commentPrefixes": [";"]
+    },
+    "reactor-backend": {
+      "extends": "c-runtime",
+      "domain": "b1-reactor",
+      "roots": ["lib/_os_io/generic-devices.inc"],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___fd_op_lock",
+        "___fd_close_gen_load",
+        "want_dev->dev_gen"
+      ],
+      "$appendOnly": ["requiredTokens"]
+    }
+  },
+  "premiseRules": [
+    {
+      "name": "p1-no-raw-close-in-io-and-files",
+      "domain": "b1-reactor",
+      "extends": "c-runtime",
+      "roots": ["lib/_os_io", "lib/_os_files"],
+      "kind": "forbidPattern",
+      "pattern": " close (",
+      "allowlist": [
+        "lib/_os_files/posix-fd-and-stats.inc",
+        "lib/_os_io/select-reactor.inc"
+      ]
+    },
+    {
+      "name": "p2-no-post-unlock-port-wait-or-timeout-read",
+      "domain": "port-io",
+      "extends": "scm-runtime",
+      "roots": ["lib/_io"],
+      "kind": "forbidSequenceAfter",
+      "trigger": "macro-port-mutex-unlock!",
+      "resetTrigger": "macro-port-mutex-lock!",
+      "$appendOnly": ["forbiddenTokens"],
+      "forbiddenTokens": [
+        "macro-port-rtimeout",
+        "macro-port-wtimeout",
+        "macro-port-rtimeout-thunk",
+        "macro-port-wtimeout-thunk",
+        "rdevice-condvar",
+        "wdevice-condvar",
+        "##wait-for-io!"
+      ],
+      "windowLines": 4
+    },
+    {
+      "name": "p2b-canonical-port-wait-macros-defined",
+      "domain": "port-io",
+      "extends": "scm-runtime",
+      "roots": ["lib/_io#.scm"],
+      "kind": "requireAllTokens",
+      "startMarker": ";;; Representation of port mutexes.",
+      "endMarker": ";;; Representation of port settings.",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "macro-port-wait-for-read!",
+        "macro-port-wait-for-write!",
+        "macro-port-rtimeout",
+        "macro-port-wtimeout",
+        "macro-port-mutex-unlock!",
+        "##wait-for-io!"
+      ]
+    },
+    {
+      "extends": "reactor-backend",
+      "name": "p3-${self.backend}-fd-recycle-custody",
+      "startMarker": "#ifdef USE_${self.backend}",
+      "endMarker": "#endif /* USE_${self.backend} */",
+      "requiredTokens+": ["${self.delOp}"],
+      "$variants": [
+        { "backend": "kqueue", "delOp": "EV_DELETE" },
+        { "backend": "epoll",  "delOp": "EPOLL_CTL_DEL" }
+      ]
+    },
+    {
+      "name": "p4a-closed-smp-global-mutation-registry",
+      "domain": "smp-globals",
+      "extends": "scm-runtime",
+      "roots": ["lib"],
+      "excludeSubstrings": [
+        "nonsmp",
+        "_repl",
+        "_univlib",
+        "syntax-case",
+        "guide",
+        "_test",
+        "_gambit",
+        "lib/sys.scm"
+      ],
+      "kind": "closedRegistry",
+      "extractPrefix": "(set! ##",
+      "stopChars": "()[]{};,\"'",
+      "registry": {
+        "allow-inner-global-define?": "config-hook",
+        "allow-length-mismatch?": "config-hook",
+        "allow-multi-var-bindings?": "config-hook",
+        "bignum.fast-gcd-size": "config-hook",
+        "bignum.fft-mul-max-width": "config-hook",
+        "bignum.fft-mul-min-width": "config-hook",
+        "bignum.naive-mul-max-width": "config-hook",
+        "build-module-subprocess-default-options": "config-hook",
+        "c-return-on-other-processor-hook": "config-hook",
+        "cleaning-up?": "mutex-guarded",
+        "console-port": "boot-only",
+        "container->id-hook": "config-hook",
+        "container->path-hook": "config-hook",
+        "debug-modules?": "config-hook",
+        "default-compile-options-string": "config-hook",
+        "default-module-aliases": "config-hook",
+        "define-type-expansion-show?": "config-hook",
+        "eval-module": "boot-only",
+        "eval-top": "boot-only",
+        "exit-cleanup-state": "mutex-guarded",
+        "expand-source": "config-hook",
+        "expression-parsing-exception-names": "boot-only",
+        "gc-report?": "config-hook",
+        "get-module": "config-hook",
+        "install-module": "config-hook",
+        "language-specs": "config-hook",
+        "last-serial-number": "mutex-guarded",
+        "list-max-head": "config-hook",
+        "load-source-if-more-recent": "config-hook",
+        "locat-with-end-position?": "config-hook",
+        "macro-descr": "config-hook",
+        "macro-expand": "config-hook",
+        "macro-lookup": "config-hook",
+        "main": "boot-only",
+        "main-readtable": "config-hook",
+        "namespace-separators": "config-hook",
+        "optimize-single-var-bind-values?": "config-hook",
+        "path->container-hook": "config-hook",
+        "path-expand-hook": "config-hook",
+        "path-resolve-hook": "config-hook",
+        "path-unresolve-hook": "config-hook",
+        "pretty-print-shifting-allowed?": "config-hook",
+        "primordial-exception-handler-hook": "config-hook",
+        "primordial-thread": "boot-only",
+        "processed-command-line": "boot-only",
+        "readtable-setup-for-language!": "config-hook",
+        "scheme-file-extensions": "config-hook",
+        "script-command-line": "boot-only",
+        "search-module-in-search-order": "config-hook",
+        "six-types": "config-hook",
+        "stderr-port": "boot-only",
+        "stdin-port": "boot-only",
+        "stdout-port": "boot-only",
+        "structure-indent": "config-hook",
+        "structure-max-field": "config-hook",
+        "structure-max-head": "config-hook",
+        "unknown-procedure-handler": "config-hook",
+        "wr": "config-hook",
+        "wr-jazz": "config-hook",
+        "wr-meroon": "config-hook"
+      }
+    },
+    {
+      "name": "p4b-vm-registry-unified-on-conc-prologue",
+      "domain": "b2-vm-registry",
+      "extends": "c-runtime",
+      "roots": ["lib/_setup/vm-registry.inc"],
+      "kind": "forbidPattern",
+      "pattern": "__atomic_",
+      "allowlist": []
+    },
+    {
+      "extends": "c-runtime",
+      "domain": "b3-work-stealing",
+      "roots": ["include", "lib"],
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        { "name": "p4c-no-legacy-64-core-runq-mask", "pattern": "runq_nonempty_mask_" },
+        { "name": "p4d-no-legacy-runq-nonempty-hi",  "pattern": "runq_nonempty_hi_" }
+      ]
+    },
+    {
+      "name": "p5-no-shadow-attack-replay-in-gambit-tests",
+      "domain": "hygiene",
+      "extends": "c-runtime",
+      "roots": ["tests/conc"],
+      "kind": "forbidPattern",
+      "pattern": "attack_replay",
+      "allowlist": []
+    }
+  ]
+}

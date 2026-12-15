@@ -3,7 +3,10 @@ import ManifestCodeSubject
 import LeanPoo.Verification.AdaptiveProfile
 import LeanPoo.Verification.AdversarialSearch
 import LeanPoo.Verification.ConformanceModel
+import LeanPoo.Verification.JsonProto
 import LeanPoo.Verification.ManifestProto
+import LeanPoo.Verification.RefinementPremisesModel
+import LeanPoo.Verification.RefinementPremises
 import ConcSubstrateBackwardRefutation
 import SyncBarrierBackwardRefutation
 import ReactorBackwardRefutation
@@ -137,6 +140,21 @@ def_live_receipt modernWorkStealing "work-stealing"
             faultKillProbe "MUTANT_CLEAR_MASK_WHILE_NONEMPTY",
             faultKillProbe "MUTANT_STEAL_PINNED"]
 
+def_live_receipt modernRefinementPremises "refinement-premises"
+  sources: ["lib/_io#.scm" @@ "live:_io#.scm",
+            "lib/_os_io/generic-devices.inc" @@ "live:generic-devices-prem.inc",
+            "lib/_setup/vm-registry.inc" @@ "live:vm-registry-prem.inc",
+            "include/_gambit/vm_state.h.in" @@ "live:vm_state-prem.h.in"]
+  spec:    ("modern-design/code-bound-contracts/suite/premises.json" @@ "live:premises-json")
+  oracle:  ("modern-design/code-bound-contracts/lean/ModernAttackReplayMain.lean" @@ "live:premises-oracle")
+  digest:  "bundle:modern-c10-premises-v1"
+  probes:  [conformanceProbe "premise:p1-p5-whole-codebase",
+            faultKillProbe "MUTANT_PREMISE_RAW_CLOSE",
+            faultKillProbe "MUTANT_PREMISE_POST_UNLOCK_TIMEOUT",
+            faultKillProbe "MUTANT_PREMISE_DROP_KQUEUE_LOCK",
+            faultKillProbe "MUTANT_PREMISE_UNCLASSIFIED_GLOBAL",
+            faultKillProbe "MUTANT_PREMISE_SEALED_OVERLAY_BYPASS"]
+
 @[instance_reducible] private def modernGovernanceProtocol : Protocol Nat Bool where
   inv n := n ≤ 64
   authorized _ _ := True
@@ -174,12 +192,19 @@ def_code_protocol_suite (Nat, Bool)
   bind: modernWorkStealProtocol   entry: modernWorkStealingEntry
     require_probes: [faultKillProbe "MUTANT_CLEAR_MASK_WHILE_NONEMPTY",
                      faultKillProbe "MUTANT_STEAL_PINNED"]
+  bind: modernPremisesProtocol    entry: modernRefinementPremisesEntry
+    require_probes: [faultKillProbe "MUTANT_PREMISE_RAW_CLOSE",
+                     faultKillProbe "MUTANT_PREMISE_POST_UNLOCK_TIMEOUT",
+                     faultKillProbe "MUTANT_PREMISE_DROP_KQUEUE_LOCK",
+                     faultKillProbe "MUTANT_PREMISE_UNCLASSIFIED_GLOBAL",
+                     faultKillProbe "MUTANT_PREMISE_SEALED_OVERLAY_BYPASS"]
 }
 
 def_code_contract_suite modernDesignSuite
   entries: [modernConcSubstrateEntry, modernSyncBarrierEntry, modernIoReactorEntry,
             modernSchemeSmpEntry, modernVmRegistryResizeEntry,
-            modernEpochParkerAffinityEntry, modernWorkStealingEntry]
+            modernEpochParkerAffinityEntry, modernWorkStealingEntry,
+            modernRefinementPremisesEntry]
 
 /-! ## 2. Declarative `commandAdapters` Resolution (`LeanPoo 5137b62`) -/
 
@@ -339,5 +364,18 @@ theorem modern_all_c4_to_b3_backward_refutations_verified :
 #guard (parseRefuteSuiteManifestProtoE (
   "{\"targetTemplates\":{\"a\":{\"extends\":\"b\"},\"b\":{\"extends\":\"a\"}}," ++
   "\"targets\":[{\"name\":\"t1\",\"extends\":\"a\",\"spec\":\"s.qnt\",\"sources\":[\"a.c\"],\"implCmd\":\"/bin/sh\",\"implArgs\":[]}]}")).isOk == false
+
+/-! ## 5. Whole-Codebase Refinement Premise Gate & C4 `$sealed` Soundness (`LeanPoo 95ada55`) -/
+
+/-- Any blocking refinement premise violation (or vacuous 0-file rule) across
+Gambit's codebase fails BOTH `PremiseSuiteReport.blockingPassed` AND the
+unified `VerificationFeature` verdict (`soundPassed = false`). -/
+theorem modern_refinement_premise_gate_sound (r : PremiseSuiteReport)
+    (rr : PremiseRuleResult) (hMem : rr ∈ r.results)
+    (hBlocking : rr.rule.tier = .blocking)
+    (hFail : rr.passed = false) :
+    r.blockingPassed = false ∧ (VerificationFeature.toVerdict r).soundPassed = false :=
+  ⟨premiseSuite_blocking_rejects_any_violation r rr hMem hBlocking hFail,
+   premiseSuite_verdict_rejects_blocking_failure r rr hMem hBlocking hFail⟩
 
 end Gambit.ModernDesign.CodeBoundGovernance

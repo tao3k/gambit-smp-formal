@@ -1,6 +1,7 @@
 import LeanPoo.Verification.AdaptiveProfile
 import LeanPoo.Verification.AdversarialSearch
 import LeanPoo.Verification.ManifestProto
+import LeanPoo.Verification.RefinementPremises
 import ModernCodeBoundGovernance
 import ConcSubstrateBackwardRefutation
 import SyncBarrierBackwardRefutation
@@ -291,6 +292,12 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"[GAMBIT-MODERN-MANIFEST-ERROR] {err}"
         return 2
 
+  -- 0. Unified whole-codebase POO RefinementPremises gate (mandatory sealed contract)
+  let premisesOk ← runUnifiedSuitePremisesIO rootDir manifest
+  if !premisesOk then
+    IO.eprintln "[GAMBIT-MODERN-PREMISE-FAIL] whole-codebase refinement premises failed"
+    return 1
+
   let chosenProfileName := cfg.profileName.getD manifest.defaultProfile
   let allProfiles := manifest.profiles ++ modernAdaptiveProfiles
   let profile ←
@@ -412,8 +419,9 @@ def main (args : List String) : IO UInt32 := do
   let mut findings : List ExploratoryFinding := []
 
   for o in allOutcomes do
-    for l in o.stderrLines do IO.eprintln l
-    for l in o.stdoutLines do IO.println l
+    if !o.passed || !o.findings.isEmpty then
+      for l in o.stderrLines do IO.eprintln l
+      for l in o.stdoutLines do IO.println l
     if o.timing.peakRssMb > peakRss then peakRss := o.timing.peakRssMb
     timings := timings ++ [o.timing]
     findings := findings ++ o.findings

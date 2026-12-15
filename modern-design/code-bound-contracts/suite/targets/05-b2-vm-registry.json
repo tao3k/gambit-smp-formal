@@ -2,7 +2,10 @@
   "name": "b2-vm-registry",
   "extends": "gambit-formal-replay",
   "domain": "vm-registry-and-resize-transaction",
-  "domains": ["b2-vm", "vm-registry"],
+  "domains": [
+    "b2-vm",
+    "vm-registry"
+  ],
   "main": "vm_registry",
   "replaySrc": "replay_vm_registry_resize",
   "sources": [
@@ -14,20 +17,12 @@
     {
       "name": "inv-vm-registry-safe",
       "predicate": "safe",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-drained-primary",
       "predicate": "s.drained",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

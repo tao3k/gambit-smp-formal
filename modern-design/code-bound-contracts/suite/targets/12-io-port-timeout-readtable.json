@@ -1,11 +1,18 @@
 {
   "name": "io-port-timeout-and-readtable",
-  "extends": "gambit-scheme-smp",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-deep-goals"
+  ],
   "domain": "io-reactor",
-  "domains": ["b1-io", "tsan-hardening"],
+  "domains": [
+    "b1-io",
+    "tsan-hardening"
+  ],
   "main": "port_timeout_and_readtable",
   "scmTest": "09-io/smp_readtable_and_timeout_races.scm",
   "sources": [
+    "${self.gambitRoot}/lib/_io#.scm",
     "${self.gambitRoot}/lib/_io/predefined-ports-and-console.scm",
     "${self.gambitRoot}/lib/_io/tcp-server-ports.scm",
     "${self.gambitRoot}/lib/_io/device-close-and-buffers.scm"
@@ -14,20 +21,12 @@
     {
       "name": "inv-port-timeout-readtable-safe",
       "predicate": "invAll",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-concurrent-timeout-and-copy",
       "predicate": "copyRtChartableGen >= 2 and readerSnapVal >= 2 and invAll",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

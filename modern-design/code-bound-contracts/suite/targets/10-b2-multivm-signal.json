@@ -1,8 +1,15 @@
 {
   "name": "b2-multivm-signal-drain",
-  "extends": "gambit-scheme-smp",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-deep-goals"
+  ],
   "domain": "vm-registry-and-resize-transaction",
-  "domains": ["b2-vm", "vm-registry", "multivm"],
+  "domains": [
+    "b2-vm",
+    "vm-registry",
+    "multivm"
+  ],
   "main": "multivm_signal_and_drain",
   "scmTest": "06-thread/smp_vm_lifecycle_resize_stress.scm",
   "sources": [
@@ -14,20 +21,12 @@
     {
       "name": "inv-multivm-signal-safe",
       "predicate": "invAll",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-vm1-destroyed-vm0-signaled",
       "predicate": "vmPhase.get(1) == 3 and signalDeliveredTo.contains(0)",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 600,
-      "maxSteps": 20,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

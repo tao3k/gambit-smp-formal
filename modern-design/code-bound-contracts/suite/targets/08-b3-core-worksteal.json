@@ -2,7 +2,10 @@
   "name": "b3-core-worksteal",
   "extends": "gambit-scheme-smp",
   "domain": "work-stealing",
-  "domains": ["b3-sched", "work-stealing"],
+  "domains": [
+    "b3-sched",
+    "work-stealing"
+  ],
   "main": "core_btq_worksteal_arch",
   "scmTest": "06-thread/smp_worksteal_parker_stress.scm",
   "sources": [
@@ -14,20 +17,12 @@
     {
       "name": "inv-worksteal-all",
       "predicate": "invAll",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-unpinned-steal",
       "predicate": "stolenCount > 0",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

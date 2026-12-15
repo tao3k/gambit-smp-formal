@@ -2,7 +2,10 @@
   "name": "b1-native-device-monitor",
   "extends": "gambit-formal-replay",
   "domain": "io-reactor",
-  "domains": ["b1-io", "io-reactor"],
+  "domains": [
+    "b1-io",
+    "io-reactor"
+  ],
   "main": "native_device_monitor",
   "replaySrc": "replay_device_borrow_io",
   "sources": [
@@ -16,29 +19,17 @@
     {
       "name": "inv-device-monitor-safe",
       "predicate": "safe",
-      "mode": "refute",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "refute"
     },
     {
       "name": "reach-reaper-owner",
       "predicate": "s.owner == 2",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "reach"
     },
     {
       "name": "reach-cleanup-phase",
       "predicate": "s.cleaning",
-      "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 16,
-      "tier": "blocking"
+      "mode": "reach"
     }
   ]
 }

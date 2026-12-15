@@ -2,7 +2,10 @@
   "name": "c4-conc-substrate",
   "extends": "gambit-c-conc",
   "domain": "concurrency-substrate",
-  "domains": ["c4-conc", "concurrency-substrate"],
+  "domains": [
+    "c4-conc",
+    "concurrency-substrate"
+  ],
   "main": "concurrency_substrate_interleaving",
   "concTest": "test_conc_substrate",
   "sources": [
@@ -16,28 +19,19 @@
       "name": "inv-no-uaf-aba-priority-zombie",
       "predicate": "invAll",
       "mode": "refute",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 14,
-      "tier": "blocking"
+      "maxSteps": 14
     },
     {
       "name": "reach-gen-realloc-borrow",
       "predicate": "slot_gen > 1 and slot_borrows > 0",
       "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 14,
-      "tier": "blocking"
+      "maxSteps": 14
     },
     {
       "name": "reach-priority-contention",
       "predicate": "lo_holds_mutex and hi_waiting",
       "mode": "reach",
-      "step": "step",
-      "maxSamples": 400,
-      "maxSteps": 14,
-      "tier": "blocking"
+      "maxSteps": 14
     }
   ]
 }
