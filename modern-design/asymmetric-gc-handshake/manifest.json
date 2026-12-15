@@ -5,7 +5,7 @@
     "modern-design/asymmetric-gc-handshake/lean/AsymmetricHandshakeLaws.lean",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_gc_deep_protocols.qnt",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/slice2_interrupt_idle_dekker_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/interrupt_idle_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/sync_futex_tree_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt",
     "modern-design/asymmetric-gc-handshake/quint/gc_barrier_ulock_and_actor_tls_smp.qnt",

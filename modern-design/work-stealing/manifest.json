@@ -6,7 +6,7 @@
     "modern-design/work-stealing/lean/CoreBtqWorkStealingArch.lean",
     "modern-design/work-stealing/quint/core_btq_worksteal_arch.qnt",
     "modern-design/work-stealing/quint/heterogeneous_big_little_work_stealing_smp.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/cbmc/b3_epoch_parker_worksteal_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/epoch_parker_worksteal_pso.c",
     "modern-design/work-stealing/quint/fiber_direct_switch_lifo_smp.qnt",
     "modern-design/work-stealing/quint/fiber_fanout_batch_wake_and_adaptive_steal_smp.qnt",
     "modern-design/work-stealing/quint/fiber_p63_dispatch_pool_swap_smp.qnt",
@@ -34,7 +34,8 @@
     "modern-design/work-stealing/cbmc/fiber_steal_before_iopoll_and_cascade_wake_pso.c",
     "modern-design/work-stealing/cbmc/heterogeneous_big_little_steal_pso.c",
     "modern-design/work-stealing/cbmc/tokio_batch_steal_nursery_pso.c",
-    "modern-design/work-stealing/cbmc/work_stealing_chase_lev_cbmc.c"
+    "modern-design/work-stealing/cbmc/work_stealing_chase_lev_cbmc.c",
+    "modern-design/work-stealing/cbmc/bulk_rebalance_pso.c"
   ],
   "scan_files": [
     "lib/_thread/smp-time-and-queues.scm",
@@ -69,7 +70,7 @@
       "role": "lazy_self_cleaning_runq_nonempty_summary",
       "modeled_in": [
         "core_btq_worksteal_arch",
-        "b3_epoch_parker_worksteal_pso"
+        "epoch_parker_worksteal_pso"
       ]
     }
   ],

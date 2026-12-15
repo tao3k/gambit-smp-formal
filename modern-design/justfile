@@ -135,6 +135,7 @@ verify-cbmc-mutants-only:
     @just ffi-roots-and-oldgen-reclaim verify-cbmc-mutants
     @just fiber-channels verify-cbmc-mutants
     @just fiber-nurseries verify-cbmc-mutants
+    @just frame-activation-and-commit verify-cbmc-mutants
     @just gc-pacing-and-refc verify-cbmc-mutants
     @just generational-nursery verify-cbmc-mutants
     @just generators-and-unwind verify-cbmc-mutants
@@ -143,6 +144,7 @@ verify-cbmc-mutants-only:
     @just lxr-immix verify-cbmc-mutants
     @just multishot-replay-and-capabilities verify-cbmc-mutants
     @just parallel-futures verify-cbmc-mutants
+    @just rc-storage-and-grace verify-cbmc-mutants
     @just srfi-226-fibers verify-cbmc-mutants
     @just srfi-230 verify-cbmc-mutants
     @just vm-registry-and-resize-transaction verify-cbmc-mutants

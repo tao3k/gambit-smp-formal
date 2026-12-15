@@ -1,12 +1,12 @@
 {
-  "name": "b1-unified-fd-recycle",
+  "name": "io-unified-fd-recycle",
   "extends": [
     "gambit-scheme-smp",
     "gambit-deep-goals"
   ],
   "domain": "io-reactor",
   "domains": [
-    "b1-io",
+    "io-reactor",
     "io-reactor",
     "tsan-hardening"
   ],

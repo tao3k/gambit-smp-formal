@@ -1,10 +1,10 @@
 // -*- mode: quint -*-
-// Deep Mechanism-Level Specification (B3 Unified Refactoring):
+// Deep Mechanism-Level Specification (Unified Multi-Word Bitmap + Epoch Parker):
 // True Multi-Word Runqueue Bitmap (>64 cores, zero `hi_` counter drift) +
 // Single-Atomic `vm->work_parker_word` (`___conc_work_park_*` Dekker epoch+waiters)
 // Directly Wired Into Idle Processor Parking & Sync/Resize Wakeup!
 //
-// Eliminates ALL 3 architectural gaps identified in Vyzo-grade audit:
+// Eliminates ALL 3 architectural gaps identified in adversarial concurrency audit:
 //   1. Replaces single-word `runq_nonempty_mask_` + fragile `runq_nonempty_hi_`
 //      counter with uniform multi-word bitmap `runq_nonempty_bits_[id / W]`.
 //   2. Replaces O(N) `##vm-enqueue-epoch-sum` scan over per-processor slot 15
@@ -13,7 +13,7 @@
 //      `___conc_work_notify_one` / `___conc_work_notify_all` directly into the
 //      pure-idle processor wait path (zero global `vm` spinlock contention!).
 
-module unified_b3_parker_bitmap {
+module unified_parker_bitmap {
   // Representative multi-word processors:
   //   proc 0 -> word 0, bit 0
   //   proc 1 -> word 0, bit 1

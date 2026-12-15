@@ -1,9 +1,9 @@
 {
-  "name": "b3-core-worksteal",
+  "name": "worksteal-core",
   "extends": "gambit-scheme-smp",
   "domain": "work-stealing",
   "domains": [
-    "b3-sched",
+    "parker-sched",
     "work-stealing"
   ],
   "main": "core_btq_worksteal_arch",

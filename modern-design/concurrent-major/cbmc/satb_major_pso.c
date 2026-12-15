@@ -4,12 +4,12 @@
  *   CAS SATB + Atomic Weak-Clear-Before-Sweep (refining concurrent_major_satb_v2.qnt).
  *
  * Safe build:
- *   cbmc --mm pso -DUSE_SATB_GUARD=1 slice2_satb_major_pso.c
+ *   cbmc --mm pso -DUSE_SATB_GUARD=1 satb_major_pso.c
  * Mutant killer builds (ALL 4 must FAIL verification):
- *   cbmc --mm pso -DUSE_SATB_GUARD=0 slice2_satb_major_pso.c
- *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_CLEAR=1 slice2_satb_major_pso.c
- *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_READ_BARRIER=1 slice2_satb_major_pso.c
- *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_LOCAL_MARK_FLUSH=1 slice2_satb_major_pso.c
+ *   cbmc --mm pso -DUSE_SATB_GUARD=0 satb_major_pso.c
+ *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_CLEAR=1 satb_major_pso.c
+ *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_WEAK_READ_BARRIER=1 satb_major_pso.c
+ *   cbmc --mm pso -DUSE_SATB_GUARD=1 -DMUTANT_SKIP_LOCAL_MARK_FLUSH=1 satb_major_pso.c
  */
 #include <assert.h>
 #include <stdint.h>

@@ -4,7 +4,7 @@
     "modern-design/frame-activation-and-commit/lean/FrameActivationCommitLaws.lean",
     "modern-design/frame-activation-and-commit/quint/frame_activation_commit_interleaving.qnt",
     "modern-design/frame-activation-and-commit/quint/unified_framespec_authority.qnt",
-    "modern-design/frame-activation-and-commit/cbmc/slice1_framespec_authority_pso.c",
+    "modern-design/frame-activation-and-commit/cbmc/framespec_authority_pso.c",
     "modern-design/frame-activation-and-commit/quint/frame_chunk_coverage.qnt",
     "modern-design/frame-activation-and-commit/quint/frame_contract.qnt",
     "modern-design/frame-activation-and-commit/quint/frame_publish_seal.qnt",

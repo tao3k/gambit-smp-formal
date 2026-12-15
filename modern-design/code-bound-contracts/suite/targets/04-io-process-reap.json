@@ -1,9 +1,9 @@
 {
-  "name": "b1-process-reap-custody",
+  "name": "io-process-reap-custody",
   "extends": "gambit-scheme-smp",
   "domain": "io-reactor",
   "domains": [
-    "b1-io",
+    "io-reactor",
     "io-reactor"
   ],
   "main": "smp_process_reap_custody",

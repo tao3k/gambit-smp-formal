@@ -15,7 +15,11 @@
 #include <stddef.h>
 
 #ifndef USE_RUNNING_STATE_GATE
+#ifdef MUTANT_NO_RUNNING_STATE_GATE
+#define USE_RUNNING_STATE_GATE 0
+#else
 #define USE_RUNNING_STATE_GATE 1
+#endif
 #endif
 
 static int add_aligned16_slice(size_t *offset, size_t count, size_t elem_size) {
@@ -80,8 +84,13 @@ static int gc_select_adaptive_workers(
     int all_loans_safe) {
   if (requested > 0)
     return (requested < active_n) ? requested : active_n;
+#ifdef MUTANT_SKIP_LOAN_SAFETY_FALLBACK
+  if (active_n <= 1 || half_cap == 0)
+    return active_n;
+#else
   if (active_n <= 1 || !all_loans_safe || half_cap == 0)
     return active_n;
+#endif
   size_t copy_demand = 1u + (small_words / half_cap) + large_count;
   size_t demand = copy_demand;
   if (parallel_demand > 0 && (size_t)parallel_demand > demand)

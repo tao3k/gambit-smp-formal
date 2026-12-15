@@ -9,7 +9,11 @@
 #include <stdint.h>
 
 #ifndef USE_GUARD
+#ifdef MUTANT_NONATOMIC_YOUNG_MARK_CLAIM
+#define USE_GUARD 0
+#else
 #define USE_GUARD 1
+#endif
 #endif
 
 typedef intptr_t word_t;
@@ -84,7 +88,11 @@ int main(void) {
   int dead_is_foreign = 1;
   if (dead_mark == -1 && dead_refcount == 0) {
     if (dead_is_foreign) {
+#ifdef MUTANT_INLINE_STW_FOREIGN_RELEASE
+      inline_stw_release++;
+#else
       deferred_foreign++;
+#endif
     }
   }
   assert(deferred_foreign == 1);

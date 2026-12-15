@@ -8,8 +8,8 @@
  *   - lib/os_dyn.c: ___dyn_cohort_pin / ___dyn_cohort_unpin / cleanup_dynamic_load
  *
  * Verification commands:
- *   cbmc --mm pso -DUSE_GUARD=1 slice1_framespec_authority_pso.c  (MUST PASS)
- *   cbmc --mm pso -DUSE_GUARD=0 slice1_framespec_authority_pso.c  (MUST FAIL / kill mutant)
+ *   cbmc --mm pso -DUSE_GUARD=1 framespec_authority_pso.c  (MUST PASS)
+ *   cbmc --mm pso -DUSE_GUARD=0 framespec_authority_pso.c  (MUST FAIL / kill mutant)
  */
 
 #include <assert.h>
@@ -49,7 +49,7 @@ static void loader_setup_and_publish(void) {
   ofd_table_header = (1ULL << 16) | (24ULL << 2) | RETI;
   lbl_descr = 0x10000ULL; /* aligned pointer (low 2 bits == 0, non-IFD) */
 
-#if USE_GUARD
+#if USE_GUARD && !defined(MUTANT_DROP_OFD_PUBLISH_FENCE)
   /* Release fence before publishing module to peer processors */
   __CPROVER_fence("WWfence", "RWfence");
 #endif
@@ -58,7 +58,7 @@ static void loader_setup_and_publish(void) {
 
 static void mutator_capture_and_scan(void) {
   int pub = module_published;
-#if USE_GUARD
+#if USE_GUARD && !defined(MUTANT_DROP_OFD_PUBLISH_FENCE)
   __CPROVER_fence("RRfence", "RWfence");
 #endif
   if (pub) {
@@ -89,7 +89,7 @@ static void mutator_capture_and_scan(void) {
 }
 
 static void unloader_try_dlclose(void) {
-#if USE_GUARD
+#if USE_GUARD && !defined(MUTANT_UNLOAD_WITHOUT_COHORT_PIN_CHECK)
   /* Refuse unload while any captured continuation cohort pin is held */
   __CPROVER_atomic_begin();
   if (cohort_pin_count == 0) {

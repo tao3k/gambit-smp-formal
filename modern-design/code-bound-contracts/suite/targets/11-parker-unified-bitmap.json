@@ -1,16 +1,16 @@
 {
-  "name": "b3-unified-parker-bitmap",
+  "name": "parker-unified-bitmap",
   "extends": [
     "gambit-scheme-smp",
     "gambit-deep-goals"
   ],
   "domain": "heterogeneous-parker-and-affinity",
   "domains": [
-    "b3-sched",
+    "parker-sched",
     "work-stealing",
     "parker"
   ],
-  "main": "unified_b3_parker_bitmap",
+  "main": "unified_parker_bitmap",
   "scmTest": "06-thread/smp_worksteal_parker_stress.scm",
   "sources": [
     "${self.gambitRoot}/lib/_conc/futex.h",
@@ -19,7 +19,7 @@
   ],
   "adversarialGoals": [
     {
-      "name": "inv-unified-b3-parker-bitmap",
+      "name": "inv-unified-parker-bitmap",
       "predicate": "invAll",
       "mode": "refute"
     },

@@ -4,11 +4,11 @@
   "formal_artifacts": [
     "modern-design/heterogeneous-parker-and-affinity/lean/HeterogeneousSchedulingLaws.lean",
     "modern-design/heterogeneous-parker-and-affinity/lean/EpochParkerAndAffinityArch.lean",
-    "modern-design/heterogeneous-parker-and-affinity/lean/B3BackwardRefutation.lean",
+    "modern-design/heterogeneous-parker-and-affinity/lean/ParkerBitmapBackwardRefutation.lean",
     "modern-design/heterogeneous-parker-and-affinity/quint/epoch_parker_affinity_arch.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/hetero_straggler_parker_txfast_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/cbmc/b3_epoch_parker_worksteal_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/epoch_parker_worksteal_pso.c",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p67_hetero_dual_tier_parker_steal_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p68_affinity_inbox_directed_parker_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p69_active_affinity_inline_inbox_sem_smp.qnt",
@@ -25,7 +25,7 @@
     "modern-design/heterogeneous-parker-and-affinity/lean/HeteroStragglerParkerTxfastRefinement.lean",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing_ext.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/quint/unified_b3_parker_bitmap.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/unified_parker_bitmap.qnt",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p77_affinity_timer_inline_scan_pso.c",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p79_preblock_repoll_inbox_fairness_pso.c",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p90_wake_cascade_deep_idle_pso.c",
@@ -56,7 +56,7 @@
       "role": "monotonic_epoch_dekker_parker",
       "modeled_in": [
         "epoch_parker_affinity_arch",
-        "B3BackwardRefutation",
+        "ParkerBitmapBackwardRefutation",
         "MUTANT_DROP_PARKER_DEKKER_FENCE",
         "MUTANT_SKIP_EPOCH_RECHECK"
       ]

@@ -100,7 +100,7 @@ static inline void ___GC_WRITE_BARRIER(
 
 1. *Asymmetric Handshake Cut* (=asymmetric-gc-handshake=): Coordinator advances
    the handshake epoch and interrupts active mutators via Dekker =stack_trip=
-   (=slice2_interrupt_idle_dekker_pso.c=). Parked FFI threads and idle cores do
+   (=interrupt_idle_dekker_pso.c=). Parked FFI threads and idle cores do
    not stall the barrier; their roots are accessed via pinned receipts.
 2. *Young-Only Section Preparation*: Mature sections preserve
    =gc_src_offset == active_offset= and =scan_end_words == mature_words= across
@@ -159,6 +159,6 @@ sequenceDiagram
 |---|---|
 | [[file:../../modern-design/generational-nursery/README.org][generational-nursery]] | Guard-page burst arithmetic (=GuardPublication.lean=), split escape-on-publish & write barrier (=GenerationalNurseryAndBarrier.lean=), =NativeScopeGate= (=NativeScopeGate.lean=), 3 backward-search attack refutations (=NurseryBarrierBackwardRefutation.lean=), 8 Quint specs, 2 CBMC PSO harnesses |
 | [[file:../../modern-design/ffi-roots-and-oldgen-reclaim/README.org][ffi-roots-and-oldgen-reclaim]] | FFI worker-domain root slot partition & old-gen reclamation (=OldGenPartitionAndReclaimLaws.lean=), direct binding & FFI park PSO (=direct_binding_and_ffi_park_pso.c=, 4/4 mutants killed) |
-| [[file:../../modern-design/rc-storage-and-grace/README.org][rc-storage-and-grace]] | =___rc_header= refcount storage, grace-period reclamation, and still-object CAS claim (=RcStorageGraceLaws.lean=, =wave_a_still_cas_claim_pso.c=) |
-| [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] | Asymmetric handshake epoch progression, Dekker interrupt-idle wakeup (=AsymmetricHandshakeLaws.lean=, =SyncBarrierBackwardRefutation.lean=, =slice2_interrupt_idle_dekker_pso.c=) |
+| [[file:../../modern-design/rc-storage-and-grace/README.org][rc-storage-and-grace]] | =___rc_header= refcount storage, grace-period reclamation, and still-object CAS claim (=RcStorageGraceLaws.lean=, =still_cas_claim_pso.c=) |
+| [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] | Asymmetric handshake epoch progression, Dekker interrupt-idle wakeup (=AsymmetricHandshakeLaws.lean=, =SyncBarrierBackwardRefutation.lean=, =interrupt_idle_dekker_pso.c=) |
 | [[file:../../modern-design/allocation-ticket-and-capture/README.org][allocation-ticket-and-capture]] | Allocation ticket handoff & capture guard custody (=AllocationTicketCaptureLaws.lean=) |

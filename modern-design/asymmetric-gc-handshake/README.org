@@ -69,7 +69,7 @@ sequenceDiagram
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
-| [[file:cbmc/slice2_interrupt_idle_dekker_pso.c][=slice2_interrupt_idle_dekker_pso.c=]] | 2 threads, 3 PSO fences | 2 | =USE_CARD_RELEASE=0=, =USE_DEKKER_FENCE=0= |
+| [[file:cbmc/interrupt_idle_dekker_pso.c][=interrupt_idle_dekker_pso.c=]] | 2 threads, 3 PSO fences | 2 | =USE_CARD_RELEASE=0=, =USE_DEKKER_FENCE=0= |
 | [[file:cbmc/sync_futex_tree_dekker_pso.c][=sync_futex_tree_dekker_pso.c=]] | 3 threads, 4 PSO fences, 7 atomic blocks | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_PLAIN_GCHT_CLEAR=, =MUTANT_SKIP_WAITER_COUNT= |
 
 * Verification Commands

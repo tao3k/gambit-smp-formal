@@ -3,7 +3,7 @@ import LeanPoo.Verification.BackwardSearch
 
 /-!
   Phase 3 Kernel-Verified BackwardSearch Refutations & Live Attack-Trace Export
-  (`Gambit.ModernDesign.B3BackwardRefutation`).
+  (`Gambit.ModernDesign.ParkerBitmapBackwardRefutation`).
 
   Uses `LeanPoo.Verification.BackwardSearch` (and `5137b62` JSON attack export)
   to:
@@ -17,7 +17,7 @@ import LeanPoo.Verification.BackwardSearch
        via `LeanPoo.Verification.runBackwardRefutationCheck`!
 -/
 
-namespace Gambit.ModernDesign.B3BackwardRefutation
+namespace Gambit.ModernDesign.ParkerBitmapBackwardRefutation
 
 open LeanPoo.Verification
 
@@ -459,4 +459,4 @@ theorem unified_b3_skip_epoch_refuted :
      | _ => false) = true := by
   decide
 
-end Gambit.ModernDesign.B3BackwardRefutation
+end Gambit.ModernDesign.ParkerBitmapBackwardRefutation

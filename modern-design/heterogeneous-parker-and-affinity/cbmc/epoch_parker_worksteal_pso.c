@@ -5,7 +5,7 @@
  *   - B2<->B3 STW shrink unlink_retiring_processor_deq idle_count conservation
  *
  * Positive proof (0 mutants):
- *   cbmc --mm pso b3_epoch_parker_worksteal_pso.c
+ *   cbmc --mm pso epoch_parker_worksteal_pso.c
  *
  * 4 Killed Negative Mutants (each MUST trigger VERIFICATION FAILED):
  *   -DMUTANT_DROP_PARKER_DEKKER_FENCE

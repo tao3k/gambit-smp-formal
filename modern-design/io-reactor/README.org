@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_io_reactor_and_typed_device_custody= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (16 modules, 176 theorems) · Quint (59 specs) · CBMC PSO (26 harnesses, 285 asserts, 163 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (16 modules, 176 theorems) · Quint (59 specs) · CBMC PSO (27 harnesses, 290 asserts, 163 negative mutant toggles)
 - *Production Sources*: =include/_gambit/memory_state.h.in=, =lib/_c_intf/scm-to-c-integers.inc=, =lib/_os_io/device-groups.inc=, =lib/_os_io/select-reactor.inc=, =lib/_os_io/generic-devices.inc=, =lib/_os_io/device-close-and-select.inc=, =lib/_os_io/device-open-core.inc=, =lib/_os_io/device-open-net-dir.inc=, =lib/_os_io/device-select-loop.inc=, =lib/_os_io/module-setup.inc=, =lib/_os_io/process-spawn.inc=, =lib/_os_tty/module-setup.inc=, =lib/os.h=, =lib/os_io.h=, =lib/os_tty.h=
 - *Tracked Entry Symbols*: =___device_borrow_from_foreign=, =___os_condvar_select=, =sigchld_pending=, =DEVICE_STAGE_LOAD=, =reactor_ensure_open=, =next_device_gen=, =___SELECT_FD_ISSET=
 
@@ -183,6 +183,7 @@ sequenceDiagram
 | [[file:cbmc/fiber_p89_unified_reactor_timer_spsc_pso.c][=fiber_p89_unified_reactor_timer_spsc_pso.c=]] | 3 threads, 4 PSO fences, 22 atomic blocks | 11 | =MUTANT_LOW32_ONLY_INBOX=, =MUTANT_NO_COVER_SHARD_CAS=, =MUTANT_NO_POP_SEQ_CST=, =MUTANT_NO_PUSH_SEQ_CST=, =MUTANT_NO_RECHECK_AFTER_CLEAR=, (+4 more) |
 | [[file:cbmc/fiber_persistent_rt_and_c_dekker_io_pso.c][=fiber_persistent_rt_and_c_dekker_io_pso.c=]] | 6 threads, 4 PSO fences, 9 atomic blocks | 7 | =MUTANT_POLLER_RELAXED_DEKKER=, =MUTANT_POLLER_SKIP_GEN_INC=, =MUTANT_READER_CLEAR_OTHER_WAITER=, =MUTANT_RT_BOOLEAN_EPOCH_ABA=, =MUTANT_RT_EARLY_EXIT=, (+1 more) |
 | [[file:cbmc/fiber_sharded_io_reactor_pso.c][=fiber_sharded_io_reactor_pso.c=]] | 3 threads, 2 PSO fences | 4 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+1 more) |
+| [[file:cbmc/fused_io_park_blocking_handoff_pso.c][=fused_io_park_blocking_handoff_pso.c=]] | sequential/bounds | 5 | — |
 | [[file:cbmc/select_reactor_custody_pso.c][=select_reactor_custody_pso.c=]] | 2 threads, 2 PSO fences, 1 atomic blocks | 11 | =MUTANT_DROP_CLOSE_GEN_BUMP=, =MUTANT_DROP_FD_BOUNDS_CHECK=, =MUTANT_DROP_FORK_PID_RESET=, =MUTANT_DROP_GEN_CHECK= |
 
 * Verification Commands

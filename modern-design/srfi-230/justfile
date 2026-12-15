@@ -9,11 +9,13 @@ verify: verify-lean verify-quint-tlc verify-cbmc verify-mutants
     @echo "[DOMAIN-PASS] modern-design/srfi-230 verified."
 
 verify-lean out_dir="":
-    @echo "--- Lean 4 (srfi-230): Srfi230AtomicsAndNursery ---"
+    @echo "--- Lean 4 (srfi-230): Srfi230AtomicsAndNursery + Srfi230AtomicsChaseLevRefinement ---"
     @if [ -n "{{out_dir}}" ]; then \
       LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/Srfi230AtomicsAndNursery.olean" lean/Srfi230AtomicsAndNursery.lean; \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/Srfi230AtomicsChaseLevRefinement.olean" lean/Srfi230AtomicsChaseLevRefinement.lean; \
     else \
       "{{LEAN}}" lean/Srfi230AtomicsAndNursery.lean; \
+      "{{LEAN}}" lean/Srfi230AtomicsChaseLevRefinement.lean; \
     fi
 
 verify-quint-tlc:

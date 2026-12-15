@@ -1,9 +1,9 @@
 {
-  "name": "b2-vm-resize-tx",
+  "name": "vm-resize-tx",
   "extends": "gambit-scheme-smp",
   "domain": "vm-registry-and-resize-transaction",
   "domains": [
-    "b2-vm",
+    "vm-registry",
     "vm-resize"
   ],
   "main": "vm_resize_transaction",

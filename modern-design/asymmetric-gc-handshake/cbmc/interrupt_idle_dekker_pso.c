@@ -9,11 +9,11 @@
  *      STW `collect_minor_card_hints`.
  *
  * Safe build (MUST PASS with 0 failures):
- *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=1 slice2_interrupt_idle_dekker_pso.c
+ *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=1 interrupt_idle_dekker_pso.c
  * Mutant killer builds (ALL 3 MUST FAIL verification):
- *   cbmc --mm pso -DUSE_DEKKER_FENCE=0 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=1 slice2_interrupt_idle_dekker_pso.c
- *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=0 -DUSE_CARD_RELEASE=1 slice2_interrupt_idle_dekker_pso.c
- *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=0 slice2_interrupt_idle_dekker_pso.c
+ *   cbmc --mm pso -DUSE_DEKKER_FENCE=0 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=1 interrupt_idle_dekker_pso.c
+ *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=0 -DUSE_CARD_RELEASE=1 interrupt_idle_dekker_pso.c
+ *   cbmc --mm pso -DUSE_DEKKER_FENCE=1 -DCHECK_PENDING_INTR=1 -DUSE_CARD_RELEASE=0 interrupt_idle_dekker_pso.c
  */
 #include <assert.h>
 #include <stdint.h>

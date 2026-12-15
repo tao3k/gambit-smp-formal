@@ -6,7 +6,7 @@
   ],
   "domain": "io-reactor",
   "domains": [
-    "b1-io",
+    "io-reactor",
     "tsan-hardening"
   ],
   "main": "port_timeout_and_readtable",

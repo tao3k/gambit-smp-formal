@@ -11,13 +11,9 @@ verify-quint-loaded:
     ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/concurrency-substrate/quint --root ../..
 
 verify-cbmc:
-    "{{CBMC}}" --mm pso cbmc/conc_futex_parker_pso.c
+    @echo "=== [POS] CBMC Weak-Memory PSO (concurrency-substrate) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos --workers 4
 
 verify-cbmc-mutants:
-    @if "{{CBMC}}" --mm pso -DMUTANT_WEAK_DEKKER cbmc/conc_futex_parker_pso.c >/dev/null 2>&1; then \
-      echo "FAIL: MUTANT_WEAK_DEKKER was not caught!"; exit 1; \
-    fi
-    @if "{{CBMC}}" --mm pso -DMUTANT_SKIP_WAITER_BIT cbmc/conc_futex_parker_pso.c >/dev/null 2>&1; then \
-      echo "FAIL: MUTANT_SKIP_WAITER_BIT was not caught!"; exit 1; \
-    fi
-    @echo "[PASS] concurrency-substrate CBMC PSO mutants (2/2) caught."
+    @echo "=== [NEG] CBMC PSO Mutants (concurrency-substrate) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants --workers 4

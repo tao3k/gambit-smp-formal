@@ -1,9 +1,9 @@
 {
-  "name": "b1-native-device-monitor",
+  "name": "io-native-device-monitor",
   "extends": "gambit-formal-replay",
   "domain": "io-reactor",
   "domains": [
-    "b1-io",
+    "io-reactor",
     "io-reactor"
   ],
   "main": "native_device_monitor",

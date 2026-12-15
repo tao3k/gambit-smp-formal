@@ -5,8 +5,12 @@ CBMC := env("CBMC", "cbmc")
 verify: verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (rc-storage-and-grace): wave_a_still_cas_claim_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/wave_a_still_cas_claim_pso.c
+    @echo "=== [POS] CBMC Weak-Memory PSO (rc-storage-and-grace) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos --workers 4
+
+verify-cbmc-mutants:
+    @echo "=== [NEG] CBMC PSO Mutants (rc-storage-and-grace) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants --workers 4
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only rc_storage_grace_interleaving --root ../..
@@ -14,8 +18,10 @@ verify-quint-tlc:
 verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only rc_storage_grace_interleaving --root ../..
 
-verify-mutants:
+verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only rc_storage_grace_interleaving --root ../..
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
 
 verify-quint-loaded:
     ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/rc-storage-and-grace/quint --root ../..

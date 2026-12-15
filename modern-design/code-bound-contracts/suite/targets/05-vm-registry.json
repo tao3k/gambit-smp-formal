@@ -1,9 +1,9 @@
 {
-  "name": "b2-vm-registry",
+  "name": "vm-registry",
   "extends": "gambit-formal-replay",
   "domain": "vm-registry-and-resize-transaction",
   "domains": [
-    "b2-vm",
+    "vm-registry",
     "vm-registry"
   ],
   "main": "vm_registry",

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =dynamic_vm_domains= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 37 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 20 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (2 modules, 37 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 20 asserts, 3 negative mutant toggles)
 - *Production Sources*: =lib/_setup/vm-registry.inc=
 - *Tracked Entry Symbols*: =vm_compute_processor_capacity=
 
@@ -56,7 +56,7 @@
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
-| [[file:cbmc/dynamic_vm_domains_cbmc.c][=dynamic_vm_domains_cbmc.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 20 | =USE_RUNNING_STATE_GATE=0= |
+| [[file:cbmc/dynamic_vm_domains_cbmc.c][=dynamic_vm_domains_cbmc.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 20 | =MUTANT_NO_RUNNING_STATE_GATE=, =MUTANT_SKIP_LOAN_SAFETY_FALLBACK=, =USE_RUNNING_STATE_GATE=0= |
 
 * Verification Commands
 

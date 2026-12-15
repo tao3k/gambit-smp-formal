@@ -215,7 +215,7 @@
     },
     {
       "name": "p4b-vm-registry-unified-on-conc-prologue",
-      "domain": "b2-vm-registry",
+      "domain": "vm-registry",
       "extends": "c-runtime",
       "roots": ["lib/_setup/vm-registry.inc"],
       "kind": "forbidPattern",
@@ -426,7 +426,7 @@
     },
     {
       "name": "p9c-device-borrow-guards-foreign-subtype",
-      "domain": "b1-io",
+      "domain": "io-reactor",
       "extends": "c-runtime",
       "roots": ["lib/_os_io/device-close-and-select.inc"],
       "kind": "requireAllTokens",
@@ -465,7 +465,7 @@
     },
     {
       "name": "p10c-device-select-guards-null-borrow",
-      "domain": "b1-io",
+      "domain": "io-reactor",
       "extends": "c-runtime",
       "roots": ["lib/_os_io/generic-devices.inc"],
       "kind": "requireAllTokens",
@@ -476,7 +476,7 @@
     },
     {
       "name": "p11-all-device-borrow-callsites-check-null",
-      "domain": "b1-io",
+      "domain": "io-reactor",
       "extends": "c-runtime",
       "roots": ["lib/_os_io", "lib/_os_tty"],
       "kind": "callsiteMustGuard",

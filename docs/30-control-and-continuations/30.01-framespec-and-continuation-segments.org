@@ -32,7 +32,7 @@ capture/restore (=lib/_kernel.scm=, =lib/_thread.scm=), and debugger/serializer
 | =cfs= vs =F= | Compiled frame size =cfs= (logical Scheme slots) strictly distinguished from physical allocated frame size =F= (including alignment/return-address overhead) |
 | =return_kind= | Explicit =RETN= (normal return) vs =RETI= (internal/interrupt return) tag governing callback vs recursive-return live masks |
 | =live_mask= & =raw_f64_mask= | Exact bitmask of live tagged Scheme pointer slots vs unboxed raw =F64= slots; unboxed =F64= slots and dead GVM argument registers (=___R2..___R4=) are scrubbed before =___JUMPEXTPRM= so =___POLL=/=___PUSH_REGS= never spills stale roots |
-| *Slot Index Bijection* | Logical slot =i in [1..F]= maps bijectively to physical frame word offset =F + 1 - i= (=FrameActivationCommitLaws.lean=, =slice1_framespec_authority_pso.c=) |
+| *Slot Index Bijection* | Logical slot =i in [1..F]= maps bijectively to physical frame word offset =F + 1 - i= (=FrameActivationCommitLaws.lean=, =framespec_authority_pso.c=) |
 | *Outline Lifecycle* | Explicit =UnresolvedOutline -> BoundOutline= setup transition guaranteeing no unlinked module frame descriptor is ever scanned |
 
 * Component 2: Continuation Segments, Chunk Restore & Stack Watermarks
@@ -112,7 +112,7 @@ under concurrent remote one-shot steals (=FiberP98StackWrapReclaimProof.lean=,
 
 | Domain | Mathematical Model & Discharged Obligations |
 |---|---|
-| [[file:../../modern-design/frame-activation-and-commit/README.org][frame-activation-and-commit]] | Canonical =FrameSpec=/=PointId= authority, =i -> F+1-i= slot bijection, commit admission (=FrameActivationCommitLaws.lean=, =unified_framespec_authority.qnt=, =slice1_framespec_authority_pso.c=) |
+| [[file:../../modern-design/frame-activation-and-commit/README.org][frame-activation-and-commit]] | Canonical =FrameSpec=/=PointId= authority, =i -> F+1-i= slot bijection, commit admission (=FrameActivationCommitLaws.lean=, =unified_framespec_authority.qnt=, =framespec_authority_pso.c=) |
 | [[file:../../modern-design/continuation-restore-and-guards/README.org][continuation-restore-and-guards]] | Monotonic =ContinuationSegments=, restore admission guards, multi-frame chunk restore & all-frame SATB shading (=ContinuationRestoreGuardsLaws.lean=, =ContinuationSegments.lean=, =chunk_restore_tail_marks_pso.c=, 6/6 mutants killed) |
 | [[file:../../modern-design/frame-cursor-and-roots/README.org][frame-cursor-and-roots]] | Frame cursor iteration & root extraction soundness (=FrameCursorRootsLaws.lean=) |
 | [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | Circular stack wrap & cross-carrier active floor reclaim (=FiberP98StackWrapReclaimProof.lean=, =fiber_p98_stack_wrap_reclaim_pso.c=) |

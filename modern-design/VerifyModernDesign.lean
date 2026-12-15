@@ -247,6 +247,7 @@ import TicketLockBackoffRefinement
 import VmLifecycleClosureRefinement
 import VmRegistryRefinement
 import VyukovMpmcChannelRefinement
+import Srfi230AtomicsChaseLevRefinement
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -1493,3 +1494,17 @@ import VyukovMpmcChannelRefinement
 #print axioms GambitSMP.VyukovMpmcChannel.vyukov_dekker_no_lost_wakeup
 #print axioms GambitSMP.VyukovMpmcChannel.fk_pool_recycle_disjoint_and_clean
 #print axioms GambitSMP.VyukovMpmcChannel.nursery_abort_graft_runs_after_before_done
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.fxbox_add_preserves_tag
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.fxbox_sub_preserves_tag
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.fxbox_and_preserves_tag
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.fxbox_ior_preserves_tag
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.fxbox_xor_preserves_tag
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.srfi230_exchange_shades_overwritten_mature
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.srfi230_exchange_marks_card_on_young
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.srfi230_cas_success_shades_and_marks
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.srfi230_cas_failure_preserves_state
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.srfi230_atomic_pair_zero_tear
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.chase_lev_last_item_cas_exclusive
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.chase_lev_ring_indices_disjoint
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.chase_lev_grow_indices_disjoint
+#print axioms Gambit.ModernDesign.Srfi230AtomicsChaseLev.chase_lev_task_conservation

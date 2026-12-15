@@ -5,8 +5,12 @@ CBMC := env("CBMC", "cbmc")
 verify: verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (frame-activation-and-commit): slice1_framespec_authority_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/slice1_framespec_authority_pso.c
+    @echo "=== [POS] CBMC Weak-Memory PSO (frame-activation-and-commit) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos --workers 4
+
+verify-cbmc-mutants:
+    @echo "=== [NEG] CBMC PSO Mutants (frame-activation-and-commit) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants --workers 4
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only frame_activation_commit_interleaving --root ../..
@@ -14,8 +18,10 @@ verify-quint-tlc:
 verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only frame_activation_commit_interleaving --root ../..
 
-verify-mutants:
+verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only frame_activation_commit_interleaving --root ../..
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
 
 verify-quint-loaded:
     ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/frame-activation-and-commit/quint --root ../..

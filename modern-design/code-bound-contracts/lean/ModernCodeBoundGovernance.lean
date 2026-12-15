@@ -11,7 +11,7 @@ import ConcSubstrateBackwardRefutation
 import SyncBarrierBackwardRefutation
 import ReactorBackwardRefutation
 import VmRegistryBackwardRefutation
-import B3BackwardRefutation
+import ParkerBitmapBackwardRefutation
 import CoreBtqWorkStealingArch
 
 /-!
@@ -120,7 +120,7 @@ def_live_receipt modernEpochParkerAffinity "heterogeneous-parker-and-affinity"
   spec:    ("modern-design/heterogeneous-parker-and-affinity/quint/epoch_parker_affinity_arch.qnt" @@ "live:b3-parker-spec")
   oracle:  ("modern-design/heterogeneous-parker-and-affinity/manifest.json" @@ "live:b3-parker-oracle")
   digest:  "bundle:modern-c10-parker-affinity-v1"
-  probes:  [conformanceProbe "cbmc-pso:b3_epoch_parker_worksteal_pso",
+  probes:  [conformanceProbe "cbmc-pso:epoch_parker_worksteal_pso",
             faultKillProbe "MUTANT_DROP_ENQUEUE_TO_EPOCH_RELEASE",
             faultKillProbe "MUTANT_DROP_PARKER_DEKKER_FENCE",
             faultKillProbe "MUTANT_SKIP_EPOCH_RECHECK",
@@ -136,7 +136,7 @@ def_live_receipt modernWorkStealing "work-stealing"
   spec:    ("modern-design/work-stealing/quint/core_btq_worksteal_arch.qnt" @@ "live:b3-ws-spec")
   oracle:  ("modern-design/work-stealing/manifest.json" @@ "live:b3-ws-oracle")
   digest:  "bundle:modern-c10-worksteal-v1"
-  probes:  [conformanceProbe "cbmc-pso:b3_epoch_parker_worksteal_pso",
+  probes:  [conformanceProbe "cbmc-pso:epoch_parker_worksteal_pso",
             faultKillProbe "MUTANT_CLEAR_MASK_WHILE_NONEMPTY",
             faultKillProbe "MUTANT_STEAL_PINNED"]
 
@@ -325,14 +325,14 @@ theorem modern_all_c4_to_b3_backward_refutations_verified :
       (ProbeObservation.satisfied "bundle:modern-c8-io-reactor-v1") = true ∧
     (GambitModern.VmRegistryResize.BackwardRefutation.vmRegistryBackwardProbes "bundle:modern-c9-vm-registry-v1").all
       (ProbeObservation.satisfied "bundle:modern-c9-vm-registry-v1") = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3ShrinkDriftMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3MaskMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3PinnedStealMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3DropSyncNotifyMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.b3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.b3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.b3ShrinkDriftMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.b3MaskMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.b3PinnedStealMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.unifiedB3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.unifiedB3DropSyncNotifyMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ParkerBitmapBackwardRefutation.unifiedB3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
     (¬ ∀ ops, Gambit.ModernDesign.CoreBtqWorkStealingArch.exactMultiWordAnyNonEmpty ops =
               Gambit.ModernDesign.CoreBtqWorkStealingArch.legacyHiCounterAnyNonEmpty ops) ∧
     (¬ ∀ np, np ≥ 2 → Gambit.ModernDesign.CoreBtqWorkStealingArch.legacyEpochSumCost np ≤

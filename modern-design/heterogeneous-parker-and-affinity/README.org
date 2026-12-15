@@ -13,7 +13,7 @@
 
 | Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
 |---|---|---|---|
-| =lib/_thread/smp-btq-and-toq.scm= | =##wait-idle-if-unchanged!= | =monotonic_epoch_dekker_parker= | =epoch_parker_affinity_arch=, =B3BackwardRefutation=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SKIP_EPOCH_RECHECK= |
+| =lib/_thread/smp-btq-and-toq.scm= | =##wait-idle-if-unchanged!= | =monotonic_epoch_dekker_parker= | =epoch_parker_affinity_arch=, =ParkerBitmapBackwardRefutation=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SKIP_EPOCH_RECHECK= |
 | =lib/_os_thread/affinity-pstate.inc= | =___thread_affinity_set= | =ub_free_portable_cpu_affinity= | =EpochParkerAndAffinityArch= |
 | =lib/_setup/interrupts-and-sync.inc= | =unlink_retiring_processor_deq= | =b2_b3_shrink_idle_count_conservation= | =epoch_parker_affinity_arch=, =MUTANT_SHRINK_FORGOT_IDLE_DEC= |
 
@@ -33,16 +33,16 @@ sequenceDiagram
 
 ** State Space & Algebraic Structures
 
-- *=B3State=* (=B3BackwardRefutation.lean=): =(runq : Nat, pinned : Nat, epoch : Nat, snapEpoch : Nat, idleLinked : Bool, idleCount : Nat, … (+4))=
-- *=UnifiedB3State=* (=B3BackwardRefutation.lean=): =(runqWord1 : Bool, bitmapWord1 : Bool, parkerEpoch : Fin 3, p1Prepared : Bool, p1Parked : Bool, p1SnapEpoch : Fin 3, … (+2))=
-- *=B3Act=* (=B3BackwardRefutation.lean=): =enqueueUnpinned / enqueuePinned / localDequeueUnpinned / lazyClearMask / parkerSnap / parkerLink / parkerSleepSafe / shrinkUnlinkSafe / … (+4)=
-- *=UnifiedB3Act=* (=B3BackwardRefutation.lean=): =enqueueProc64 / p1ParkPrepare / p1ParkCommitSafe / raiseSyncSafe / badCommitSkipEpoch / badSyncForgetNotify=
+- *=B3State=* (=ParkerBitmapBackwardRefutation.lean=): =(runq : Nat, pinned : Nat, epoch : Nat, snapEpoch : Nat, idleLinked : Bool, idleCount : Nat, … (+4))=
+- *=UnifiedB3State=* (=ParkerBitmapBackwardRefutation.lean=): =(runqWord1 : Bool, bitmapWord1 : Bool, parkerEpoch : Fin 3, p1Prepared : Bool, p1Parked : Bool, p1SnapEpoch : Fin 3, … (+2))=
 - *=SchedPolicyKey=* (=HeterogeneousSchedulingLaws.lean=): =permitCap=
+- *=B3Act=* (=ParkerBitmapBackwardRefutation.lean=): =enqueueUnpinned / enqueuePinned / localDequeueUnpinned / lazyClearMask / parkerSnap / parkerLink / parkerSleepSafe / shrinkUnlinkSafe / … (+4)=
+- *=UnifiedB3Act=* (=ParkerBitmapBackwardRefutation.lean=): =enqueueProc64 / p1ParkPrepare / p1ParkCommitSafe / raiseSyncSafe / badCommitSkipEpoch / badSyncForgetNotify=
 - *Multi-Actor Quint State* (=dekker_parker_interleaving.qnt=): =(work_published, park_intent, parker_pc, prod_pc, wake_signal, lost_wakeup, t1_searching, t2_searching, searching_cnt)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
-- *Kernel-Checked BackwardSearch Refutations* (=B3BackwardRefutation.lean=): =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, =b3_pinned_steal_mutant_refuted=, =unifiedB3Predecessors_sound=, =unified_b3_hardened_no_bad_state=, =unified_b3_drop_sync_notify_refuted=, (+1 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *Kernel-Checked BackwardSearch Refutations* (=ParkerBitmapBackwardRefutation.lean=): =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, =b3_pinned_steal_mutant_refuted=, =unifiedB3Predecessors_sound=, =unified_b3_hardened_no_bad_state=, =unified_b3_drop_sync_notify_refuted=, (+1 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=EpochParkerAndAffinityArch.lean=* (6 theorems): =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, =mach_affinity_tag_nonzero=, =win32_mask_shift_no_ub=.
 - *=HeteroStragglerParkerTxfastRefinement.lean=* (4 theorems): =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion=.
 - *=HeterogeneousSchedulingLaws.lean=* (7 theorems): =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, =uniform_qos_no_stw_priority_inversion=, =steal_then_spill_resource_budget_exact=, (+1 more).
@@ -53,10 +53,10 @@ sequenceDiagram
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
-| [[file:lean/B3BackwardRefutation.lean][=B3BackwardRefutation.lean=]] | =B3State=, =UnifiedB3State=, =B3Act=, =UnifiedB3Act= | *9*: =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, (+5 more) =[BackwardSearch]= |
 | [[file:lean/EpochParkerAndAffinityArch.lean][=EpochParkerAndAffinityArch.lean=]] | — | *6*: =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, (+2 more) |
 | [[file:lean/HeteroStragglerParkerTxfastRefinement.lean][=HeteroStragglerParkerTxfastRefinement.lean=]] | — | *4*: =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion= |
 | [[file:lean/HeterogeneousSchedulingLaws.lean][=HeterogeneousSchedulingLaws.lean=]] | =SchedPolicyKey= | *7*: =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, (+3 more) |
+| [[file:lean/ParkerBitmapBackwardRefutation.lean][=ParkerBitmapBackwardRefutation.lean=]] | =B3State=, =UnifiedB3State=, =B3Act=, =UnifiedB3Act= | *9*: =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, (+5 more) =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -80,13 +80,13 @@ sequenceDiagram
 | [[file:quint/fiber_parker_inflight_wake_coalescing_ext.qnt][=fiber_parker_inflight_wake_coalescing_ext.qnt=]] | inherits =fiber_parker_inflight_wake_coalescing_smp= | =stepNeg_wake_overshoot=, =stepNeg_shutdown_leaves_sleeper_stranded=, =buggy_wake_overshoot=, =buggy_shutdown_leaves_sleeper_stranded= | =run:parkSleepWakeAndShutdownTest=, =run:redTeamWakeOvershootKilledTest=, =run:redTeamStrandedSleeperOnShutdownKilledTest= |
 | [[file:quint/fused_park_and_direct_dq_switch_smp.qnt][=fused_park_and_direct_dq_switch_smp.qnt=]] | 13: =lifoHasTask=, =lifoStreak=, =dqLen=, (+10 more) | =enqueue_sibling_dq=, =switch_lifo_direct=, =switch_dq_direct=, =fused_park_recv=, (+4 more) | =inv_no_sibling_starvation=, =inv_cap1_no_lost_wakeup=, =inv_satb_complete=, =inv_all= |
 | [[file:quint/hetero_straggler_parker_txfast_smp.qnt][=hetero_straggler_parker_txfast_smp.qnt=]] | 15: =lifo=, =dq=, =sleeping=, (+12 more) | =startSearching=, =stragglerSpillLifoToDq=, =stealTaskWithCascade=, =parkWorkerDekker=, (+3 more) | =invExactTaskConservation=, =invNoAllAsleepWithDqWork=, =invWaitersConsistent=, =invNoRxTxMutualDeadlock= |
-| [[file:quint/unified_b3_parker_bitmap.qnt][=unified_b3_parker_bitmap.qnt=]] | 12: =unpinnedQ=, =bitActive=, =bitmapWords=, (+9 more) | =enqueueUnpinned=, =localDequeue=, =lazyClearBitmapBit=, =p1ParkPrepare=, (+7 more) | =inv_multiword_bitmap_no_false_negative=, =inv_no_lost_wakeup=, =inv_no_sync_stall=, =inv_waiters_exact= |
+| [[file:quint/unified_parker_bitmap.qnt][=unified_parker_bitmap.qnt=]] | 12: =unpinnedQ=, =bitActive=, =bitmapWords=, (+9 more) | =enqueueUnpinned=, =localDequeue=, =lazyClearBitmapBit=, =p1ParkPrepare=, (+7 more) | =inv_multiword_bitmap_no_false_negative=, =inv_no_lost_wakeup=, =inv_no_sync_stall=, =inv_waiters_exact= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
-| [[file:cbmc/b3_epoch_parker_worksteal_pso.c][=b3_epoch_parker_worksteal_pso.c=]] | 2 threads, 4 PSO fences, 1 atomic blocks | 4 | =MUTANT_CLEAR_MASK_WHILE_NONEMPTY=, =MUTANT_DROP_ENQUEUE_TO_EPOCH_RELEASE=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SHRINK_FORGOT_IDLE_DEC=, =MUTANT_SKIP_EPOCH_RECHECK= |
+| [[file:cbmc/epoch_parker_worksteal_pso.c][=epoch_parker_worksteal_pso.c=]] | 2 threads, 4 PSO fences, 1 atomic blocks | 4 | =MUTANT_CLEAR_MASK_WHILE_NONEMPTY=, =MUTANT_DROP_ENQUEUE_TO_EPOCH_RELEASE=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SHRINK_FORGOT_IDLE_DEC=, =MUTANT_SKIP_EPOCH_RECHECK= |
 | [[file:cbmc/fiber_p77_affinity_timer_inline_scan_pso.c][=fiber_p77_affinity_timer_inline_scan_pso.c=]] | 3 threads, 1 PSO fences | 13 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+3 more) |
 | [[file:cbmc/fiber_p79_preblock_repoll_inbox_fairness_pso.c][=fiber_p79_preblock_repoll_inbox_fairness_pso.c=]] | sequential/bounds | 17 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+3 more) |
 | [[file:cbmc/fiber_p90_wake_cascade_deep_idle_pso.c][=fiber_p90_wake_cascade_deep_idle_pso.c=]] | 2 threads, 3 PSO fences | 7 | =MUTANT_CHECK_VICTIM_ONLY=, =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_NO_POP_WAKE=, =MUTANT_PREMATURE_DEEP_IDLE=, =MUTANT_RELAX_INBOX_FENCE=, (+3 more) |

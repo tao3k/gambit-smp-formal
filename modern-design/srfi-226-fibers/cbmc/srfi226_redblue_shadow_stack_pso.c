@@ -324,7 +324,7 @@ int main(void) {
   assert(child_shaded == 1);
 #endif
 
-#if PROOF == 11
+#if PROOF == 11 || MUTANT == 11
   /* =========================================================================
    * PROOF 11 (C-Exact): Card-Stepping Suspend-Dirtying Across CAP=16,
    * STRIDE=9 (144 Words, 64-Word Cards) With Arbitrary Card Alignment.
@@ -356,7 +356,7 @@ int main(void) {
   assert(card_dirty[(base_off + probe) >> 6] == 1);
 #endif
 
-#if PROOF == 12
+#if PROOF == 12 || MUTANT == 12
   /* =========================================================================
    * PROOF 12 (C-Exact): Window-Pop In-Place One-Shot Reclaim Soundness.
    * Any frame still residing in the private mutable window `slots[0..sp-1]`

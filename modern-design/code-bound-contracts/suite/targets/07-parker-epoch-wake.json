@@ -1,9 +1,9 @@
 {
-  "name": "b3-epoch-parker",
+  "name": "parker-epoch-wake",
   "extends": "gambit-formal-replay",
   "domain": "heterogeneous-parker-and-affinity",
   "domains": [
-    "b3-sched",
+    "parker-sched",
     "parker"
   ],
   "main": "epoch_parker_affinity_arch",

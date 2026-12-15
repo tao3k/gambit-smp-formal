@@ -76,8 +76,8 @@ flowchart TB
 - *State Encoding* (=___virtual_machine_state_struct.work_parker_word_=):
   - =bits 0..15=: count of currently parked idle workers (=idle_count=).
   - =bits 16..31=: monotonic 16-bit wake epoch (=wake_epoch=).
-- *Dekker Publish-vs-Park Protocol* (=b3_epoch_parker_worksteal_pso.c=,
-  =fiber_parker_inflight_wake_coalescing_pso.c=, =B3BackwardRefutation.lean=):
+- *Dekker Publish-vs-Park Protocol* (=epoch_parker_worksteal_pso.c=,
+  =fiber_parker_inflight_wake_coalescing_pso.c=, =ParkerBitmapBackwardRefutation.lean=):
   - *Producer*: Enqueue task + set =runq_nonempty_bits_= -> =___conc_full_fence()=
     -> load =work_parker_word_=; if =idle_count > 0=, atomically bump
     =wake_epoch= and issue =___CONC_FUTEX_WAKE_ONE_U32=.
@@ -85,7 +85,7 @@ flowchart TB
     =___conc_full_fence()= -> re-check =runq_nonempty_bits_=; if empty, sleep
     on =___CONC_FUTEX_WAIT_U32(&work_parker_word_, expected)=; on wake or abort,
     decrement =idle_count= (forgetting the decrement or skipping the epoch check
-    is synthesized as a counterexample in =B3BackwardRefutation.lean=).
+    is synthesized as a counterexample in =ParkerBitmapBackwardRefutation.lean=).
 - *Heterogeneous P+E Tiered Dispatch & Overflow Cluster Widening*:
   - Preserves sticky empty-inbox affinity (=inbox_count == 0 -> own=), widens
     across P-core clusters on high fanout before waking E-cores, and bounds
@@ -163,7 +163,7 @@ stateDiagram-v2
 | Domain | Mathematical Model & Discharged Obligations |
 |---|---|
 | [[file:../../modern-design/work-stealing/README.org][work-stealing]] | Chase-Lev C11 deque, Mitzenmacher P2C, unbounded runqueue bitmaps, pinned-thread affinity (=CoreBtqWorkStealingArch.lean=, =work_stealing_chase_lev_cbmc.c=) |
-| [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=B3BackwardRefutation.lean=, =b3_epoch_parker_worksteal_pso.c=) |
+| [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=ParkerBitmapBackwardRefutation.lean=, =epoch_parker_worksteal_pso.c=) |
 | [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | 34 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, stack-wrap/affinity/fairness proofs), 24 Quint specs, 16 CBMC PSO harnesses |
 | [[file:../../modern-design/fiber-channels/README.org][fiber-channels]] | 22 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, zero-OFD broadcast), 18 Quint specs, 11 CBMC PSO harnesses |
 | [[file:../../modern-design/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 4 Lean modules, 5 Quint specs, 3 CBMC PSO harnesses) |

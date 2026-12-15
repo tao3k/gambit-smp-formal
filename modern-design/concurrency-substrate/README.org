@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_concurrency_substrate= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 28 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 28 theorems) · Quint (7 specs) · CBMC PSO (2 harnesses, 14 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
 - *Tracked Entry Symbols*: =___conc_futex_mutex_lock=, =___conc_work_park_prepare=
 
@@ -73,6 +73,7 @@ flowchart LR
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
 | [[file:cbmc/conc_futex_parker_pso.c][=conc_futex_parker_pso.c=]] | 4 threads, 3 PSO fences, 10 atomic blocks | 6 | =MUTANT_SKIP_WAITER_BIT=, =MUTANT_WEAK_DEKKER= |
+| [[file:cbmc/gerbil_inline_lock_pso.c][=gerbil_inline_lock_pso.c=]] | 3 threads, 1 PSO fences, 1 atomic blocks | 8 | =MUTANT_TWO_SLOT_OWNER_WINDOW=, =USE_SINGLE_SLOT_CAS=0= |
 
 * Verification Commands
 

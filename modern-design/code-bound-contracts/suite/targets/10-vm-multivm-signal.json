@@ -1,12 +1,12 @@
 {
-  "name": "b2-multivm-signal-drain",
+  "name": "vm-multivm-signal-drain",
   "extends": [
     "gambit-scheme-smp",
     "gambit-deep-goals"
   ],
   "domain": "vm-registry-and-resize-transaction",
   "domains": [
-    "b2-vm",
+    "vm-registry",
     "vm-registry",
     "multivm"
   ],

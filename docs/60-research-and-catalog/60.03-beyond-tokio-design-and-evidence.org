@@ -189,7 +189,7 @@ flowchart TD
   - =HeteroStragglerParkerTxfastRefinement.lean= + =hetero_straggler_parker_txfast_smp.qnt= + =hetero_straggler_parker_txfast_pso.c=
   - =MajorRemarkChezQuiescenceRefinement.lean= + =major_remark_chez_quiescence_smp.qnt= + =major_remark_chez_quiescence_pso.c=
   - =FiberP100BulkCoopHighFanoutProof.lean= through =FiberP103HighFanoutInboxWakeProof.lean=
-  - =WorkStealingBackwardRefutation.lean= + =B3BackwardRefutation.lean=
+  - =WorkStealingBackwardRefutation.lean= + =ParkerBitmapBackwardRefutation.lean=
 
 ** M5 — Unified 5-State Waiter Kernel & Inline Shiftless Synchronization
 

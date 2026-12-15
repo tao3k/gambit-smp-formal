@@ -102,7 +102,8 @@
     "modern-design/io-reactor/cbmc/fiber_p85_lossless_cover_token_force_driver_pso.c",
     "modern-design/io-reactor/cbmc/fiber_p86_early_spawn_wake_acquire_abort_cover_buf_fusion_pso.c",
     "modern-design/io-reactor/cbmc/fiber_p87_wait_wake_timer_cover_stream_fd_buf_fusion_pso.c",
-    "modern-design/io-reactor/cbmc/fiber_p89_unified_reactor_timer_spsc_pso.c"
+    "modern-design/io-reactor/cbmc/fiber_p89_unified_reactor_timer_spsc_pso.c",
+    "modern-design/io-reactor/cbmc/fused_io_park_blocking_handoff_pso.c"
   ],
   "scan_files": [
     "include/_gambit/memory_state.h.in",

@@ -96,9 +96,9 @@ stateDiagram-v2
 | [[file:cbmc/concurrent_major_satb_cbmc.c][=concurrent_major_satb_cbmc.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
 | [[file:cbmc/dual_bloom_satb_young_scan_card_pso.c][=dual_bloom_satb_young_scan_card_pso.c=]] | 2 threads, 2 PSO fences | 27 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
 | [[file:cbmc/major_remark_chez_quiescence_pso.c][=major_remark_chez_quiescence_pso.c=]] | 3 threads, 2 PSO fences, 2 atomic blocks | 3 | =INJECT_BUG_NONATOMIC_IDLE_INBOX_DRAIN=, =INJECT_BUG_OMIT_MARK_STACK_FROM_INFLIGHT=, =INJECT_BUG_SPLIT_WORKING_REMOTE_READ= |
+| [[file:cbmc/satb_major_pso.c][=satb_major_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
 | [[file:cbmc/satb_watermark_fused_switch_pso.c][=satb_watermark_fused_switch_pso.c=]] | 3 threads, 2 PSO fences, 9 atomic blocks | 14 | =INJECT_BUG_CLOBBER_OCCUPIED_LIFO=, =INJECT_BUG_DEREF_YOUNG_IN_SATB=, =INJECT_BUG_RECYCLE_FK_AFTER_RECLAIM=, =INJECT_BUG_SKIP_WATERMARK_SHADE= |
 | [[file:cbmc/single_source_mature_bloom_satb_pso.c][=single_source_mature_bloom_satb_pso.c=]] | 2 threads, 2 PSO fences | 35 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
-| [[file:cbmc/slice2_satb_major_pso.c][=slice2_satb_major_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
 
 * Verification Commands
 

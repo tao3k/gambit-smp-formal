@@ -13,7 +13,8 @@
     "modern-design/concurrency-substrate/lean/ConcSubstrateBackwardRefutation.lean",
     "modern-design/concurrency-substrate/lean/GerbilSmpRuntimeRefinement.lean",
     "modern-design/concurrency-substrate/lean/TicketLockBackoffRefinement.lean",
-    "modern-design/concurrency-substrate/cbmc/conc_futex_parker_pso.c"
+    "modern-design/concurrency-substrate/cbmc/conc_futex_parker_pso.c",
+    "modern-design/concurrency-substrate/cbmc/gerbil_inline_lock_pso.c"
   ],
   "scan_files": [
     "lib/_conc/prologue.h",

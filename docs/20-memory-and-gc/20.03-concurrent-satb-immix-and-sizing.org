@@ -74,7 +74,7 @@ stateDiagram-v2
      =satb_active_ != 0 && primlock_depth == 0=, it executes one 32K-word
      cooperative mark slice, accelerating convergence with zero dedicated GC OS
      threads.
-   - Dekker wakeup contract (=slice2_interrupt_idle_dekker_pso.c=): clearing
+   - Dekker wakeup contract (=interrupt_idle_dekker_pso.c=): clearing
      =___STACK_TRIP_OFF()= in =___service_interrupts_pstate= is followed by
      =___SHARED_MEMORY_BARRIER()= paired with acquire loads of
      =interrupts-head= before sleep, preventing lost wakeups on ARM64/PSO.

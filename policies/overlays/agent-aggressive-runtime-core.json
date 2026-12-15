@@ -1,0 +1,76 @@
+{
+  "defaultProfile": "conservative",
+  "noisePolicy": "quarantine-exploratory",
+  "rules+": [
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-work-stealing",
+      "match": "modern-design/work-stealing/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-hetero-parker",
+      "match": "modern-design/heterogeneous-parker-and-affinity/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-vm-registry",
+      "match": "modern-design/vm-registry-and-resize-transaction/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-fiber-channels",
+      "match": "modern-design/fiber-channels/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-fiber-nurseries",
+      "match": "modern-design/fiber-nurseries/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-deep-concurrent-major",
+      "match": "modern-design/concurrent-major/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-srfi226-fibers",
+      "match": "modern-design/srfi-226-fibers/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    }
+  ]
+}

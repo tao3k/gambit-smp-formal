@@ -63,6 +63,14 @@ NOISE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("standalone_c_code", re.compile(r"(?<![A-Za-z0-9_])C\d{2,3}(?![A-Za-z0-9_])")),
     ("standalone_m_code", re.compile(r"(?<![A-Za-z0-9_])M\d{2,3}(?![A-Za-z0-9_])")),
     ("standalone_p_code", re.compile(r"(?<![A-Za-z0-9_])P(?:[1-9]\d|\d{3})(?![A-Za-z0-9_])")),
+    ("personal_audit_name", re.compile(r"\bVyzo\b", re.I)),
+]
+
+# Filenames must never encode roadmap/slice/wave/batch progress tags.
+FILENAME_NOISE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("filename_roadmap_b_code", re.compile(r"(?:^|[_-])b(?:[1-9]\d*)(?:[_.-]|$)|^B[1-9]\d*[A-Z]")),
+    ("filename_slice_code", re.compile(r"(?:^|[_-])slice\d+(?:[_.-]|$)|^Slice\d+", re.I)),
+    ("filename_wave_code", re.compile(r"(?:^|[_-])wave(?:_[a-z]|\d+)(?:[_.-]|$)", re.I)),
 ]
 
 # Org-mode / Markdown code spans that reference an actual filename (e.g., =FiberP108...lean=)
@@ -154,6 +162,11 @@ def scan_repo(root: pathlib.Path = ROOT) -> list[tuple[str, int, str, str, str]]
         rel = path.relative_to(root).as_posix()
         if rel == SELF_REL:
             continue
+        fname = path.name
+        for rule, rx in FILENAME_NOISE_PATTERNS:
+            m = rx.search(fname)
+            if m:
+                findings.append((rel, 0, rule, m.group(0), f"filename:{fname}"))
         try:
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:

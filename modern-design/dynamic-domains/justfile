@@ -23,17 +23,15 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only dynamic_vm_domains_contracts --root ../..
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (dynamic-domains): dynamic_vm_domains_cbmc ==="
-    "{{CBMC}}" --mm pso -DUSE_RUNNING_STATE_GATE=1 --bounds-check --signed-overflow-check cbmc/dynamic_vm_domains_cbmc.c
+    @echo "=== [POS] CBMC Weak-Memory PSO (dynamic-domains) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos --workers 4
 
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only dynamic_vm_domains_contracts --root ../..
 
 verify-cbmc-mutants:
-    @echo "=== [NEG] CBMC PSO mutant: USE_RUNNING_STATE_GATE=0 ==="
-    @if "{{CBMC}}" --mm pso -DUSE_RUNNING_STATE_GATE=0 cbmc/dynamic_vm_domains_cbmc.c >/dev/null 2>&1; then \
-      echo "FAIL: USE_RUNNING_STATE_GATE=0 escaped!"; exit 1; \
-    else echo "PASS [NEG-CAUGHT]: USE_RUNNING_STATE_GATE=0"; fi
+    @echo "=== [NEG] CBMC PSO Mutants (dynamic-domains) ==="
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants --workers 4
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
 

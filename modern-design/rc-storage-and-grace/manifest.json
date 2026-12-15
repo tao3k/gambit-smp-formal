@@ -4,7 +4,7 @@
     "modern-design/rc-storage-and-grace/lean/RcStorageGraceLaws.lean",
     "modern-design/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt",
     "modern-design/rc-storage-and-grace/quint/still_and_rest_fastpath.qnt",
-    "modern-design/rc-storage-and-grace/cbmc/wave_a_still_cas_claim_pso.c",
+    "modern-design/rc-storage-and-grace/cbmc/still_cas_claim_pso.c",
     "modern-design/rc-storage-and-grace/quint/rc_reader_grace.qnt",
     "modern-design/rc-storage-and-grace/quint/rc_root_release.qnt",
     "modern-design/rc-storage-and-grace/quint/rc_storage_lifecycle.qnt",

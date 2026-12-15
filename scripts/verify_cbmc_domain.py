@@ -25,6 +25,7 @@ from typing import Dict, List, Tuple
 # Exact CBMC flags for harnesses requiring non-default unwind, object-bits, or baseline defines
 FILE_FLAGS: Dict[str, List[str]] = {
     "adaptive_heap_scaling_cbmc.c": ["--mm", "pso", "--unwind", "18"],
+    "bulk_rebalance_pso.c": ["--mm", "pso", "--unwind", "65"],
     "concurrent_lfq_wsdeque_table_pso.c": ["--mm", "pso", "--unwind", "65"],
     "concurrent_major_satb_cbmc.c": [
         "--mm", "pso", "-DUSE_SATB_GUARD=1", "--bounds-check", "--signed-overflow-check",
@@ -95,13 +96,15 @@ NAMED_MUTANT_RE = re.compile(
     re.MULTILINE,
 )
 
-# Numeric switches: RED_MUTANT == N or MUTANT == N
-NUMERIC_RED_RE = re.compile(r"\bRED_MUTANT\s*==\s*(\d+)\b")
-NUMERIC_MUT_RE = re.compile(r"\bMUTANT\s*==\s*(\d+)\b")
+# Numeric switches: RED_MUTANT == N / != N or MUTANT == N / != N
+NUMERIC_RED_RE = re.compile(r"\bRED_MUTANT\s*[!=]=\s*(\d+)\b")
+NUMERIC_MUT_RE = re.compile(r"\bMUTANT\s*[!=]=\s*(\d+)\b")
 
 
 # Multi-suite entry-point selector blocks (`#ifdef TEST_*` each defining `main`)
 TEST_SUITE_RE = re.compile(r"^\s*#\s*ifdef\s+(TEST_[A-Z0-9_]+)\b", re.MULTILINE)
+# Numeric positive proof selectors (`#if PROOF == N` / `#elif PROOF == N`)
+NUMERIC_PROOF_RE = re.compile(r"\bPROOF\s*==\s*(\d+)\b")
 
 
 def discover_mutants_in_text(
@@ -155,7 +158,12 @@ def discover_jobs(cfile: Path, base_flags: List[str], mode: str) -> List[Tuple[P
         return jobs
 
     if mode in ("pos", "all"):
-        jobs.append((cfile, "POS", base_flags))
+        proofs = sorted(set(NUMERIC_PROOF_RE.findall(txt)), key=int)
+        if proofs:
+            for n in proofs:
+                jobs.append((cfile, f"POS:PROOF={n}", base_flags + [f"-DPROOF={n}"]))
+        else:
+            jobs.append((cfile, "POS", base_flags))
     if mode in ("mutants", "all"):
         for label, mflags in discover_mutants_in_text(txt, cfile.name, base_flags, include_extra=True):
             jobs.append((cfile, f"NEG:{label}", mflags))

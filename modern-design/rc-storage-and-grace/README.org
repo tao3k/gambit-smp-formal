@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_rc_storage_and_grace= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 4 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 4 asserts, 3 negative mutant toggles)
 - *Production Sources*: =lib/_mem/aligned-and-rc-allocation.inc=, =lib/_mem/still-and-object-allocation.inc=, =lib/_c_intf/scm-to-c-integers.inc=, =lib/_c_intf/c-to-scm-wide-strings.inc=
 - *Tracked Entry Symbols*: =___release_rc_dec=, =___still_obj_refcount_inc=
 
@@ -51,7 +51,7 @@
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
-| [[file:cbmc/wave_a_still_cas_claim_pso.c][=wave_a_still_cas_claim_pso.c=]] | 2 threads, 1 PSO fences, 1 atomic blocks | 4 | =USE_GUARD=0= |
+| [[file:cbmc/still_cas_claim_pso.c][=still_cas_claim_pso.c=]] | 2 threads, 1 PSO fences, 1 atomic blocks | 4 | =MUTANT_INLINE_STW_FOREIGN_RELEASE=, =MUTANT_NONATOMIC_YOUNG_MARK_CLAIM=, =USE_GUARD=0= |
 
 * Verification Commands
 
@@ -59,5 +59,6 @@
 just modern-design rc-storage-and-grace verify
 just modern-design rc-storage-and-grace verify-quint-loaded
 just modern-design rc-storage-and-grace verify-cbmc
+just modern-design rc-storage-and-grace verify-cbmc-mutants
 just modern-design rc-storage-and-grace verify-mutants
 #+end_src

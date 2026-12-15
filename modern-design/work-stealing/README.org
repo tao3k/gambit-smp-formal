@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_work_stealing_core_btq= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (10 modules, 51 theorems) · Quint (16 specs) · CBMC PSO (6 harnesses, 43 asserts, 30 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (10 modules, 51 theorems) · Quint (16 specs) · CBMC PSO (7 harnesses, 58 asserts, 35 negative mutant toggles)
 - *Production Sources*: =lib/_thread/smp-time-and-queues.scm=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_thread/smp-thread-execution.scm=, =include/_gambit/activity_log.h.in=, =include/_gambit/vm_state.h.in=, =include/_gambit/processor_state.h.in=
 - *Tracked Entry Symbols*: =##thread-schedule-with-acquired-processor-retry!=, =##thread-priority-successor=, =runq_nonempty_bits_=, =runq_bit_active_=, =macro-processor-steal-cursor-advance!=
 
@@ -14,7 +14,7 @@
 | Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
 |---|---|---|---|
 | =lib/_thread/smp-btq-and-toq.scm= | =##thread-schedule-with-acquired-processor-retry!= | =lock_free_mask_peek_rotating_cursor_and_4hop_pinned_bypass= | =core_btq_worksteal_arch=, =CoreBtqWorkStealingArch=, =MUTANT_CLEAR_MASK_WHILE_NONEMPTY=, =MUTANT_STEAL_PINNED= |
-| =lib/_thread/smp-time-and-queues.scm= | =macro-processor-runq-insert!= | =lazy_self_cleaning_runq_nonempty_summary= | =core_btq_worksteal_arch=, =b3_epoch_parker_worksteal_pso= |
+| =lib/_thread/smp-time-and-queues.scm= | =macro-processor-runq-insert!= | =lazy_self_cleaning_runq_nonempty_summary= | =core_btq_worksteal_arch=, =epoch_parker_worksteal_pso= |
 
 * Mathematical Model
 
@@ -98,6 +98,7 @@ flowchart LR
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
 | [[file:cbmc/amp_chase_lev_and_radix_pso.c][=amp_chase_lev_and_radix_pso.c=]] | 10 threads, 3 PSO fences, 1 atomic blocks | 6 | =MUTANT_CHASE_LEV_DROP_PUSH_RELEASE=, =MUTANT_CHASE_LEV_DROP_STEAL_FENCE=, =MUTANT_CHASE_LEV_DROP_TAKE_FENCE=, =MUTANT_LOCAL_PROMOTE_UNMARKED_SATB=, =MUTANT_RADIX_DROP_PUBLISH_FENCE= |
+| [[file:cbmc/bulk_rebalance_pso.c][=bulk_rebalance_pso.c=]] | 2 threads, 1 atomic blocks | 15 | =RED_MUTANT=1=, =RED_MUTANT=2=, =RED_MUTANT=3=, =RED_MUTANT=4=, =RED_MUTANT=5= |
 | [[file:cbmc/fiber_fanout_batch_wake_and_adaptive_steal_pso.c][=fiber_fanout_batch_wake_and_adaptive_steal_pso.c=]] | sequential/bounds | 9 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+1 more) |
 | [[file:cbmc/fiber_steal_before_iopoll_and_cascade_wake_pso.c][=fiber_steal_before_iopoll_and_cascade_wake_pso.c=]] | sequential/bounds | 13 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+1 more) |
 | [[file:cbmc/heterogeneous_big_little_steal_pso.c][=heterogeneous_big_little_steal_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 5 | =INJECT_BUG_QOS_PRIORITY_INVERSION_ON_STW_BARRIER=, =INJECT_BUG_SEARCH_CAP_ZERO_DEADLOCK=, =INJECT_BUG_SEARCH_LEAK_PERMIT_ON_STEAL=, =INJECT_BUG_SEARCH_NO_CAS_CAP= |

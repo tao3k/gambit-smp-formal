@@ -7,7 +7,7 @@ import ConcSubstrateBackwardRefutation
 import SyncBarrierBackwardRefutation
 import ReactorBackwardRefutation
 import VmRegistryBackwardRefutation
-import B3BackwardRefutation
+import ParkerBitmapBackwardRefutation
 
 /-!
   Agent-Adaptive Modern-Design Verification & Unified C4+C5+B1+B2+B3 Live
@@ -30,7 +30,7 @@ open Gambit.ModernDesign.ConcSubstrateBackwardRefutation
 open Gambit.ModernDesign.SyncBarrierBackwardRefutation
 open GambitModern.IoReactor.BackwardRefutation
 open GambitModern.VmRegistryResize.BackwardRefutation
-open Gambit.ModernDesign.B3BackwardRefutation
+open Gambit.ModernDesign.ParkerBitmapBackwardRefutation
 
 private structure CliConfig where
   manifestPath : String := "verification/gambit-smp-formal/modern-design/code-bound-contracts/suite/manifest.json"
