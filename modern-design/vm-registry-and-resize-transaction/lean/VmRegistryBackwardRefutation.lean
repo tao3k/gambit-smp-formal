@@ -780,8 +780,8 @@ def vmRegistryBackwardProbes (targetDigest : String) : List ProbeObservation :=
   ]
 
 theorem vmRegistryBackwardProbes_all_satisfied :
-    (vmRegistryBackwardProbes "bundle:modern-c9-vm-registry-v1").all
-      (fun o => o.satisfied "bundle:modern-c9-vm-registry-v1") = true := by
+    (vmRegistryBackwardProbes "bundle:modern-vm-registry-v1").all
+      (fun o => o.satisfied "bundle:modern-vm-registry-v1") = true := by
   decide
 
 end GambitModern.VmRegistryResize.BackwardRefutation

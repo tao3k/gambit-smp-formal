@@ -3,7 +3,7 @@
  *   - Monotonic enqueue_epoch + Dekker Parker (zero lost wakeups)
  *   - Lazy self-cleaning runq_nonempty_mask_ + rotating victim cursor + pinned bypass
  *   - VM-resize<->scheduler STW shrink idle_count conservation & UB-free CPU topology/affinity bounds
- *   - `--replay-attack <attack-trace.json>`: executes LeanPoo 5137b62
+ *   - `--replay-attack <attack-trace.json>`: executes LeanPoo
  *     `runBackwardAttackReplay` universal JSON attack vectors live against
  *     the real scheduler/parker state transitions (exits non-zero when the real code rejects
  *     the illegal/mutant attack transition).
@@ -322,7 +322,7 @@ static void test_topology_and_affinity_bounds(void) {
 }
 
 /* ------------------------------------------------------------------------- */
-/* 4. Live LeanPoo 5137b62 `runBackwardAttackReplay` Universal JSON Driver    */
+/* 4. Live LeanPoo `runBackwardAttackReplay` Universal JSON Driver            */
 /* ------------------------------------------------------------------------- */
 
 static int replay_attack_json(const char *path) {
@@ -369,14 +369,14 @@ static int replay_attack_json(const char *path) {
       mask |= UINT64_C(1);
     } else if (strcmp(act, "enterSleepChecked") == 0) {
       if (___CONC_U32_LOAD_ACQUIRE(&epoch) != snap_epoch || runq > 0) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=epoch-or-runq-abort\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=epoch-or-runq-abort\n");
         free(buf);
         return 1;
       }
     } else if (strcmp(act, "badSkipEpochCheck") == 0) {
       /* Hardened parker ALWAYS rechecks epoch after Dekker fence -> rejects lost wakeup. */
       if (___CONC_U32_LOAD_ACQUIRE(&epoch) != snap_epoch || runq > 0) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=dekker-epoch-recheck\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=dekker-epoch-recheck\n");
         free(buf);
         return 1;
       }
@@ -386,7 +386,7 @@ static int replay_attack_json(const char *path) {
         idle_linked = 0;
         (void)___CONC_U32_FETCH_SUB_SEQ_CST(&idle_count, 1u);
         if (___CONC_U32_LOAD_ACQUIRE(&idle_count) == 0u) {
-          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=shrink-decremented-idle\n");
+          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=shrink-decremented-idle\n");
           free(buf);
           return 1;
         }
@@ -394,14 +394,14 @@ static int replay_attack_json(const char *path) {
     } else if (strcmp(act, "badClearMaskWhileNonEmpty") == 0) {
       /* Hardened runq_clear_if_empty refuses to clear active bit while runq + pinned > 0. */
       if ((mask & UINT64_C(1)) != 0u && (runq > 0 || pinned > 0)) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=nonempty-blocks-clear\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=nonempty-blocks-clear\n");
         free(buf);
         return 1;
       }
     } else if (strcmp(act, "badStealPinned") == 0) {
       /* Hardened work-stealer checks macro-thread-pinned and skips pinned candidates. */
       if (pinned > 0 && runq == 0) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=pinned-bypass-guard\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=pinned-bypass-guard\n");
         free(buf);
         return 1;
       }
@@ -429,7 +429,7 @@ static int replay_attack_json(const char *path) {
       uint32_t cur_w = ___CONC_U32_LOAD_ACQUIRE(&work_parker);
       if (bitmap_words[1] != 0u || sync_pending || cur_w != park_token) {
         ___conc_work_park_cancel(&work_parker);
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-unified-replay rejected=true reason=work-parker-token-or-bitmap-abort\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-unified-replay rejected=true reason=work-parker-token-or-bitmap-abort\n");
         free(buf);
         return 1;
       }
@@ -442,7 +442,7 @@ static int replay_attack_json(const char *path) {
       uint32_t cur_w = ___CONC_U32_LOAD_ACQUIRE(&work_parker);
       ___conc_work_park_cancel(&work_parker);
       if (cur_w != park_token || bitmap_words[1] != 0u) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-unified-replay rejected=true reason=work-parker-word-mismatch\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-unified-replay rejected=true reason=work-parker-word-mismatch\n");
         free(buf);
         return 1;
       }
@@ -452,12 +452,12 @@ static int replay_attack_json(const char *path) {
       sync_pending = 1;
       ___conc_work_notify_all(&work_parker);
       if (___CONC_U32_LOAD_ACQUIRE(&work_parker) != before) {
-        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-unified-replay rejected=true reason=sync-notified-work-parker\n");
+        fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-unified-replay rejected=true reason=sync-notified-work-parker\n");
         free(buf);
         return 1;
       }
     } else {
-      fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b3-attack-replay rejected=true reason=unknown-action:%s\n", act);
+      fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=parker-worksteal-replay rejected=true reason=unknown-action:%s\n", act);
       free(buf);
       return 1;
     }
@@ -476,7 +476,7 @@ int main(int argc, char **argv) {
   test_lazy_mask_and_rotating_cursor();
   test_topology_and_affinity_bounds();
 
-  printf("[REFUTE-PROBE] kind=conformance id=b3-parker-worksteal-conc-pass\n");
+  printf("[REFUTE-PROBE] kind=conformance id=parker-worksteal-conc-pass\n");
   printf("PASS: test_parker_worksteal (epoch parker Dekker, lazy mask, rotating cursor, affinity bounds)\n");
   return 0;
 }

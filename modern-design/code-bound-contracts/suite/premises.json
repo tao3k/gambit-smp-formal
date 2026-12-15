@@ -16,7 +16,7 @@
     },
     "reactor-backend": {
       "extends": "c-runtime",
-      "domain": "b1-reactor",
+      "domain": "io-reactor",
       "roots": ["lib/_os_io/generic-devices.inc"],
       "kind": "requireAllTokens",
       "requiredTokens": [
@@ -56,7 +56,7 @@
     },
     {
       "name": "p1-no-raw-close-in-io-and-files",
-      "domain": "b1-reactor",
+      "domain": "io-reactor",
       "extends": "c-runtime",
       "roots": ["lib/_os_io", "lib/_os_files"],
       "kind": "forbidPattern",
@@ -68,7 +68,7 @@
     },
     {
       "name": "p1b-no-raw-dup2-in-io-and-files",
-      "domain": "b1-reactor",
+      "domain": "io-reactor",
       "extends": "c-runtime",
       "roots": ["lib/_os_io", "lib/_os_files", "lib/_os_setup"],
       "kind": "forbidPattern",
@@ -224,7 +224,7 @@
     },
     {
       "extends": "c-runtime",
-      "domain": "b3-work-stealing",
+      "domain": "work-stealing",
       "roots": ["include", "lib"],
       "kind": "forbidPattern",
       "allowlist": [],

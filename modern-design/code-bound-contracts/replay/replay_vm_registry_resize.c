@@ -690,7 +690,7 @@ static int replay_b2_attack_json(const char *path)
           /* Hardened Dekker member-gate: NEVER retire slot while readerActive==1. */
           if (reader_active)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-member-replay rejected=true reason=reader-blocks-retire\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-member-replay rejected=true reason=reader-blocks-retire\n");
               free(buf);
               return 1;
             }
@@ -707,7 +707,7 @@ static int replay_b2_attack_json(const char *path)
               __atomic_load_n(&vm.slots[0].intr_seen[3], __ATOMIC_RELAXED) >= 1u &&
               conc_trace_expects_true(buf, "lostIntrBug"))
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-member-replay rejected=true reason=reopen-flushed-interrupt\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-member-replay rejected=true reason=reopen-flushed-interrupt\n");
               free(buf);
               return 1;
             }
@@ -730,7 +730,7 @@ static int replay_b2_attack_json(const char *path)
           /* Hardened launch gate: parked child CANNOT enter run loop before LAUNCH_RUN! */
           if (load_acq(&vm.slots[2].launch_state) != LAUNCH_RUN)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-grow-replay rejected=true reason=launch-gate-parked\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-grow-replay rejected=true reason=launch-gate-parked\n");
               free(buf);
               return 1;
             }
@@ -751,7 +751,7 @@ static int replay_b2_attack_json(const char *path)
           if (thread_created == 0 && pstate_init == 0 &&
               conc_trace_expects_true(buf, "leakedSlotBug"))
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-grow-replay rejected=true reason=rollback-cleaned-slot\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-grow-replay rejected=true reason=rollback-cleaned-slot\n");
               free(buf);
               return 1;
             }
@@ -778,7 +778,7 @@ static int replay_b2_attack_json(const char *path)
           /* Hardened VM registry: NEVER unlink/destroy VM1 while a signal reader is active! */
           if (reader_active || !reg_closed)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-multivm-reg-replay rejected=true reason=registry-reader-drain-blocks-destroy\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-multivm-reg-replay rejected=true reason=registry-reader-drain-blocks-destroy\n");
               free(buf);
               return 1;
             }
@@ -786,7 +786,7 @@ static int replay_b2_attack_json(const char *path)
         }
       else
         {
-          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b2-attack-replay rejected=true reason=unknown-action:%s\n", act);
+          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=vm-registry-attack-replay rejected=true reason=unknown-action:%s\n", act);
           free(buf);
           return 1;
         }

@@ -104,19 +104,24 @@ def main() -> int:
             errors.append(f"[Q2] Core pillar '{dom}' has ZERO red-team mutants or loaded extensions")
         pillar_summary.append((dom, len(qnts), len(muts), len(exts)))
 
-    # Q3: Cross-layer seam refutation module must exist and avoid synthetic *_bug flags
-    seam_path = os.path.join(ROOT, "common", "lean", "CrossLayerSeamRefutation.lean")
-    if not os.path.exists(seam_path):
-        errors.append("[Q3] Missing common/lean/CrossLayerSeamRefutation.lean")
-    else:
-        seam_txt = open(seam_path, encoding="utf-8").read()
-        seam_code = re.sub(r"/-.*?-/", "", seam_txt, flags=re.S)
-        seam_code = re.sub(r"--[^\n]*", "", seam_code)
-        if re.search(r"\w+Bug\s*:\s*Bool|_bug\s*:\s*Bool", seam_code):
-            errors.append("[Q3] Synthetic *_bug : Bool flag detected in CrossLayerSeamRefutation.lean")
-        seam_theorems = len(re.findall(r"^\s*theorem\s+seam\d+_", seam_txt, re.M))
-        if seam_theorems < 10:
-            errors.append(f"[Q3] Expected >=10 seam certification/refutation theorems, found {seam_theorems}")
+    # Q3: Cross-layer seam refutation modules must exist and avoid synthetic *_bug flags
+    seam_files = [
+        os.path.join(ROOT, "common", "lean", "CrossLayerSeamRefutation.lean"),
+        os.path.join(ROOT, "common", "lean", "RuntimeLayerSeamRefutation.lean"),
+    ]
+    seam_theorems = 0
+    for seam_path in seam_files:
+        if not os.path.exists(seam_path):
+            errors.append(f"[Q3] Missing {os.path.relpath(seam_path, ROOT)}")
+        else:
+            seam_txt = open(seam_path, encoding="utf-8").read()
+            seam_code = re.sub(r"/-.*?-/", "", seam_txt, flags=re.S)
+            seam_code = re.sub(r"--[^\n]*", "", seam_code)
+            if re.search(r"\w+Bug\s*:\s*Bool|_bug\s*:\s*Bool", seam_code):
+                errors.append(f"[Q3] Synthetic *_bug : Bool flag detected in {os.path.basename(seam_path)}")
+            seam_theorems += len(re.findall(r"^\s*theorem\s+seam\d+_", seam_txt, re.M))
+    if seam_theorems < 14:
+        errors.append(f"[Q3] Expected >=14 seam certification/refutation theorems, found {seam_theorems}")
 
     # Q4: Declarative JSON-POO Quint suite policy must exist & zero legacy --load CLI calls
     policy_path = os.path.join(ROOT, "policies", "quint-suite.json")

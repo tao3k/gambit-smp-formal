@@ -593,8 +593,8 @@ def reactorBackwardProbes (targetDigest : String) : List ProbeObservation :=
   ]
 
 theorem reactorBackwardProbes_all_satisfied :
-    (reactorBackwardProbes "bundle:modern-c8-io-reactor-v1").all
-      (fun o => o.satisfied "bundle:modern-c8-io-reactor-v1") = true := by
+    (reactorBackwardProbes "bundle:modern-io-reactor-v1").all
+      (fun o => o.satisfied "bundle:modern-io-reactor-v1") = true := by
   decide
 
 end GambitModern.IoReactor.BackwardRefutation

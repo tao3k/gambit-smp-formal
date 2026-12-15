@@ -1,0 +1,396 @@
+import LeanPoo.Verification.AdaptiveProfile
+import LeanPoo.Verification.AdversarialSearch
+import CrossLayerSeamRefutation
+import RuntimeLayerSeamRefutation
+import ConcSubstrateBackwardRefutation
+import SyncBarrierBackwardRefutation
+import ReactorBackwardRefutation
+import VmRegistryBackwardRefutation
+import ParkerBitmapBackwardRefutation
+import NurseryBarrierBackwardRefutation
+import ConcurrentMajorBackwardRefutation
+import ImmixEvacBackwardRefutation
+import EffectHandlerBackwardRefutation
+import GeneratorUnwindBackwardRefutation
+import Srfi226BackwardRefutation
+import WorkStealingBackwardRefutation
+import FiberChannelBackwardRefutation
+import WaiterKernelBackwardRefutation
+
+/-!
+  Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
+  `AttackTrace` Exporter (`Gambit.ModernDesign.BackwardProbeRegistry`).
+
+  Implements Tier 2 of the LeanPoo 3-tier verification integration architecture:
+  every synthesized counterexample exports both:
+  - `<probe>.json`: universal JSON action trace for C/ASan+UBSan or external
+    `--replay-attack` binaries.
+  - `<probe>.scm`: Scheme S-expression `(attack-trace (probe ...) (length ...) (actions (...)))`
+    readable directly by Gambit Scheme `(read)` in a lightweight ~10-line test
+    dispatcher with zero JSON parser and zero standalone conformance harness.
+-/
+
+namespace Gambit.ModernDesign.BackwardProbeRegistry
+
+open LeanPoo.Verification
+open Gambit.Common.CrossLayerSeamRefutation
+open Gambit.Common.RuntimeLayerSeamRefutation
+open Gambit.ModernDesign.ConcSubstrateBackwardRefutation
+open Gambit.ModernDesign.SyncBarrierBackwardRefutation
+open GambitModern.IoReactor.BackwardRefutation
+open GambitModern.VmRegistryResize.BackwardRefutation
+open Gambit.ModernDesign.ParkerBitmapBackwardRefutation
+open Gambit.ModernDesign.NurseryBarrierBackwardRefutation
+open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
+open Gambit.ModernDesign.ImmixEvacBackwardRefutation
+open Gambit.ModernDesign.EffectHandlerBackwardRefutation
+open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
+open Gambit.ModernDesign.Srfi226BackwardRefutation
+open Gambit.ModernDesign.WorkStealingBackwardRefutation
+open Gambit.ModernDesign.FiberChannelBackwardRefutation
+open Gambit.ModernDesign.WaiterKernelBackwardRefutation
+
+structure TargetOutcome where
+  name : String
+  tier : VerificationTier
+  passed : Bool
+  isMutant : Bool
+  timing : TargetTiming
+  findings : List ExploratoryFinding
+  stdoutLines : Array String
+  stderrLines : Array String
+
+private def jsonStrOrCompact (j : Lean.Json) : String :=
+  match j with
+  | .str s => s
+  | other => other.compress
+
+/-- Render a synthesized `AttackTrace` as a Scheme S-expression so Gambit Scheme
+    tests can `(read)` and dispatch explicit action symbols directly. -/
+def attackTraceToSexpr {S A : Type} (label : String)
+    (encodeAct : A → Lean.Json) (tr : AttackTrace S A) : String :=
+  let acts := tr.steps.map (fun st => jsonStrOrCompact (encodeAct st.1))
+  let actList := String.intercalate " " acts
+  s!";; Synthesized by LeanPoo BackwardSearch (0 sorryAx, 0 native_decide)\n(attack-trace\n  (probe \"{label}\")\n  (length {tr.steps.length})\n  (actions ({actList})))\n"
+
+private def exportTraceIfRequested {S A : Type}
+    (dir? : Option String) (label : String)
+    (encodeState : S → Lean.Json) (encodeAct : A → Lean.Json)
+    (res : BackwardRefuteResult S A) : IO Unit := do
+  match dir?, res with
+  | some dir, .refuted tr =>
+      let dirFp := System.FilePath.mk dir
+      IO.FS.createDirAll dirFp
+      let json := tr.toJson encodeState encodeAct
+      IO.FS.writeFile (dirFp / s!"{label}.json") (json.pretty ++ "\n")
+      IO.FS.writeFile (dirFp / s!"{label}.scm") (attackTraceToSexpr label encodeAct tr)
+  | _, _ => pure ()
+
+def runLiveBackwardProbe {S A : Type} [DecidableEq S]
+    (policy : GuardPolicy) (binPath : String) (exportDir? : Option String)
+    (profile : RefutationProfile) (baseDepth baseStates : Nat)
+    (label probeId : String) (sys : BackwardSystem S A) (badStates : List S)
+    (expectRefuted : Bool) (encodeState : S → Lean.Json) (encodeAct : A → Lean.Json) :
+    IO TargetOutcome := do
+  let t0 ← IO.monoMsNow
+  let effDepth := max baseDepth (scaleBudget baseDepth profile.goalStepScalePct)
+  let effStates := max baseStates (scaleBudget baseStates profile.goalSampleScalePct)
+  let binExists ← if binPath.isEmpty then pure false else (System.FilePath.mk binPath).pathExists
+  if !binExists then
+    let res := backwardSearch sys badStates effDepth effStates
+    exportTraceIfRequested exportDir? label encodeState encodeAct res
+    let elapsed := (← IO.monoMsNow) - t0
+    let ok :=
+      match res, expectRefuted with
+      | .exhausted _, false => true
+      | .refuted _, true => true
+      | _, _ => false
+    let status := if ok then "PASS" else "FAIL"
+    let kindStr := match res with
+      | .exhausted n => s!"exhausted(visited={n})"
+      | .refuted tr => s!"refuted(len={tr.steps.length}, synthOnly)"
+      | .budgetExceeded n => s!"budgetExceeded(visited={n})"
+    let line := s!"[LEANPOO-BACKWARD-SYNTH] {status} profile={profile.name} target={label} probe={probeId} depth={effDepth} states={effStates} result={kindStr} elapsed_ms={elapsed}"
+    pure
+      { name := label, tier := .blocking, passed := ok, isMutant := expectRefuted,
+        timing := { target := label, cached := false, elapsedMs := elapsed, peakRssMb := 0 },
+        findings := [], stdoutLines := #[line], stderrLines := #[] }
+  else
+    let (res, obs, rss, logs) ←
+      runBackwardRefutationCheck policy label probeId
+        sys badStates effDepth effStates
+        encodeState encodeAct
+        binPath #["--replay-attack"] "live:modern-design"
+    exportTraceIfRequested exportDir? label encodeState encodeAct res
+    let elapsed := (← IO.monoMsNow) - t0
+    let ok :=
+      match res, expectRefuted with
+      | .exhausted _, false => obs.observedRejected
+      | .refuted _, true => obs.observedRejected
+      | _, _ => false
+    let status := if ok then "PASS" else "FAIL"
+    let kindStr := match res with
+      | .exhausted n => s!"exhausted(visited={n})"
+      | .refuted tr => s!"refuted(len={tr.steps.length}, liveReplayRejected={obs.observedRejected})"
+      | .budgetExceeded n => s!"budgetExceeded(visited={n})"
+    let line := s!"[LEANPOO-BACKWARD-REPLAY] {status} profile={profile.name} target={label} probe={probeId} depth={effDepth} states={effStates} result={kindStr} elapsed_ms={elapsed}"
+    pure
+      { name := label, tier := .blocking, passed := ok, isMutant := expectRefuted,
+        timing := { target := label, cached := false, elapsedMs := elapsed, peakRssMb := rss },
+        findings := [], stdoutLines := #[line], stderrLines := logs }
+
+/-! ## JSON Encoders for SMP Core & Cross-Layer Seam Models -/
+
+private def encodeCustodyState (s : FdCustodyState) : Lean.Json :=
+  let kindStr := match s.fdKind with
+    | .closed => "closed" | .regFile => "regFile" | .blockingPipe => "blockingPipe"
+  Lean.Json.mkObj
+    [ ("fdKind", Lean.Json.str kindStr), ("devGen", Lean.Json.num s.devGen.val),
+      ("regGen", Lean.Json.num s.regGen.val), ("alwaysReady", Lean.Json.bool s.alwaysReady),
+      ("staleReadyBug", Lean.Json.bool s.staleReadyBug) ]
+
+private def encodeCustodyAct : CustodyAction → Lean.Json
+  | .openRegFile => Lean.Json.str "openRegFile"
+  | .openBlockingPipe => Lean.Json.str "openBlockingPipe"
+  | .closeFd => Lean.Json.str "closeFd"
+  | .halfCloseSwitch => Lean.Json.str "halfCloseSwitch"
+  | .selectOnce => Lean.Json.str "selectOnce"
+
+private def encodeForkState (s : ForkReactorState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("slotCached", Lean.Json.bool s.slotCached),
+      ("inChildProcess", Lean.Json.bool s.inChildProcess),
+      ("ownerPidIsChild", Lean.Json.bool s.ownerPidIsChild),
+      ("staleForkReuseBug", Lean.Json.bool s.staleForkReuseBug) ]
+
+private def encodeForkAct : ForkAction → Lean.Json
+  | .registerFd => Lean.Json.str "registerFd"
+  | .forkChild => Lean.Json.str "forkChild"
+  | .selectOnce => Lean.Json.str "selectOnce"
+
+private def encodeFdRecycleState (s : FdRecycleState) : Lean.Json :=
+  let ownerStr := match s.fdOwner with
+    | .free => "free" | .devA => "devA" | .devBRecycled => "devBRecycled"
+  Lean.Json.mkObj
+    [ ("fdOwner", Lean.Json.str ownerStr), ("devAGen", Lean.Json.num s.devAGen.val),
+      ("fdCloseGen", Lean.Json.bool s.fdCloseGen), ("regActive", Lean.Json.bool s.regActive),
+      ("regCloseGen", Lean.Json.bool s.regCloseGen), ("wantActive", Lean.Json.bool s.wantActive),
+      ("wantGen", Lean.Json.num s.wantGen.val),
+      ("touchedRecycledFdFault", Lean.Json.bool s.touchedRecycledFdFault) ]
+
+private def encodeFdRecycleAct : FdRecycleAction → Lean.Json
+  | .openDevA => Lean.Json.str "openDevA"
+  | .selectSnapshot => Lean.Json.str "selectSnapshot"
+  | .endRound => Lean.Json.str "endRound"
+  | .closeDevA => Lean.Json.str "closeDevA"
+  | .acceptRecyclesFd => Lean.Json.str "acceptRecyclesFd"
+  | .step1IdleDel => Lean.Json.str "step1IdleDel"
+  | .step2AddMod => Lean.Json.str "step2AddMod"
+
+private def encodeMultiVmRegState (s : MultiVmRegState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("vm1Linked", Lean.Json.bool s.vm1Linked), ("vm1Alive", Lean.Json.bool s.vm1Alive),
+      ("regWriterClosed", Lean.Json.bool s.regWriterClosed),
+      ("readerActive", Lean.Json.bool s.readerActive),
+      ("signalPending", Lean.Json.bool s.signalPending),
+      ("vm0Signaled", Lean.Json.bool s.vm0Signaled),
+      ("uafDestroyedVm", Lean.Json.bool s.uafDestroyedVm) ]
+
+private def encodeMultiVmRegAct : MultiVmRegAction → Lean.Json
+  | .readerBegin => Lean.Json.str "readerBegin"
+  | .readerDeliverEnd => Lean.Json.str "readerDeliverEnd"
+  | .signalParkClosed => Lean.Json.str "signalParkClosed"
+  | .vm1CloseRegistry => Lean.Json.str "vm1CloseRegistry"
+  | .vm1UnlinkDestroyReopen => Lean.Json.str "vm1UnlinkDestroyReopen"
+
+private def encodeMemberState (s : MemberGateState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("gateClosed", Lean.Json.bool s.gateClosed), ("readerActive", Lean.Json.bool s.readerActive),
+      ("slotAlive", Lean.Json.bool s.slotAlive), ("intrRaised", Lean.Json.bool s.intrRaised),
+      ("intrPending", Lean.Json.bool s.intrPending), ("intrDelivered", Lean.Json.bool s.intrDelivered),
+      ("reopened", Lean.Json.bool s.reopened), ("uafBug", Lean.Json.bool s.uafBug),
+      ("lostIntrBug", Lean.Json.bool s.lostIntrBug) ]
+
+private def encodeMemberAct : MemberGateAction → Lean.Json
+  | .readerBegin => Lean.Json.str "readerBegin"
+  | .readerDeliver => Lean.Json.str "readerDeliver"
+  | .readerEnd => Lean.Json.str "readerEnd"
+  | .raiseWhenClosed => Lean.Json.str "raiseWhenClosed"
+  | .shrinkCloseGate => Lean.Json.str "shrinkCloseGate"
+  | .shrinkRetireSlot => Lean.Json.str "shrinkRetireSlot"
+  | .shrinkReopenGate => Lean.Json.str "shrinkReopenGate"
+  | .observeQuiescent => Lean.Json.str "observeQuiescent"
+
+private def encodeGrowState (s : GrowTxState) : Lean.Json :=
+  let phaseStr := match s.phase with
+    | .idle => "idle" | .preparing => "preparing" | .aborted => "aborted" | .committed => "committed"
+  let launchStr := match s.launchState with
+    | .parked => "parked" | .run => "run" | .abort => "abort"
+  Lean.Json.mkObj
+    [ ("phase", Lean.Json.str phaseStr), ("pstateInit", Lean.Json.bool s.pstateInit),
+      ("threadCreated", Lean.Json.bool s.threadCreated), ("threadExited", Lean.Json.bool s.threadExited),
+      ("launchState", Lean.Json.str launchStr), ("enteredRunLoop", Lean.Json.bool s.enteredRunLoop),
+      ("illegalRunBug", Lean.Json.bool s.illegalRunBug), ("leakedSlotBug", Lean.Json.bool s.leakedSlotBug) ]
+
+private def encodeGrowAct : GrowTxAction → Lean.Json
+  | .beginGrow => Lean.Json.str "beginGrow"
+  | .initPstate => Lean.Json.str "initPstate"
+  | .createChildThread => Lean.Json.str "createChildThread"
+  | .childTryEnterRun => Lean.Json.str "childTryEnterRun"
+  | .childExitOnAbort => Lean.Json.str "childExitOnAbort"
+  | .failAndRollback => Lean.Json.str "failAndRollback"
+  | .joinAndCleanup => Lean.Json.str "joinAndCleanup"
+  | .commitAndRelease => Lean.Json.str "commitAndRelease"
+
+private def encodeGcIoSeamState (s : GcIoSeamState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("fdOpen", Lean.Json.bool s.fdOpen), ("fdBorrows", Lean.Json.num s.fdBorrows.val),
+      ("reactorParked", Lean.Json.bool s.reactorParked), ("gcSafepoint", Lean.Json.bool s.gcSafepoint) ]
+
+private def encodeGcIoSeamAct : GcIoSeamAct → Lean.Json
+  | .reactorPark => Lean.Json.str "reactorPark" | .reactorUnpark => Lean.Json.str "reactorUnpark"
+  | .gcBeginSafepoint => Lean.Json.str "gcBeginSafepoint" | .gcEndSafepoint => Lean.Json.str "gcEndSafepoint"
+  | .peerCloseFd => Lean.Json.str "peerCloseFd"
+
+private def encodeSatbWeakState (s : SatbWeakSeamState) : Lean.Json :=
+  let ph := match s.phase with | .idle => "idle" | .marking => "marking" | .remarkDone => "remarkDone"
+  Lean.Json.mkObj
+    [ ("phase", Lean.Json.str ph), ("weakExposed", Lean.Json.bool s.weakExposed),
+      ("entryShaded", Lean.Json.bool s.entryShaded), ("willCutDone", Lean.Json.bool s.willCutDone),
+      ("willDrained", Lean.Json.bool s.willDrained) ]
+
+private def encodeSatbWeakAct : SatbWeakSeamAct → Lean.Json
+  | .startSatb => Lean.Json.str "startSatb" | .exposeWeakEntry => Lean.Json.str "exposeWeakEntry"
+  | .runWillCut => Lean.Json.str "runWillCut" | .finishRemark => Lean.Json.str "finishRemark"
+  | .drainWill => Lean.Json.str "drainWill"
+
+private def encodeEffectBarrierState (s : EffectBarrierSeamState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("barrierDepth", Lean.Json.num s.barrierDepth.val), ("dynwindDepth", Lean.Json.num s.dynwindDepth.val),
+      ("paramRebound", Lean.Json.bool s.paramRebound), ("directTailResumed", Lean.Json.bool s.directTailResumed) ]
+
+private def encodeEffectBarrierAct : EffectBarrierSeamAct → Lean.Json
+  | .enterBarrier => Lean.Json.str "enterBarrier" | .exitBarrier => Lean.Json.str "exitBarrier"
+  | .enterDynwind => Lean.Json.str "enterDynwind" | .exitDynwind => Lean.Json.str "exitDynwind"
+  | .rebindParam => Lean.Json.str "rebindParam" | .restoreParam => Lean.Json.str "restoreParam"
+  | .directTailResume => Lean.Json.str "directTailResume"
+
+private def encodeWsParkerState (s : WsParkerNurseryState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("dequeNonEmpty", Lean.Json.bool s.dequeNonEmpty), ("snapStale", Lean.Json.bool s.snapStale),
+      ("workerParked", Lean.Json.bool s.workerParked), ("wakePending", Lean.Json.bool s.wakePending),
+      ("nurseryStopped", Lean.Json.bool s.nurseryStopped) ]
+
+private def encodeWsParkerAct : WsParkerNurseryAct → Lean.Json
+  | .snapBeforePark => Lean.Json.str "snapBeforePark" | .pushWork => Lean.Json.str "pushWork"
+  | .parkCommit => Lean.Json.str "parkCommit" | .wakeAndSteal => Lean.Json.str "wakeAndSteal"
+  | .finishStop => Lean.Json.str "finishStop"
+
+private def encodeResizeHandshakeState (s : ResizeHandshakeSeamState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("memberGateClosed", Lean.Json.bool s.memberGateClosed),
+      ("gcHandshakeActive", Lean.Json.bool s.gcHandshakeActive),
+      ("resizeCommitting", Lean.Json.bool s.resizeCommitting),
+      ("signalInFlight", Lean.Json.bool s.signalInFlight) ]
+
+private def encodeResizeHandshakeAct : ResizeHandshakeSeamAct → Lean.Json
+  | .closeMemberGate => Lean.Json.str "closeMemberGate" | .openMemberGate => Lean.Json.str "openMemberGate"
+  | .beginHandshake => Lean.Json.str "beginHandshake" | .endHandshake => Lean.Json.str "endHandshake"
+  | .beginSignal => Lean.Json.str "beginSignal" | .endSignal => Lean.Json.str "endSignal"
+  | .commitResize => Lean.Json.str "commitResize" | .finishResize => Lean.Json.str "finishResize"
+
+/-! ## All 80 Kernel-Verified BackwardSearch Probes -/
+
+def buildSmpCoreProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
+    (concBin syncBin reactorBin registryBin parkerBin : String) : Array (IO TargetOutcome) :=
+  #[ runLiveBackwardProbe policy concBin exportDir? profile 8 256 "conc-substrate-hardened" "backward:conc-substrate-safe" (mkC4System none) allC4BadStates false encodeC4State encodeC4Act,
+     runLiveBackwardProbe policy concBin exportDir? profile 8 256 "conc-substrate-drop-dekker" "backward:MUTANT_DROP_DEKKER_SEQCST" (mkC4System (some .badDropDekkerSeqCst)) [badC4LostWakeup] true encodeC4State encodeC4Act,
+     runLiveBackwardProbe policy concBin exportDir? profile 8 256 "conc-substrate-drop-contended-wake" "backward:MUTANT_DROP_CONTENDED_WAKE" (mkC4System (some .badDropContendedWake)) [badC4StrandedWaiter] true encodeC4State encodeC4Act,
+     runLiveBackwardProbe policy syncBin exportDir? profile 8 256 "sync-barrier-hardened" "backward:sync-barrier-safe" (mkC5System none) allC5BadStates false encodeC5State encodeC5Act,
+     runLiveBackwardProbe policy syncBin exportDir? profile 8 256 "sync-barrier-skip-waiter-bit" "backward:MUTANT_SKIP_WAITER_COUNT" (mkC5System (some .badSkipWaiterBit)) [badC5LostBarrierWake] true encodeC5State encodeC5Act,
+     runLiveBackwardProbe policy syncBin exportDir? profile 8 256 "sync-barrier-plain-gcht-clear" "backward:MUTANT_PLAIN_GCHT_CLEAR" (mkC5System (some .badPlainGchtClear)) [badC5GchtTornClear] true encodeC5State encodeC5Act,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 10 512 "io-custody-hardened" "backward:io-custody-safe" safeCustodySys custodyBadStates false encodeCustodyState encodeCustodyAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 10 512 "io-custody-drop-gen" "backward:MUTANT_DROP_GEN_CHECK" mutantDropGenSys custodyBadStates true encodeCustodyState encodeCustodyAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 10 512 "io-custody-drop-bump" "backward:MUTANT_DROP_CLOSE_BUMP" mutantDropCloseBumpSys custodyBadStates true encodeCustodyState encodeCustodyAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 10 512 "io-fork-hardened" "backward:io-fork-safe" safeForkSys forkBadStates false encodeForkState encodeForkAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 10 512 "io-fork-drop-pid" "backward:MUTANT_DROP_FORK_PID_RESET" mutantDropForkSys forkBadStates true encodeForkState encodeForkAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 8 64 "io-fd-recycle-hardened" "backward:io-fd-recycle-safe" safeFdRecycleSys fdRecycleBadStates false encodeFdRecycleState encodeFdRecycleAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 8 64 "io-fd-recycle-drop-step1" "backward:MUTANT_DROP_STEP1_CLOSE_GEN" mutantDropStep1CloseGenSys fdRecycleBadStates true encodeFdRecycleState encodeFdRecycleAct,
+     runLiveBackwardProbe policy reactorBin exportDir? profile 8 64 "io-fd-recycle-drop-step2" "backward:MUTANT_DROP_STEP2_DEV_GEN" mutantDropStep2DevGenSys fdRecycleBadStates true encodeFdRecycleState encodeFdRecycleAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-member-hardened" "backward:vm-member-safe" safeMemberSys memberGateBadStates false encodeMemberState encodeMemberAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-member-drop-gate" "backward:MUTANT_DROP_MEMBER_GATE_CLOSE" mutantDropMemberGateCloseSys memberGateBadStates true encodeMemberState encodeMemberAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-member-drop-dekker" "backward:MUTANT_DROP_DEKKER_FLUSH" mutantDropDekkerFlushSys memberGateBadStates true encodeMemberState encodeMemberAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-grow-hardened" "backward:vm-grow-safe" safeGrowSys growTxBadStates false encodeGrowState encodeGrowAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-grow-drop-park" "backward:MUTANT_DROP_LAUNCH_PARK" mutantDropLaunchParkSys growTxBadStates true encodeGrowState encodeGrowAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 10 512 "vm-grow-drop-rollback" "backward:MUTANT_DROP_ROLLBACK_CLEANUP" mutantDropRollbackCleanupSys growTxBadStates true encodeGrowState encodeGrowAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 6 64 "vm-multivm-hardened" "backward:vm-multivm-signal-safe" safeMultiVmRegSys multiVmRegBadStates false encodeMultiVmRegState encodeMultiVmRegAct,
+     runLiveBackwardProbe policy registryBin exportDir? profile 6 64 "vm-multivm-drop-drain" "backward:MUTANT_DROP_REG_DRAIN" mutantDropRegDrainSys multiVmRegBadStates true encodeMultiVmRegState encodeMultiVmRegAct,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 8 256 "parker-hardened" "backward:parker-safe" (mkB3System none) allB3BadStates false encodeB3State encodeB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 8 256 "parker-skip-epoch" "backward:MUTANT_SKIP_EPOCH_RECHECK" (mkB3System (some .badSkipEpochCheck)) [badLostWakeupState] true encodeB3State encodeB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 8 256 "parker-shrink-drift" "backward:MUTANT_SHRINK_FORGOT_IDLE_DEC" (mkB3System (some .badShrinkForgotIdleDec)) [badIdleDriftState] true encodeB3State encodeB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 8 256 "parker-mask-false-neg" "backward:MUTANT_CLEAR_MASK_WHILE_NONEMPTY" (mkB3System (some .badClearMaskWhileNonEmpty)) [badMaskFalseNegState] true encodeB3State encodeB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 8 256 "parker-pinned-steal" "backward:MUTANT_STEAL_PINNED" (mkB3System (some .badStealPinned)) [badPinnedStolenState] true encodeB3State encodeB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 6 64 "parker-unified-hardened" "backward:parker-unified-safe" (mkUnifiedB3Sys none) unifiedB3BadStates false encodeUnifiedB3State encodeUnifiedB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 6 64 "parker-unified-drop-sync" "backward:MUTANT_SYNC_FORGET_NOTIFY" (mkUnifiedB3Sys (some .badSyncForgetNotify)) unifiedB3BadStates true encodeUnifiedB3State encodeUnifiedB3Act,
+     runLiveBackwardProbe policy parkerBin exportDir? profile 6 64 "parker-unified-skip-epoch" "backward:MUTANT_COMMIT_SKIP_EPOCH" (mkUnifiedB3Sys (some .badCommitSkipEpoch)) unifiedB3SkipEpochBadStates true encodeUnifiedB3State encodeUnifiedB3Act ]
+
+def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile) :
+    Array (IO TargetOutcome) :=
+  #[ -- L3 Memory & GC (12 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-hardened" "backward:nursery-safe" (mkNurserySys none) nurseryAllBadStates false encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-skip-barrier" "backward:MUTANT_NURSERY_SKIP_BARRIER" (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-ignore-ffi-pin" "backward:MUTANT_NURSERY_IGNORE_FFI_PIN" (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-unpromoted-share" "backward:MUTANT_NURSERY_UNPROMOTED_SHARE" (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-satb-hardened" "backward:major-satb-safe" (mkMajorSys none) majorAllBadStates false encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-skip-satb" "backward:MUTANT_MAJOR_SKIP_SATB" (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-sweep-before-remark" "backward:MUTANT_MAJOR_SWEEP_BEFORE_REMARK" (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-remark-skip-drain" "backward:MUTANT_MAJOR_REMARK_SKIP_DRAIN" (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-munmap-live-slab" "backward:MUTANT_IMMIX_MUNMAP_LIVE_SLAB" (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap true encodeImmixState encodeImmixAct,
+     -- L4 Continuations, Effects & Generators (12 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-hardened" "backward:effect-safe" (mkEffSys none) effAllBad false encodeEffState encodeEffAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-zombie-cap" "backward:MUTANT_EFFECT_ZOMBIE_CAP" (mkEffSys (some .badInvokeZombieCap)) effBadZombie true encodeEffState encodeEffAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-handler-leak" "backward:MUTANT_EFFECT_HANDLER_LEAK" (mkEffSys (some .badExitWithoutPopHandler)) effBadLeak true encodeEffState encodeEffAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-barrier-bypass" "backward:MUTANT_EFFECT_BARRIER_BYPASS" (mkEffSys (some .badResumeAcrossBarrier)) effBadBarrier true encodeEffState encodeEffAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "generator-hardened" "backward:generator-safe" (mkGenSys none) genAllBad false encodeGenState encodeGenAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "generator-reentrant-resume" "backward:MUTANT_GEN_REENTRANT_RESUME" (mkGenSys (some .badReentrantResumeRunning)) genBadReentrant true encodeGenState encodeGenAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "generator-reverse-lifo" "backward:MUTANT_GEN_REVERSE_LIFO" (mkGenSys (some .badReverseLifoUnwind)) genBadLifo true encodeGenState encodeGenAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "generator-guard-leak" "backward:MUTANT_GEN_GUARD_LEAK" (mkGenSys (some .badFinishSkipGuardCleanup)) genBadLeak true encodeGenState encodeGenAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "srfi226-hardened" "backward:srfi226-safe" (mkSrfi226Sys none) srfi226AllBadStates false encodeSrfi226State encodeSrfi226Act,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "srfi226-double-resume" "backward:MUTANT_SRFI226_DOUBLE_RESUME" (mkSrfi226Sys (some .badResumeNonAtomic)) srfi226BadDoubleResume true encodeSrfi226State encodeSrfi226Act,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "srfi226-cas-before-barrier" "backward:MUTANT_SRFI226_CAS_BEFORE_BARRIER" (mkSrfi226Sys (some .badCasBeforeBarrierCheck)) srfi226BadBarrier true encodeSrfi226State encodeSrfi226Act,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "srfi226-reclaim-during-satb" "backward:MUTANT_SRFI226_SATB_RECLAIM" (mkSrfi226Sys (some .badReclaimDuringSatb)) srfi226BadSatbReclaim true encodeSrfi226State encodeSrfi226Act,
+     -- L5 Work-Stealing, Fiber Channels & Waiter Kernel (12 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "ws-deque-hardened" "backward:ws-deque-safe" (mkWsSys none) wsAllBadStates false encodeWsState encodeWsAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "ws-deque-owner-pop-no-cas" "backward:MUTANT_WS_OWNER_POP_NO_CAS" (mkWsSys (some .badOwnerPopNoCas)) wsBadDoubleConsume true encodeWsState encodeWsAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "ws-deque-overwrite-slot" "backward:MUTANT_WS_OVERWRITE_SLOT" (mkWsSys (some .badOverwriteLiveSlot)) wsBadOverwrite true encodeWsState encodeWsAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "ws-deque-leak-permit" "backward:MUTANT_WS_LEAK_PERMIT" (mkWsSys (some .badLeakSearchPermit)) wsBadPermitLeak true encodeWsState encodeWsAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "fiber-chan-hardened" "backward:fiber-chan-safe" (mkChanSys none) chanAllBad false encodeChanState encodeChanAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "fiber-chan-fifo-bypass" "backward:MUTANT_CHAN_FIFO_BYPASS" (mkChanSys (some .badSlowRecvBypassRing)) chanBadFifo true encodeChanState encodeChanAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "fiber-chan-cancel-aba" "backward:MUTANT_CHAN_CANCEL_ABA" (mkChanSys (some .badCancelCasAbaRecycle)) chanBadAba true encodeChanState encodeChanAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "fiber-chan-select-dual-claim" "backward:MUTANT_CHAN_SELECT_DUAL_CLAIM" (mkChanSys (some .badSelectDualClaim)) chanBadDualClaim true encodeChanState encodeChanAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-kernel-hardened" "backward:waiter-kernel-safe" (mkWaiterSys none) waiterAllBadStates false encodeWaiterState encodeWaiterAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-timeout-clobber" "backward:MUTANT_WAITER_TIMEOUT_CLOBBER" (mkWaiterSys (some .badTimeoutClobbersWoken)) waiterBadLostWake true encodeWaiterState encodeWaiterAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-double-wake" "backward:MUTANT_WAITER_DOUBLE_WAKE" (mkWaiterSys (some .badDoubleClaimWake)) waiterBadDoubleWake true encodeWaiterState encodeWaiterAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct ]
+
+def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile) :
+    Array (IO TargetOutcome) :=
+  #[ runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam2-satb-weak-hardened" "backward:seam2-safe" safeSatbWeakSys satbWeakBadStates false encodeSatbWeakState encodeSatbWeakAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam2-satb-weak-drop-barrier" "backward:MUTANT_SEAM2_DROP_WEAK_BARRIER" mutantSatbDropWeakBarrierSys satbWeakBadStates true encodeSatbWeakState encodeSatbWeakAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam3-effect-barrier-hardened" "backward:seam3-safe" safeEffectBarrierSys effectBarrierBadStates false encodeEffectBarrierState encodeEffectBarrierAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam3-effect-barrier-bypass" "backward:MUTANT_SEAM3_BYPASS_BARRIER" mutantEffectBypassBarrierSys effectBarrierBadStates true encodeEffectBarrierState encodeEffectBarrierAct,
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "seam4-ws-parker-hardened" "backward:seam4-safe" safeWsParkerSys wsParkerBadStates false encodeWsParkerState encodeWsParkerAct,
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "seam4-ws-parker-drop-recheck" "backward:MUTANT_SEAM4_DROP_RECHECK" mutantWsParkerDropRecheckSys wsParkerBadStates true encodeWsParkerState encodeWsParkerAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam5-resize-handshake-hardened" "backward:seam5-safe" safeResizeHandshakeSys resizeHandshakeBadStates false encodeResizeHandshakeState encodeResizeHandshakeAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam5-resize-handshake-overlap" "backward:MUTANT_SEAM5_RESIZE_OVERLAP" mutantResizeDuringHandshakeSys resizeHandshakeBadStates true encodeResizeHandshakeState encodeResizeHandshakeAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "seam6-satb-shadow-hardened" "backward:seam6-safe" safeSatbShadowStackSys satbShadowStackBadStates false encodeSatbShadowStackState encodeSatbShadowStackAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "seam6-satb-shadow-drop-pin" "backward:MUTANT_SEAM6_DROP_SHADOW_PIN" mutantSatbDropShadowPinSys satbShadowStackBadStates true encodeSatbShadowStackState encodeSatbShadowStackAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam7-srfi226-waiter-hardened" "backward:seam7-safe" safeSrfi226WaiterSys srfi226WaiterBadStates false encodeSrfi226WaiterState encodeSrfi226WaiterAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam7-srfi226-waiter-drop-cas" "backward:MUTANT_SEAM7_DROP_ONESHOT_CAS" mutantSrfi226DropOneShotCasSys srfi226WaiterBadStates true encodeSrfi226WaiterState encodeSrfi226WaiterAct ]
+
+end Gambit.ModernDesign.BackwardProbeRegistry

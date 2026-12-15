@@ -43,7 +43,7 @@ flowchart TB
     MemExt["Section 20 GC/Memory Extensions (QuintMemoryExtensions.lean)"]
     SysExt["Section 30/40 Control & Runtime Extensions (QuintSystemsExtensions.lean)"]
     DiskQnt["On-Disk Domain .qnt Contracts (modern-design/*/quint/*.qnt)"]
-    Seams["5 Cross-Layer Seam Refutations (CrossLayerSeamRefutation.lean)"]
+    Seams["7 Cross-Layer Seam Refutations (CrossLayerSeamRefutation + RuntimeLayerSeamRefutation)"]
     Quality["Mechanical Quality Gate (scripts/audit_formal_quality.py)"]
 
     Entry -->|"--check: byte drift + loadQuintFile baseVars parity"| MemExt
@@ -57,12 +57,13 @@ flowchart TB
     DiskQnt -->|"Q1 blindspot + Q2 core-pillar mutant checks"| Quality
 #+end_src
 
-* Five Cross-Layer Runtime Seams Closed Structurally
+* Seven Cross-Layer Runtime Seams Closed Structurally
 
-All five seams in =common/lean/CrossLayerSeamRefutation.lean= use purely
+All seven seams across =common/lean/CrossLayerSeamRefutation.lean= (Seams 1–5)
+and =common/lean/RuntimeLayerSeamRefutation.lean= (Seams 6–7) use purely
 structural invariants (zero =*_bug : Bool= flags), verified by unbounded Lean
 theorems + exhaustive =BackwardSearch= (=.exhausted=) + constructive mutant
-refutations:
+refutations (14 seam theorems):
 
 | Seam | Coupled Subsystems | Structural Joint Invariant | Dropped-Guard Mutant Refuted |
 |------+--------------------+----------------------------+------------------------------|
@@ -71,6 +72,8 @@ refutations:
 | Seam 3 | SRFI-226 Barrier/Marks <-> Effect Tail-Resume | =directTailResumed -> barrierDepth = 0 /\ dynwindDepth = 0 /\ !paramRebound= | Direct tail-resume bypasses active barrier/mark |
 | Seam 4 | Work-Stealing Deque <-> Epoch Parker <-> Nursery | =workerParked /\ dequeItems > 0 -> wakePending= & =nurseryStopped -> dequeItems = 0= | Parker omits Dekker epoch recheck before sleep |
 | Seam 5 | VM Resize Tx <-> Asymmetric GC Handshake / Signal | =resizeCommitting -> memberGateClosed /\ !gcHandshakeActive /\ !signalInFlight= | Resize commits while GC handshake scans slots |
+| Seam 6 | L3 SATB / Immix Evac <-> L4 Shadow Mark Stack & Wrap | =chunkWrapped -> !slabSwept= & =contResumed -> !slabSwept /\ chunkWrapped= | Immix sweeps unmarked slab holding live wrapped continuation chunk |
+| Seam 7 | L4 SRFI-226 One-Shot <-> L5 Unified 5-State Waiter & Cancel | =activeCarriers != two= & =waiterParked -> activeCarriers = zero= | Concurrent channel wake and nursery cancel double-resume parked one-shot fiber |
 
 * Declarative JSON-POO Adaptive Verification Policy Glue
 

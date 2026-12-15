@@ -131,6 +131,7 @@ name = "GambitModernCodeBound"
 srcDir = "modern-design/code-bound-contracts/lean"
 roots = [
   "ModernCodeBoundGovernance",
+  "ModernBackwardProbeRegistry",
 ]
 
 [[lean_exe]]
@@ -618,7 +619,7 @@ roots = ["ModernSurfaceReuse", "VerifyModernDesign"]
 [[lean_lib]]
 name = "GambitAdversarial"
 srcDir = "common/lean"
-roots = ["PooAdversarialMixins", "CrossLayerSeamRefutation"]
+roots = ["PooAdversarialMixins", "CrossLayerSeamRefutation", "RuntimeLayerSeamRefutation"]
 
 # Modern-design unified concurrency substrate (generational handles, ranked tiers, reap, promises)
 [[lean_lib]]

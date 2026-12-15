@@ -35,6 +35,8 @@ import ThreadLockOrderAndScheduler
 import InterruptDelivery
 import IntrusiveRingAlgebra
 import CrossLayerSeamRefutation
+import RuntimeLayerSeamRefutation
+import ModernCodeBoundGovernance
 import GenerationalNurseryAndBarrier
 import ConcurrentMajorSatbAndHandshake
 import ImmixEvacuationAndSlab
@@ -877,6 +879,14 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms Gambit.Common.CrossLayerSeamRefutation.seam3_effect_barrier_mutant_refuted
 #print axioms Gambit.Common.CrossLayerSeamRefutation.seam4_ws_parker_mutant_refuted
 #print axioms Gambit.Common.CrossLayerSeamRefutation.seam5_resize_handshake_mutant_refuted
+#print axioms Gambit.Common.RuntimeLayerSeamRefutation.satbShadowStack_step_preserves_safe
+#print axioms Gambit.Common.RuntimeLayerSeamRefutation.srfi226WaiterSeam_step_preserves_safe
+#print axioms Gambit.Common.RuntimeLayerSeamRefutation.runtime_layer_seams_certified
+#print axioms Gambit.Common.RuntimeLayerSeamRefutation.seam6_satb_shadow_stack_mutant_refuted
+#print axioms Gambit.Common.RuntimeLayerSeamRefutation.seam7_srfi226_waiter_mutant_refuted
+#print axioms Gambit.ModernDesign.CodeBoundGovernance.modern_smp_backward_refutations_verified
+#print axioms Gambit.ModernDesign.CodeBoundGovernance.modern_gc_control_fiber_backward_refutations_verified
+#print axioms Gambit.ModernDesign.CodeBoundGovernance.modern_all_seven_seams_certified
 
 
 -- Axiom purity checks for all 75 migrated refinement modules

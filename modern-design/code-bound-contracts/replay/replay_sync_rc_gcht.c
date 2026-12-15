@@ -385,7 +385,7 @@ static int replay_c5_attack_json(const char *path)
           intptr_t cur_f = WORD_LOAD_ACQ(&gcht_flags);
           if ((cur_f >> CURSOR_SHIFT) != 0)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c5-attack-replay rejected=true reason=active-cursor-blocks-clear\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=sync-barrier-replay rejected=true reason=active-cursor-blocks-clear\n");
               free(buf);
               return 1;
             }
@@ -400,7 +400,7 @@ static int replay_c5_attack_json(const char *path)
             uint32_t prev = ___conc_futex_cond_bump_locked(&cv_seq);
             if ((prev & 1u) != 0u)
               {
-                fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c5-attack-replay rejected=true reason=waiter-bit-preserved\n");
+                fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=sync-barrier-replay rejected=true reason=waiter-bit-preserved\n");
                 free(buf);
                 return 1;
               }
@@ -412,14 +412,14 @@ static int replay_c5_attack_json(const char *path)
           intptr_t cur_f = WORD_LOAD_ACQ(&gcht_flags);
           if (gcht_reader && (cur_f >> CURSOR_SHIFT) > 0)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c5-attack-replay rejected=true reason=gcht-cursor-pinned\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=sync-barrier-replay rejected=true reason=gcht-cursor-pinned\n");
               free(buf);
               return 1;
             }
         }
       else
         {
-          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c5-attack-replay rejected=true reason=unknown-action:%s\n", act);
+          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=sync-barrier-replay rejected=true reason=unknown-action:%s\n", act);
           free(buf);
           return 1;
         }

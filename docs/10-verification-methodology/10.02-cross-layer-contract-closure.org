@@ -64,24 +64,42 @@ flowchart TD
    externally"=, ="TODO: verify"=, ="FIXME: verify"=) anywhere in
    =modern-design/**/*.{qnt,c}= fails closed.
 
-* Kernel-Verified BackwardSearch Attack Synthesis (9 Domains)
+* Three-Tier Real-Code Verification Linkage (LeanPoo)
+
+To prevent verification effort from ballooning into redundant, unmaintainable
+conformance harnesses, every production C and Gambit Scheme module binds to
+=LeanPoo= through a strict three-tier escalation ladder:
+
+| Tier | LeanPoo Verification Engine | Production C / Scheme Side | Target Scope |
+|---|---|---|---|
+| *Tier 1: Direct Existing-Test Refutation* | Auto-discover prod↔test bindings (=LeanPoo.Verification.Discovery=), run full-file layered real-code mutation in isolated overlays, and bind =RefutationReceipt= via =def_live_receipt= + =def_code_protocol_suite= | *0 lines* of new test harness code (reuses existing unit/integration tests and production POO contract admissibility) | 90%+ of runtime modules (comprehensive mutation refutation without duplicate harnesses) |
+| *Tier 2: Direct =BackwardSearch= Action Replay* | =LeanPoo.Verification.BackwardSearch= searches backward from =\neg Inv= to synthesize explicit-action =AttackTrace= vectors in both universal JSON (=.json=) and Gambit Scheme S-expressions (=.scm=) | No standalone 250-line conformance file; expose only a tiny action dispatcher (or ~10-line =(read)= replay inside existing tests) | Stateful protocols with subtle transition ordering or corner-case counterexamples |
+| *Tier 3: Concise Quint ITF & =adversarialGoals=* | Enable declarative =adversarialGoals= (=reach=/=refute= + custom =step=) and =batchTraces= governed by JSON-POO policy overlays (=policies/=) | Stop hand-writing new bulky conformance harnesses | Strictly core concurrent, weak-memory, and persistence protocols |
+
+* Kernel-Verified BackwardSearch Attack Synthesis (80 Probes: 14 Domains + 7 Seams)
 
 In addition to forward invariants, =LeanPoo.Verification.BackwardSearch= proves
-exhaustiveness (=.exhausted=) on hardened protocols and synthesizes shortest
-concrete JSON =AttackTrace= counterexamples (=.refuted=) on real bug mutants in
-the Lean 4 kernel (=by decide=, zero =sorryAx=, zero =native_decide=):
+exhaustiveness (=.exhausted=) on 26 hardened protocols and synthesizes 54
+shortest concrete =AttackTrace= counterexamples (=.refuted=, exported as both
+=.json= and Gambit Scheme =.scm= S-expressions by =gambit-modern-replay --backward-only --export-traces <dir>=) in the Lean 4 kernel (=by decide=, zero =sorryAx=, zero =native_decide=):
 
-| Domain | Lean Module | Synthesized Mutant Counterexamples |
-|---|---|---|
-| =concurrency-substrate= | =ConcSubstrateBackwardRefutation.lean= | Lock-rank inversion, stale handle generation reuse, futex lost wake |
-| =asymmetric-gc-handshake= | =SyncBarrierBackwardRefutation.lean= | Missing Dekker barrier fence, straggler stall |
-| =io-reactor= | =ReactorBackwardRefutation.lean= | Stale FD generation reuse, NULL foreign device borrow dereference |
-| =vm-registry-and-resize-transaction= | =VmRegistryBackwardRefutation.lean= | Grow rollback leak, shrink drop of live still/RC/will lists |
-| =heterogeneous-parker-and-affinity= | =ParkerBitmapBackwardRefutation.lean= | Skipped epoch check, forgotten =idle_count= decrement, pinned steal, premature mask clear |
-| =generational-nursery= | =NurseryBarrierBackwardRefutation.lean= | Skipped mature-to-young write barrier, minor GC ignoring FFI pin, unpromoted cross-core share |
-| =concurrent-major= | =ConcurrentMajorBackwardRefutation.lean= | Overwrite skipping SATB enqueue, Immix sweep before remark, remark skipping SATB drain |
-| =srfi-226-fibers= | =Srfi226BackwardRefutation.lean= | Non-atomic one-shot double resume, CAS before continuation-barrier check, in-place reclaim during SATB |
-| =fiber-nurseries= | =WaiterKernelBackwardRefutation.lean= | Timeout clobbering woken state, non-atomic double wake, wake before value publication |
+| Domain / Seam | Lean Module | Probes (Safe + Mutant) | Synthesized Mutant Counterexamples |
+|---|---|---|---|
+| =concurrency-substrate= | =ConcSubstrateBackwardRefutation.lean= | 1 + 2 | Dropped Dekker seq_cst fence, dropped contended unlock wake |
+| =asymmetric-gc-handshake= | =SyncBarrierBackwardRefutation.lean= | 1 + 2 | Skipped waiter-bit barrier count, plain GCHT clear under active cursor |
+| =io-reactor= | =ReactorBackwardRefutation.lean= | 3 + 5 | Dropped dev_gen check, dropped close-gen bump, dropped fork PID reset, FD-recycle step1/step2 ABA |
+| =vm-registry-and-resize-transaction= | =VmRegistryBackwardRefutation.lean= | 3 + 5 | Dropped member-gate close, dropped Dekker flush, dropped launch park, dropped grow rollback, dropped multi-VM drain |
+| =heterogeneous-parker-and-affinity= | =ParkerBitmapBackwardRefutation.lean= | 2 + 6 | Skipped epoch recheck, forgotten =idle_count= decrement, premature mask clear, pinned steal, dropped sync notify, skipped unified epoch commit |
+| =generational-nursery= | =NurseryBarrierBackwardRefutation.lean= | 1 + 3 | Skipped mature-to-young write barrier, minor GC ignoring FFI pin, unpromoted cross-core share |
+| =concurrent-major= | =ConcurrentMajorBackwardRefutation.lean= | 1 + 3 | Overwrite skipping SATB enqueue, Immix sweep before remark, remark skipping SATB drain |
+| =lxr-immix= | =ImmixEvacBackwardRefutation.lean= | 1 + 3 | Evacuating pinned object, double forwarding CAS, munmap of live slab |
+| =effect-handlers= | =EffectHandlerBackwardRefutation.lean= | 1 + 3 | Invoking zombie capability, exiting without popping handler, resuming across barrier |
+| =generators-and-unwind= | =GeneratorUnwindBackwardRefutation.lean= | 1 + 3 | Reentrant resume of running generator, reversed LIFO unwind, finish skipping guard cleanup |
+| =srfi-226-fibers= | =Srfi226BackwardRefutation.lean= | 1 + 3 | Non-atomic one-shot double resume, CAS before continuation-barrier check, in-place reclaim during SATB |
+| =work-stealing= | =WorkStealingBackwardRefutation.lean= | 1 + 3 | Owner pop without last-item CAS, overwriting live deque slot, leaking search permit |
+| =fiber-channels= | =FiberChannelBackwardRefutation.lean= | 1 + 3 | Slow receiver bypassing FIFO ring, cancel CAS ABA recycle, select dual claim |
+| =fiber-nurseries= | =WaiterKernelBackwardRefutation.lean= | 1 + 3 | Timeout clobbering woken state, non-atomic double wake, wake before value publication |
+| *Cross-Layer Seams 1–7* | =CrossLayerSeamRefutation.lean=, =RuntimeLayerSeamRefutation.lean= | 7 + 7 | Dropped FD borrow close guard, dropped SATB weak barrier, effect barrier bypass, parker recheck skip, resize/handshake overlap, dropped shadow-stack slab pin, dropped one-shot waiter CAS |
 
 * Mandatory Four-Gate Admission Standard for New Domains
 

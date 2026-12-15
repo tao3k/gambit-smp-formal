@@ -38,7 +38,8 @@ jobs:
           just verify-lean-official
           just verify-lean-modern-design
           just verify-quint-emit
-          lake build gambit-manifest-verify
+          lake build gambit-manifest-verify gambit-modern-replay
+          .lake/build/bin/gambit-modern-replay --backward-only --workers 4
 
       - name: Upload standalone Lean verification runner binaries
         uses: actions/upload-artifact@v4

@@ -71,6 +71,46 @@
       "simSteps": 40,
       "mutantSimSamples": 3000,
       "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-deep-generational-nursery",
+      "match": "modern-design/generational-nursery/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-deep-lxr-immix",
+      "match": "modern-design/lxr-immix/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-effect-handlers",
+      "match": "modern-design/effect-handlers/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-srfi230",
+      "match": "modern-design/srfi-230/",
+      "profile": "aggressive",
+      "simSamples": 10000,
+      "simSteps": 40,
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 30
     }
   ]
 }

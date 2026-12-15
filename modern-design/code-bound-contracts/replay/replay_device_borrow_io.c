@@ -315,7 +315,7 @@ static int replay_b1_attack_json(const char *path)
               owner_pid = cur_pid;
               if (conc_trace_expects_true(buf, "staleForkReuseBug"))
                 {
-                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b1-fork-replay rejected=true reason=fork-pid-reset\n");
+                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=io-reactor-fork-replay rejected=true reason=fork-pid-reset\n");
                   free(buf);
                   return 1;
                 }
@@ -332,7 +332,7 @@ static int replay_b1_attack_json(const char *path)
               if (fd_kind == 2 && always_ready == 0 &&
                 conc_trace_expects_true(buf, "staleReadyBug"))
               {
-                fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b1-custody-replay rejected=true reason=dev-gen-mismatch-reset\n");
+                fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=io-reactor-custody-replay rejected=true reason=dev-gen-mismatch-reset\n");
                 free(buf);
                 return 1;
               }
@@ -377,7 +377,7 @@ static int replay_b1_attack_json(const char *path)
               if (!same_close_gen && fd_owner == 2 &&
                   conc_trace_expects_true(buf, "touchedRecycledFdFault"))
                 {
-                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b1-fd-recycle-step1 rejected=true reason=close-gen-skipped-del\n");
+                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=io-reactor-fd-recycle-step1 rejected=true reason=close-gen-skipped-del\n");
                   free(buf);
                   return 1;
                 }
@@ -394,7 +394,7 @@ static int replay_b1_attack_json(const char *path)
               if (fd_owner == 2 &&
                   conc_trace_expects_true(buf, "touchedRecycledFdFault"))
                 {
-                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b1-fd-recycle-step2 rejected=true reason=dev-gen-skipped-add\n");
+                  fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=io-reactor-fd-recycle-step2 rejected=true reason=dev-gen-skipped-add\n");
                   free(buf);
                   return 1;
                 }
@@ -407,7 +407,7 @@ static int replay_b1_attack_json(const char *path)
         }
       else
         {
-          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=b1-attack-replay rejected=true reason=unknown-action:%s\n", act);
+          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=io-reactor-attack-replay rejected=true reason=unknown-action:%s\n", act);
           free(buf);
           return 1;
         }

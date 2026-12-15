@@ -154,7 +154,7 @@ static int replay_c4_attack_json(const char *path)
           uint32_t now = ___CONC_U32_LOAD_ACQUIRE(&park_word);
           if (!waiter_registered || (now >> 16) != (park_snap >> 16))
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c4-attack-replay rejected=true reason=epoch-advanced\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=conc-substrate-replay rejected=true reason=epoch-advanced\n");
               free(buf);
               return 1;
             }
@@ -187,7 +187,7 @@ static int replay_c4_attack_json(const char *path)
           int woke = ___conc_work_notify_one(&park_word);
           if (waiter_registered && woke == 1)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c4-attack-replay rejected=true reason=seqcst-observed-waiter\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=conc-substrate-replay rejected=true reason=seqcst-observed-waiter\n");
               free(buf);
               return 1;
             }
@@ -197,14 +197,14 @@ static int replay_c4_attack_json(const char *path)
           uint32_t prev = ___CONC_U32_XCHG_RELEASE(&mtx, 0u);
           if (mtx_waiter && prev == 2u)
             {
-              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c4-attack-replay rejected=true reason=contended-unlock-wakes\n");
+              fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=conc-substrate-replay rejected=true reason=contended-unlock-wakes\n");
               free(buf);
               return 1;
             }
         }
       else
         {
-          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=c4-attack-replay rejected=true reason=unknown-action:%s\n", act);
+          fprintf(stderr, "[REFUTE-PROBE] kind=backward-refutation id=conc-substrate-replay rejected=true reason=unknown-action:%s\n", act);
           free(buf);
           return 1;
         }
