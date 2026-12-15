@@ -18,4 +18,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only rc_storage_grace_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/rc-storage-and-grace/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/rc-storage-and-grace/quint --root ../..

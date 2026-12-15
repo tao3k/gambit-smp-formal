@@ -17,7 +17,7 @@ verify-lean out_dir="":
     fi
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/generational-nursery/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/generational-nursery/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only generational_nursery_contracts --root ../..

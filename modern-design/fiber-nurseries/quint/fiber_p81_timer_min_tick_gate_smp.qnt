@@ -327,9 +327,14 @@ module fiber_p81_timer_min_tick_gate_smp {
     tick_gate_missed_io' = tick_gate_missed_io,
   }
 
-  // Drainer Republish Step 4: validate e1 == e0 AND CAS(timer_min_dl, old_min -> scan_min)
+  // Drainer Republish Step 4: validate e1 == e0 AND CAS(timer_min_dl, old_min -> scan_min).
+  // If republish absorbs a concurrently enqueued tighter shard deadline before the producer's
+  // own CAS-tighten executes, it must also discharge the sub-2ms parker wake obligation so a
+  // parked carrier cannot oversleep the newly visible deadline.
   action drainerFinishRepublish = {
     val can_commit = (timer_sched_epoch == d_e0 and timer_min_dl == d_old_min)
+    val tightened = can_commit and d_scan_min > 0 and (d_old_min == 0 or d_scan_min < d_old_min)
+    val did_wake = tightened and ((d_scan_min - now_us) < 2000)
     all {
       d_state == 3,
       d_state' = 0,
@@ -340,8 +345,8 @@ module fiber_p81_timer_min_tick_gate_smp {
       live0_dl' = live0_dl,
       live1_dl' = live1_dl,
       timer_sched_epoch' = timer_sched_epoch,
-      wake_count' = wake_count,
-      parked_horizon_dl' = parked_horizon_dl,
+      wake_count' = if (did_wake) wake_count + 1 else wake_count,
+      parked_horizon_dl' = if (did_wake) 0 else parked_horizon_dl,
       p_state' = p_state,
       p_shard' = p_shard,
       p_dl' = p_dl,

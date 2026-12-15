@@ -16,7 +16,7 @@ marks/barriers, zero-clone prompt rebinding, and sparse one-shot slot clearing:
    preserving SATB marking invariants.
 
 Finite-state interleavings and fault-injected runs live in the three SRFI-226
-`.qnt` specs and their zero-rewrite `*_poo_ext.qnt` extensions. -/
+`.qnt` specs and their zero-rewrite `*_ext.qnt` extensions. -/
 
 namespace Gambit.ModernDesign.Srfi226DirectPromptAndSparseClear
 

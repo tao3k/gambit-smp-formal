@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only nr_inflight_anchor_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/nr-inflight-and-anchor-retirement/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/nr-inflight-and-anchor-retirement/quint --root ../..

@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only bootstrap_startup_capacity_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/bootstrap-and-startup-capacity/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/bootstrap-and-startup-capacity/quint --root ../..

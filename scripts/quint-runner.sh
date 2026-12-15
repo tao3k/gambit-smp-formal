@@ -12,9 +12,9 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DEFAULT="$ROOT_DIR/.lake/build/bin/gambit-quint-emit"
 LAKE_BIN="${LAKE:-lake}"
 
-# Pre-warm Quint's Rust evaluator binary serially before parallel `--fast`
+# Pre-warm Quint's Rust evaluator binary serially before parallel `--policy` / `--fast`
 # workers launch, preventing concurrent download EEXIST races on fresh CI runners.
-if [[ " $* " == *" --fast "* ]] && command -v quint >/dev/null 2>&1; then
+if [[ " $* " == *" --fast "* || " $* " == *" --policy "* ]] && command -v quint >/dev/null 2>&1; then
   if ! compgen -G "${HOME}/.quint/rust-evaluator-*/quint_evaluator" >/dev/null 2>&1; then
     quint run --max-samples=1 --max-steps=1 "${ROOT_DIR}/common/quint/smp_foundation_contract.qnt" >/dev/null 2>&1 || true
   fi
@@ -22,6 +22,8 @@ fi
 
 if [ -n "${QUINT_RUNNER:-}" ] && [ -x "${QUINT_RUNNER}" ]; then
   exec "${QUINT_RUNNER}" "$@"
+elif [ -x "${BIN_DEFAULT}" ] && [ -z "$(find "${ROOT_DIR}/common/lean" "${ROOT_DIR}/lakefile.toml" -maxdepth 2 -name '*.lean' -o -name 'lakefile.toml' | while read -r f; do [ "$f" -nt "${BIN_DEFAULT}" ] && echo "$f"; done)" ]; then
+  exec "${BIN_DEFAULT}" "$@"
 elif command -v "${LAKE_BIN}" >/dev/null 2>&1; then
   "${LAKE_BIN}" --dir "${ROOT_DIR}" build gambit-quint-emit >/dev/null
   exec "${BIN_DEFAULT}" "$@"

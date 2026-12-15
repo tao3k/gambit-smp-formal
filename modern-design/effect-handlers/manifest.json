@@ -4,7 +4,7 @@
     "modern-design/effect-handlers/cbmc/effect_handlers_cbmc.c",
     "modern-design/effect-handlers/lean/EffectHandlersAndDynwindBarriers.lean",
     "modern-design/effect-handlers/quint/effect_direct_scoped_handler_and_tail_resume.qnt",
-    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_poo_ext.qnt",
+    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_ext.qnt",
     "modern-design/effect-handlers/quint/effect_handlers_contracts.qnt",
     "modern-design/effect-handlers/quint/effect_return_clause_scope_and_multival.qnt",
     "modern-design/effect-handlers/quint/effect_tail_handler_delegation_and_scope_isolation.qnt",

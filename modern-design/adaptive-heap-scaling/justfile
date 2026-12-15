@@ -7,7 +7,7 @@ verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants
     @echo "[ADAPTIVE-HEAP-PASS] Adaptive heap scaling, thrash breaker & safepoint verification succeeded."
 
 verify-quint:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/adaptive-heap-scaling/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/adaptive-heap-scaling/quint --root ../..
 
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/adaptive-heap-scaling): AdaptiveHeapScalingAndSafepoints ---"

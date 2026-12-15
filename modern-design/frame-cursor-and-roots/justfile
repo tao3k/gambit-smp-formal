@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only frame_cursor_roots_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/frame-cursor-and-roots/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/frame-cursor-and-roots/quint --root ../..

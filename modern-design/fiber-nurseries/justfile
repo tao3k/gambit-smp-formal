@@ -16,7 +16,7 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/fiber-nurseries/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/fiber-nurseries/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only fiber_nursery_contracts --root ../..

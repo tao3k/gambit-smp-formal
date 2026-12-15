@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only emission_view_storage_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/emission-view-and-node-storage/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/emission-view-and-node-storage/quint --root ../..

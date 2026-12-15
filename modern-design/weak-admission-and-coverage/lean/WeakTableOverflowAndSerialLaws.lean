@@ -18,7 +18,7 @@ SMP serial-number bijection maintenance:
    chunk boundary double-scans spanning tables, and using `0` as sentinel aliases idle.
 
 Finite-state interleavings and fault-injected runs live in
-`weak_table_overflow_and_serial.qnt` + `weak_table_overflow_and_serial_poo_ext.qnt`. -/
+`weak_table_overflow_and_serial.qnt` + `weak_table_overflow_and_serial_ext.qnt`. -/
 
 namespace Gambit.ModernDesign.WeakTableOverflowAndSerial
 

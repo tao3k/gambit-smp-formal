@@ -1,0 +1,141 @@
+{
+  "noisePolicy": "strict",
+  "scanRoots": [
+    "common/quint",
+    "official-gambit/quint",
+    "modern-design"
+  ],
+  "$appendOnly": [
+    "scanRoots",
+    "rules"
+  ],
+  "runner": {
+    "workers": 8,
+    "maxHostSlots": 4,
+    "cacheDir": ".cache/quint-verify",
+    "jobTimeoutMs": 90000,
+    "maxJobRssMb": 1024,
+    "nodeHeapMb": 768,
+    "jvmHeapMb": 1024,
+    "rayonThreads": 1,
+    "$sealed": [
+      "cacheDir"
+    ],
+    "$min": {
+      "workers": 1,
+      "maxHostSlots": 1,
+      "jobTimeoutMs": 10000
+    },
+    "$max": {
+      "workers": 8,
+      "maxHostSlots": 4,
+      "maxJobRssMb": 4096,
+      "jobTimeoutMs": 300000
+    }
+  },
+  "profiles": {
+    "conservative": {
+      "includeTest": true,
+      "includeSim": true,
+      "includeTlc": false,
+      "includeApalache": false,
+      "includeMutants": true,
+      "simSamples": 500,
+      "simSteps": 16,
+      "mutantSimSamples": 200,
+      "mutantSimSteps": 16,
+      "maxSteps": 8,
+      "mutantBackend": "sim",
+      "$min": {
+        "simSamples": 200,
+        "simSteps": 10,
+        "mutantSimSamples": 100
+      }
+    },
+    "balanced": {
+      "extends": "conservative",
+      "simSamples": 2000,
+      "simSteps": 25,
+      "mutantSimSamples": 500,
+      "mutantSimSteps": 20,
+      "maxSteps": 10,
+      "$min": {
+        "simSamples": 1000,
+        "simSteps": 16,
+        "mutantSimSamples": 250
+      }
+    },
+    "aggressive": {
+      "extends": "balanced",
+      "simSamples": 20000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 35,
+      "maxSteps": 15,
+      "$min": {
+        "simSamples": 10000,
+        "simSteps": 30
+      }
+    },
+    "exhaustive": {
+      "extends": "aggressive",
+      "includeTlc": true,
+      "includeApalache": true,
+      "mutantBackend": "tlc",
+      "simSamples": 50000,
+      "simSteps": 60,
+      "maxSteps": 16
+    },
+    "deep-sim-50k": {
+      "extends": "aggressive",
+      "simSamples": 50000,
+      "simSteps": 60,
+      "mutantSimSamples": 10000,
+      "mutantSimSteps": 40
+    }
+  },
+  "ruleTemplates": {
+    "blocking-core": {
+      "tier": "blocking",
+      "includeTest": true,
+      "includeSim": true,
+      "includeMutants": true,
+      "$sealed": [
+        "tier"
+      ],
+      "$min": {
+        "simSamples": 500,
+        "simSteps": 16,
+        "mutantSimSamples": 200
+      }
+    },
+    "critical-gc-memory": {
+      "extends": "blocking-core",
+      "simSamples": 4000,
+      "simSteps": 30,
+      "mutantSimSamples": 1000,
+      "mutantSimSteps": 24,
+      "$min": {
+        "simSamples": 1000,
+        "simSteps": 16,
+        "mutantSimSamples": 250
+      }
+    },
+    "critical-concurrency": {
+      "extends": "blocking-core",
+      "simSamples": 5000,
+      "simSteps": 32,
+      "mutantSimSamples": 1000,
+      "mutantSimSteps": 24,
+      "$min": {
+        "simSamples": 1000,
+        "simSteps": 16,
+        "mutantSimSamples": 250
+      }
+    },
+    "exploratory-hunt": {
+      "tier": "exploratory",
+      "profile": "aggressive"
+    }
+  }
+}

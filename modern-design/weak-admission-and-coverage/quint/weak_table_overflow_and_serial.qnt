@@ -593,6 +593,8 @@ module weak_table_overflow_and_serial_smp {
     inv_FalseBindingNeverClobbered,
   }
 
+  val invAll: bool = safe
+
   // Nominal initial states (joint + scaled 3-proc exhaustive + 2-round/3-chunk/5-table exhaustive)
   action init = { st' = mkInit({ ...nominalCfg, maxGcRounds: 1 }) }
   action initGcScaled = { st' = mkInit({ ...nominalCfg, enableSerial: false, maxGcRounds: 2 }) }

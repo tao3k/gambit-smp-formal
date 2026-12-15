@@ -1,0 +1,25 @@
+{
+  "rules+": [
+    {
+      "extends": "critical-concurrency",
+      "name": "rt-${self.domain}",
+      "match": "modern-design/${self.domain}/",
+      "$variants": [
+        { "domain": "io-reactor", "maxSteps": 8 },
+        { "domain": "work-stealing", "maxSteps": 10 },
+        { "domain": "heterogeneous-parker-and-affinity", "maxSteps": 8 },
+        { "domain": "fiber-channels", "maxSteps": 10 },
+        { "domain": "fiber-nurseries", "maxSteps": 8 },
+        { "domain": "vm-registry-and-resize-transaction", "maxSteps": 10 },
+        { "domain": "concurrency-substrate", "maxSteps": 10 },
+        { "domain": "concurrent-tables-and-queues", "maxSteps": 10 },
+        { "domain": "parallel-futures", "maxSteps": 10 },
+        { "domain": "effect-handlers", "maxSteps": 8 },
+        { "domain": "srfi-226-fibers", "maxSteps": 10 },
+        { "domain": "continuation-restore-and-guards", "maxSteps": 10 },
+        { "domain": "srfi-230", "maxSteps": 6 },
+        { "domain": "dynamic-domains", "maxSteps": 6 }
+      ]
+    }
+  ]
+}

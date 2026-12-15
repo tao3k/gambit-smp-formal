@@ -52,7 +52,7 @@ flowchart TB
     Mixins --> SysExt
     MemExt -->|"QntSpec.inheritFromFile (zero base rewrite)"| DiskQnt
     SysExt -->|"QntSpec.inheritFromFile (zero base rewrite)"| DiskQnt
-    Entry -->|"--load: [POS-TEST] + [POS-SIM] + [EXT-NEG-SIM]"| DiskQnt
+    Entry -->|"--policy policies/quint-suite.json: [POS-TEST] + [POS-SIM] + [NEG-SIM]"| DiskQnt
     Seams -->|"Pure structural inv + BackwardSearch AttackTrace"| Quality
     DiskQnt -->|"Q1 blindspot + Q2 core-pillar mutant checks"| Quality
 #+end_src
@@ -72,15 +72,36 @@ refutations:
 | Seam 4 | Work-Stealing Deque <-> Epoch Parker <-> Nursery | =workerParked /\ dequeItems > 0 -> wakePending= & =nurseryStopped -> dequeItems = 0= | Parker omits Dekker epoch recheck before sleep |
 | Seam 5 | VM Resize Tx <-> Asymmetric GC Handshake / Signal | =resizeCommitting -> memberGateClosed /\ !gcHandshakeActive /\ !signalInFlight= | Resize commits while GC handshake scans slots |
 
+* Declarative JSON-POO Adaptive Verification Policy Glue
+
+Hardcoded simulation budgets and fixed CLI flags are replaced by declarative
+JSON-POO policies under =policies/quint-suite.json= (extending
+=policies/base-profiles.json= and including modular domain fragments under
+=policies/domains/=):
+
+- Composable profiles (=conservative= 500x16, =balanced= 2000x25,
+  =aggressive= 20000x50, =deep-sim-50k= 50000x60, =exhaustive= TLC+Apalache)
+  resolved via C3 linearization without duplicating rules.
+- Per-domain rules expanded via =$variants= and =${self.*}= late binding;
+  agent overlays (e.g. =policies/overlays/agent-aggressive-seams.json=) dial
+  high-risk seams up to tens of thousands of samples or exhaustive TLC/BMC
+  while keeping untouched domains conservative.
+- Non-bypassable recursive C4 constraints: =$sealed= locks blocking tiers and
+  cache paths, =$appendOnly= prevents dropping suite rules, =$min= sets
+  verification floors, =$max= caps host memory/timeout ceilings, and unknown
+  keys fail closed immediately (zero legacy compatibility fallbacks).
+
 * Mechanical Enforcement Gates
 
 - =just verify-quint-emit=: runs =gambit-quint-emit --check .=, proving both
-  exact artifact drift-freedom AND live =loadQuintFile= parity for every
-  base =var= and master invariant referenced by every loaded extension.
+  exact artifact drift-freedom AND live =loadQuintFile= parity for all 26
+  loaded extensions (=323= verified base variables, =50= live =stepNeg_*=
+  mutants).
 - =just verify-quint-loaded=: runs =LeanPoo.Quint.Loader= across all direct
   on-disk =.qnt= specs plus live =[EXT-NEG-SIM]= stochastic attacks for every
   registered =stepNeg_*= extension mutant.
 - =just verify-formal-quality=: runs =scripts/audit_formal_quality.py=
   enforcing Rules Q1 (zero =allInvs= blind spots), Q2 (27/27 core pillars
-  mutant-calibrated), and Q3 (zero synthetic =*_bug= flags in cross-layer
-  seam proofs).
+  mutant-calibrated), Q3 (zero synthetic =*_bug= flags in cross-layer
+  seam proofs), and Q4 (zero redundant =*_poo_ext.qnt= legacy files and
+  required =policies/quint-suite.json=).

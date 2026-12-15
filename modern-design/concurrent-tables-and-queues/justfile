@@ -20,7 +20,7 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only concurrent_tables_and_queues_contracts --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/concurrent-tables-and-queues/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/concurrent-tables-and-queues/quint --root ../..
 
 verify-cbmc:
     python3 ../../scripts/verify_cbmc_domain.py . --mode pos

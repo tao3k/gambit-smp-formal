@@ -4,7 +4,7 @@
     "modern-design/generators-and-unwind/lean/GeneratorsAndWindingGuards.lean",
     "modern-design/generators-and-unwind/quint/effect_ec_and_gen_zero_leak.qnt",
     "modern-design/generators-and-unwind/quint/effect_zeroclosure_generator.qnt",
-    "modern-design/generators-and-unwind/quint/effect_zeroclosure_generator_poo_ext.qnt",
+    "modern-design/generators-and-unwind/quint/effect_zeroclosure_generator_ext.qnt",
     "modern-design/generators-and-unwind/quint/generators_and_unwind_contracts.qnt",
     "modern-design/generators-and-unwind/cbmc/effect_ec_gen_zero_leak_pso.c",
     "modern-design/generators-and-unwind/cbmc/generator_nonlocal_escape_unwind_pso.c",

@@ -28,7 +28,7 @@ verify-quint-mutants:
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/srfi-230/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/srfi-230/quint --root ../..
 
 verify-cbmc:
     python3 ../../scripts/verify_cbmc_domain.py . --mode pos

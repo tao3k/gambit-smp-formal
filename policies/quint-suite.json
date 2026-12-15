@@ -1,0 +1,10 @@
+{
+  "extends": [
+    "./base-profiles.json"
+  ],
+  "defaultProfile": "balanced",
+  "rules": [],
+  "includes": [
+    "./domains"
+  ]
+}

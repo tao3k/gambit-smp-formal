@@ -69,7 +69,9 @@ def main() -> int:
     for p in all_qnt:
         rel = os.path.relpath(p, ROOT)
         txt = open(p, encoding="utf-8").read()
-        if rel.endswith("_ext.qnt") or rel.endswith("_poo_ext.qnt"):
+        if rel.endswith("_poo_ext.qnt"):
+            errors.append(f"[Q4] Legacy redundant '*_poo_ext.qnt' filename forbidden: {rel}")
+        if rel.endswith("_ext.qnt"):
             ext_count += 1
         if MUTANT_RE.search(txt):
             mutant_files += 1
@@ -87,7 +89,7 @@ def main() -> int:
     for dom in CORE_PILLARS:
         qnts = sorted(glob.glob(os.path.join(ROOT, "modern-design", dom, "quint", "*.qnt")))
         muts = [q for q in qnts if MUTANT_RE.search(open(q, encoding="utf-8").read())]
-        exts = [q for q in qnts if q.endswith("_ext.qnt") or q.endswith("_poo_ext.qnt")]
+        exts = [q for q in qnts if q.endswith("_ext.qnt")]
         if not muts and not exts:
             errors.append(f"[Q2] Core pillar '{dom}' has ZERO red-team mutants or loaded extensions")
         pillar_summary.append((dom, len(qnts), len(muts), len(exts)))
@@ -105,6 +107,20 @@ def main() -> int:
         seam_theorems = len(re.findall(r"^\s*theorem\s+seam\d+_", seam_txt, re.M))
         if seam_theorems < 10:
             errors.append(f"[Q3] Expected >=10 seam certification/refutation theorems, found {seam_theorems}")
+
+    # Q4: Declarative JSON-POO Quint suite policy must exist & zero legacy --load CLI calls
+    policy_path = os.path.join(ROOT, "policies", "quint-suite.json")
+    if not os.path.exists(policy_path):
+        errors.append("[Q4] Missing declarative JSON-POO policy policies/quint-suite.json")
+    for jf in [
+        os.path.join(ROOT, "justfile"),
+        os.path.join(ROOT, "modern-design", "justfile"),
+        *sorted(glob.glob(os.path.join(ROOT, "modern-design", "*", "justfile"))),
+    ]:
+        if os.path.exists(jf):
+            jtxt = open(jf, encoding="utf-8").read()
+            if re.search(r"quint-runner\.sh\s+--load\b", jtxt):
+                errors.append(f"[Q4] Legacy '--load' CLI invocation forbidden in {os.path.relpath(jf, ROOT)}; use '--policy policies/quint-suite.json'")
 
     if errors:
         for e in errors:

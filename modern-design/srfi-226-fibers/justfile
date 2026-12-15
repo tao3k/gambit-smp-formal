@@ -8,7 +8,7 @@ verify: verify-lean verify-quint verify-cbmc verify-mutants verify-quint-loaded
     @echo "[DOMAIN-PASS] modern-design/srfi-226-fibers verified."
 
 verify-quint:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/srfi-226-fibers/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/srfi-226-fibers/quint --root ../..
 
 verify-lean out_dir="":
     @echo "--- Lean 4 (srfi-226-fibers): FiberWaiterAndOneshotContinuations ---"
@@ -34,4 +34,4 @@ verify-cbmc-mutants:
     python3 ../../scripts/verify_cbmc_domain.py . --mode mutants
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/srfi-226-fibers/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/srfi-226-fibers/quint --root ../..

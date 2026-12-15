@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only host_admission_platform_leases_interleaving --root ../..
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/host-admission-and-platform-leases/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/host-admission-and-platform-leases/quint --root ../..

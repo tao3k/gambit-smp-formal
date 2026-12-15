@@ -6,6 +6,7 @@ export LEAN := env("LEAN", "lean")
 export LAKE := env("LAKE", "lake")
 export PYTHON := env("PYTHON", "python3")
 export TMPDIR := env("TMPDIR", "/tmp")
+export QUINT_WORKERS := env("QUINT_WORKERS", "8")
 export CBMC_FLAGS := "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20"
 
 mod common
@@ -24,24 +25,31 @@ verify: verify-official verify-modern-design verify-quint-emit verify-formal-qua
 verify-quint-emit:
     @echo "=== [GATE] LeanPoo POO Quint Zero-Drift Check ==="
     "{{LAKE}}" build gambit-quint-emit
-    "{{LAKE}}" exe gambit-quint-emit --check .
+    .lake/build/bin/gambit-quint-emit --check .
 
 # Atomic single-spec verification (TLC + Apalache BMC + all POO mutants via LeanPoo.Quint.Runner)
 verify-spec spec:
     scripts/quint-runner.sh --verify --all --only "{{spec}}" --root . --max-rss-mb 4096 --timeout-ms 120000
 
-# Fast 0-JVM Rust verification across all direct disk-loaded .qnt files via LeanPoo.Quint.Loader
+# Declarative JSON-POO adaptive Quint verification across all projected, disk-loaded, and .extension specs
+verify-quint-policy profile="balanced" overlay="":
+    scripts/quint-runner.sh --policy policies/quint-suite.json --profile "{{profile}}" {{ if overlay != "" { "--overlay " + overlay } else { "" } }} --root . --workers "{{QUINT_WORKERS}}" --quiet
+
+# Materialize and inspect the fully resolved JSON-POO Quint policy (optionally with an agent overlay)
+dump-quint-policy overlay="":
+    scripts/quint-runner.sh --policy policies/quint-suite.json {{ if overlay != "" { "--overlay " + overlay } else { "" } }} --dump-policy --root .
+
+# Declarative JSON-POO Quint verification (conservative base + critical domain overrides, 0 JVM, cached)
 verify-quint-loaded:
-    scripts/quint-runner.sh --load --fast --root . --workers 4
+    scripts/quint-runner.sh --policy policies/quint-suite.json --profile conservative --root . --workers "{{QUINT_WORKERS}}" --quiet
 
-# Directly load and verify any .qnt file or directory on disk via LeanPoo.Quint.Loader (0 JVM, zero Lean rewrite)
-verify-quint-load path:
-    scripts/quint-runner.sh --load --fast --scan "{{path}}" --root . --workers 4
+# Directly load and verify any .qnt directory on disk via declarative JSON-POO policy (0 JVM, zero Lean rewrite)
+verify-quint-load path profile="balanced":
+    scripts/quint-runner.sh --policy policies/quint-suite.json --profile "{{profile}}" --scan "{{path}}" --root . --workers "{{QUINT_WORKERS}}"
 
-# Fast 0-JVM Rust verification across all projected POO-QNT and direct disk-loaded .qnt specs
+# Fast 0-JVM Rust verification across all specs using the conservative JSON-POO policy profile
 verify-quint-fast:
-    scripts/quint-runner.sh --verify --fast --root . --workers 4 --quiet
-    scripts/quint-runner.sh --load --fast --root . --workers 4
+    scripts/quint-runner.sh --policy policies/quint-suite.json --profile conservative --root . --workers "{{QUINT_WORKERS}}" --quiet
 
 # Run GC-agnostic common SMP formal verification gate
 verify-common:

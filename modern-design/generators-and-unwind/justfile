@@ -11,7 +11,7 @@ verify-lean:
     "{{LAKE}}" --dir ../.. build GeneratorsAndUnwind
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/generators-and-unwind/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/generators-and-unwind/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only generators_and_unwind_contracts --root ../..

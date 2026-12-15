@@ -8,7 +8,7 @@ verify-lean:
     cd ../.. && lake build GambitAdversarial ConcurrencySubstrateLaws
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/concurrency-substrate/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/concurrency-substrate/quint --root ../..
 
 verify-cbmc:
     "{{CBMC}}" --mm pso cbmc/conc_futex_parker_pso.c

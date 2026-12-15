@@ -1,0 +1,18 @@
+{
+  "rules+": [
+    {
+      "extends": "critical-gc-memory",
+      "name": "gc-${self.domain}",
+      "match": "modern-design/${self.domain}/",
+      "$variants": [
+        { "domain": "asymmetric-gc-handshake", "maxSteps": 8 },
+        { "domain": "concurrent-major", "maxSteps": 6 },
+        { "domain": "generational-nursery", "maxSteps": 10 },
+        { "domain": "lxr-immix", "maxSteps": 4 },
+        { "domain": "ffi-roots-and-oldgen-reclaim", "maxSteps": 8 },
+        { "domain": "weak-admission-and-coverage", "maxSteps": 10 },
+        { "domain": "will-cut-and-drain", "maxSteps": 10 }
+      ]
+    }
+  ]
+}

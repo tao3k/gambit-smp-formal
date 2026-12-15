@@ -3,7 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 verify: verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
 
 verify-quint-loaded:
-    ../../scripts/quint-runner.sh --load --fast --scan modern-design/weak-admission-and-coverage/quint --root ../..
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan modern-design/weak-admission-and-coverage/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only weak_admission_coverage_interleaving --root ../..
