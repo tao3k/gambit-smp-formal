@@ -92,17 +92,23 @@ def_live_receipt modernSyncBarrier "asymmetric-gc-handshake"
             faultKillProbe "MUTANT_PLAIN_GCHT_CLEAR"]
 
 def_live_receipt modernIoReactor "io-reactor"
-  sources: ["lib/_c_intf/scm-to-c-integers.inc" @@ "live:scm-to-c-integers.inc",
+  sources: ["lib/_os_io/select-reactor.inc" @@ "live:select-reactor.inc",
+            "lib/_os_io/generic-devices.inc" @@ "live:generic-devices.inc",
+            "lib/_os_io/device-groups.inc" @@ "live:device-groups.inc",
             "lib/_os_io/device-open-core.inc" @@ "live:device-open-core.inc",
             "lib/_os_io/device-select-loop.inc" @@ "live:device-select-loop.inc",
-            "lib/_os_io/process-spawn.inc" @@ "live:process-spawn.inc",
-            "lib/_os_tty/module-setup.inc" @@ "live:tty-module-setup.inc"]
-  spec:    ("modern-design/io-reactor/cbmc/device_borrow_release_pso.c" @@ "live:io-spec")
+            "lib/_os_io/module-setup.inc" @@ "live:io-module-setup.inc"]
+  spec:    ("modern-design/io-reactor/cbmc/select_reactor_custody_pso.c" @@ "live:io-spec")
   oracle:  ("modern-design/io-reactor/manifest.json" @@ "live:io-oracle")
-  digest:  "bundle:modern-c6-io-v1"
+  digest:  "bundle:modern-c8-io-reactor-v1"
   probes:  [conformanceProbe "cbmc-pso:device_borrow_release_pso",
+            conformanceProbe "cbmc-pso:select_reactor_custody_pso",
             faultKillProbe "MUTANT_RAW_FOREIGN_PTR_DEREF",
-            faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"]
+            faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE",
+            faultKillProbe "MUTANT_DROP_GEN_CHECK",
+            faultKillProbe "MUTANT_DROP_CLOSE_GEN_BUMP",
+            faultKillProbe "MUTANT_DROP_FORK_PID_RESET",
+            faultKillProbe "MUTANT_DROP_FD_BOUNDS_CHECK"]
 
 def_live_receipt modernSchemeSmp "concurrent-tables-and-queues"
   sources: ["lib/_kernel/interrupts-and-dynamic-env.scm" @@ "live:interrupts-and-dynamic-env.scm",
@@ -138,7 +144,11 @@ def_code_protocol_suite (Nat, Bool)
     require_probes: [faultKillProbe "MUTANT_SKIP_WAITER_COUNT"]
   bind: modernIoReactorProtocol   entry: modernIoReactorEntry
     require_probes: [faultKillProbe "MUTANT_RAW_FOREIGN_PTR_DEREF",
-                     faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"]
+                     faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE",
+                     faultKillProbe "MUTANT_DROP_GEN_CHECK",
+                     faultKillProbe "MUTANT_DROP_CLOSE_GEN_BUMP",
+                     faultKillProbe "MUTANT_DROP_FORK_PID_RESET",
+                     faultKillProbe "MUTANT_DROP_FD_BOUNDS_CHECK"]
   bind: modernSchemeSmpProtocol   entry: modernSchemeSmpEntry
     require_probes: [faultKillProbe "MUTANT_UNPINNED_GCHT_REHASH",
                      faultKillProbe "MUTANT_EARLY_END_CONDVAR_CLEAR",

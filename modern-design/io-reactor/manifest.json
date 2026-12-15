@@ -2,22 +2,28 @@
   "domain": "modern_io_reactor_and_typed_device_custody",
   "formal_artifacts": [
     "modern-design/io-reactor/lean/EventedIoReactorAndSplitRefcount.lean",
+    "modern-design/io-reactor/lean/ReactorBackwardRefutation.lean",
     "modern-design/io-reactor/quint/evented_io_reactor_park.qnt",
     "modern-design/io-reactor/quint/smp_io_select_close_custody.qnt",
     "modern-design/io-reactor/cbmc/evented_io_reactor_cbmc.c",
     "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c",
-    "modern-design/io-reactor/cbmc/device_borrow_release_pso.c"
+    "modern-design/io-reactor/cbmc/device_borrow_release_pso.c",
+    "modern-design/io-reactor/cbmc/select_reactor_custody_pso.c"
   ],
   "scan_files": [
+    "include/_gambit/memory_state.h.in",
     "lib/_c_intf/scm-to-c-integers.inc",
     "lib/_os_io/device-groups.inc",
+    "lib/_os_io/select-reactor.inc",
     "lib/_os_io/generic-devices.inc",
     "lib/_os_io/device-close-and-select.inc",
     "lib/_os_io/device-open-core.inc",
     "lib/_os_io/device-open-net-dir.inc",
     "lib/_os_io/device-select-loop.inc",
+    "lib/_os_io/module-setup.inc",
     "lib/_os_io/process-spawn.inc",
     "lib/_os_tty/module-setup.inc",
+    "lib/os.h",
     "lib/os_io.h",
     "lib/os_tty.h"
   ],
@@ -25,7 +31,10 @@
     "___device_borrow_from_foreign",
     "___os_condvar_select",
     "sigchld_pending",
-    "DEVICE_STAGE_LOAD"
+    "DEVICE_STAGE_LOAD",
+    "reactor_ensure_open",
+    "next_device_gen",
+    "___SELECT_FD_ISSET"
   ],
   "expected_sites": [
     {
@@ -44,6 +53,19 @@
       "modeled_in": [
         "smp_io_select_close_custody",
         "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"
+      ]
+    },
+    {
+      "file": "lib/_os_io/select-reactor.inc",
+      "scope": "reactor_ensure_open",
+      "role": "evented_kqueue_epoll_reactor_and_dev_gen_custody",
+      "modeled_in": [
+        "select_reactor_custody_pso",
+        "ReactorBackwardRefutation",
+        "MUTANT_DROP_GEN_CHECK",
+        "MUTANT_DROP_CLOSE_GEN_BUMP",
+        "MUTANT_DROP_FORK_PID_RESET",
+        "MUTANT_DROP_FD_BOUNDS_CHECK"
       ]
     }
   ],
