@@ -104,6 +104,21 @@ def_live_receipt modernIoReactor "io-reactor"
             faultKillProbe "MUTANT_RAW_FOREIGN_PTR_DEREF",
             faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"]
 
+def_live_receipt modernSchemeSmp "concurrent-tables-and-queues"
+  sources: ["lib/_kernel/interrupts-and-dynamic-env.scm" @@ "live:interrupts-and-dynamic-env.scm",
+            "lib/_kernel/gc-and-vm-c.scm" @@ "live:gc-and-vm-c.scm",
+            "lib/_system/tables-core-c.scm" @@ "live:tables-core-c.scm",
+            "lib/_thread/smp-thread-start-join.scm" @@ "live:smp-thread-start-join.scm",
+            "lib/_thread/smp-mutex.scm" @@ "live:smp-mutex.scm"]
+  spec:    ("modern-design/concurrent-tables-and-queues/cbmc/scheme_smp_unification_pso.c" @@ "live:scm-smp-spec")
+  oracle:  ("modern-design/concurrent-tables-and-queues/manifest.json" @@ "live:scm-smp-oracle")
+  digest:  "bundle:modern-c7-scheme-smp-v1"
+  probes:  [conformanceProbe "cbmc-pso:scheme_smp_unification_pso",
+            faultKillProbe "MUTANT_UNPINNED_GCHT_REHASH",
+            faultKillProbe "MUTANT_EARLY_END_CONDVAR_CLEAR",
+            faultKillProbe "MUTANT_PROMISE_STALE_TOKEN_OVERWRITE",
+                     faultKillProbe "MUTANT_DROP_VM_RESIZE_PRE_SETUP_BARRIER"]
+
 @[instance_reducible] private def gambitGovernanceProtocol : Protocol Nat Bool where
   inv n := n ≤ 64
   authorized _ _ := True
@@ -124,12 +139,17 @@ def_code_protocol_suite (Nat, Bool)
   bind: modernIoReactorProtocol   entry: modernIoReactorEntry
     require_probes: [faultKillProbe "MUTANT_RAW_FOREIGN_PTR_DEREF",
                      faultKillProbe "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"]
+  bind: modernSchemeSmpProtocol   entry: modernSchemeSmpEntry
+    require_probes: [faultKillProbe "MUTANT_UNPINNED_GCHT_REHASH",
+                     faultKillProbe "MUTANT_EARLY_END_CONDVAR_CLEAR",
+                     faultKillProbe "MUTANT_PROMISE_STALE_TOKEN_OVERWRITE",
+                     faultKillProbe "MUTANT_DROP_VM_RESIZE_PRE_SETUP_BARRIER"]
 }
 
 -- Upstream `def_code_contract_suite` macro: kernel-proves `all_admitted` & `all_slots_hold`
 -- and guards C4 CLOS-MOP `CodeBoundEntry.familyAdmitsAll` over the suite!
 def_code_contract_suite gambitSmokeSuite
-  entries: [smokeDeviceEntry, smokeThreadEntry, modernConcSubstrateEntry, modernSyncBarrierEntry, modernIoReactorEntry]
+  entries: [smokeDeviceEntry, smokeThreadEntry, modernConcSubstrateEntry, modernSyncBarrierEntry, modernIoReactorEntry, modernSchemeSmpEntry]
 
 -- Executable anti-tamper & live `[REFUTE-PROBE]` parser smoke guards (zero `native_decide`)
 #guard ({ smokeDeviceEntry with digest := "bundle:device-v2-edited" }).admitted == false

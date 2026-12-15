@@ -6,18 +6,21 @@
     "modern-design/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt"
   ],
   "scan_files": [
-    "lib/_mem/wills.inc",
-    "lib/_mem/object-scanning.inc"
+    "lib/_mem/wills-and-weak-tables.inc",
+    "lib/_mem/object-scanning.inc",
+    "lib/_kernel/gc-and-vm-c.scm",
+    "lib/_nonstd/define-type-construct.scm"
   ],
   "symbol_patterns": [
-    "will",
-    "mark"
+    "##gc-pop-executable-will!",
+    "##will-claim-action!",
+    "##final-will-registry-take-all!"
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/wills.inc",
-      "scope": "will",
-      "role": "will_cut_and_drain",
+      "file": "lib/_kernel/gc-and-vm-c.scm",
+      "scope": "##gc-pop-executable-will!",
+      "role": "cross_processor_will_drain",
       "modeled_in": [
         "WillCutAndDrainLaws",
         "MUTANT_WILL_CUT_AND_DRAIN_VIOLATION"
