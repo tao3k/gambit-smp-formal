@@ -2,33 +2,64 @@
   "domain": "modern_vm_registry_and_resize_transaction",
   "formal_artifacts": [
     "modern-design/vm-registry-and-resize-transaction/lean/VmRegistryResizeLaws.lean",
+    "modern-design/vm-registry-and-resize-transaction/lean/VmRegistryBackwardRefutation.lean",
+    "modern-design/vm-registry-and-resize-transaction/cbmc/vm_registry_resize_pso.c",
     "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt"
   ],
   "scan_files": [
+    "lib/_setup/vm-registry.inc",
+    "lib/_setup/global-state-and-vm.inc",
     "lib/_setup/interrupts-and-sync.inc",
-    "lib/_setup/vm-resize-and-processors.inc",
-    "lib/_setup/pstate-vmstate-setup.inc"
+    "lib/_setup/pstate-vmstate-setup.inc",
+    "lib/_setup/program-setup.inc",
+    "lib/_mem/object-scanning.inc"
   ],
   "symbol_patterns": [
+    "vm_registry_interrupt",
+    "vm_members_raise_interrupt",
+    "vm_members_close",
+    "vm_members_open",
+    "rollback_resize",
     "___vm_resize_pstate",
-    "___current_vm_resize"
+    "___setup_vmstate",
+    "___cleanup_vmstate"
   ],
   "expected_sites": [
     {
+      "file": "lib/_setup/vm-registry.inc",
+      "scope": "vm_registry_interrupt",
+      "role": "lock_free_vm_registry_gate_and_dekker_flush",
+      "modeled_in": [
+        "VmRegistryBackwardRefutation",
+        "MUTANT_DROP_REGISTRY_FLUSH_DEKKER"
+      ]
+    },
+    {
+      "file": "lib/_setup/vm-registry.inc",
+      "scope": "vm_members_close",
+      "role": "per_vm_member_gate_shrink_exclusion",
+      "modeled_in": [
+        "VmRegistryBackwardRefutation",
+        "MUTANT_DROP_MEMBER_GATE_CLOSE"
+      ]
+    },
+    {
       "file": "lib/_setup/interrupts-and-sync.inc",
-      "scope": "___vm_resize_pstate",
-      "role": "vm_registry_and_resize_transaction",
+      "scope": "rollback_resize",
+      "role": "transactional_grow_rollback_and_parked_launch",
       "modeled_in": [
         "VmRegistryResizeLaws",
-        "MUTANT_VM_REGISTRY_AND_RESIZE_TRANSACTION_VIOLATION"
+        "VmRegistryBackwardRefutation",
+        "MUTANT_DROP_GROW_ROLLBACK",
+        "MUTANT_DROP_LAUNCH_GATE_PARK"
       ]
     }
   ],
   "dimensions": {
-    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/vm-registry-and-resize-transaction/lean/VmRegistryResizeLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_setup/vm-registry.inc.",
-    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
-    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
-    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+    "multi_hop_or_scale": "Unbounded capacity/refund invariants verified in VmRegistryResizeLaws.lean; multi-core grow/shrink + interrupt storm verified in smp_vm_lifecycle_resize_stress.scm.",
+    "non_local_or_error_flow": "Rollback on thread_create/setup_pstate failure and reverse-stage abort_vm_setup verified in rollback_resize and test_vm_registry_resize.c.",
+    "external_observers": "Lock-free vm_registry_gate and per-VM member_gate Dekker flushes verified under CBMC --mm pso and TSan/ASan+UBSan.",
+    "liveness_or_bounded_progress": "Two-phase writer fence and Dekker pending-interrupt flush prevent reader starvation, signal deadlocks, and lost interrupts.",
+    "platform_macro_or_startup": "Real modern-design sources bound via live FNV-64 digest in LeanPoo CodeBoundEntry and verified across GCC-16, G++-16 C++11, and Non-SMP."
   }
 }

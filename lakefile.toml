@@ -313,7 +313,10 @@ roots = ["WillCutAndDrainLaws"]
 [[lean_lib]]
 name = "VmRegistryResizeLaws"
 srcDir = "modern-design/vm-registry-and-resize-transaction/lean"
-roots = ["VmRegistryResizeLaws"]
+roots = [
+  "VmRegistryResizeLaws",
+  "VmRegistryBackwardRefutation",
+]
 
 [[lean_lib]]
 name = "DelayedLedgerAccountingLaws"

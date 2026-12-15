@@ -123,7 +123,23 @@ def_live_receipt modernSchemeSmp "concurrent-tables-and-queues"
             faultKillProbe "MUTANT_UNPINNED_GCHT_REHASH",
             faultKillProbe "MUTANT_EARLY_END_CONDVAR_CLEAR",
             faultKillProbe "MUTANT_PROMISE_STALE_TOKEN_OVERWRITE",
-                     faultKillProbe "MUTANT_DROP_VM_RESIZE_PRE_SETUP_BARRIER"]
+            faultKillProbe "MUTANT_DROP_VM_RESIZE_PRE_SETUP_BARRIER"]
+
+def_live_receipt modernVmRegistryResize "vm-registry-and-resize-transaction"
+  sources: ["lib/_setup/vm-registry.inc" @@ "live:vm-registry.inc",
+            "lib/_setup/global-state-and-vm.inc" @@ "live:global-state-and-vm.inc",
+            "lib/_setup/interrupts-and-sync.inc" @@ "live:interrupts-and-sync.inc",
+            "lib/_setup/pstate-vmstate-setup.inc" @@ "live:pstate-vmstate-setup.inc",
+            "lib/_setup/program-setup.inc" @@ "live:program-setup.inc",
+            "lib/_mem/object-scanning.inc" @@ "live:object-scanning.inc"]
+  spec:    ("modern-design/vm-registry-and-resize-transaction/cbmc/vm_registry_resize_pso.c" @@ "live:vm-reg-spec")
+  oracle:  ("modern-design/vm-registry-and-resize-transaction/manifest.json" @@ "live:vm-reg-oracle")
+  digest:  "bundle:modern-c9-vm-registry-v1"
+  probes:  [conformanceProbe "cbmc-pso:vm_registry_resize_pso",
+            faultKillProbe "MUTANT_DROP_REGISTRY_FLUSH_DEKKER",
+            faultKillProbe "MUTANT_DROP_MEMBER_GATE_CLOSE",
+            faultKillProbe "MUTANT_DROP_GROW_ROLLBACK",
+            faultKillProbe "MUTANT_DROP_LAUNCH_GATE_PARK"]
 
 @[instance_reducible] private def gambitGovernanceProtocol : Protocol Nat Bool where
   inv n := n ≤ 64
@@ -154,12 +170,17 @@ def_code_protocol_suite (Nat, Bool)
                      faultKillProbe "MUTANT_EARLY_END_CONDVAR_CLEAR",
                      faultKillProbe "MUTANT_PROMISE_STALE_TOKEN_OVERWRITE",
                      faultKillProbe "MUTANT_DROP_VM_RESIZE_PRE_SETUP_BARRIER"]
+  bind: modernVmRegistryProtocol  entry: modernVmRegistryResizeEntry
+    require_probes: [faultKillProbe "MUTANT_DROP_REGISTRY_FLUSH_DEKKER",
+                     faultKillProbe "MUTANT_DROP_MEMBER_GATE_CLOSE",
+                     faultKillProbe "MUTANT_DROP_GROW_ROLLBACK",
+                     faultKillProbe "MUTANT_DROP_LAUNCH_GATE_PARK"]
 }
 
 -- Upstream `def_code_contract_suite` macro: kernel-proves `all_admitted` & `all_slots_hold`
 -- and guards C4 CLOS-MOP `CodeBoundEntry.familyAdmitsAll` over the suite!
 def_code_contract_suite gambitSmokeSuite
-  entries: [smokeDeviceEntry, smokeThreadEntry, modernConcSubstrateEntry, modernSyncBarrierEntry, modernIoReactorEntry, modernSchemeSmpEntry]
+  entries: [smokeDeviceEntry, smokeThreadEntry, modernConcSubstrateEntry, modernSyncBarrierEntry, modernIoReactorEntry, modernSchemeSmpEntry, modernVmRegistryResizeEntry]
 
 -- Executable anti-tamper & live `[REFUTE-PROBE]` parser smoke guards (zero `native_decide`)
 #guard ({ smokeDeviceEntry with digest := "bundle:device-v2-edited" }).admitted == false
