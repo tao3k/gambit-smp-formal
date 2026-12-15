@@ -139,5 +139,13 @@
         "platform_macro_or_startup": "Preserves ___STILL_FLAG_YOUNG, ___STILL_FLAG_CARD_MAP, and ___STILL_FLAG_GLOBAL across dirty-bit set and clear."
       }
     }
+  ],
+  "formal_artifacts": [
+    "modern-design/generational-nursery/cbmc/per_domain_rest_slab_and_io_check_pso.c",
+    "modern-design/generational-nursery/lean/GuardPublication.lean",
+    "modern-design/generational-nursery/lean/NativeScopeGate.lean",
+    "modern-design/generational-nursery/quint/native_scope_gate.qnt",
+    "modern-design/generational-nursery/quint/rc_freeze_publication.qnt",
+    "modern-design/generational-nursery/quint/shared_heap_cut.qnt"
   ]
 }

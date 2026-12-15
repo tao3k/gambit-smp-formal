@@ -4,7 +4,10 @@
     "modern-design/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c",
     "modern-design/adaptive-heap-scaling/lean/AdaptiveHeapScalingAndSafepoints.lean",
     "modern-design/adaptive-heap-scaling/quint/adaptive_heap_scaling_and_reclaim.qnt",
-    "modern-design/adaptive-heap-scaling/quint/gc_amplification_refinement.qnt"
+    "modern-design/adaptive-heap-scaling/quint/gc_amplification_refinement.qnt",
+    "modern-design/adaptive-heap-scaling/cbmc/modern_gc_amplification_pso.c",
+    "modern-design/adaptive-heap-scaling/quint/adversarial_gc_high_order.qnt",
+    "modern-design/adaptive-heap-scaling/quint/max_heap_gc_livelock_guard.qnt"
   ],
   "scan_files": [
     "lib/_mem/capacity-resize.inc",

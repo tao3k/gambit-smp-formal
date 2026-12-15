@@ -28,8 +28,13 @@ verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only effect_handlers_contracts --root ../..
 
 verify-cbmc:
-    @echo "=== [POS] CBMC (modern-design/effect-handlers): effect_handlers_cbmc ==="
+    @echo "=== [POS] CBMC & PSO (modern-design/effect-handlers): 6 harnesses ==="
     "{{CBMC}}" --unwind 7 cbmc/effect_handlers_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c
+    "{{CBMC}}" --mm pso --unwind 16 cbmc/effect_tail_handler_dynamic_pop_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_return_clause_scope_multival_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_tail_delegation_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/composable_effect_resume_dynwind_barrier_pso.c
 
 verify-cbmc-mutants:
     @check_cbmc() { \

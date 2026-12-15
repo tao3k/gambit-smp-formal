@@ -28,8 +28,20 @@ verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only fiber_nursery_contracts --root ../..
 
 verify-cbmc:
-    @echo "=== [POS] CBMC PSO (modern-design/fiber-nurseries): fiber_timers_and_select_cbmc ==="
+    @echo "=== [POS] CBMC PSO (modern-design/fiber-nurseries): 13 harnesses ==="
     "{{CBMC}}" --mm pso cbmc/fiber_timers_and_select_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_unified_waiter_kernel_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_rt_admit_spawn_shutdown_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_sharded_timer_and_timed_sem_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitbit_sem_rwlock_and_lazytask_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitbit_once_and_fast_select_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_async_and_semaphore_pso.c
+    "{{CBMC}}" --mm pso --object-bits 12 --unwind 36 --unwinding-assertions cbmc/fiber_p98_stack_wrap_reclaim_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p99_tc_fastpath_cluster_widen_pso.c
+    "{{CBMC}}" --mm pso --unwind 16 cbmc/fiber_p100_bulk_coop_high_fanout_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p101_waiter_harvest_inbox_fairness_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p102_fanout_c1_parity_inline_sem_pso.c
+    "{{CBMC}}" --mm pso --unwind 16 cbmc/fiber_p103_high_fanout_inbox_wake_pso.c
 
 verify-cbmc-mutants:
     @check_cbmc() { \

@@ -1,9 +1,16 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env("LAKE", "lake")
+CBMC := env("CBMC", "cbmc")
 
-verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[PARALLEL-FUTURES-PASS] Parallel futures & pool shutdown domain verified."
+
+verify-cbmc:
+    @echo "=== [POS] CBMC PSO (modern-design/parallel-futures): 3 harnesses ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/future_barrier_pool_dekker_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/parallel_future_cycle_unwind_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/parallel_future_satb_shutdown_pso.c
 
 verify-lean:
     @echo "--- Lean 4 (modern-design/parallel-futures): ParallelFuturesAndPoolShutdown ---"

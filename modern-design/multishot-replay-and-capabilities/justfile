@@ -6,10 +6,16 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env_var_or_default("LAKE", "lake")
+CBMC := env_var_or_default("CBMC", "cbmc")
 
 default: verify
 
-verify: verify-lean verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+
+verify-cbmc:
+    @echo "=== [POS] CBMC PSO (modern-design/multishot-replay-and-capabilities): 2 harnesses ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_unwind_multishot_freeze_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/modal_capability_region_lifo_pso.c
 
 verify-lean:
     "{{LAKE}}" --dir ../.. build SnapshotAndCapabilityLaws

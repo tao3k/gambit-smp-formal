@@ -26,8 +26,9 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only generational_nursery_contracts --root ../..
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Symbolic (generational-nursery): generational_nursery_cbmc ==="
+    @echo "=== [POS] CBMC Symbolic & PSO (generational-nursery): generational_nursery_cbmc + per_domain_rest_slab_and_io_check_pso ==="
     "{{CBMC}}" {{CBMC_FLAGS}} cbmc/generational_nursery_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 6 cbmc/per_domain_rest_slab_and_io_check_pso.c
 
 verify-cbmc-mutants:
     @check_cbmc() { \

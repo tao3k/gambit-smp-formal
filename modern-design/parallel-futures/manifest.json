@@ -3,7 +3,10 @@
   "formal_artifacts": [
     "modern-design/parallel-futures/lean/ParallelFuturesAndPoolShutdown.lean",
     "modern-design/parallel-futures/quint/parallel_future_satb_and_pool_shutdown.qnt",
-    "modern-design/parallel-futures/quint/future_barrier_escape_isolation_and_pool_dekker.qnt"
+    "modern-design/parallel-futures/quint/future_barrier_escape_isolation_and_pool_dekker.qnt",
+    "modern-design/parallel-futures/cbmc/future_barrier_pool_dekker_pso.c",
+    "modern-design/parallel-futures/cbmc/parallel_future_cycle_unwind_pso.c",
+    "modern-design/parallel-futures/cbmc/parallel_future_satb_shutdown_pso.c"
   ],
   "scan_files": [
     "lib/gambit/parallel/future.scm",

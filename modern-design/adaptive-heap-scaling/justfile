@@ -18,8 +18,9 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-cbmc:
-    @echo "=== [POS] CBMC PSO (modern-design/adaptive-heap-scaling): adaptive_heap_scaling_cbmc ==="
+    @echo "=== [POS] CBMC PSO (modern-design/adaptive-heap-scaling): adaptive_heap_scaling_cbmc + modern_gc_amplification_pso ==="
     "{{CBMC}}" --mm pso --unwind 18 cbmc/adaptive_heap_scaling_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 6 cbmc/modern_gc_amplification_pso.c
 
 verify-cbmc-mutants:
     @check_cbmc() { \

@@ -1,9 +1,18 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env("LAKE", "lake")
+CBMC := env("CBMC", "cbmc")
 
-verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[GENERATORS-AND-UNWIND-PASS] Generators & two-phase winding guards domain verified."
+
+verify-cbmc:
+    @echo "=== [POS] CBMC PSO (modern-design/generators-and-unwind): 5 harnesses ==="
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_ec_gen_zero_leak_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/generator_slowpath_unwind_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/generator_nonlocal_escape_unwind_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/two_phase_winding_gen_fault_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/winding_guard_rewind_level_pso.c
 
 verify-lean:
     @echo "--- Lean 4 (modern-design/generators-and-unwind): GeneratorsAndWindingGuards ---"

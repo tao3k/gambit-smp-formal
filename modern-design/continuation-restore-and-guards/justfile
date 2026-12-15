@@ -1,6 +1,14 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-quint-tlc verify-quint-apalache verify-mutants
+LAKE := env("LAKE", "lake")
+
+verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-mutants
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build ContinuationRestoreGuardsLaws
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/continuation-restore-and-guards/quint --root ../..
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only continuation_restore_guards_interleaving --root ../..

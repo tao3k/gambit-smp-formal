@@ -165,7 +165,11 @@ roots = [
 [[lean_lib]]
 name = "GenerationalNursery"
 srcDir = "modern-design/generational-nursery/lean"
-roots = ["GenerationalNurseryAndBarrier"]
+roots = [
+  "GenerationalNurseryAndBarrier",
+  "GuardPublication",
+  "NativeScopeGate",
+]
 
 [[lean_lib]]
 name = "ConcurrentMajor"
@@ -175,7 +179,10 @@ roots = ["ConcurrentMajorSatbAndHandshake"]
 [[lean_lib]]
 name = "LxrImmix"
 srcDir = "modern-design/lxr-immix/lean"
-roots = ["ImmixEvacuationAndSlab"]
+roots = [
+  "ImmixEvacuationAndSlab",
+  "RelocationSlots",
+]
 
 [[lean_lib]]
 name = "DynamicDomains"
@@ -188,6 +195,14 @@ srcDir = "modern-design/io-reactor/lean"
 roots = [
   "EventedIoReactorAndSplitRefcount",
   "ReactorBackwardRefutation",
+  "FiberAsyncIoReactorAndBlockingPoolRefinement",
+  "FiberCoopInbandIoReactorRefinement",
+  "FiberEdgeIoSelectChannelRefinement",
+  "FiberPersistentRtAndCDekkerIoRefinement",
+  "FiberP104RegisterOnlyLeafParkProof",
+  "FiberP105UdpBufLeafParkProof",
+  "FiberP106CopyBidirZeroOfdProof",
+  "FiberP107Tcp4CtxStreamZeroOfdProof",
 ]
 
 [[lean_lib]]
@@ -201,12 +216,27 @@ srcDir = "modern-design/srfi-226-fibers/lean"
 roots = [
   "FiberWaiterAndOneshotContinuations",
   "Srfi226DirectPromptAndSparseClearLaws",
+  "CallInContinuationAndResumeThrowRefinement",
+  "DenvRelativizeAndRebaseRefinement",
+  "McPrefixRelativizeAndRebaseRefinement",
+  "Srfi226BarrierFullExtentAndOneshotPrecheckRefinement",
+  "TransactionalContinuationBarrierRefinement",
+  "Srfi226P97ShadowMarkStackProof",
 ]
 
 [[lean_lib]]
 name = "FiberChannels"
 srcDir = "modern-design/fiber-channels/lean"
-roots = ["FiberChannelsAndSyncPrimitives"]
+roots = [
+  "FiberChannelsAndSyncPrimitives",
+  "FiberSpscChannelAndTickerRefinement",
+  "FiberUnboundedChannelAndTimedAwaitRefinement",
+  "FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement",
+  "FiberWaitfreeSpscAndPoolRefinement",
+  "FiberWaitfreeWatchBroadcastRefinement",
+  "FiberDirectExchangeAndRateLimitRefinement",
+  "FiberP108Ch4BroadcastZeroOfdProof",
+]
 
 [[lean_lib]]
 name = "WorkStealing"
@@ -221,7 +251,10 @@ roots = ["GcPacingRefcAndPackedLocks"]
 [[lean_lib]]
 name = "EffectHandlers"
 srcDir = "modern-design/effect-handlers/lean"
-roots = ["EffectHandlersAndDynwindBarriers"]
+roots = [
+  "EffectHandlersAndDynwindBarriers",
+  "EffectInlineMacrosDirectTailGuardCapFastProof",
+]
 
 [[lean_lib]]
 name = "AdaptiveHeapScaling"
@@ -231,7 +264,21 @@ roots = ["AdaptiveHeapScalingAndSafepoints"]
 [[lean_lib]]
 name = "FiberNurseries"
 srcDir = "modern-design/fiber-nurseries/lean"
-roots = ["FiberNurseriesAndUnwindGuards"]
+roots = [
+  "FiberNurseriesAndUnwindGuards",
+  "FiberUnifiedWaiterKernelRefinement",
+  "FiberRtAdmitSpawnShutdownRefinement",
+  "FiberShardedTimerAndTimedSemRefinement",
+  "FiberWaitbitSemRwlockAndLazyTaskRefinement",
+  "FiberWaitbitOnceAndFastSelectRefinement",
+  "FiberAsyncAndSemaphoreRefinement",
+  "FiberP98StackWrapReclaimProof",
+  "FiberP99TcFastpathClusterWidenProof",
+  "FiberP100BulkCoopHighFanoutProof",
+  "FiberP101WaiterHarvestInboxFairnessProof",
+  "FiberP102FanoutC1ParityInlineSemProof",
+  "FiberP103HighFanoutInboxWakeProof",
+]
 
 [[lean_lib]]
 name = "ParallelFutures"
@@ -362,7 +409,10 @@ roots = ["ChainSealDerivationLaws"]
 [[lean_lib]]
 name = "ContinuationRestoreGuardsLaws"
 srcDir = "modern-design/continuation-restore-and-guards/lean"
-roots = ["ContinuationRestoreGuardsLaws"]
+roots = [
+  "ContinuationRestoreGuardsLaws",
+  "ContinuationSegments",
+]
 
 [[lean_lib]]
 name = "FrameActivationCommitLaws"

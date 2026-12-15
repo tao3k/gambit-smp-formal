@@ -23,8 +23,9 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only srfi230_and_chase_lev_contracts --root ../..
 
 verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (srfi-230): srfi230_and_chase_lev_cbmc ==="
+    @echo "=== [POS] CBMC Weak-Memory PSO (srfi-230): srfi230_and_chase_lev_cbmc + srfi230_atomic_pair_cas_order_pso ==="
     "{{CBMC}}" --mm pso -DUSE_CHASE_LEV_SEQ_CST=1 -DUSE_ATOMIC_EXCHANGE_SATB=1 -DUSE_CARD_BARRIER=1 --bounds-check --signed-overflow-check cbmc/srfi230_and_chase_lev_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi230_atomic_pair_cas_order_pso.c
 
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only srfi230_and_chase_lev_contracts --root ../..

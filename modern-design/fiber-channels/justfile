@@ -18,8 +18,15 @@ verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
 verify-cbmc:
-    @echo "=== [POS] CBMC (modern-design/fiber-channels): fiber_channels_dekker_cbmc ==="
+    @echo "=== [POS] CBMC & PSO (modern-design/fiber-channels): 8 harnesses ==="
     "{{CBMC}}" --bounds-check --pointer-check --signed-overflow-check --unwind 16 cbmc/fiber_channels_dekker_cbmc.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_spsc_channel_and_ticker_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_unbounded_channel_and_timed_await_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitfree_spsc_and_pool_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitfree_watch_broadcast_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_direct_exchange_and_ratelimit_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p108_ch4_broadcast_zero_ofd_pso.c
 
 verify-cbmc-mutants:
     @check_cbmc() { \

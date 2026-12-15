@@ -110,6 +110,9 @@ verify-cbmc-only:
     @just asymmetric-gc-handshake verify-cbmc
     @just rc-storage-and-grace verify-cbmc
     @just concurrency-substrate verify-cbmc
+    @just generators-and-unwind verify-cbmc
+    @just multishot-replay-and-capabilities verify-cbmc
+    @just parallel-futures verify-cbmc
 
 verify-cbmc:
     @just -f ../common/justfile verify-cbmc

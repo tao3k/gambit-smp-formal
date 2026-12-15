@@ -8,7 +8,15 @@
     "modern-design/effect-handlers/quint/effect_handlers_contracts.qnt",
     "modern-design/effect-handlers/quint/effect_return_clause_scope_and_multival.qnt",
     "modern-design/effect-handlers/quint/effect_tail_handler_delegation_and_scope_isolation.qnt",
-    "modern-design/effect-handlers/quint/effect_unwind_and_multishot_freeze.qnt"
+    "modern-design/effect-handlers/quint/effect_unwind_and_multishot_freeze.qnt",
+    "modern-design/effect-handlers/cbmc/composable_effect_resume_dynwind_barrier_pso.c",
+    "modern-design/effect-handlers/cbmc/effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c",
+    "modern-design/effect-handlers/cbmc/effect_return_clause_scope_multival_pso.c",
+    "modern-design/effect-handlers/cbmc/effect_tail_delegation_pso.c",
+    "modern-design/effect-handlers/cbmc/effect_tail_handler_dynamic_pop_pso.c",
+    "modern-design/effect-handlers/lean/EffectInlineMacrosDirectTailGuardCapFastProof.lean",
+    "modern-design/effect-handlers/quint/effect_inline_macros_direct_tail_guard_and_cap_fast_smp.qnt",
+    "modern-design/effect-handlers/quint/effect_tail_handler_dynamic_pop_smp.qnt"
   ],
   "scan_files": [
     "lib/gambit/effect/handler.scm",
