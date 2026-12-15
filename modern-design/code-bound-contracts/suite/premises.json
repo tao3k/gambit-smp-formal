@@ -237,7 +237,7 @@
       "name": "p5-no-shadow-attack-replay-in-gambit-tests",
       "domain": "hygiene",
       "extends": "c-runtime",
-      "roots": ["tests/conc"],
+      "roots": ["tests"],
       "kind": "forbidPattern",
       "pattern": "attack_replay",
       "allowlist": []
@@ -434,6 +434,45 @@
       "endMarker": "___HIDDEN ___device *device_borrow_from_foreign",
       "$appendOnly": ["requiredTokens"],
       "requiredTokens": ["___TESTSUBTYPE", "___sFOREIGN"]
+    },
+    {
+      "name": "p10a-with-mutex-defers-thread-interrupts",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": ["lib/_thread/smp-mutex.scm", "lib/_thread/nonsmp-mutex-and-condvar.scm"],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##with-mutex mutex thunk)",
+      "endMarker": "(define-prim (##make-mutex",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "macro-thread-intr-defer",
+        "macro-thread-intr-defer-set!",
+        "##thread-drain-interrupts!"
+      ]
+    },
+    {
+      "name": "p10b-interrupt-delivery-respects-intr-defer",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-thread-creation.scm",
+        "lib/_thread/smp-btq-and-toq.scm",
+        "lib/_thread/nonsmp-time-and-scheduler.scm"
+      ],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": ["macro-thread-intr-defer"]
+    },
+    {
+      "name": "p10c-device-select-guards-null-borrow",
+      "domain": "b1-io",
+      "extends": "c-runtime",
+      "roots": ["lib/_os_io/generic-devices.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "while (i != -1)",
+      "endMarker": "___device_select_virt",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": ["if (d == NULL)", "state.timeout = ___time_mod.time_neg_infinity"]
     }
   ]
 }

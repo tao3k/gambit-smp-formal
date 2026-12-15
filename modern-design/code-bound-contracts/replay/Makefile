@@ -1,6 +1,6 @@
-# Build ASan+UBSan C AttackTrace replay binaries for gambit-modern-replay.
-# Lives in gambit-smp-formal so Gambit's upstream tests/conc/ stays 100% pure
-# native Gambit C tests with zero JSON parsing or shadow-model boilerplate.
+# Build ASan+UBSan C AttackTrace replay binaries and migrated C concurrency
+# harnesses (../conc/) inside gambit-smp-formal so Gambit's upstream tests/
+# stays 100% pure with zero standalone C test harnesses or replay boilerplate.
 
 CC ?= /usr/bin/clang
 GAMBIT_LIB ?= ../../../../../.data/worktrees/gambit-modern-design/lib

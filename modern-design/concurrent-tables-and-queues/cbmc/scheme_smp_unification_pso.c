@@ -279,5 +279,49 @@ int main(void) {
   __CPROVER_ASYNC_8: thread_vm_resize_p1(0);
   __CPROVER_assume(load_acq(&t7_done) == 1u && load_acq(&t8_done) == 1u);
   assert(load_acq(&vm_p0_gc) == load_acq(&vm_p1_gc));
+
+  /* Protocol 5: ##with-mutex dynamic interrupt deferral prevents self-deadlock
+   * when thread-interrupt! delivers a reentrant callback targeting the same
+   * non-reentrant internal runtime mutex. */
+  {
+    int mutex_owner = 1; /* Thread 1 holds internal mutex */
+    int intr_defer = 1;  /* ##with-mutex incremented intr-defer */
+    int deferred_queue = 0;
+    int self_deadlock = 0;
+    int callback_ran = 0;
+
+    /* Async thread-interrupt! arrives while Thread 1 is inside ##with-mutex */
+#ifdef MUTANT_DROP_INTR_DEFER
+    intr_defer = 0;
+#endif
+    if (intr_defer > 0) {
+      deferred_queue = 1;
+    } else {
+      /* Callback tries to lock the same mutex while Thread 1 holds it */
+      if (mutex_owner == 1)
+        self_deadlock = 1;
+      else
+        callback_ran = 1;
+    }
+
+    /* ##with-mutex exits: unlocks mutex first, then decrements intr-defer
+     * and drains deferred interrupts outside the lock. */
+    mutex_owner = 0;
+    if (intr_defer > 0)
+      intr_defer--;
+    if (intr_defer == 0 && deferred_queue) {
+      deferred_queue = 0;
+      if (mutex_owner == 1)
+        self_deadlock = 1;
+      else
+        callback_ran = 1;
+    }
+
+    assert(self_deadlock == 0);
+    assert(callback_ran == 1);
+    assert(mutex_owner == 0);
+    assert(intr_defer == 0);
+    assert(deferred_queue == 0);
+  }
   return 0;
 }

@@ -208,5 +208,51 @@ int main(void)
   assert(reaped == 1);
   assert(orphan_registered == 0);
 
+  /* Part 3: ___os_condvar_select NULL borrow alongside a live device
+   * Must NEVER dereference NULL vtable, must preserve live device index,
+   * must force non-blocking timeout (time_neg_infinity), and must wake
+   * the closed-device condvar. */
+  {
+    int devs[2];
+    int condvar_woken[2];
+    int live_polled = 0;
+    int null_vtable_deref = 0;
+    int timeout_blocking = 1;
+    int idx;
+
+    /* Slot 0: already-released device (borrow returns NULL=0);
+     * Slot 1: live device (borrow returns non-NULL=1). */
+    devs[0] = 0;
+    devs[1] = 1;
+    condvar_woken[0] = 0;
+    condvar_woken[1] = 0;
+
+    for (idx = 0; idx < 2; idx++)
+      {
+        if (devs[idx] == 0)
+          {
+#ifdef MUTANT_DISPATCH_NULL_SELECT
+            null_vtable_deref = 1;
+#else
+            timeout_blocking = 0;
+            continue;
+#endif
+          }
+        live_polled = 1;
+      }
+
+    /* Post-select wakeup in ___os_condvar_select wakes every slot with devs[i]==NULL */
+    for (idx = 0; idx < 2; idx++)
+      {
+        if (devs[idx] == 0)
+          condvar_woken[idx] = 1;
+      }
+
+    assert(!null_vtable_deref);
+    assert(live_polled == 1);
+    assert(timeout_blocking == 0);
+    assert(condvar_woken[0] == 1);
+  }
+
   return 0;
 }

@@ -67,7 +67,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" \"${self.gambitRoot}/tests/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
+        "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/code-bound-contracts/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
       ]
     },
     "gambit-formal-replay": {
