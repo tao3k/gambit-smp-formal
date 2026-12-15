@@ -38,10 +38,10 @@ isolated formal proof stays green while production crashes.
 
 #+begin_src mermaid
 flowchart TD
-    R1["Rank 1: c4-conc-substrate (Opaque Atomics & Stateless Futex Parker)"]
-    R2["Rank 2: b1-io-reactor (Evented FD Custody & Null-Safe Device Borrow)"]
-    R3["Rank 3: b2-vm-registry-resize (Lock-Free Registry & Shrink Mem Transfer)"]
-    R4["Rank 4: b3-sched-worksteal-parker (Acyclic Locks & Bitmap Work-Stealing)"]
+    R1["Rank 1: conc-substrate (Opaque Atomics & Stateless Futex Parker)"]
+    R2["Rank 2: io-reactor (Evented FD Custody & Null-Safe Device Borrow)"]
+    R3["Rank 3: vm-registry-resize (Lock-Free Registry & Shrink Mem Transfer)"]
+    R4["Rank 4: sched-worksteal-parker (Acyclic Locks & Bitmap Work-Stealing)"]
     R5["Rank 5: scheme-runtime-mutex-closure (Interrupt-Deferred Internal Mutexes)"]
     R6["Rank 6: io-capability-closure (Direction A Cross-Layer Closure)"]
 

@@ -25,18 +25,18 @@ workloads for four concrete structural reasons:
 
 #+begin_src mermaid
 flowchart TB
-    subgraph Sched["B3: Work-Stealing & Heterogeneous Epoch Parker"]
+    subgraph Sched["Work-Stealing & Heterogeneous Epoch Parker"]
         P2C["Mitzenmacher P2C Spawn Placement & Multi-Word runq_nonempty_bits_"]
         ChaseLev["C11 Chase-Lev Work-Stealing Deque (Le et al. PPoPP '13)"]
         EpParker["Packed 32-bit work_parker_word_ + P+E Dekker Epoch Parker"]
     end
 
-    subgraph Waiter["B4 Core: Unified 5-State Waiter Kernel & Sharded Timers"]
+    subgraph Waiter["Unified 5-State Waiter Kernel & Sharded Timers"]
         W5["5-State Timed Waiter CAS: ARMING / PARKED / WOKEN / EARLY_WOKEN / TIMED_OUT"]
         Timers["Per-Scheduler Sharded Min-Heap Timers & Mixed Waiter Drain"]
     end
 
-    subgraph Primitives["B4 Primitives & Async Fiber I/O"]
+    subgraph Primitives["Fiber Primitives & Async Fiber I/O"]
         Ch["Channels: Vyukov MPMC, Zero-seq[] SPSC, Unbounded MPMC, Watch/Broadcast, Select"]
         Sync["Wait-Bit Single-Word Mutex / Semaphore / RWLock / Once / Latch / Barrier"]
         Nursery["Structured Nurseries (Close CAS), Cancellation, JoinSets & Parallel Futures"]
@@ -90,7 +90,8 @@ flowchart TB
   - Preserves sticky empty-inbox affinity (=inbox_count == 0 -> own=), widens
     across P-core clusters on high fanout before waking E-cores, and bounds
     cooperative bulk-stream I/O loops to =FIBER_IO_COOP_BUDGET = 6=
-    (=FiberP99=–=FiberP103= Lean + Quint + CBMC).
+    (=FiberTcFastpathClusterWidenProof.lean= through =FiberHighFanoutInboxWakeProof.lean=
+    with paired Quint and CBMC PSO suites).
 
 * Component 3: Unified 5-State Timed Waiter Kernel
 
@@ -130,7 +131,7 @@ stateDiagram-v2
     reclamation (=FiberUnboundedChannelAndTimedAwaitRefinement.lean=).
   - *Wait-Free Watch & Broadcast*: Monotonic version word + zero-OFD broadcast
     delivery (=FiberWaitfreeWatchBroadcastRefinement.lean=,
-    =FiberP108Ch4BroadcastZeroOfdProof.lean=).
+    =FiberCh4BroadcastZeroOfdProof.lean=).
 - *Wait-Bit Synchronization Primitives*:
   Single-word bit-encoded fast paths (=locked/count= + =HAS_WAITERS= bit) for
   mutex, counting semaphore, writer-fair RWLock, poison-free once, latch, and

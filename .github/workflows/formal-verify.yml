@@ -141,10 +141,14 @@ jobs:
           just -f official-gambit/justfile verify-quint-mutants
 
   quint-modern-loaded:
-    name: "Quint Modern Design (JSON-POO Rust Policy)"
+    name: "Quint Modern Design (JSON-POO Policy Shard ${{ matrix.shard }}/3)"
     needs: [lean4-unbounded]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
@@ -175,20 +179,51 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Cache content-addressed Quint policy receipts
+      - name: Cache content-addressed Quint policy receipts (shard ${{ matrix.shard }})
         uses: actions/cache@v4
         with:
           path: .cache/quint-verify
-          key: quint-policy-cache-${{ runner.os }}-${{ hashFiles('policies/**', 'modern-design/**/quint/*.qnt') }}
+          key: quint-policy-cache-${{ runner.os }}-s${{ matrix.shard }}-${{ hashFiles('policies/**', '**/*.qnt') }}
           restore-keys: |
-            quint-policy-cache-${{ runner.os }}-
+            quint-policy-cache-${{ runner.os }}-s${{ matrix.shard }}-
 
-      - name: Verify modern-design Quint via declarative JSON-POO policy (0 JVM)
+      - name: Verify Quint policy shard ${{ matrix.shard }}/3 (0 JVM)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           QUINT_WORKERS: "4"
+          SHARD_IDX: "${{ matrix.shard }}"
+          SHARD_TOTAL: "3"
         run: |
-          just -f modern-design/justfile verify-quint-loaded
+          python3 - <<'PY'
+          import os, pathlib, subprocess, sys
+          from collections import Counter
+
+          shard = int(os.environ["SHARD_IDX"])
+          total = int(os.environ["SHARD_TOTAL"])
+          workers = os.environ.get("QUINT_WORKERS", "4")
+
+          counts = Counter()
+          for p in pathlib.Path(".").rglob("*.qnt"):
+              if any(x in p.parts for x in (".git", ".lake", ".cache")):
+                  continue
+              counts[str(p.parent)] += 1
+
+          dirs = sorted(counts.keys(), key=lambda d: (-counts[d], d))
+          shard_dirs = [d for i, d in enumerate(dirs) if i % total == shard]
+          print(f"[SHARD {shard}/{total}] dirs={len(shard_dirs)} qnt_files={sum(counts[d] for d in shard_dirs)}", flush=True)
+
+          cmd = [
+              "scripts/quint-runner.sh",
+              "--policy", "policies/quint-suite.json",
+              "--profile", "conservative",
+              "--root", ".",
+              "--workers", workers,
+              "--quiet",
+          ]
+          for d in shard_dirs:
+              cmd.extend(["--scan", d])
+          sys.exit(subprocess.call(cmd))
+          PY
 
   quint-modern-tlc:
     name: "Quint Modern Design (TLC)"

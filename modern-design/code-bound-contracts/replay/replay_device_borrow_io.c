@@ -309,7 +309,7 @@ static int replay_b1_attack_json(const char *path)
         }
       else if (strcmp(act, "selectOnce") == 0)
         {
-          /* Hardened B1 fork-PID reset: child MUST reset reactor owner_pid on first select. */
+          /* Hardened fork-PID reset: child MUST reset reactor owner_pid on first select. */
           if (owner_pid != cur_pid)
             {
               owner_pid = cur_pid;
@@ -320,7 +320,7 @@ static int replay_b1_attack_json(const char *path)
                   return 1;
                 }
             }
-          /* Hardened B1 dev_gen custody: mismatched generation MUST reset always_ready. */
+          /* Hardened dev_gen custody: mismatched generation MUST reset always_ready. */
           {
             intptr_t wg = WORD_LOAD_ACQ(&slot_dev_gen);
             int same_gen = (reg_gen != 0 && reg_gen == wg);

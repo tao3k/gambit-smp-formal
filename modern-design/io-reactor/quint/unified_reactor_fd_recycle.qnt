@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Deep Mechanism-Level Specification (B1):
+// Deep Mechanism-Level Specification (Evented I/O Reactor):
 // Unified Persistent epoll + kqueue Concurrent FD-Recycle Custody & High-FD
 // Orphan Event Lazy-DEL (`lib/_os_setup/posix-fd-and-stats.inc`,
 // `lib/_os_io/select-reactor.inc`, `lib/_os_io/generic-devices.inc`).

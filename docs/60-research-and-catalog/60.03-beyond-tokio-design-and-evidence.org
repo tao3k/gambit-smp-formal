@@ -104,13 +104,13 @@ flowchart TD
   - Address-only SATB drain never dereferences young stack memory; upon
     one-shot rewind during active SATB, the ZGC Stack Watermark barrier shades
     every ordinary frame root and =cont_denv= before mutator resumption.
-  - Mutable shadow mark-slot stack (=Srfi226P97ShadowMarkStackProof.lean=)
+  - Mutable shadow mark-slot stack (=Srfi226ShadowMarkStackProof.lean=)
     eliminates per-prompt/per-mark heap allocation (=0.0 B/op, 0 GCs=).
 - *Formal witnesses*:
   - =OneshotFiberStackReclaimRefinement.lean= + =oneshot_fiber_stack_reclaim_smp.qnt= + =oneshot_fiber_stack_reclaim_pso.c=
   - =CircularStackWrapRefinement.lean= + =circular_stack_msection_wrap_smp.qnt= + =circular_stack_wrap_pso.c=
   - =SatbWatermarkFusedSwitchRefinement.lean= + =satb_watermark_fused_direct_switch_smp.qnt= + =satb_watermark_fused_switch_pso.c=
-  - =FiberP98StackWrapReclaimProof.lean= + =Srfi226P97ShadowMarkStackProof.lean= + =Srfi226BackwardRefutation.lean=
+  - =FiberStackWrapReclaimProof.lean= + =Srfi226ShadowMarkStackProof.lean= + =Srfi226BackwardRefutation.lean=
 
 ** M2 — Zero-OFD Register-Only Leaf I/O Park & State-Packed Select
 
@@ -131,11 +131,11 @@ flowchart TD
     CAS, zero post-publish mutation on the parking core, SATB-safe =#f= clear
     on wakeup/rollback, and fresh entry identity per round for anti-ABA.
 - *Formal witnesses*:
-  - =FiberP104RegisterOnlyLeafParkProof.lean=, =FiberP105UdpBufLeafParkProof.lean=,
-    =FiberP106CopyBidirZeroOfdProof.lean=, =FiberP107Tcp4CtxStreamZeroOfdProof.lean=,
-    =FiberP108Ch4BroadcastZeroOfdProof.lean= and their paired =.qnt= and
-    CBMC PSO harnesses (=fiber_p104_register_only_leaf_park_pso.c= through
-    =fiber_p108_ch4_broadcast_zero_ofd_pso.c=).
+  - =FiberRegisterOnlyLeafParkProof.lean=, =FiberUdpBufLeafParkProof.lean=,
+    =FiberCopyBidirZeroOfdProof.lean=, =FiberTcp4CtxStreamZeroOfdProof.lean=,
+    =FiberCh4BroadcastZeroOfdProof.lean= and their paired =.qnt= and
+    CBMC PSO harnesses (=fiber_register_only_leaf_park_pso.c= through
+    =fiber_ch4_broadcast_zero_ofd_pso.c=).
 
 ** M3 — Unified =tc=-Aware Zero-Hop C Direct Switch & Fused Channel Handoff
 
@@ -154,7 +154,7 @@ flowchart TD
   - Symmetric lock-free =tx-fast=/=rx-fast= single-waiter slots use ABA-free
     atomic exchange on Dekker cancel and strict-FIFO =%CH-RETRY= on slow paths.
 - *Formal witnesses*:
-  - =FiberP99TcFastpathClusterWidenProof.lean= + =fiber_p99_tc_fastpath_cluster_widen_pso.c=
+  - =FiberTcFastpathClusterWidenProof.lean= + =fiber_tc_fastpath_cluster_widen_pso.c=
   - =SatbWatermarkFusedSwitchRefinement.lean= + =satb_watermark_fused_switch_pso.c=
   - =FiberChannelBackwardRefutation.lean= + =fiber_channels_dekker_cbmc.c=
 
@@ -188,7 +188,7 @@ flowchart TD
   - =HeterogeneousWorkStealingRefinement.lean= + =heterogeneous_big_little_work_stealing_smp.qnt= + =heterogeneous_big_little_steal_pso.c=
   - =HeteroStragglerParkerTxfastRefinement.lean= + =hetero_straggler_parker_txfast_smp.qnt= + =hetero_straggler_parker_txfast_pso.c=
   - =MajorRemarkChezQuiescenceRefinement.lean= + =major_remark_chez_quiescence_smp.qnt= + =major_remark_chez_quiescence_pso.c=
-  - =FiberP100BulkCoopHighFanoutProof.lean= through =FiberP103HighFanoutInboxWakeProof.lean=
+  - =FiberBulkCoopHighFanoutProof.lean= through =FiberHighFanoutInboxWakeProof.lean=
   - =WorkStealingBackwardRefutation.lean= + =ParkerBitmapBackwardRefutation.lean=
 
 ** M5 — Unified 5-State Waiter Kernel & Inline Shiftless Synchronization
@@ -204,7 +204,7 @@ flowchart TD
     atomic semaphore CAS eliminates per-semaphore indirection.
 - *Formal witnesses*:
   - =FiberUnifiedWaiterKernelRefinement.lean= + =fiber_unified_waiter_kernel_pso.c= + =WaiterKernelBackwardRefutation.lean=
-  - =FiberP102FanoutC1ParityInlineSemProof.lean= + =fiber_p102_fanout_c1_parity_inline_sem_pso.c=
+  - =FiberFanoutC1ParityInlineSemProof.lean= + =fiber_fanout_c1_parity_inline_sem_pso.c=
 
 * Empirical Benchmark Evidence (Apple M2 Pro, 12 Cores: 8P + 4E)
 
@@ -301,7 +301,7 @@ Scientific rigor requires preserving what did *not* win alongside what did:
    - Spreading RPC wakeups across clusters before checking idle owner affinity
      or widening peer overflow inboxes above cap =1= regressed
      =ht_async_tcp_fanout_128= =-10.5%= -> RPC owner affinity + empty-inbox-only
-     overflow (=best_ic = 1=) proved in =FiberP103HighFanoutInboxWakeProof.lean=.
+     overflow (=best_ic = 1=) proved in =FiberHighFanoutInboxWakeProof.lean=.
 
 * What Moves Forward to Next-Phase Implementation
 

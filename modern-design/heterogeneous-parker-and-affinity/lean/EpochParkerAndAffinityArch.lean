@@ -1,7 +1,7 @@
 import PooContracts
 
 /-!
-  Phase 1 B3 Unbounded Parametric Laws (`Gambit.ModernDesign.EpochParkerAndAffinityArch`)
+  Epoch Parker & Affinity Unbounded Parametric Laws (`Gambit.ModernDesign.EpochParkerAndAffinityArch`)
   (Zero-Mirror Lean 4 layer: finite-state Dekker parker / shrink-unlink interleavings
    live exclusively in `quint/epoch_parker_affinity_arch.qnt` + its LeanPoo
    `QntSpec.inheritFromFile` red-team extension `EpochParkerPooExt.lean`).

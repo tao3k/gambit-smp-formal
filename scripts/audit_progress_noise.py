@@ -66,9 +66,11 @@ NOISE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("personal_audit_name", re.compile(r"\bVyzo\b", re.I)),
 ]
 
-# Filenames must never encode roadmap/slice/wave/batch progress tags.
+# Filenames must never encode roadmap/slice/wave/batch/program progress tags.
 FILENAME_NOISE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("filename_roadmap_b_code", re.compile(r"(?:^|[_-])b(?:[1-9]\d*)(?:[_.-]|$)|^B[1-9]\d*[A-Z]")),
+    ("filename_roadmap_p_code", re.compile(r"(?:^|[_-])p(?:[1-9]\d+)(?:[_.-]|$)|^(?:Fiber|Srfi226)P\d+")),
+    ("filename_roadmap_c_code", re.compile(r"(?:^|[_-])c(?:4|5|51|52)(?:[_.-]|$)|C\d{2,}C\d{2,}")),
     ("filename_slice_code", re.compile(r"(?:^|[_-])slice\d+(?:[_.-]|$)|^Slice\d+", re.I)),
     ("filename_wave_code", re.compile(r"(?:^|[_-])wave(?:_[a-z]|\d+)(?:[_.-]|$)", re.I)),
 ]

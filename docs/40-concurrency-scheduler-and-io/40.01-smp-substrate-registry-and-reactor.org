@@ -29,32 +29,32 @@ changing GC algorithms):
 
 #+begin_src mermaid
 flowchart TB
-    subgraph C4["C4: Concurrency Substrate (lib/_conc/)"]
+    subgraph Conc["Concurrency Substrate (lib/_conc/)"]
         Atomics["Opaque ___atomic_word_box / ___atomic_u32_box (No .raw Escape: p6a/p6b)"]
         Handles["Generational Handle Table (Slot + Gen, Zero ABA UAF)"]
         Tiers["Strict Ranked Lock Tiers (Tier-1 Leaf Never Inverts STW GC)"]
         Parker["Stateless Futex / Darwin ulock / Win32 WaitOnAddress Parker"]
     end
 
-    subgraph B1["B1: Evented I/O Reactor & FD Custody (lib/_os_io/)"]
+    subgraph Reactor["Evented I/O Reactor & FD Custody (lib/_os_io/)"]
         KQE["Persistent kqueue / epoll / poll Fallback (___pstate_os.reactor)"]
         FDGen["___fd_op_lock + ___fd_close_gen_load + want_dev->dev_gen + ___SELECT_PASS_CHECK"]
         Borrow["___device_borrow_from_foreign (Subtype Guard + p11 Exhaustive NULL Check)"]
         Reap["Unified SIGCHLD Sweep (orphan_pids + Process Devices, Zero Zombies)"]
     end
 
-    subgraph B2["B2: Dynamic VM Registry & Transactional Resize (lib/_setup/)"]
+    subgraph Registry["Dynamic VM Registry & Transactional Resize (lib/_setup/)"]
         Reg["Lock-Free VM Registry & Multi-VM Signal/Drain Isolation"]
         DynArr["Dynamic Per-Domain Tables & Multi-Word ___RUNQ_BITMAP_WORDS"]
         Shrink["Transactional ___vm_resize_pstate (Prefix Rollback + Shrink Mem Transfer)"]
     end
 
-    C4 --> B1
-    C4 --> B2
-    B1 --> B2
+    Conc --> Reactor
+    Conc --> Registry
+    Reactor --> Registry
 #+end_src
 
-* Component 1: C4 Concurrency Substrate (=lib/_conc/=)
+* Component 1: Concurrency Substrate (=lib/_conc/=)
 
 ** 1. Opaque Explicit-Order Atomics (=lib/_conc/prologue.h=)
 - Every shared runtime word is wrapped in an opaque box struct
@@ -87,7 +87,7 @@ flowchart TB
   Darwin =__ulock_wait=/=wake=, or Windows =WaitOnAddress=, eliminating lost
   wakeups under PSO.
 
-* Component 2: B1 Evented I/O Reactor & FD-Generation Custody (=lib/_os_io/=)
+* Component 2: Evented I/O Reactor & FD-Generation Custody (=lib/_os_io/=)
 
 Grounded in Lemon (USENIX ATC '01) and Gammo et al. (OLS '04):
 - *Per-Processor Persistent Reactor* (=___pstate_os.reactor=): Uses persistent
@@ -116,7 +116,7 @@ Grounded in Lemon (USENIX ATC '01) and Gammo et al. (OLS '04):
   devices under one custody discipline, eliminating zombie accumulation and
   PID-reuse races.
 
-* Component 3: B2 Dynamic VM Registry & Transactional Resize (=lib/_setup/=)
+* Component 3: Dynamic VM Registry & Transactional Resize (=lib/_setup/=)
 
 Grounded in primary-source audits of =vendor/ocaml= 5.5.1 (=domain.c=),
 =vendor/chez= 10 (=S_threads=), and =vendor/erlang-otp= 28 (=erl_process.c=):

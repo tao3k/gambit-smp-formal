@@ -170,7 +170,7 @@ flowchart TD
 
 - *Direction A (Upstreamable SMP Runtime Core — Landed & CI-Verified)*:
   Encompasses L1 (=lib/_conc/=), L2 (=lib/_os_io/= evented reactor + FD-gen
-  custody + =lib/_setup/= transactional resize), and B3 scheduler hardening
+  custody + =lib/_setup/= transactional resize), and scheduler hardening
   (bitmap work-stealing + epoch parker), guarded continuously by =p0=–=p12= and
   live C replay harnesses in
   [[file:../../modern-design/code-bound-contracts/README.org][code-bound-contracts]].

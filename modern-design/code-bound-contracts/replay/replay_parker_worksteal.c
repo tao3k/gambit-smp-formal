@@ -1,11 +1,11 @@
 /*
- * Permanent B3 Concurrency Test & Live LeanPoo BackwardSearch Replay Harness:
+ * Permanent Scheduler Concurrency Test & Live LeanPoo BackwardSearch Replay Harness:
  *   - Monotonic enqueue_epoch + Dekker Parker (zero lost wakeups)
  *   - Lazy self-cleaning runq_nonempty_mask_ + rotating victim cursor + pinned bypass
- *   - B2<->B3 STW shrink idle_count conservation & UB-free CPU topology/affinity bounds
+ *   - VM-resize<->scheduler STW shrink idle_count conservation & UB-free CPU topology/affinity bounds
  *   - `--replay-attack <attack-trace.json>`: executes LeanPoo 5137b62
  *     `runBackwardAttackReplay` universal JSON attack vectors live against
- *     the real B3 state transitions (exits non-zero when the real code rejects
+ *     the real scheduler/parker state transitions (exits non-zero when the real code rejects
  *     the illegal/mutant attack transition).
  */
 
@@ -346,7 +346,7 @@ static int replay_attack_json(const char *path) {
     return 2;
 
   /*
-   * Sequential state-machine replay against real hardened B3 invariants
+   * Sequential state-machine replay against real hardened scheduler/parker invariants
    * (Dekker epoch check, exact idle_count == idle_linked on shrink, non-empty
    * runq mask coherence, and pinned-thread steal rejection).
    */

@@ -10,17 +10,18 @@ import VmRegistryBackwardRefutation
 import ParkerBitmapBackwardRefutation
 
 /-!
-  Agent-Adaptive Modern-Design Verification & Unified C4+C5+B1+B2+B3 Live
-  BackwardSearch Replay Driver (`gambit-modern-replay`, powered by `LeanPoo d505a01`).
+  Agent-Adaptive Modern-Design Verification & Unified Runtime Live
+  BackwardSearch Replay Driver (`gambit-modern-replay`, powered by `LeanPoo`).
 
-  Full 30-target Route-2 verification matrix:
-  - 8 direct FilePath `.qnt` specs loaded via `ManifestProto` (`suite/manifest.json`
+  Full 30-target verification matrix:
+  - Direct FilePath `.qnt` specs loaded via `ManifestProto` (`suite/manifest.json`
     + `./targets` atomic fragments) with 18 real `adversarialGoals` (`refute` + `reach`
     + custom `step` forwarding), `--target` fail-closed filtering, and
     `LEANPOO_PARTIAL_RUN_GUARD`.
-  - 22 kernel-verified `BackwardSearch` probes across ALL FIVE landed concurrency
-    layers — C4(3) + C5(3) + B1(5) + B2(6) + B3(5) — live-replaying ALL 15
-    synthesized mutant JSON `AttackTrace`s against the 5 real compiled C ASan+UBSan
+  - 22 kernel-verified `BackwardSearch` probes across all five core concurrency
+    layers — Concurrency Substrate (3) + Sync Barrier (3) + I/O Reactor (5) +
+    VM Registry (6) + Parker/Work-Stealing (5) — live-replaying all 15
+    synthesized mutant JSON `AttackTrace`s against the 5 compiled C ASan+UBSan
     binaries (`--conc-bin-dir <dir>`).
 -/
 
@@ -331,7 +332,7 @@ def main (args : List String) : IO UInt32 := do
   let qResults ← runParallelQueue outerQWorkers qArr fun _ e =>
     runManifestQuintTarget policy rootDir profile innerQWorkers e
 
-  -- 2. Unified C4+C5+B1+B2+B3 BackwardSearch (22 kernel-verified probes: 7 hardened + 15 live C replays)
+  -- 2. Unified Runtime BackwardSearch (22 kernel-verified probes: 7 hardened + 15 live C replays)
   let runAllBackward : Array (IO TargetOutcome) :=
     if filtered then #[] else
     #[ runLiveBackwardProbe policy c4Bin cfg.exportTracesDir profile 8 256

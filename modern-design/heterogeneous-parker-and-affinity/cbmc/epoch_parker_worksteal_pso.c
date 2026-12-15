@@ -1,8 +1,8 @@
 /*
- * CBMC 6.11 Weak-Memory (--mm pso) Verification for B3:
+ * CBMC Weak-Memory (--mm pso) Verification for Epoch Parker & Work-Stealing:
  *   - Monotonic enqueue_epoch + ##wait-idle-if-unchanged! Dekker Parker
  *   - Lazy self-cleaning runq_nonempty_mask_ zero-false-negative invariant
- *   - B2<->B3 STW shrink unlink_retiring_processor_deq idle_count conservation
+ *   - VM-resize<->scheduler STW shrink unlink_retiring_processor_deq idle_count conservation
  *
  * Positive proof (0 mutants):
  *   cbmc --mm pso epoch_parker_worksteal_pso.c

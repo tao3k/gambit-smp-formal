@@ -1,7 +1,7 @@
 import LeanPoo.Verification.BackwardSearch
 
 /-!
-  C5 Sync Barrier & Atomic GCHT Rehash
+  Sync Barrier & Atomic GCHT Rehash
   (`lib/_setup/interrupts-and-sync.inc` + `lib/_mem/hash-tables.inc`)
   Kernel-Verified Backward Search & Counterexample Synthesis
   (`Gambit.ModernDesign.SyncBarrierBackwardRefutation`).

@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Phase 1 B3 Architecture Specification (verified BEFORE implementation):
+// Core BTQ Work-Stealing Architecture Specification (verified before implementation):
 //   Gambit Core SMP Work-Stealing (`btq` Non-Blocking Victim Steal, Lazy
 //   Self-Cleaning `runq_nonempty_mask`, Rotating Victim Cursor, and 4-Hop
 //   Pinned-Thread Bypass).

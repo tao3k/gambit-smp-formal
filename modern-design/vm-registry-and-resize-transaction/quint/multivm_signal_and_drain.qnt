@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Deep Mechanism-Level Specification (B2):
+// Deep Mechanism-Level Specification (VM Registry & Resize):
 // Multi-VM Concurrent Registry Lifecycle, Signal Delivery, and Bounded
 // `member_gate` Reader Drain with Yield Backoff (`lib/_setup/vm-registry.inc`).
 //

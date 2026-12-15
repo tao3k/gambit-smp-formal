@@ -147,7 +147,7 @@ module unified_parker_bitmap {
     bitmapFalseNegativeFault' = bitmapFalseNegativeFault,
   }
 
-  // Step B1: P1 scans multi-word bitmap + syncPending, finds work or interrupt -> cancel park!
+  // Step 1: P1 scans multi-word bitmap + syncPending, finds work or interrupt -> cancel park!
   action p1ScanFindsWorkOrSyncCancel = all {
     p1State == P1_PREPARED,
     bitmapHasPeer(bitmapWords) or syncPending or (parkerEpoch != p1SnapEpoch),
@@ -165,7 +165,7 @@ module unified_parker_bitmap {
     bitmapFalseNegativeFault' = bitmapFalseNegativeFault,
   }
 
-  // Step B2: P1 confirmed multi-word bitmap empty & no syncPending -> calls
+  // Step 2: P1 confirmed multi-word bitmap empty & no syncPending -> calls
   // ___conc_work_park_commit(&vm->work_parker_word, snap): sleeps iff epoch == snap!
   action p1ParkCommitSafe = all {
     p1State == P1_PREPARED,

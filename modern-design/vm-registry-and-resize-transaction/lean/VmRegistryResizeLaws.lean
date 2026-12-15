@@ -140,7 +140,7 @@ theorem vm_resize_tx_authorized_trace_sound
     VmResizeTxInv s1 :=
   vmResizeProtocol.trace_sound hInit hTr
 
-/-! ## Online Shrink Quiescence & Idle-Processor Deque Conservation (B2 ↔ B3 Boundary) -/
+/-! ## Online Shrink Quiescence & Idle-Processor Deque Conservation (VM-Resize ↔ Parker Boundary) -/
 
 /-- Processor quiescence predicate matching `processor_is_retireable()` in
     `lib/_setup/interrupts-and-sync.inc`: a processor may retire during online

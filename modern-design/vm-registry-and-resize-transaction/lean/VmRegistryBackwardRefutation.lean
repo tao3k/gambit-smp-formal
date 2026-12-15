@@ -2,7 +2,7 @@ import LeanPoo.Verification.BackwardSearch
 
 /-!
   Kernel-Verified Backward Refutation & Adversarial Corner Synthesis for the
-(B2) Transactional VM Registry & Resize Lifecycle
+Transactional VM Registry & Resize Lifecycle
   (`lib/_setup/vm-registry.inc`, `lib/_setup/global-state-and-vm.inc`,
    `lib/_setup/interrupts-and-sync.inc`, `lib/_setup/pstate-vmstate-setup.inc`).
 

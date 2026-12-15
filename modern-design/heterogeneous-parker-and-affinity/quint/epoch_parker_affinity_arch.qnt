@@ -1,7 +1,7 @@
 // -*- mode: quint -*-
-// Phase 1 B3 Architecture Specification (verified BEFORE implementation):
+// Epoch Parker & Affinity Architecture Specification (verified before implementation):
 //   Gambit Core SMP Monotonic Enqueue-Epoch Parker (`##wait-idle-if-unchanged!`),
-//   Idle-Processor Deque Count Conservation Across B2 STW Shrink Unlink,
+//   Idle-Processor Deque Count Conservation Across STW VM Shrink Unlink,
 //   and UB-Free Portable CPU Affinity Bounds.
 //
 // Models 3 processors (0, 1, 2):
@@ -12,7 +12,7 @@
 //     enters park: inserts into idle_deq & increments idle_count -> Dekker fence ->
 //     aborts park if own runq non-empty OR sum(enqueue_epoch) != epoch0 ->
 //     otherwise sleeps until woken.
-//   - B2 STW shrink unlinks retiring idle processor from idle_deq AND decrements
+//   - STW VM shrink unlinks retiring idle processor from idle_deq AND decrements
 //     idle_count iff it was linked (preventing idle_count drift!).
 //   - Includes 3 negative mutant modules that MUST violate safety invariants.
 
@@ -214,8 +214,8 @@ module epoch_parker_affinity_arch {
     }
   }
 
-  // B2 STW Shrink Unlink: retiring quiescent processor 2 unlinks from idleDeq
-  // AND decrements idleCount iff linked (enforcing B2 <-> B3 boundary invariant!).
+  // STW VM Shrink Unlink: retiring quiescent processor 2 unlinks from idleDeq
+  // AND decrements idleCount iff linked (enforcing VM-resize <-> parker boundary invariant!).
   action shrinkUnlinkRetiringProc2: bool = all {
     activeProcs.contains(2),
     runq.get(2) == 0,

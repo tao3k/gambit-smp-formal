@@ -294,7 +294,7 @@ theorem modern_deep_hunt_cache_isolated_from_balanced :
 #guard (resolveRefutationProfile modernAdaptiveProfiles "aggressive").toOption == some RefutationProfile.aggressive
 #guard (resolveRefutationProfile modernAdaptiveProfiles "unknown-profile").isOk == false
 
-/-! ## 4. POO Prototype Manifest (`ManifestProto`), `--target` Fail-Closed, & Unified B1+B2+B3 BackwardSearch (`LeanPoo d505a01`) -/
+/-! ## 4. POO Prototype Manifest (`ManifestProto`), `--target` Fail-Closed, & Unified Runtime BackwardSearch -/
 
 /-- Unknown `--target` names always fail closed under `LeanPoo.Verification.selectTargetsByNames`. -/
 theorem modern_target_filter_rejects_unknown
@@ -309,10 +309,10 @@ theorem modern_adversarial_goal_rejects_empty_step (g : AdversarialGoalSpec)
     (hEmpty : g.step = some "") : g.valid = false :=
   adversarialGoal_valid_rejects_empty_step g hEmpty
 
-/-- Unified C4 (Futex/Work-Parker) + C5 (Sync Barrier/GCHT) + B1 (I/O Reactor) +
-B2 (VM Registry/Resize) + B3 (Epoch Parker + Work-Stealing) kernel-proved
+/-- Unified Concurrency Substrate (Futex/Work-Parker) + Sync Barrier/GCHT +
+I/O Reactor + VM Registry/Resize + Epoch Parker/Work-Stealing kernel-proved
 `BackwardSearch` refutation theorem: all 22 probes (7 hardened exhaustive proofs +
-15 mutant counterexample syntheses) across every landed Route-2 concurrency layer,
+15 mutant counterexample syntheses) across every core SMP concurrency layer,
 with 0 `sorryAx` and 0 `native_decide`. -/
 theorem modern_all_c4_to_b3_backward_refutations_verified :
     (match Gambit.ModernDesign.ConcSubstrateBackwardRefutation.c4HardenedResult with | .exhausted _ => true | _ => false) = true ∧

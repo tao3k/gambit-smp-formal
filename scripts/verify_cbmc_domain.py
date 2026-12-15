@@ -43,12 +43,12 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "fiber_fanout_batch_wake_and_adaptive_steal_pso.c": [
         "--mm", "pso", "--unwind", "16",
     ],
-    "fiber_p89_unified_reactor_timer_spsc_pso.c": ["--mm", "pso", "--unwind", "20"],
-    "fiber_p98_stack_wrap_reclaim_pso.c": [
+    "fiber_unified_reactor_timer_spsc_pso.c": ["--mm", "pso", "--unwind", "20"],
+    "fiber_stack_wrap_reclaim_pso.c": [
         "--mm", "pso", "--object-bits", "12", "--unwind", "36", "--unwinding-assertions",
     ],
-    "fiber_p100_bulk_coop_high_fanout_pso.c": ["--mm", "pso", "--unwind", "16"],
-    "fiber_p103_high_fanout_inbox_wake_pso.c": ["--mm", "pso", "--unwind", "16"],
+    "fiber_bulk_coop_high_fanout_pso.c": ["--mm", "pso", "--unwind", "16"],
+    "fiber_high_fanout_inbox_wake_pso.c": ["--mm", "pso", "--unwind", "16"],
     "generational_nursery_cbmc.c": [
         "--signed-overflow-check", "--pointer-check", "--bounds-check",
         "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "20",
@@ -57,7 +57,7 @@ FILE_FLAGS: Dict[str, List[str]] = {
         "--mm", "pso", "-DUSE_SLAB_LOCK=1", "--bounds-check", "--signed-overflow-check",
     ],
     "single_source_mature_bloom_satb_pso.c": ["--mm", "pso", "--unwind", "10"],
-    "srfi226_p97_shadow_mark_stack_pso.c": ["--mm", "pso", "--object-bits", "12", "--unwind", "20"],
+    "srfi226_shadow_mark_stack_pso.c": ["--mm", "pso", "--object-bits", "12", "--unwind", "20"],
     "srfi230_and_chase_lev_cbmc.c": [
         "--mm", "pso", "-DUSE_CHASE_LEV_SEQ_CST=1", "-DUSE_ATOMIC_EXCHANGE_SATB=1",
         "-DUSE_CARD_BARRIER=1", "--bounds-check", "--signed-overflow-check",

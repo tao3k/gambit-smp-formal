@@ -7,11 +7,11 @@ import LeanPoo.Verification.BackwardSearch
 
   Uses `LeanPoo.Verification.BackwardSearch` (and `5137b62` JSON attack export)
   to:
-    1. Exhaustively prove (`by decide`) that the hardened B3 protocol has ZERO
+    1. Exhaustively prove (`by decide`) that the hardened parker/work-stealing protocol has ZERO
        reachable lost-wakeup, `idle_count` drift, mask false-negative, or
        pinned-steal bad states.
     2. Synthesize concrete shortest `AttackTrace` counterexamples for 4 real
-       B3 mutants (`badSkipEpochCheck`, `badShrinkForgotIdleDec`,
+       parker/work-stealing mutants (`badSkipEpochCheck`, `badShrinkForgotIdleDec`,
        `badClearMaskWhileNonEmpty`, `badStealPinned`) and encode them to JSON
        for live replay against `tests/conc/test_parker_worksteal --replay-attack`
        via `LeanPoo.Verification.runBackwardRefutationCheck`!
@@ -186,7 +186,7 @@ def mkB3System (allowMut : Option B3Act) : BackwardSystem B3State B3Act where
     rw [List.mem_filter] at hMem
     exact beq_iff_eq.mp hMem.2
 
--- Target bad states for the 4 B3 bug classes:
+-- Target bad states for the 4 parker/work-stealing bug classes:
 def badLostWakeupState : B3State :=
   { runq := 1, pinned := 0, epoch := 1, snapEpoch := 0,
     idleLinked := true, idleCount := 1, p1Sleeping := true,
@@ -210,7 +210,7 @@ def badPinnedStolenState : B3State :=
 def allB3BadStates : List B3State :=
   [badLostWakeupState, badIdleDriftState, badMaskFalseNegState, badPinnedStolenState]
 
--- 1. Hardened B3 protocol: ZERO bad states reachable (exhausted!)
+-- 1. Hardened parker/work-stealing protocol: ZERO bad states reachable (exhausted!)
 def b3HardenedResult : BackwardRefuteResult B3State B3Act :=
   backwardSearch (mkB3System none) allB3BadStates 8 256
 

@@ -2,7 +2,7 @@ import PooContracts
 import LeanPoo.Verification.AlgorithmicRefutation
 
 /-!
-  Phase 1 B3 Unbounded Parametric Laws & Algorithmic Refutation
+  Core BTQ Work-Stealing Unbounded Parametric Laws & Algorithmic Refutation
   (`Gambit.ModernDesign.CoreBtqWorkStealingArch`).
 
   Proves unbounded `∀ np ≥ 2`, `∀ W > 0`, `∀ selfId < np`, `∀ id1 id2 < np` laws:
@@ -137,7 +137,7 @@ theorem runq_summary_partition_exhaustive (id wordWidth : Nat) :
     id < wordWidth ∨ wordWidth ≤ id :=
   Nat.lt_or_ge id wordWidth
 
-/-! ## LeanPoo `035b1667` AlgorithmicRefutation: Disproving Legacy B3 Designs -/
+/-! ## LeanPoo `AlgorithmicRefutation`: Disproving Legacy Scheduler Designs -/
 
 /-- Models a sequence of `(isEnqueue, procId)` operations on high cores `id ≥ 64`,
     comparing the exact multi-word bitmap non-empty predicate against the legacy

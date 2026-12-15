@@ -1,7 +1,7 @@
 import LeanPoo.Verification.BackwardSearch
 
 /-!
-  C4 Concurrency Substrate (`lib/_conc/futex.h` + `lib/_conc/os_futex.h`)
+  Concurrency Substrate (`lib/_conc/futex.h` + `lib/_conc/os_futex.h`)
   Kernel-Verified Backward Search & Counterexample Synthesis
   (`Gambit.ModernDesign.ConcSubstrateBackwardRefutation`).
 -/

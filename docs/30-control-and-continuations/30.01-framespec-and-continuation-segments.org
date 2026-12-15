@@ -88,8 +88,8 @@ contiguous chunk copies under a single =copy_gate= acquisition:
 ** 3. Circular MSection Stack Wrap & Active Floor Reclaim
 Supports circular stack wrap-around (up to =32= frames / =384= words) and
 cross-carrier active stack floor reclamation (=raw_stack_reclaim_span_locked=)
-under concurrent remote one-shot steals (=FiberP98StackWrapReclaimProof.lean=,
-=fiber_p98_stack_wrap_reclaim.qnt=, =fiber_p98_stack_wrap_reclaim_pso.c=):
+under concurrent remote one-shot steals (=FiberStackWrapReclaimProof.lean=,
+=fiber_stack_wrap_reclaim.qnt=, =fiber_stack_wrap_reclaim_pso.c=):
 1. Floor reclaim requires =raw_low >= floor= (rejecting =raw_high >= floor=).
 2. Reclaim requires =source_pins == 0= under =copy_gate= AND
    =prev_stack_break < raw_low=.
@@ -115,5 +115,5 @@ under concurrent remote one-shot steals (=FiberP98StackWrapReclaimProof.lean=,
 | [[file:../../modern-design/frame-activation-and-commit/README.org][frame-activation-and-commit]] | Canonical =FrameSpec=/=PointId= authority, =i -> F+1-i= slot bijection, commit admission (=FrameActivationCommitLaws.lean=, =unified_framespec_authority.qnt=, =framespec_authority_pso.c=) |
 | [[file:../../modern-design/continuation-restore-and-guards/README.org][continuation-restore-and-guards]] | Monotonic =ContinuationSegments=, restore admission guards, multi-frame chunk restore & all-frame SATB shading (=ContinuationRestoreGuardsLaws.lean=, =ContinuationSegments.lean=, =chunk_restore_tail_marks_pso.c=, 6/6 mutants killed) |
 | [[file:../../modern-design/frame-cursor-and-roots/README.org][frame-cursor-and-roots]] | Frame cursor iteration & root extraction soundness (=FrameCursorRootsLaws.lean=) |
-| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | Circular stack wrap & cross-carrier active floor reclaim (=FiberP98StackWrapReclaimProof.lean=, =fiber_p98_stack_wrap_reclaim_pso.c=) |
+| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | Circular stack wrap & cross-carrier active floor reclaim (=FiberStackWrapReclaimProof.lean=, =fiber_stack_wrap_reclaim_pso.c=) |
 | Supporting compiler/module-binding domains | [[file:../../modern-design/binding-observer-and-reentry/README.org][binding-observer-and-reentry]], [[file:../../modern-design/binding-read-activation/README.org][binding-read-activation]], [[file:../../modern-design/callback-producer-and-carry/README.org][callback-producer-and-carry]], [[file:../../modern-design/catcher-settlement-and-escrow/README.org][catcher-settlement-and-escrow]], [[file:../../modern-design/chain-seal-and-derivation/README.org][chain-seal-and-derivation]], [[file:../../modern-design/converter-owner-bridge-and-escape/README.org][converter-owner-bridge-and-escape]], [[file:../../modern-design/dispatch-joint-and-custody/README.org][dispatch-joint-and-custody]], [[file:../../modern-design/global-unload-and-module-handles/README.org][global-unload-and-module-handles]], [[file:../../modern-design/sfun-admission-and-section-leases/README.org][sfun-admission-and-section-leases]] |

@@ -506,7 +506,7 @@
       ],
       "nodes": [
         {
-          "id": "c4-conc-substrate",
+          "id": "conc-substrate",
           "rank": 1,
           "assumes": [
             "p0-code-binding-concurrency-substrate",
@@ -519,7 +519,7 @@
           "guarantees": ["opaque-explicit-order-atomics", "stateless-futex-parker"]
         },
         {
-          "id": "b1-io-reactor",
+          "id": "io-reactor",
           "rank": 2,
           "assumes": [
             "opaque-explicit-order-atomics",
@@ -536,7 +536,7 @@
           "guarantees": ["evented-reactor-fd-custody", "null-safe-device-borrow"]
         },
         {
-          "id": "b2-vm-registry-resize",
+          "id": "vm-registry-resize",
           "rank": 3,
           "assumes": [
             "opaque-explicit-order-atomics",
@@ -550,7 +550,7 @@
           "guarantees": ["lockfree-vm-registry", "shrink-preserves-live-still-rc-wills"]
         },
         {
-          "id": "b3-sched-worksteal-parker",
+          "id": "sched-worksteal-parker",
           "rank": 4,
           "assumes": [
             "opaque-explicit-order-atomics",

@@ -92,8 +92,8 @@ portable GVM C backend:
 - *Sparse One-Shot Clear*: =sparse_clear_equiv_full_clear= proves clearing only
   dirty mark indices in =[0..high_water)= is observationally identical to
   zeroing the full capacity while running in =O(dirty)= time.
-- *Four VM GC Hooks* (=Srfi226P97ShadowMarkStackProof.lean=,
-  =srfi226_p97_shadow_mark_stack_pso.c=, 107 assertions + 6 killed mutants):
+- *Four VM GC Hooks* (=Srfi226ShadowMarkStackProof.lean=,
+  =srfi226_shadow_mark_stack_pso.c=, 107 assertions + 6 killed mutants):
   1. =vm_tc_mount_barrier=: shades mounted shadow slots on SATB resume.
   2. =vm_tc_suspend_dirty=: marks card / dirty state when suspending a carrier
      holding young mark values.
