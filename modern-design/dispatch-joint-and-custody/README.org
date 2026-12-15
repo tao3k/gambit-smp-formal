@@ -1,37 +1,46 @@
-#+TITLE: Dispatch Joint & Custody
+#+TITLE: Dispatch Joint & Custody — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_dispatch_joint_and_custody=
-- *In-Scope Contracts*: =dispatch_joint_and_custody=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/dispatch-joint-and-custody/lean/DispatchJointCustodyLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_setup/sync-ops.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =DispatchJointCustodyLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =dispatch_joint_custody_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_setup/sync-ops.inc=, =lib/_setup/rest-fast-hosts.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_dispatch_joint_and_custody= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_setup/sync-ops.inc=, =lib/_setup/rest-fast-hosts.inc=
 - *Tracked Entry Symbols*: =sync_op=, =rest=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_setup/sync-ops.inc= | =sync_op= | =dispatch_joint_and_custody= | =DispatchJointCustodyLaws=, =MUTANT_DISPATCH_JOINT_AND_CUSTODY_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=JointCustodyState=* (=DispatchJointCustodyLaws.lean=): =(liveScopes : Nat, writerLeases : Nat, borrows : Nat, unknownActive : Bool, frozen : Bool, storageLive : Bool, … (+2))=
+- *Multi-Actor Quint State* (=dispatch_joint_custody_interleaving.qnt=): =(live_scopes, writer_leases, frozen, storage_live, released_count, freeze_violation, uaf_storage, double_release)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=DispatchJointCustodyLaws.lean=* (3 theorems): =live_scopes_and_unknown_retain_custody=, =at_most_once_joint_release=, =dispatch_joint_registry_patch_preserves=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/DispatchJointCustodyLaws.lean][=DispatchJointCustodyLaws.lean=]] | =JointCustodyState= | *3*: =live_scopes_and_unknown_retain_custody=, =at_most_once_joint_release=, =dispatch_joint_registry_patch_preserves= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/dispatch_joint_custody_interleaving.qnt][=dispatch_joint_custody_interleaving.qnt=]] | 8: =live_scopes=, =writer_leases=, =frozen=, (+5 more) | =enter_scope=, =leave_scope=, =acquire_writer_lease=, =release_writer_lease=, (+4 more) | =inv_dispatch_custody=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design dispatch-joint-and-custody verify

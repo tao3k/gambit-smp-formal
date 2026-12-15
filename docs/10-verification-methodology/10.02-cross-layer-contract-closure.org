@@ -56,7 +56,7 @@ flowchart TD
     R5 --> R6
 #+end_src
 
-=ContractClosureModel.lean= proves in the Lean 4 kernel (zero =sorryAx=) that:
+=LeanPoo.Verification.ContractClosureModel= proves in the Lean 4 kernel (zero =sorryAx=) that:
 1. Any assumption not discharged by either a passing blocking premise or a
    strictly lower-rank node guarantee fails closed.
 2. Any rank inversion (cycle) fails closed.

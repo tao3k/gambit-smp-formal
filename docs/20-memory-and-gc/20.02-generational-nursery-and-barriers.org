@@ -1,39 +1,39 @@
 #+TITLE: 20.02 — Per-Core Generational Nursery, Write Barriers & Native Scope Custody
-#+OPTIONS: toc:2 num:nil
+#+OPTIONS: toc:3 num:nil
 
-* Architectural Goals
+* Architectural Goals & Complexity Contract
 
-1. Keep the Scheme mutator allocation and read paths *completely lock-free and
-   unbarriered on reads*, preserving Gambit's =___hp= / =___alloc_limit= bump
-   allocator and Feeley's FPCA '93 polling discipline.
-2. Bound Minor GC work strictly to =O(Y)= (young survivors + dirty cards),
-   independent of total mature heap size =M=.
-3. Guarantee sound root custody for blocking C FFI threads, foreign callbacks,
-   and cross-processor runtime mutations without stalling GC.
+1. *Unbarriered Reads & Lock-Free Bump Allocation*: Mutators execute
+   =___CAR=/=___CDR=/=___VECTORREF= as single unbarriered loads and allocate
+   into processor-local movable nurseries via =___hp= / =___alloc_limit= with
+   Feeley's FPCA '93 burst polling.
+2. *Strict =O(Y)= Minor GC Work*: Minor collection time depends solely on young
+   survivors =Y=, dirty mature cards, and =young_still_objs_=—never on total
+   mature section count =M=.
+3. *Non-Blocking Parked FFI Root Custody*: Blocking C calls and foreign
+   callbacks park behind an explicit generation/revision receipt
+   (=NativeScopeGate= + =rc_freeze_publication=) so GC relocates authoritative
+   roots without waiting on blocked OS threads or risking dangling C borrows.
 
-* Per-Core Local Nursery & Escape-on-Publish Isolation
-
-Grounded in Doligez-Leroy-Gonthier (POPL '93 §3.1) and Marlow & Peyton Jones
-(ISMM '11 §5.3), each processor owns private movable nursery =msection= halves
-and a private =young_still_objs_= list.
+* Component Data Structures & Memory Geometry
 
 #+begin_src mermaid
 flowchart TB
-    subgraph CoreP["Processor P (Owner-Local Fast Path)"]
-        Bump["Bump Allocator: ___hp..___alloc_limit (65536w half, 9222w fudge)"]
-        YoungStill["young_still_objs_ (pointer-only STILL_DIRTY)"]
+    subgraph CoreP["___pstate_mem (Processor-Local Fast Path)"]
+        Bump["heap_msection_ / alloc_heap_start_..ptr_..limit_ (65536w half, 9222w fudge, 4w break)"]
+        YoungStill["young_still_objs_ (pointer-only ___STILL_DIRTY)"]
         EscFlag["Split Escape State: local_young_escaped_ vs local_still_escaped_"]
         WBCache["Write-Barrier Bypass Caches: wb_last_card_lo_, wb_young_lo_, wb_young_span_"]
-        SATBBuf["Local SATB Buffer (256 entries, sticky satb_overflow_ fallback)"]
+        SATBBuf["satb_buf_[256] + satb_idx_ + sticky satb_overflow_"]
     end
 
-    subgraph Shared["VM-Wide Metadata"]
-        Radix["Contiguous Virtual Arena + O(1) Radix Address Classifier"]
-        Cards["64-Word Card Table + card_overflow_any_"]
+    subgraph Shared["___vmstate_mem (VM-Wide Shared Metadata)"]
+        Radix["Contiguous Virtual Nursery Arena + O(1) Radix Classifier"]
+        Cards["64-Word Card Table (byte/bit per 64w) + card_overflow_any_"]
         Mature["Non-Moving Immix Mature Sections & mature_still_objs_"]
     end
 
-    Bump -->|"Store into Mature Obj"| Cards
+    Bump -->|"Store Mature -> Young"| Cards
     Bump -->|"Pre-Store Old Val (satb_active_ != 0)"| SATBBuf
     Bump -->|"Address Classification"| Radix
     Bump -->|"Minor GC O(Y) Promotion"| Mature
@@ -41,67 +41,91 @@ flowchart TB
     EscFlag -.->|"Reset on Fresh Empty MSection + Invalidate WBCache"| Bump
 #+end_src
 
-** Key Mechanical Invariants
-- *Escape-on-Publish Reset* (=generational-nursery=):
-  Splitting escape tracking into =local_young_escaped_= (current movable
-  =heap_msection=) and =local_still_escaped_= (accumulated =young_still_objs_=
-  + prior escaped sections) eliminates all-or-nothing escape poisoning. On
-  every fresh empty =msection= switch, =local_young_escaped_= resets to =0= and
-  all three write-barrier bypass caches (=wb_last_card_lo_=, =wb_young_lo_=,
-  =wb_young_span_=) are invalidated; bounded escaped-tail compaction yields to
-  global Minor GC once =local_still_escaped_= crosses threshold or cards
-  overflow.
-- *O(1) Virtual Arena Radix Lookup* (OCaml 5 ICFP '20, Racket/Chez ICFP '19):
-  A contiguous virtual nursery arena with radix classification replaces
-  =O(log M)= binary section search in hot write-barrier and mark loops.
-- *Exact Guard-Page Burst Arithmetic* (=GuardPublication.lean=):
-  For Gambit's =half = 65536= words, =fudge = 9222= words, and
-  =breakWords = 4=, unbounded Lean 4 theorems prove
-  =burst (hard - fudge) fudge = hard= and exact break-frame offset placement
-  above the hard section boundary, preventing silent overflow across stack/heap
-  allocation bursts.
-- *Generational =___STILL= & Non-Pointer Zero-Dirty*:
-  =___STILL_DIRTY= is set exclusively for pointer-bearing subtypes (aligned
-  with =scan_mature_object=). Leaf =f64vector=/=u8vector=/=string= still
-  objects incur zero dirty-card cost, and Minor GC sweeps unmarked
-  =refcount == 0= objects from =young_still_objs_= in parallel while promoting
-  survivors to =mature_still_objs_=.
-- *=O(Y)= Minor GC Coordinator*:
-  Mature sections maintain =gc_src_offset == active_offset= and
-  =scan_end_words == mature_words= across Minor GCs so round preparation and
-  finalization iterate only =[young_head .. tail]= instead of scanning all
-  =M + Y= sections; =rebuild_mature_snapshot= skips in =O(1)= when
-  =nb_msections_mature_= is unchanged.
+** 1. Processor-Local Nursery & Split Escape State
+| Field / Parameter | Representation | Invariant |
+|---|---|---|
+| =heap_msection_=, =alloc_heap_{start,ptr,limit}_= | Active movable half (=half = 65536w=, =fudge = 9222w=, =breakWords = 4w=) | =burst(hard - fudge, fudge) = hard= (=GuardPublication.lean=); break frame sits strictly above hard limit |
+| =local_young_escaped_= | Per-processor flag (current movable section) | Resets to =0= on every switch to a fresh empty =___msection= and simultaneously invalidates =wb_last_card_lo_=, =wb_young_lo_=, =wb_young_span_= |
+| =local_still_escaped_= | Per-processor flag (accumulated =young_still_objs_= + prior escaped sections) | Decoupled from =local_young_escaped_= so one escaped still object does not permanently poison movable nursery isolation; triggers global Minor GC once threshold or card overflow is hit |
+| =young_still_objs_= | Per-processor intrusive list of young =___STILL= objects (>255w or =___alloc_scmobj=) | Leaf subtypes (=___sU8VECTOR=..=___sF64VECTOR=, =___sFLONUM=, =___sBIGNUM=, strings) never set =___STILL_DIRTY=; only pointer-bearing subtypes dirty |
+| =wb_young_lo_=, =wb_young_span_=, =wb_last_card_lo_= | 3-word processor-local bypass cache | Avoids radix lookup on repeated stores to current young section and skips redundant dirty writes to the same 64-word card |
+| =satb_buf_[256]=, =satb_overflow_= | Non-allocating 256-entry pre-store deletion buffer | Never allocates during barrier; full buffer sets sticky =satb_overflow_= recovered by STW Remark =R-B= |
 
-* Unified Pre-Store Write Barrier (=___GC_WRITE_BARRIER=)
+** 2. O(1) Contiguous Virtual Nursery Arena Radix
+Grounded in OCaml 5 (ICFP '20) and Racket/Chez (ICFP '19), movable nursery
+sections are allocated inside a contiguous virtual address reservation indexed
+by a constant-shift radix table. Both the write barrier and mark loops classify
+=young vs mature vs still/perm= in =O(1)= pointer arithmetic without =O(log M)=
+binary search over =the_msections_->sections[]=.
 
-Gambit reuses a single pre-store hook =___GC_WRITE_BARRIER(ps, obj, slot_ptr,
-new_val)= for both generational card marking and concurrent SATB major GC:
+* Algorithm: Unified Pre-Store Write Barrier (=___GC_WRITE_BARRIER=)
 
-1. *Generational Card Fast Path*:
-   - If =obj= is young (checked via cached =wb_young_lo_=/=wb_young_span_= or
-     O(1) radix without loading object headers), skip card marking.
-   - If =new_val= is immediate (fixnum/special) or already mature, skip card
-     marking (init-store elision on freshly allocated objects).
-   - Otherwise mark the 64-word card covering =slot_ptr= (skipping redundant
-     writes via =wb_last_card_lo_=).
-2. *Conditional SATB Deletion Hook*:
-   - Only when =ps->mem.satb_active_ != 0=, load =old = *slot_ptr= via
-     =___WORD_LOAD_RELAXED= *before* overwriting =*slot_ptr = new_val=.
-   - If =old= is a white mature/still pointer, push =old= into the processor's
-     256-entry non-allocating SATB buffer (setting sticky =satb_overflow_= on
-     full buffer so Remark recovers completeness).
-3. *Cross-Processor C Runtime Writes*:
-   - Remote cores writing into another domain's object route through VM-level
-     atomic =___gc_write_barrier_slot_vm= (updating =card_overflow_any_=) so a
-     processor never races on another processor's private SATB buffer or hint
-     caches.
+A single pre-store hook =___GC_WRITE_BARRIER(ps, obj, slot_ptr, new_val)= serves
+both generational card marking and concurrent SATB major collection without
+G1's dual pre/post barrier penalty (12.4% mutator overhead, Zhao et al. VEE '20):
 
-* Native Scope Gate & Parked FFI Root Custody
+#+begin_src c
+/* Pre-store hook executed strictly BEFORE *slot_ptr = new_val */
+static inline void ___GC_WRITE_BARRIER(
+    ___processor_state ps, ___SCMOBJ obj, ___WORD *slot_ptr, ___SCMOBJ new_val) {
+  /* 1. Conditional SATB deletion hook (only during active concurrent major mark) */
+  if (___UNLIKELY(ps->mem.satb_active_ != 0)) {
+    ___WORD old_val = ___WORD_LOAD_RELAXED(slot_ptr); /* MUST precede store */
+    if (___MEM_ALLOCATED(old_val) && !___is_young_fast(ps, old_val))
+      ___satb_enqueue_if_white(ps, old_val); /* 256-entry buf; sticky satb_overflow_ */
+  }
+  /* 2. Generational card fast-path filters (zero header loads on fast exit) */
+  if (!___MEM_ALLOCATED(new_val)) return;                    /* immediate fixnum/special */
+  if (___in_cached_young(ps, obj)) return;                   /* young container */
+  if (!___is_young_fast(ps, new_val)) return;                /* mature/perm RHS */
+  /* 3. Mark 64-word card covering slot_ptr (skip duplicate via wb_last_card_lo_) */
+  ___WORD card_lo = ((___WORD)slot_ptr) & ~(64 * ___WS - 1);
+  if (card_lo != ps->mem.wb_last_card_lo_) {
+    ___card_mark_dirty(ps, card_lo);
+    ps->mem.wb_last_card_lo_ = card_lo;
+  }
+}
+#+end_src
 
-To allow blocking C FFI threads and foreign callbacks to park safely across GC
-cycles without stalling mutators or exposing raw Scheme pointers during
-relocation, three formal contracts compose end-to-end:
+- *Cross-Processor C Runtime Writes*: A core mutating a slot owned by another
+  domain calls VM-level atomic =___gc_write_barrier_slot_vm= (updating
+  =card_overflow_any_= and atomic SATB spillover), never touching another
+  processor's private =satb_buf_= or bypass caches.
+- *Memory-Ordering Requirement*: Reading =old_val= strictly *before* the store
+  guarantees Yuasa's snapshot invariant—any mature object reachable at initial
+  mark whose last edge is overwritten during concurrent marking enters either
+  =satb_buf_= or the sticky overflow path (=NurseryBarrierBackwardRefutation.lean=).
+
+* Algorithm: =O(Y)= Minor GC Round
+
+1. *Asymmetric Handshake Cut* (=asymmetric-gc-handshake=): Coordinator advances
+   the handshake epoch and interrupts active mutators via Dekker =stack_trip=
+   (=slice2_interrupt_idle_dekker_pso.c=). Parked FFI threads and idle cores do
+   not stall the barrier; their roots are accessed via pinned receipts.
+2. *Young-Only Section Preparation*: Mature sections preserve
+   =gc_src_offset == active_offset= and =scan_end_words == mature_words= across
+   Minor GCs. =prepare_round= and =finalize_sections= walk only
+   =[young_head .. tail]=; =rebuild_mature_snapshot= skips in =O(1)= whenever
+   =nb_msections_mature_= is unchanged.
+3. *Root & Dirty-Card Evacuation*: Scan processor registers, active stack
+   frames (=FrameSpec=), shadow mark stacks (=vm_minor_gc_verify=), dirty
+   64-word cards (and =card_overflow_any_= fallback), and dirty pointer-bearing
+   =___STILL_DIRTY= objects. Survivors promote into mature sections (or directly
+   into recycled Immix holes =gc_is_dest = 3= when =major_phase_ == MAJOR_IDLE=).
+4. *Parallel =young_still_objs_= Sweep*: Unmarked young still objects with
+   =refcount == 0= are freed directly during Minor GC; marked or externally
+   referenced (=refcount > 0=) young still objects link into
+   =mature_still_objs_=.
+5. *Reset & Resume*: Fresh empty nursery halves are assigned,
+   =local_young_escaped_= resets to =0=, all three write-barrier bypass caches
+   invalidate, and mutators resume.
+
+* Component Design: =NativeScopeGate= & Parked FFI Root Custody
+
+Blocking C FFI calls and foreign callbacks obey a strict 10-step custody
+protocol verified across =NativeScopeGate.lean=, =native_scope_gate.qnt=,
+=rc_freeze_publication.qnt=, =shared_heap_cut.qnt=, and
+=direct_binding_and_ffi_park_pso.c=:
 
 #+begin_src mermaid
 sequenceDiagram
@@ -120,20 +144,21 @@ sequenceDiagram
     FFI->>Gate: leave -> finishCleanup -> free (only when pin==0 & writers==0)
 #+end_src
 
-- *=NativeScopeGate.lean= & =native_scope_gate.qnt=*: Proves that closing a
-  scope rejects further role acquisition (=closeRejectsAcquisition=), spent
-  roles cannot be re-acquired (=spentRoleRejectsAcquisition=), releasing one
-  role preserves other live permits and tag identity, and any live writer
-  blocks GC handoff (=liveWriterBlocksHandoff=).
-- *=rc_freeze_publication.qnt= & =shared_heap_cut.qnt=*: Proves that GC pins
-  cannot be issued while raw borrows or native writers are active, stale
-  generation/revision receipts fail closed (anti-ABA), deferred cleanup never
-  waits on the collector pin (deadlock-free), and deletion frees storage only
-  after all pins, callbacks, writers, and cleanup queues drain.
+| Transition | Guard / Precondition | Postcondition / Discharged Invariant |
+|---|---|---|
+| =enter(role)= | =gate == OPEN= and =role= not previously spent | Acquires role permit; increments active raw-borrow / writer count (=closeRejectsAcquisition=, =spentRoleRejectsAcquisition=) |
+| =close -> park= | All raw Scheme borrows cleared to empty; callback roots registered | Freezes mutator entry; allows receipt issuance (=liveWriterBlocksHandoff=) |
+| =issueReceipt= | =frozen == true= and =writers == 0= | Publishes =(generation, revision)= with =RELEASE= fence |
+| =gcPin(receipt)= | =receipt.gen == current.gen && receipt.rev == current.rev= | Anti-ABA fail-closed pin; relocates authoritative roots without waking parked C thread |
+| =reopen= | =gc_pins == 0= | Unfreezes gate; FFI thread reloads fresh pointers from relocated root slots |
+| =free= | =gc_pins == 0 && writers == 0 && callbacks == 0 && cleanup_done= | Deferred cleanup never waits on collector pin (deadlock-free); zero UAF |
 
-* Formal Verification Anchors
+* Formal Verification Mapping
 
-- [[file:../../modern-design/generational-nursery/README.org][generational-nursery]] (=GenerationalNurseryAndBarrier.lean=, =GuardPublication.lean=, =NativeScopeGate.lean=, =rc_freeze_publication.qnt=, =shared_heap_cut.qnt=, =per_domain_rest_slab_and_io_check_pso.c=)
-- [[file:../../modern-design/ffi-roots-and-oldgen-reclaim/README.org][ffi-roots-and-oldgen-reclaim]] (=OldGenPartitionAndReclaimLaws.lean=, =gc_ffi_worker_domain_slot_oracle.qnt=)
-- [[file:../../modern-design/rc-storage-and-grace/README.org][rc-storage-and-grace]] (=RcStorageGraceLaws.lean=, =wave_a_still_cas_claim_pso.c=)
-- [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] (=AsymmetricHandshakeLaws.lean=, =slice2_interrupt_idle_dekker_pso.c=)
+| Domain | Mathematical Model & Discharged Obligations |
+|---|---|
+| [[file:../../modern-design/generational-nursery/README.org][generational-nursery]] | Guard-page burst arithmetic (=GuardPublication.lean=), split escape-on-publish & write barrier (=GenerationalNurseryAndBarrier.lean=), =NativeScopeGate= (=NativeScopeGate.lean=), 3 backward-search attack refutations (=NurseryBarrierBackwardRefutation.lean=), 8 Quint specs, 2 CBMC PSO harnesses |
+| [[file:../../modern-design/ffi-roots-and-oldgen-reclaim/README.org][ffi-roots-and-oldgen-reclaim]] | FFI worker-domain root slot partition & old-gen reclamation (=OldGenPartitionAndReclaimLaws.lean=), direct binding & FFI park PSO (=direct_binding_and_ffi_park_pso.c=, 4/4 mutants killed) |
+| [[file:../../modern-design/rc-storage-and-grace/README.org][rc-storage-and-grace]] | =___rc_header= refcount storage, grace-period reclamation, and still-object CAS claim (=RcStorageGraceLaws.lean=, =wave_a_still_cas_claim_pso.c=) |
+| [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] | Asymmetric handshake epoch progression, Dekker interrupt-idle wakeup (=AsymmetricHandshakeLaws.lean=, =SyncBarrierBackwardRefutation.lean=, =slice2_interrupt_idle_dekker_pso.c=) |
+| [[file:../../modern-design/allocation-ticket-and-capture/README.org][allocation-ticket-and-capture]] | Allocation ticket handoff & capture guard custody (=AllocationTicketCaptureLaws.lean=) |

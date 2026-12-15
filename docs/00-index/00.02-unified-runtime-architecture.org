@@ -1,0 +1,183 @@
+#+TITLE: 00.02 — Unified Gambit SMP Runtime Architecture Specification
+#+OPTIONS: toc:3 num:nil
+
+* Architectural Thesis
+
+This document specifies the *unified end-to-end architecture* of Gambit SMP's
+modern runtime (=modern-design=) as a single coherent machine. Whereas
+[[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01]] proves why
+upstream STW semispace copying cannot scale on 8–128 core SMP hardware, this
+specification defines how all four runtime subsystems compose without breaking
+Gambit's portable C/GVM ABI:
+
+1. *Zero Read-Barrier GVM ABI*: Every Scheme object read (=___CAR=, =___CDR=,
+   =___VECTORREF=, =___CLOSURE=) remains a single unbarriered C word load.
+2. *Strict C11/C23 DRF-0 Concurrency Substrate*: Every shared runtime word is
+   encapsulated in an opaque explicit-order atomic box (=___conc_atomic_word= /
+   =___atomic_word_box= / =___atomic_u32_box=), verified under CBMC PSO
+   (=--mm pso=) and clean under ThreadSanitizer.
+3. *Decoupled Per-Core Fast Paths*: Mutator allocation, minor collection, fiber
+   stack caching, continuation mark push/pop, Chase-Lev local deque push/pop,
+   and non-blocking fiber I/O execute on processor-local state without global
+   locks.
+4. *Machine-Checked Cross-Layer Closure*: Every seam between C, GVM compiler
+   tables, Scheme scheduler, and OS kernel is discharged by an explicit formal
+   contract (Lean 4 unbounded proofs + Quint interleavings + CBMC PSO harnesses
+   + =p0=–=p12= whole-codebase premises).
+
+* End-to-End Runtime Topology
+
+#+begin_src mermaid
+flowchart TB
+    subgraph VM["___virtual_machine_state_struct (VM Instance)"]
+        VMMeta["Dynamic Per-Domain Tables, Lifecycle/Resize Tx, Multi-VM Registry"]
+        VMSched["Multi-Word runq_nonempty_bits_ & Packed 32-bit work_parker_word_"]
+        VMMem["___vmstate_mem: Contiguous Virtual Arena Radix, 64w Card Table, Non-Moving Immix Mature Sections, mature_still_objs_"]
+    end
+
+    subgraph Core["___aligned_processor_state_struct (OS Carrier Thread P)"]
+        GVM["GVM Registers (___R0..___R4, ___FP, ___HP, ___SP) + ___POLL / stack_trip"]
+        LocalMem["___pstate_mem: Local Nursery MSection (65536w/9222w fudge), young_still_objs_, 256-entry SATB Buf, 128-entry Mark Buf"]
+        LocalCtrl["FrameSpec/PointId Decoder, 5-Bucket Fiber Chunk Cache (4-64 KiB), Two-Tier Shadow Mark Stack"]
+        LocalSched["Chase-Lev Work-Stealing Deque, P+E Affinity Cluster, Unified 5-State Waiter Kernel, Sharded Min-Heap Timers"]
+        LocalIO["___pstate_os.reactor: Persistent kqueue/epoll + ___fd_op_lock + dev_gen Custody"]
+    end
+
+    subgraph FFI["Native C / Blocking FFI Boundary"]
+        Gate["NativeScopeGate + rc_freeze_publication + Asymmetric Dekker Handshake"]
+        Pool["Bounded OS Blocking Offload Pool (FS / DNS / Blocking C Calls)"]
+    end
+
+    VM --> Core
+    GVM -->|"Unbarriered Reads; Pre-Store ___GC_WRITE_BARRIER"| LocalMem
+    LocalMem -->|"O(Y) Minor Promote / Concurrent SATB Mark"| VMMem
+    GVM -->|"call/1cc, call/cc, perform, ___handler_break"| LocalCtrl
+    LocalCtrl -->|"SATB Watermark + 4 VM GC Hooks"| LocalMem
+    LocalSched <-->|"P2C Spawn / Chase-Lev Steal / Dekker Epoch Wake"| VMSched
+    LocalIO -->|"One-Shot FD Ready -> Waiter CAS"| LocalSched
+    FFI <-->|"Parked-Root Receipt (Zero STW Stall)"| VMMem
+    LocalSched -->|"Sync Syscall Offload"| Pool
+#+end_src
+
+* ABI & Memory Representation Contract
+
+Preserving Gambit's compiled C ABI across all existing =gsc=-generated modules
+imposes hard representation constraints that shape every downstream component.
+
+** 1. Value & Object Header Bit Layouts (=include/_gambit/object_tags.h.in=)
+- *Immediate / Pointer Tagging*:
+  - =___TB= is =2= (32-bit / 2-tag) or =3= (64-bit / 3-tag); =___MEM_ALLOCATED(obj)=
+    identifies heap-allocated references (=((obj)&1)= in standard 3-tag mode),
+    allowing the write barrier to elide fixnums (=___FIX(x)=) and specials
+    (=___FAL=, =___TRU=, =___NUL=, =___EOF=, =___VOID=, =___CHR(x)=) in a single
+    bit test with zero memory loads.
+- *3-Bit Object Head Tags (=___HTB = 3=)* in the low bits of every object header
+  word:
+  - =___MOVABLE0 = 0=: young movable object in a processor-local nursery
+    =___msection=.
+  - =___MOVABLE1 = 1=, =___MOVABLE2 = 2=: aged / mature movable tags (mature
+    Immix sections remain non-moving during concurrent cycles; opportunistic
+    evacuation occurs solely at explicit STW cuts).
+  - =___FORW = 3= (and =___FORW + (1<<___TB)=): forwarding pointer installed
+    atomically via CAS during STW copying/evacuation.
+  - =___STILL = 5=: non-moving object (>255 words or C-API allocated via
+    =___alloc_scmobj=), carrying external =refcount= and partitioned into
+    per-processor =young_still_objs_= vs VM-wide =mature_still_objs_=.
+  - =___PERM = 6=: immortal object referencing only permanent objects (never
+    scanned or dirtied).
+- *Subtype Bits (=___SB=)* above =___HTB=: distinguishes pointer-bearing
+  subtypes (vector, structure, closure, box, continuation, frame, pair) from
+  leaf non-pointer payloads (=___sU8VECTOR=..=___sF64VECTOR=, =___sFLONUM=,
+  =___sBIGNUM=, strings). Only pointer-bearing still objects ever receive
+  =___STILL_DIRTY=.
+
+** 2. MSection Geometry & Guard-Page Invariant
+Every movable section (=struct ___msect=) has uniform geometry verified
+parametrically in =GuardPublication.lean=:
+- Active half size: =half = 65536= words (512 KiB on 64-bit).
+- Fudge / burst zone: =fudge = 9222= words, allowing a compiled GVM basic block
+  to check =___hp > ___alloc_limit= once per polling point rather than per
+  allocation, with =burst(hard - fudge, fudge) = hard=.
+- Break frame reserve: =breakWords = 4= words above the hard boundary.
+- Still threshold: =___MSECTION_BIGGEST = 255= words.
+- Immix mature overlay: each mature section is subdivided into *128-word Immix
+  lines* aligned to *64-word generational cards* (2 cards per line), with
+  =section_card_starts= preserving safe mid-section object-header discovery.
+
+* Subsystem Composition & Ownership Boundaries
+
+| Layer | Component Spec | Core Ownership Invariant | Primary Formal Domains |
+|---|---|---|---|
+| *L1: Concurrency Substrate* | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | No raw shared-word accesses (=p6a=/=p6b=); strict acyclic lock ranks; generational handles prevent ABA UAF; stateless futex/ulock parker | =concurrency-substrate=, =atomic-owner-outcomes=, =control-word-lifecycle=, =cache-ready-publication= |
+| *L2: Dynamic VM & Evented I/O* | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | Zero static =[___MAX_PROCESSORS]= limits; transactional =___vm_resize_pstate= preserves still/RC/will ownership on shrink; =___fd_op_lock= + =dev_gen= prevents FD-recycle ABA; exhaustive NULL check on =device_borrow_from_foreign= (=p11=) | =vm-registry-and-resize-transaction=, =dynamic-domains=, =io-reactor=, =bootstrap-and-startup-capacity=, =exit-domain-drain-and-emission= |
+| *L3: Memory & Hybrid GC* | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]], [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | Unbarriered reads; per-core local nursery + escape-on-publish reset; single pre-store card+SATB write barrier; =O(Y)= minor GC; non-moving Immix mature sections + concurrent Yuasa SATB + 4-barrier parallel remark/sweep; MemBalancer =O(sqrt)= sizing; =NativeScopeGate= FFI custody | =generational-nursery=, =concurrent-major=, =lxr-immix=, =adaptive-heap-scaling=, =gc-pacing-and-refc=, =asymmetric-gc-handshake=, =ffi-roots-and-oldgen-reclaim=, =rc-storage-and-grace=, =weak-admission-and-coverage=, =will-cut-and-drain= |
+| *L4: Control, Frames & Effects* | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]], [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02]] | Single compiler-emitted =FrameSpec=/=PointId= authority (=i -> F+1-i= bijection); bounded 4 KiB multi-frame chunk restore; circular stack wrap & floor reclaim; ZGC watermark return barrier; atomic 3-state =call/1cc= CAS; two-tier shadow mark stack; Koka/Lexa tail-resumptive elision; two-phase generator unwind | =frame-activation-and-commit=, =frame-cursor-and-roots=, =continuation-restore-and-guards=, =srfi-226-fibers=, =effect-handlers=, =multishot-replay-and-capabilities=, =generators-and-unwind= |
+| *L5: Scheduler, Fibers & SRFI-230* | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | C11 Chase-Lev work-stealing + Mitzenmacher P2C + unbounded runqueue bitmaps; P+E Dekker epoch parker; unified 5-state timed waiter kernel; lock-free Vyukov/SPSC/watch/broadcast channels; wait-bit sync; structured nurseries; non-blocking async fiber I/O; SRFI-230 atomics | =work-stealing=, =heterogeneous-parker-and-affinity=, =fiber-nurseries=, =fiber-channels=, =parallel-futures=, =srfi-230=, =concurrent-tables-and-queues= |
+
+* Cross-Component Interaction & Cut Matrix
+
+Every bug class that escapes single-module reasoning occurs at a *cross-component
+cut*. The table below specifies the exact runtime handshake at each cut:
+
+| System Event / Cut | Participating Subsystems | Required Synchronization & Invariant | Discharging Domains / Premises |
+|---|---|---|---|
+| *Scheme Mutator Store* | GVM -> Nursery -> Concurrent Major | Single pre-store =___GC_WRITE_BARRIER=: (1) skip if =obj= young (cached/radix) or =new_val= immediate/mature; (2) mark 64w card; (3) if =satb_active_!=0=, relaxed-load =old=*slot_ptr= *before* store and push white mature/still to 256-entry local SATB buffer | =generational-nursery=, =concurrent-major= |
+| *Minor GC (=O(Y)= Cut)* | Nursery -> Immix -> FFI -> Shadow Marks | Asymmetric Dekker handshake parks active mutators without waiting for parked FFI cores (=NativeScopeGate= receipt pins); scan young roots + dirty cards + =vm_minor_gc_verify= shadow marks; promote survivors into Immix recycled holes (=gc_is_dest=3=) when =MAJOR_IDLE=; sweep =young_still_objs_=; reset =local_young_escaped_= | =generational-nursery=, =asymmetric-gc-handshake=, =lxr-immix=, =ffi-roots-and-oldgen-reclaim=, =srfi-226-fibers= |
+| *Concurrent SATB Major Cycle* | Immix -> Stack Watermark -> Weak/Wills -> Idle Cores | Initial Mark piggybacks on Minor STW (arms =satb_active_=1=); mutators & idle cores run 32K slices with 128-entry local mark buffers; suspended stacks shade lazily via =___handler_break= watermark; STW Remark =R-A= drains SATB via single-word quiescence; =R-B= clears weak tables & resolves wills *before* =R-C= dead-coalescing sweep | =concurrent-major=, =weak-admission-and-coverage=, =will-cut-and-drain=, =continuation-restore-and-guards= |
+| *One-Shot Capture / Steal / Restore* | SRFI-226 -> FrameSpec -> Work-Stealing -> SATB | Transactional pre-check (prompt/barrier/extent) runs *before* =atomic_exchange= on 3-state cell; winner restores <=64 frames (<=4 KiB) under single =copy_gate= and shades all =nframes= if =satb_active_!=0=; destructive rewind blocked while =satb_active_!=0= | =srfi-226-fibers=, =continuation-restore-and-guards=, =fiber-nurseries=, =effect-handlers= |
+| *Async Fiber I/O & FD Close* | Fiber Scheduler -> Waiter Kernel -> =kqueue=/=epoll= -> Foreign Device | Fiber registers one-shot FD watch in =ARMING=, publishes =PARKED= + Dekker fence; reactor validates =___fd_op_lock= + =dev_gen= + =___SELECT_PASS_CHECK=, claims =PARKED -> WOKEN= via CAS; close bumps =___fd_close_gen_load= and drains pending borrows (=p1=, =p3=, =p8=, =p11=) | =io-reactor=, =fiber-nurseries=, =p1=, =p3=, =p8=, =p11= |
+| *VM Resize & Process Fork / Signals* | VM Registry -> Memory Lists -> Scheduler -> OS Signals | =___vm_resize_pstate= transfers departing =still_objs_=, =rc_head_=, and wills before freeing =pstate= (=p9a=); allocation failure rolls back exact prefix; =fork()= resets heartbeat/locks without deadlock; =SIGCHLD=/=SIGWINCH= use async-signal-safe epochs | =vm-registry-and-resize-transaction=, =dynamic-domains=, =p4a=–=p4d=, =p9a=–=p9b= |
+
+* Global Lock-Order & C11/PSO Memory-Ordering Lattice
+
+To make deadlock and weak-memory store-buffer races structurally impossible, all
+locks and fences obey one global partial order:
+
+#+begin_src mermaid
+flowchart TD
+    T0["Tier 0 (Lock-Free): Opaque ___conc_atomic_word, Chase-Lev Deque, 5-State Waiter CAS, SATB/Mark Local Buffers"]
+    T1["Tier 1 (Leaf Spinlocks - Never Cross STW GC): heap_chunks_to_scan_lock_, major_mark_lock_, os_db_locks.*, copy_gate"]
+    T2["Tier 2 (Runtime / I/O / VM Locks): ___fd_op_lock (No Blocking Syscalls: p8), VM Registry Lock, Resize Tx Lock"]
+    T3["Tier 3 (Global Rendezvous): STW Minor GC / Remark R-A..R-D Barrier & Asymmetric Dekker Handshake"]
+    T4["Tier 4 (Scheme Scheduler & Internal Mutexes): btq/toq Ranked Locks (p7a-p7c) + intr-defer Async Interrupt Mask (p10a-p10b)"]
+
+    T4 -->|"May acquire"| T3
+    T3 -->|"Exclusive over mutators; disjoint from"| T1
+    T2 -->|"Never acquires T3 while held"| T1
+    T1 -->|"Atomic ops only"| T0
+    T2 -->|"Atomic ops only"| T0
+#+end_src
+
+** Canonical C11/PSO Fence Patterns (Verified Under =cbmc --mm pso=)
+1. *Dekker Publish-vs-Observe (=SEQ_CST= pair)*:
+   Used in (a) work-stealing push vs =work_parker_word_= sleep, (b) Chase-Lev
+   last-element =bottom--= vs stealer =top= CAS, (c) =___STACK_TRIP_OFF()= vs
+   =interrupts-head= idle sleep, and (d) asymmetric GC handshake epoch request
+   vs FFI park state. Both sides execute a full =___conc_full_fence()= /
+   =__ATOMIC_SEQ_CST= between their store and their peer load; omitting either
+   fence is killed deterministically by PSO red-team mutants.
+2. *Release-Acquire Publication (=RELEASE= / =ACQUIRE= pair)*:
+   Used in =NativeScopeGate= receipt publication, =cache-ready-publication=,
+   =barrier_sync_op= handoff, =vm_state= resize publication, and Vyukov channel
+   slot sequence numbers. Writer populates payload then stores state with
+   =RELEASE=; reader loads state with =ACQUIRE= before reading payload.
+3. *Single-Winner Ownership Transfer (=ACQ_REL= CAS / =atomic_exchange=)*:
+   Used in 3-state one-shot continuation claim, 5-state waiter claim/timeout
+   resolution, nursery close CAS, still-object claim CAS, and OpenSSL 3-state
+   init. Guarantees exact-once execution across arbitrary core counts.
+
+* Deployment Boundary: Direction A vs Direction B
+
+- *Direction A (Upstreamable SMP Runtime Core — Landed & CI-Verified)*:
+  Encompasses L1 (=lib/_conc/=), L2 (=lib/_os_io/= evented reactor + FD-gen
+  custody + =lib/_setup/= transactional resize), and B3 scheduler hardening
+  (bitmap work-stealing + epoch parker), guarded continuously by =p0=–=p12= and
+  live C replay harnesses in
+  [[file:../../modern-design/code-bound-contracts/README.org][code-bound-contracts]].
+- *Direction B (Next-Phase Runtime Architecture — Formally Discharged Here)*:
+  Encompasses L3 (generational per-core nurseries + non-moving Immix +
+  concurrent SATB major GC + MemBalancer), L4 (unified =FrameSpec= + SRFI-226 +
+  effect handlers + generators), and L5 (M:N fiber scheduler, unified waiter
+  kernel, lock-free channels, async fiber I/O, SRFI-230). Every domain in
+  =modern-design/= discharges its mathematical model, Quint interleavings, and
+  CBMC PSO weak-memory contracts prior to C/Scheme production integration.

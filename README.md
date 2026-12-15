@@ -22,6 +22,7 @@ discharges without duplicating models across layers.
 | JD | Document | Topic |
 |---|---|---|
 | `00.01` | [`docs/00-index/00.01-architecture-index.org`](docs/00-index/00.01-architecture-index.org) | Master Johnny.Decimal index and track architecture |
+| `00.02` | [`docs/00-index/00.02-unified-runtime-architecture.org`](docs/00-index/00.02-unified-runtime-architecture.org) | Unified runtime architecture: topology, ABI bit layouts, cut matrix, lock/PSO lattice |
 | `10.01` | [`docs/10-verification-methodology/10.01-zero-mirror-four-engines.org`](docs/10-verification-methodology/10.01-zero-mirror-four-engines.org) | Zero-Mirror 4-engine division (Lean 4, Quint Loader, CBMC PSO, Premises) |
 | `10.02` | [`docs/10-verification-methodology/10.02-cross-layer-contract-closure.org`](docs/10-verification-methodology/10.02-cross-layer-contract-closure.org) | Whole-codebase premises (`p0`–`p11`), 6-layer `p12` DAG, and anti-gap gates |
 | `20.01` | [`docs/20-memory-and-gc/20.01-why-not-stw-copying.org`](docs/20-memory-and-gc/20.01-why-not-stw-copying.org) | Why STW semispace copying hits an SMP wall; rejection of read barriers & G1 dual barriers |

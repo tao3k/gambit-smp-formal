@@ -1,37 +1,64 @@
-#+TITLE: FFI Roots & Old-Gen Reclaim
+#+TITLE: FFI Roots & Old-Gen Reclaim — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]])
-- *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim=
-- *In-Scope Contracts*: =ffi_roots_and_oldgen_reclaim=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/ffi-roots-and-oldgen-reclaim/lean/OldGenPartitionAndReclaimLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/rc-roots.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =OldGenPartitionAndReclaimLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =ffi_drain_and_scrub_interleaving.qnt=, =gc_ffi_worker_domain_slot_oracle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =direct_binding_and_ffi_park_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
+- *Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
 - *Tracked Entry Symbols*: =rc_head=, =still=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/rc-roots.inc= | =rc_head= | =ffi_roots_and_oldgen_reclaim= | =OldGenPartitionAndReclaimLaws=, =MUTANT_FFI_ROOTS_AND_OLDGEN_RECLAIM_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+sequenceDiagram
+    participant C as C FFI Thread
+    participant Reg as Domain Root Slot Bank
+    participant GC as Collector
+    C->>Reg: Register Direct Binding & Park (RELEASE)
+    GC->>Reg: Acquire Parked Slot Bank -> Trace/Relocate Roots
+    GC->>Reg: Release GC Pin -> Allow Old-Gen Reclaim
+    C->>Reg: Unpark & Reload Relocated Scheme Pointer (ACQUIRE)
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=ReclaimPolicyKey=* (=OldGenPartitionAndReclaimLaws.lean=): =pageAlign=
+- *Multi-Actor Quint State* (=ffi_drain_and_scrub_interleaving.qnt=): =(phase, gc_active, w1_borrowed, w2_borrowed, w1_raw_f64, w2_raw_f64)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=OldGenPartitionAndReclaimLaws.lean=* (10 theorems): =chez_owner_routing_disjoint=, =multi_hole_immix_disjoint=, =parallel_init_mark_partition_complete=, =roundDown_le=, =le_roundUp=, =reclaim_interior_bounds_and_disjoint_from_header=, (+4 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/OldGenPartitionAndReclaimLaws.lean][=OldGenPartitionAndReclaimLaws.lean=]] | =ReclaimPolicyKey= | *10*: =chez_owner_routing_disjoint=, =multi_hole_immix_disjoint=, =parallel_init_mark_partition_complete=, =roundDown_le=, (+6 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/ffi_drain_and_scrub_interleaving.qnt][=ffi_drain_and_scrub_interleaving.qnt=]] | 6: =phase=, =gc_active=, =w1_borrowed=, (+3 more) | =controller_begin_drain=, =controller_finish_drain=, =gc_enter_safepoint=, =gc_exit_safepoint=, (+7 more) | =inv_drain_excludes_gc=, =inv_closed_zero_borrows=, =inv_no_raw_f64_in_gc=, =invAll= · neg:3 |
+| [[file:quint/gc_ffi_worker_domain_slot_oracle.qnt][=gc_ffi_worker_domain_slot_oracle.qnt=]] | 1: =s= | =mutatorComputeUnboxedF64=, =compilerScrubDirtyUnboxed=, =enterFfiAndPin=, =acquireLock=, (+11 more) | =uniqueClaimantPerDomain=, =inv=, =safe= · neg:2 |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/direct_binding_and_ffi_park_pso.c][=direct_binding_and_ffi_park_pso.c=]] | 5 threads, 3 PSO fences, 4 atomic blocks | 12 | =MUTANT_DIR_DROP_PUBLISH_RELEASE=, =MUTANT_FFI_SKIP_BROADCAST_WHEN_BLOCKING=, =MUTANT_PAGE_DROP_ENTRY_RELEASE=, =MUTANT_PRIM_SET_OVERRIDE_BEFORE_CELL= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design ffi-roots-and-oldgen-reclaim verify

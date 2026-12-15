@@ -1,42 +1,80 @@
-#+TITLE: Generators & Unwind
+#+TITLE: Generators & Unwind — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]])
-- *Domain ID*: =modern_generators_and_unwind=
-- *In-Scope Contracts*: =generators_and_unwind=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/generators-and-unwind/lean/GeneratorsAndWindingGuards.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/gambit/effect/generator.scm.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =GeneratorsAndWindingGuards.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =effect_ec_and_gen_zero_leak.qnt=, =effect_zeroclosure_generator.qnt=, =effect_zeroclosure_generator_poo_ext.qnt=, =generators_and_unwind_contracts.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =effect_ec_gen_zero_leak_pso.c=, =generator_nonlocal_escape_unwind_pso.c=, =generator_slowpath_unwind_pso.c=, =two_phase_winding_gen_fault_pso.c=, =winding_guard_rewind_level_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/gambit/effect/generator.scm=, =lib/gambit/effect/handler.scm=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_generators_and_unwind= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (4 specs) · CBMC PSO (5 harnesses, 58 asserts, 20 negative mutant toggles)
+- *Production Sources*: =lib/gambit/effect/generator.scm=, =lib/gambit/effect/handler.scm=
 - *Tracked Entry Symbols*: =generator=, =yield=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/gambit/effect/generator.scm= | =generator= | =generators_and_unwind= | =GeneratorsAndWindingGuards=, =MUTANT_GENERATORS_AND_UNWIND_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> Suspended: Created Generator
+    Suspended --> Running: Next / Resume One-Shot
+    Running --> Suspended: Yield Value
+    Running --> Unwinding: Normal Exhaustion / Exception Fault / Non-Local call/cc Escape
+    Unwinding --> Closed: Two-Phase Winding Guard (At-Most-Once Finalizer)
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=EcState=* (=GeneratorsAndWindingGuards.lean=): =(status : EcStatus, linearResumes : Nat, pframeFrozen : Bool)=
+- *=GenState=* (=GeneratorsAndWindingGuards.lean=): =(status : GenStatus, activeThreads : Nat, pframeId : Nat, pframeFrozen : Bool)=
+- *=EcStatus=* (=GeneratorsAndWindingGuards.lean=): =live / consumed / multishot=
+- *=EcEffect=* (=GeneratorsAndWindingGuards.lean=): =linearCasConsume / rejectConsumed / promoteMultishot=
+- *=GenStatus=* (=GeneratorsAndWindingGuards.lean=): =init / running / suspended / done=
+- *=GenEffect=* (=GeneratorsAndWindingGuards.lean=): =start / yieldSuspend / resume / finish / freezePframe=
+- *=ExcTarget=* (=GeneratorsAndWindingGuards.lean=): =resumerCatcher / callerTimeTravel=
+- *Multi-Actor Quint State* (=effect_ec_and_gen_zero_leak.qnt=): =(ecState, ecSlotsRetained, ecMultishotBroken, genState, genRetainsCallerMc, genRetainsCells, invalidApiCrashed)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=GeneratorsAndWindingGuards.lean=* (10 theorems): =ec_authorized_trace_preserves_inv=, =generator_authorized_trace_preserves_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=, =unwind_stage_caller_after_raise_leaks_zero_frames=, =unwind_stage_fault_transitions_gen_to_done=, (+4 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/GeneratorsAndWindingGuards.lean][=GeneratorsAndWindingGuards.lean=]] | =EcState=, =GenState=, =EcStatus=, =EcEffect=, (+3 more) | *10*: =ec_authorized_trace_preserves_inv=, =generator_authorized_trace_preserves_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=, (+6 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/effect_ec_and_gen_zero_leak.qnt][=effect_ec_and_gen_zero_leak.qnt=]] | 7: =ecState=, =ecSlotsRetained=, =ecMultishotBroken=, (+4 more) | =resumeOneShot=, =resumeMultishot=, =resumeAfterPromotion=, =genEnterRunning=, (+4 more) | =invConsumedEcZeroLeak=, =invMultishotPreserved=, =invSuspendedGenDetached=, =invDoneGenZeroLeak= |
+| [[file:quint/effect_zeroclosure_generator.qnt][=effect_zeroclosure_generator.qnt=]] | 14: =ecState=, =ecResumedCount=, =ecEscapedRetained=, (+11 more) | =ecLinearResume=, =ecConsumedReject=, =ecPromoteMultishot=, =genStart=, (+4 more) | =invLinearOneShotAtMostOnce=, =invGeneratorMutualExclusion=, =invFrozenPframeNeverMutated=, =invDenvGuardSound= |
+| [[file:quint/effect_zeroclosure_generator_poo_ext.qnt][=effect_zeroclosure_generator_poo_ext.qnt=]] | inherits =effect_zeroclosure_generator= | =buggy_double_linear_ec_resume=, =buggy_mutate_frozen_pframe= | =run:linearEcAndGeneratorCycleTest=, =run:redTeamDoubleLinearResumeKilledTest=, =run:redTeamMutateFrozenPframeKilledTest= |
+| [[file:quint/generators_and_unwind_contracts.qnt][=generators_and_unwind_contracts.qnt=]] | 7: =ec_state=, =ec_resumed_count=, =pframe_frozen=, (+4 more) | =ec_linear_resume=, =ec_promote_multishot=, =gen_start=, =gen_yield=, (+3 more) | =inv_oneshot=, =inv_gen_mutex=, =inv_no_frozen_mutation_or_leak=, =invAll= · neg:3 |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/effect_ec_gen_zero_leak_pso.c][=effect_ec_gen_zero_leak_pso.c=]] | 3 threads, 3 PSO fences, 2 atomic blocks | 11 | =INJECT_BUG_CLEAR_MULTISHOT_EC=, =INJECT_BUG_RETAIN_GEN_CALLER_MC=, =INJECT_BUG_SKIP_SLOW_EC_CLEAR=, =INJECT_BUG_UNCHECKED_PERFORM_ARG= |
+| [[file:cbmc/generator_nonlocal_escape_unwind_pso.c][=generator_nonlocal_escape_unwind_pso.c=]] | sequential/bounds | 9 | =INJECT_BUG_ABORT_SKIPS_UNWIND_HOOK=, =INJECT_BUG_EAGER_UNWIND_BEFORE_AFTER_THROW=, =INJECT_BUG_PERFORM_SKIPS_UNWIND_HOOK=, =INJECT_BUG_RAW_1CC_SKIPS_UNWIND_HOOK= |
+| [[file:cbmc/generator_slowpath_unwind_pso.c][=generator_slowpath_unwind_pso.c=]] | 2 threads, 3 PSO fences, 2 atomic blocks | 15 | =MUTANT_DROP_SLOWPATH_UNWIND_HOOK=, =MUTANT_MULTIVAL_ARITY_WEDGE=, =MUTANT_NO_GUARD_ON_BEFORE_THROW=, =MUTANT_STALE_GUARD_ON_UNTRAMPED_THROW= |
+| [[file:cbmc/two_phase_winding_gen_fault_pso.c][=two_phase_winding_gen_fault_pso.c=]] | 2 threads, 2 PSO fences, 8 atomic blocks | 15 | =MUTANT_NO_PHASE1_CALLER_ABORT_HOOK=, =MUTANT_PHASE1_ABORT_ON_SUSPEND=, =MUTANT_PUSH_GFRAME_BEFORE_PHASE1=, =MUTANT_SKIP_GFRAME_ON_BARE_CALLER_DW= |
+| [[file:cbmc/winding_guard_rewind_level_pso.c][=winding_guard_rewind_level_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 8 | =MUTANT_GFRAME_WITHOUT_BEFORE_CHECK=, =MUTANT_NONCOMP_NO_WINDING_GUARD=, =MUTANT_REWIND_BOOL_NO_LEVEL_NO_RESET=, =MUTANT_REWIND_STRICT_GT_LEVEL= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design generators-and-unwind verify
 just modern-design generators-and-unwind verify-lean
 just modern-design generators-and-unwind verify-quint-loaded
 just modern-design generators-and-unwind verify-cbmc
+just modern-design generators-and-unwind verify-cbmc-mutants
 just modern-design generators-and-unwind verify-mutants
 #+end_src

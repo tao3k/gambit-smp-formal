@@ -1,37 +1,49 @@
-#+TITLE: Lazy Split & Node Pool
+#+TITLE: Lazy Split & Node Pool — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
-- *Domain ID*: =modern_lazy_split_and_node_pool=
-- *In-Scope Contracts*: =lazy_split_and_node_pool=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/lazy-split-and-node-pool/lean/LazySplitNodePoolLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/root-tasks.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =LazySplitNodePoolLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =lazy_split_node_pool_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/root-tasks.inc=, =lib/_mem/section-claim.inc=
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_lazy_split_and_node_pool= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/root-tasks.inc=, =lib/_mem/section-claim.inc=
 - *Tracked Entry Symbols*: =root=, =task=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/root-tasks.inc= | =root= | =lazy_split_and_node_pool= | =LazySplitNodePoolLaws=, =MUTANT_LAZY_SPLIT_AND_NODE_POOL_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=LazySplitState=* (=LazySplitNodePoolLaws.lean=): =(taskRoots : Nat, retiredRoots : Nat, splitClaimed : Bool, copyAllocated : Bool, copyInited : Bool, copyReady : Bool, … (+4))=
+- *=NodePoolState=* (=LazySplitNodePoolLaws.lean=): =(poolCap : Nat, activeNodes : Nat, freeNodes : Nat, tornDown : Bool)=
+- *=LazySplitAct=* (=LazySplitNodePoolLaws.lean=): =claimSplit / allocateCopy / initCopy / publishReady / commitSplit / abortPrivate / beginScan / endScan / … (+2)=
+- *=NodePoolAct=* (=LazySplitNodePoolLaws.lean=): =allocNode / releaseNode / tearDown=
+- *Multi-Actor Quint State* (=lazy_split_node_pool_interleaving.qnt=): =(retired_roots, gc_scanning, desc_retired, active_nodes, pool_torn_down, split_claimed, copy_allocated, copy_inited, copy_ready, split_committed) (+1 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=LazySplitNodePoolLaws.lean=* (2 theorems): =lazy_split_node_pool_product_trace_sound=, =lazy_split_registry_patch_preserves_certificate=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/LazySplitNodePoolLaws.lean][=LazySplitNodePoolLaws.lean=]] | =LazySplitState=, =NodePoolState=, =LazySplitAct=, =NodePoolAct= | *2*: =lazy_split_node_pool_product_trace_sound=, =lazy_split_registry_patch_preserves_certificate= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/lazy_split_node_pool_interleaving.qnt][=lazy_split_node_pool_interleaving.qnt=]] | 11: =retired_roots=, =gc_scanning=, =desc_retired=, (+8 more) | =gc_toggle_scan=, =retire_root=, =retire_descriptor=, =release_node=, (+7 more) | =inv_retire_requires_drained_roots=, =inv_pool_teardown_clean=, =inv_commit_requires_ready=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design lazy-split-and-node-pool verify

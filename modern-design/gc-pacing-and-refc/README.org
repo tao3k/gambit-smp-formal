@@ -1,42 +1,59 @@
-#+TITLE: GC Pacing & RefC
+#+TITLE: GC Pacing & RefC — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
-- *Domain ID*: =modern_gc_pacing_and_refc=
-- *In-Scope Contracts*: =gc_pacing_and_refc=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/gc-pacing-and-refc/lean/GcPacingRefcAndPackedLocks.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/refc-binary.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =GcPacingRefcAndPackedLocks.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =gc_pacing_and_refc_contracts.qnt=, =gc_pacing_refc_and_lbo.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =amp4_refc_and_pacing_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/continuation-and-resize.inc=, =lib/_mem/heap-parameters.inc=, =lib/_mem/still-and-object-allocation.inc=
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_gc_pacing_and_refc= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 17 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 7 asserts, 4 negative mutant toggles)
+- *Production Sources*: =lib/_mem/continuation-and-resize.inc=, =lib/_mem/heap-parameters.inc=, =lib/_mem/still-and-object-allocation.inc=
 - *Tracked Entry Symbols*: =compute_parallel_gc_reserve=, =___still_obj_refcount=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/continuation-and-resize.inc= | =resize_heap= | =gc_pacing_and_refc= | =GcPacingRefcAndPackedLocks=, =MUTANT_GC_PACING_AND_REFC_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=BarrierState=* (=GcPacingRefcAndPackedLocks.lean=): =(gen : Nat, hasWaiters : Bool, sleepers : Nat, hGenBound : gen < GEN_MOD)=
+- *=LboMetrics=* (=GcPacingRefcAndPackedLocks.lean=): =(wallNs : Nat, cpuCycles : Nat, p999Ns : Nat, peakRssKb : Nat)=
+- *Multi-Actor Quint State* (=gc_pacing_and_refc_contracts.qnt=): =(bin_immutable, bin_shared_off_heap, bin_ref_count, bin_active_readers, bin_release_fenced_drops, bin_freed, bin_payload_version, bin_reader_observed_version, refc_uaf_bug, mutable_off_heap_corrupt_bug) (+9 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=GcPacingRefcAndPackedLocks.lean=* (17 theorems): =packWord_nextGen_ne=, =cas_stale_gen_noninterference=, =last_arriver_exchange_wakes_all_sleepers=, =ulock_wait_sleep_preserves_inv=, =activeYoung_single_core_zero=, =activeYoung_strictly_bounded=, (+11 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/GcPacingRefcAndPackedLocks.lean][=GcPacingRefcAndPackedLocks.lean=]] | =BarrierState=, =LboMetrics= | *17*: =packWord_nextGen_ne=, =cas_stale_gen_noninterference=, =last_arriver_exchange_wakes_all_sleepers=, =ulock_wait_sleep_preserves_inv=, (+13 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/gc_pacing_and_refc_contracts.qnt][=gc_pacing_and_refc_contracts.qnt=]] | 19: =bin_immutable=, =bin_shared_off_heap=, =bin_ref_count=, (+16 more) | =safe_share_immutable_binary=, =safe_reader_begin=, =safe_reader_finish_and_drop=, =safe_owner_drop_ref=, (+5 more) | =inv_refc_safety=, =inv_pacing_and_phantom=, =invAll= · neg:6 |
+| [[file:quint/gc_pacing_refc_and_lbo.qnt][=gc_pacing_refc_and_lbo.qnt=]] | 1: =s= | =safeShareImmutableBinary=, =safeReaderBegin=, =safeReaderFinishAndDrop=, =safeOwnerDropRef=, (+9 more) | =safe=, =inv= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/amp4_refc_and_pacing_pso.c][=amp4_refc_and_pacing_pso.c=]] | 7 threads, 3 PSO fences, 1 atomic blocks | 7 | =MUTANT_PACING_NONATOMIC_WORK_PUBLISH=, =MUTANT_REFC_DROP_WITHOUT_RELEASE=, =MUTANT_REFC_FREE_WITHOUT_ACQUIRE=, =MUTANT_REFC_MUTATE_SHARED_BINARY= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design gc-pacing-and-refc verify
-just modern-design gc-pacing-and-refc verify-lean
 just modern-design gc-pacing-and-refc verify-quint-loaded
 just modern-design gc-pacing-and-refc verify-cbmc
+just modern-design gc-pacing-and-refc verify-cbmc-mutants
 just modern-design gc-pacing-and-refc verify-mutants
 #+end_src

@@ -1,37 +1,48 @@
-#+TITLE: Host Admission & Platform Leases
+#+TITLE: Host Admission & Platform Leases — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_host_admission_and_platform_leases=
-- *In-Scope Contracts*: =host_admission_and_platform_leases=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/host-admission-and-platform-leases/lean/HostAdmissionPlatformLeasesLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_os_setup/sys-info-and-module-setup.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =HostAdmissionPlatformLeasesLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =host_admission_platform_leases_interleaving.qnt=, =smp_process_reap_custody.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_host_admission_and_platform_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs)
+- *Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
 - *Tracked Entry Symbols*: =process=, =setup=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_os_setup/sys-info-and-module-setup.inc= | =process= | =host_admission_and_platform_leases= | =HostAdmissionPlatformLeasesLaws=, =MUTANT_HOST_ADMISSION_AND_PLATFORM_LEASES_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=HostLeaseState=* (=HostAdmissionPlatformLeasesLaws.lean=): =(gcEpoch : Nat, cursorEpoch : Nat, activeLeases : Nat, allocFamily : Nat, freeFamily : Nat, freeApplied : Bool, … (+2))=
+- *=HostLeaseAct=* (=HostAdmissionPlatformLeasesLaws.lean=): =triggerGc / reloadCursor / compiledWrite / acquireLease / releaseLease / applyMatchedFree / retireProvider=
+- *Multi-Actor Quint State* (=host_admission_platform_leases_interleaving.qnt=): =(active_leases, alloc_family, free_family, free_applied, retired, gc_epoch, cursor_epoch, stale_write_bug)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=HostAdmissionPlatformLeasesLaws.lean=* (2 theorems): =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/HostAdmissionPlatformLeasesLaws.lean][=HostAdmissionPlatformLeasesLaws.lean=]] | =HostLeaseState=, =HostLeaseAct= | *2*: =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/host_admission_platform_leases_interleaving.qnt][=host_admission_platform_leases_interleaving.qnt=]] | 8: =active_leases=, =alloc_family=, =free_family=, (+5 more) | =acquire_lease=, =release_lease=, =apply_free=, =retire_provider=, (+4 more) | =inv_free_family=, =inv_retire_leases=, =inv_cursor_epoch=, =invAll= · neg:3 |
+| [[file:quint/smp_process_reap_custody.qnt][=smp_process_reap_custody.qnt=]] | 11: =procState=, =exitCode=, =capturedCode=, (+8 more) | =forkChild=, =execFailImmediateReap=, =childExitsBeforeRegister=, =safeSigchldHandler=, (+8 more) | =noLostStatusInv=, =noDoubleReapInv=, =exactCapturedStatusInv=, =signalSafeInv= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design host-admission-and-platform-leases verify

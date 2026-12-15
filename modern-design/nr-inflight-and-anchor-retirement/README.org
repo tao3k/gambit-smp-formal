@@ -1,37 +1,47 @@
-#+TITLE: NR Inflight & Anchor Retirement
+#+TITLE: NR Inflight & Anchor Retirement — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_nr_inflight_and_anchor_retirement=
-- *In-Scope Contracts*: =nr_inflight_and_anchor_retirement=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/nr-inflight-and-anchor-retirement/lean/NrInflightAnchorLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/rest-observation.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =NrInflightAnchorLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =nr_inflight_anchor_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/rest-observation.inc=, =lib/rest-observation.h=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_nr_inflight_and_anchor_retirement= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/rest-observation.inc=, =lib/rest-observation.h=
 - *Tracked Entry Symbols*: =rest=, =observation=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/rest-observation.inc= | =rest= | =nr_inflight_and_anchor_retirement= | =NrInflightAnchorLaws=, =MUTANT_NR_INFLIGHT_AND_ANCHOR_RETIREMENT_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=NrHandoffState=* (=NrInflightAnchorLaws.lean=): =(escrowCap : Nat, escrowPrepared : Bool, escrowSealed : Bool, poppedNodes : Nat, inflightTokens : Nat, confirmedTokens : Nat, … (+2))=
+- *=NrHandoffAct=* (=NrInflightAnchorLaws.lean=): =prepareEscrow / popNode / beginToken / confirmToken / releaseNode / sealEscrow / retireAnchor=
+- *Multi-Actor Quint State* (=nr_inflight_anchor_interleaving.qnt=): =(escrow_prepared, escrow_sealed, popped_nodes, inflight_tokens, confirmed_tokens, released_nodes, anchor_retired)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=NrInflightAnchorLaws.lean=* (3 theorems): =nr_inflight_anchor_arbitrary_cap_trace_sound=, =nr_inflight_anchor_zero_dangling_at_retire=, =nr_inflight_registry_patch_preserves_certificate=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/NrInflightAnchorLaws.lean][=NrInflightAnchorLaws.lean=]] | =NrHandoffState=, =NrHandoffAct= | *3*: =nr_inflight_anchor_arbitrary_cap_trace_sound=, =nr_inflight_anchor_zero_dangling_at_retire=, =nr_inflight_registry_patch_preserves_certificate= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/nr_inflight_anchor_interleaving.qnt][=nr_inflight_anchor_interleaving.qnt=]] | 7: =escrow_prepared=, =escrow_sealed=, =popped_nodes=, (+4 more) | =prepare_escrow=, =pop_node=, =begin_token=, =confirm_token=, (+4 more) | =inv_order=, =inv_retire_clean=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design nr-inflight-and-anchor-retirement verify

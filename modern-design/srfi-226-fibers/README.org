@@ -1,42 +1,142 @@
-#+TITLE: SRFI 226 Fibers
+#+TITLE: SRFI 226 Fibers — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]])
-- *Domain ID*: =modern_srfi226_delimited_continuations=
-- *In-Scope Contracts*: =oneshot_continuation_reclaim=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Nested continuation prompts, sparse shadow mark stacks, and dynamic-wind chains.
-- *Control & Error Flow*: Abort, composable replay, and exception unwind preserve mark-stack dirty bits.
-- *External Observers*: Concurrent SATB GC scanning never observes torn one-shot continuation frames.
-- *Liveness & Bounded Progress*: Direct prompt return fast-path with O(1) sparse OSC clear.
-- *Platform, Atomics & Startup*: Verified under PSO weak memory by srfi226_oneshot_reclaim_cbmc.c.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =CallInContinuationAndResumeThrowRefinement.lean=, =DenvRelativizeAndRebaseRefinement.lean=, =FiberWaiterAndOneshotContinuations.lean=, =McPrefixRelativizeAndRebaseRefinement.lean=, =Srfi226BackwardRefutation.lean=, =Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean= (+3 more) | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =call_in_continuation_and_resume_throw_smp.qnt=, =circular_stack_msection_wrap_smp.qnt=, =denv_relativize_and_rebase_smp.qnt=, =mc_prefix_relativize_and_rebase_smp.qnt=, =oneshot_fiber_stack_reclaim_smp.qnt=, =sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt= (+19 more) | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =call_in_continuation_resume_throw_pso.c=, =denv_rebase_oneshot_pso.c=, =mc_prefix_rebase_pso.c=, =srfi226_barrier_oneshot_pso.c=, =srfi226_direct_prompt_return_call_in_fast_and_inline_frame_pso.c=, =srfi226_direct_scoped_marks_barriers_and_fast_first_pso.c= (+10 more) | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/srfi/226/cont.scm=, =lib/srfi/226/marks.scm=, =lib/srfi/226/prompt.scm=, =lib/srfi/226/state.scm=, =lib/srfi/226/unwind.scm=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_srfi226_delimited_continuations= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (9 modules, 71 theorems) · Quint (25 specs) · CBMC PSO (16 harnesses, 195 asserts, 77 negative mutant toggles)
+- *Production Sources*: =lib/srfi/226/cont.scm=, =lib/srfi/226/marks.scm=, =lib/srfi/226/prompt.scm=, =lib/srfi/226/state.scm=, =lib/srfi/226/unwind.scm=
 - *Tracked Entry Symbols*: =call-with-continuation-prompt=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/srfi/226/cont.scm= | =oneshot_claim= | =oneshot_continuation_reclaim= | =srfi226_oneshot_atomic_inspect_and_satb_reclaim=, =MUTANT_ONESHOT_DOUBLE_CONSUME= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> ONE_SHOT_LIVE: Capture (Prompt, Barrier Depth, mark_sp)
+    ONE_SHOT_LIVE --> ONE_SHOT_LIVE: Pre-CAS Reject (Prompt/Barrier/Extent) - Unburned
+    ONE_SHOT_LIVE --> ONE_SHOT_CONSUMED: atomic_exchange CAS (Single Winner)
+    ONE_SHOT_LIVE --> MULTISHOT_COW: Atomic Freeze / Promote
+    ONE_SHOT_CONSUMED --> RECLAIMED: O(dirty) Sparse Clear + SATB Guard
+    MULTISHOT_COW --> MULTISHOT_COW: Copy-on-Replay (Denv & MC Prefix Rebase)
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=ContCell=* (=CallInContinuationAndResumeThrowRefinement.lean=): =(state : ContState, slotsLive : Bool, winners : Nat)=
+- *=ThrowResult=* (=CallInContinuationAndResumeThrowRefinement.lean=): =(cell : ContCell, innerCleanupRan : Bool, targetScopeLive : Bool, leakedFrames : Nat)=
+- *=OneShotDenvCell=* (=DenvRelativizeAndRebaseRefinement.lean=): =(state : CellState, denvDelta : Option DEnvDelta)=
+- *=CellState=* (=FiberWaiterAndOneshotContinuations.lean=): =(st : OneShotState, invokeWins : Nat, promoted : Bool)=
+- *=PromptFrame=* (=FiberWaiterAndOneshotContinuations.lean=): =(frozen : Bool, aliasedByCont : Bool)=
+- *=ShardedState=* (=FiberWaiterAndOneshotContinuations.lean=): =(spawned0 : Nat, spawned1 : Nat, completed0 : Nat, completed1 : Nat, active : Nat, hinv : spawned0 + spawned1 = completed0 + completed1…)=
+- *=DrainCounts=* (=FiberWaiterAndOneshotContinuations.lean=): =(wokenFk : Nat, earlyCnt : Nat, deadSkip : Nat, wokenSel : Nat)=
+- *=RelFrame=* (=McPrefixRelativizeAndRebaseRefinement.lean=): =(relMarks : List Nat, relBarriers : List Nat, relHandlers : List Nat)=
+- *=RebasedFrame=* (=McPrefixRelativizeAndRebaseRefinement.lean=): =(marks : List Nat, barriers : List Nat, handlers : List Nat)=
+- *=Srfi226State=* (=Srfi226BackwardRefutation.lean=): =(captured : Bool, barrierActive : Bool, satbActive : Bool, consumed : Bool, reclaimed : Bool, doubleResume : Bool, … (+2))=
+- (+7 additional Lean state structures across local modules)
+- *=ContState=* (=CallInContinuationAndResumeThrowRefinement.lean=): =live / consumed / multishot=
+- *=CellState=* (=DenvRelativizeAndRebaseRefinement.lean=): =live / consumed / promoted=
+- *=OneShotState=* (=FiberWaiterAndOneshotContinuations.lean=): =live / consumed / multishot=
+- *=WaiterEst=* (=FiberWaiterAndOneshotContinuations.lean=): =arming / parked / woken / earlyWoken / timedOut=
+- *=ClaimOutcome=* (=FiberWaiterAndOneshotContinuations.lean=): =wakeFk / early / none=
+- *=ParkOutcome=* (=FiberWaiterAndOneshotContinuations.lean=): =parked / early / timedOut=
+- *=WaitItem=* (=FiberWaiterAndOneshotContinuations.lean=): =rawFk / timed / sel=
+- *=Srfi226Act=* (=Srfi226BackwardRefutation.lean=): =captureOneShot / enterBarrier / enableSatb / resumeOneShotSafe / reclaimStackSafe / badResumeNonAtomic / badCasBeforeBarrierCheck / badReclaimDuringSatb=
+- *=OscState=* (=Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=): =live / consumed / multishot=
+- *=OneShotCellKind=* (=Srfi226DirectPromptAndSparseClearLaws.lean=): =live / consumed / promoted=
+- (+3 additional Lean inductive action/relation algebras)
+- *Multi-Actor Quint State* (=call_in_continuation_and_resume_throw_smp.qnt=): =(cellState, slotsLive, oneshotWinners, multishotUses, burnedOnReject, innerCleanupRuns, leakedMcFrames, leakedBarriers, sawTargetScope, multishotSlotsCorrupted)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=Srfi226BackwardRefutation.lean=): =srfi226Predecessors_sound=, =srfi226_hardened_no_bad_state=, =srfi226_double_resume_refuted=, =srfi226_cas_before_barrier_refuted=, =srfi226_reclaim_during_satb_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=CallInContinuationAndResumeThrowRefinement.lean=* (5 theorems): =call_in_cont_precheck_reject_never_burns_oneshot=, =call_in_cont_oneshot_exclusive_and_clears_slots=, =resume_with_exception_caught_inside_runs_in_target_extent=, =resume_with_exception_uncaught_runs_inner_cleanup_and_restores_caller=, =resume_with_exception_on_promoted_multishot_preserves_slots=.
+- *=DenvRelativizeAndRebaseRefinement.lean=* (6 theorems): =rebase_excludes_outer_param=, =rebase_preserves_inner_param=, =rebase_idempotent_empty_delta=, =multishot_cross_extent_independence=, =oneshot_consume_clears_delta=, =promoted_replay_preserves_delta=.
+- *=FiberWaiterAndOneshotContinuations.lean=* (11 theorems): =stepInvoke_preserves_inv=, =consumed_is_absorbing=, =stepPromote_preserves_inv=, =capture_freeze_blocks_aliased_reclaim=, =reclaim_implies_unfrozen_and_denv_match=, =sharded_quiescence_no_false_termination=, (+5 more).
+- *=McPrefixRelativizeAndRebaseRefinement.lean=* (5 theorems): =tailForRel_exact_append=, =replayed_inner_prompt_marks_no_leak=, =replayed_inner_prompt_return_preserves_resumer_state=, =replayed_inner_prompt_barrier_monotonic=, =multishot_rebase_purity_and_independence=.
+- *=Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=* (5 theorems): =noncomp_same_scope_zero_spurious_hooks=, =noncomp_exit_inner_keeps_shared_live=, =noncomp_divergent_branches_exact=, =rejected_oneshot_preserves_live_state=, =valid_oneshot_executes_at_most_once=.
+- *=Srfi226DirectPromptAndSparseClearLaws.lean=* (7 theorems): =prevalidate_reject_preserves_live_cell=, =promoted_cell_never_clears_subk=, =direct_prompt_return_preserves_all_arities=, =scoped_mark_guard_trace_sound=, =tail_replace_mark_preserves_depth=, =rebind_fast_unwind_target_exact=, (+1 more).
+- (+2 additional Lean modules proving 27 theorems; see table below.)
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/CallInContinuationAndResumeThrowRefinement.lean][=CallInContinuationAndResumeThrowRefinement.lean=]] | =ContCell=, =ThrowResult=, =ContState= | *5*: =call_in_cont_precheck_reject_never_burns_oneshot=, =call_in_cont_oneshot_exclusive_and_clears_slots=, =resume_with_exception_caught_inside_runs_in_target_extent=, =resume_with_exception_uncaught_runs_inner_cleanup_and_restores_caller=, (+1 more) |
+| [[file:lean/DenvRelativizeAndRebaseRefinement.lean][=DenvRelativizeAndRebaseRefinement.lean=]] | =OneShotDenvCell=, =CellState= | *6*: =rebase_excludes_outer_param=, =rebase_preserves_inner_param=, =rebase_idempotent_empty_delta=, =multishot_cross_extent_independence=, (+2 more) |
+| [[file:lean/FiberWaiterAndOneshotContinuations.lean][=FiberWaiterAndOneshotContinuations.lean=]] | =CellState=, =PromptFrame=, =ShardedState=, =DrainCounts=, (+5 more) | *11*: =stepInvoke_preserves_inv=, =consumed_is_absorbing=, =stepPromote_preserves_inv=, =capture_freeze_blocks_aliased_reclaim=, (+7 more) |
+| [[file:lean/McPrefixRelativizeAndRebaseRefinement.lean][=McPrefixRelativizeAndRebaseRefinement.lean=]] | =RelFrame=, =RebasedFrame= | *5*: =tailForRel_exact_append=, =replayed_inner_prompt_marks_no_leak=, =replayed_inner_prompt_return_preserves_resumer_state=, =replayed_inner_prompt_barrier_monotonic=, (+1 more) |
+| [[file:lean/Srfi226BackwardRefutation.lean][=Srfi226BackwardRefutation.lean=]] | =Srfi226State=, =Srfi226Act= | *5*: =srfi226Predecessors_sound=, =srfi226_hardened_no_bad_state=, =srfi226_double_resume_refuted=, =srfi226_cas_before_barrier_refuted=, (+1 more) =[BackwardSearch]= |
+| [[file:lean/Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean][=Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=]] | =OneShotCell=, =OscState= | *5*: =noncomp_same_scope_zero_spurious_hooks=, =noncomp_exit_inner_keeps_shared_live=, =noncomp_divergent_branches_exact=, =rejected_oneshot_preserves_live_state=, (+1 more) |
+| [[file:lean/Srfi226DirectPromptAndSparseClearLaws.lean][=Srfi226DirectPromptAndSparseClearLaws.lean=]] | =DirectCell=, =ScopedMarkGuardState=, =OneShotSlots=, =OneShotCellKind=, (+1 more) | *7*: =prevalidate_reject_preserves_live_cell=, =promoted_cell_never_clears_subk=, =direct_prompt_return_preserves_all_arities=, =scoped_mark_guard_trace_sound=, (+3 more) |
+| [[file:lean/Srfi226P97ShadowMarkStackProof.lean][=Srfi226P97ShadowMarkStackProof.lean=]] | =MarkFrame=, =ShadowMarkState=, =BlueStep=, =Reachable= | *22*: =keyInAlist_alistReplace_ne=, =alistLookup_alistReplace_self=, =alistLookup_alistReplace_ne=, =frameLookup_frameReplace_self=, (+18 more) |
+| [[file:lean/TransactionalContinuationBarrierRefinement.lean][=TransactionalContinuationBarrierRefinement.lean=]] | =BarrierState= | *5*: =composable_replay_inside_barrier_preserves_linearity=, =before_thunk_during_replay_cannot_bypass_barrier=, =exception_from_replayed_k_caught_outside_barrier_leaks_zero=, =exception_from_replayed_k_caught_inside_barrier_preserves_count=, (+1 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/call_in_continuation_and_resume_throw_smp.qnt][=call_in_continuation_and_resume_throw_smp.qnt=]] | 10: =cellState=, =slotsLive=, =oneshotWinners=, (+7 more) | =callInContRejectPrecheck=, =oneshotThrowCaughtInside=, =oneshotThrowUncaught=, =invokeAlreadyConsumed=, (+2 more) | =invSingleOneshotWinner=, =invNoBurnOnReject=, =invSlotsClearedWhenConsumed=, =invSlotsPreservedWhenLiveOrMulti= |
+| [[file:quint/circular_stack_msection_wrap_smp.qnt][=circular_stack_msection_wrap_smp.qnt=]] | 11: =floor=, =stackBreak=, =rawLow=, (+8 more) | =publishSpan=, =consumeOneShot=, =wrapSingleSection=, =togglePin=, (+1 more) | =inv_no_overlap=, =inv_floor_protects_lower_spans=, =inv_active_below_wrap_low=, =inv_live_count_exact= |
+| [[file:quint/denv_relativize_and_rebase_smp.qnt][=denv_relativize_and_rebase_smp.qnt=]] | 7: =cellState=, =deltaRetained=, =savedDelta=, (+4 more) | =invokeInExtent=, =promote= | =invNoOuterLeak=, =invInnerPreserved=, =invNoCrossTalk=, =invDeltaClearedIffConsumed= |
+| [[file:quint/mc_prefix_relativize_and_rebase_smp.qnt][=mc_prefix_relativize_and_rebase_smp.qnt=]] | 17: =capMarks=, =capHandlers=, =relPfMarks=, (+14 more) | =replayInExtent1=, =replayInExtent2=, =queryInnerPromptMarks=, =innerPromptReturn=, (+1 more) | =invNoMarkLeakAcrossInnerPrompt=, =invResumerMarksPreserved=, =invResumerHandlersPreserved=, =invResumerBarrierNeverBypassed= |
+| [[file:quint/oneshot_fiber_stack_reclaim_smp.qnt][=oneshot_fiber_stack_reclaim_smp.qnt=]] | 6: =secs=, =activeSec=, =spans=, (+3 more) | =captureFreshOneShot=, =captureMultiShot=, =captureAliasedOneShot=, =consumeOneShot=, (+3 more) | =inv_no_uaf=, =inv_no_dangling_live_span=, =inv_satb_pinned_never_recycled=, =inv_raw_live_spans_exact= |
+| [[file:quint/sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt][=sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt=]] | 12: =spawned=, =completed=, =queuedTasks=, (+9 more) | =startTask=, =spawnChild=, =finishTask=, =beginScan=, (+4 more) | =invExactAccounting=, =invNoFalseTermination=, =invSatbSafeRewind=, =allInvariants= |
+| [[file:quint/srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt][=srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt=]] | 12: =curFrames=, =sharedGuardLive=, =branchAGuardLive=, (+9 more) | =noncompJump=, =jumpSameSharedOuter=, =jumpToBranchB=, =jumpToBranchA=, (+7 more) | =invExactFrameLiveness=, =invZeroSpuriousSharedUnwind=, =invZeroBarrierBypass=, =invZeroDestroyedOnReject= |
+| [[file:quint/srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt][=srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt=]] | 17: =cellState=, =cellKind=, =cellHasSubK=, (+14 more) | =promote=, =returnToOneShot=, =callInOneShot=, =directPromptReturnAndInlineFrame= | =InvNeverBurnOnReject=, =InvNeverClearPromoted=, =InvPromotedAlwaysHasSubK=, =InvDwTransactional= |
+| [[file:quint/srfi226_direct_prompt_return_poo_ext.qnt][=srfi226_direct_prompt_return_poo_ext.qnt=]] | inherits =srfi226_direct_prompt_return_call_in_fast_and_inline_frame= | =buggy_clear_promoted_subk=, =buggy_burn_cell_on_reject= | =run:directPromptReturnAndCallInLifecycleTest=, =run:redTeamClearPromotedSubKKilledTest=, =run:redTeamBurnOnRejectKilledTest= |
+| [[file:quint/srfi226_direct_scoped_marks_barriers_and_fast_first.qnt][=srfi226_direct_scoped_marks_barriers_and_fast_first.qnt=]] | 21: =curEh=, =curDenvLocal=, =paramCacheLocal=, (+18 more) | =enterDirectScopedMark=, =tailReplaceMark=, =enterDirectScopedBarrier=, =pushInnerDynwind=, (+4 more) | =invGuardEscapeKFalse=, =invDenvAndCacheCoherent=, =invGuardConsistent=, =invZeroViolations= |
+| [[file:quint/srfi226_direct_scoped_marks_poo_ext.qnt][=srfi226_direct_scoped_marks_poo_ext.qnt=]] | inherits =srfi226_direct_scoped_marks_barriers_and_fast_first= | =buggy_install_escape_k_on_guard=, =buggy_desync_param_cache= | =run:directScopedMarkTailReplaceAndExitTest=, =run:redTeamGuardEscapeKAbiViolationKilledTest=, =run:redTeamParamCacheDesyncKilledTest= |
+| [[file:quint/srfi226_lockfree_oneshot_smp.qnt][=srfi226_lockfree_oneshot_smp.qnt=]] | 13: =cellState=, =invokeWins=, =promoteOkCount=, (+10 more) | =invokeOneShot=, =promoteOneShot=, =captureDelimitedSafe=, =toggleDenv=, (+1 more) | =invLinearizableOneShot=, =invNoResurrection=, =invZeroMutexOneShot=, =invSafeMcReturn1= |
+| [[file:quint/srfi226_marks_dynamic_unwind_and_immediate_smp.qnt][=srfi226_marks_dynamic_unwind_and_immediate_smp.qnt=]] | 12: =marks0=, =marks1=, =nextFid=, (+9 more) | =captureAndExitThread0=, =replayAndRaiseThread0=, =replayAndRaiseThread1=, =checkSelfReplaySlice= | =noViolationInv=, =thread0CleanAfterExitInv=, =immediateNonTailAlwaysDefaultInv=, =immediateTailExactInv= |
+| [[file:quint/srfi226_noncomp_barrier_and_graft_carrier_smp.qnt][=srfi226_noncomp_barrier_and_graft_carrier_smp.qnt=]] | 7: =st0McDepth=, =st1McDepth=, =probeAPassed=, (+4 more) | =checkOuterBarrierPreserved=, =checkNoFalsePositiveOuterBarrier=, =checkInnerBarrierEnforced=, =migrateAndCommitLandingThunk= | =noViolationInv=, =carrier0UntouchedInv=, =carrier1CleanAfterCommitInv=, =allInvs= |
+| [[file:quint/srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt][=srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt=]] | 19: =state=, =isComposable=, =marksLive=, (+16 more) | =toggleSatb=, =preCasReject=, =consumeCommit=, =clearPrefixStep=, (+9 more) | =invAtMostOnce=, =invInvokePromoteTotalOrder=, =invPromotedNeverCleared=, =invZeroTornInspect= |
+| [[file:quint/srfi226_oneshot_inspect_poo_ext.qnt][=srfi226_oneshot_inspect_poo_ext.qnt=]] | inherits =srfi226_oneshot_i6_atomic_inspect_and_satb_reclaim_smp= | =buggy_double_consume_oneshot=, =buggy_promote_after_consume=, =buggy_clear_promoted_marks= | =run:consumeClearInspectAndReclaimTest=, =run:redTeamDoubleConsumeKilledTest=, =run:redTeamPromoteAfterConsumeKilledTest= |
+| [[file:quint/srfi226_p97_shadow_mark_stack.qnt][=srfi226_p97_shadow_mark_stack.qnt=]] | 16: =win=, =markSp=, =markTail=, (+13 more) | =pushFast=, =spillHalf=, =tailReplaceWin=, =tailReplaceFrozen=, (+14 more) | =inv_refinement=, =inv_zero_zombies=, =inv_disjoint_extra=, =inv_istop_and_lookup= |
+| [[file:quint/srfi226_raw_call1cc_transactional_restore_smp.qnt][=srfi226_raw_call1cc_transactional_restore_smp.qnt=]] | 10: =phase=, =mcDepth=, =marksDepth=, (+7 more) | =enterInnerScope=, =invokeRawFast=, =invokeRawStartUnwind=, =afterThunkCompleteAndLand=, (+3 more) | =invNoZombieOnLand=, =invAfterThunkIntact=, =invNoBarrierBypass=, =safety= |
+| [[file:quint/srfi226_scoped_prompt_denv_and_inplace_rewind.qnt][=srfi226_scoped_prompt_denv_and_inplace_rewind.qnt=]] | 20: =stackBreak=, =satbActive=, =threadDenv=, (+17 more) | =toggleSatb=, =enterDirectScopedPrompt=, =innerCaptureTargetingPrompt=, =innerUnrelatedOrRawCallccCapture=, (+3 more) | =invNoAliasedReclaim=, =invDenvRestoredExact=, =invParamCacheCoherent=, =invNoDanglingDirtyCardPf= |
+| [[file:quint/srfi226_scoped_prompt_poo_ext.qnt][=srfi226_scoped_prompt_poo_ext.qnt=]] | inherits =srfi226_scoped_prompt_denv_and_inplace_rewind_smp= | =buggy_aliased_prompt_reclaim=, =buggy_skip_denv_restore= | =run:scopedPromptInplaceRewindAndCaptureFallbackTest=, =run:redTeamAliasedPromptReclaimKilledTest=, =run:redTeamSkippedDenvRestoreKilledTest= |
+| [[file:quint/srfi226_shadow_stack_audit.qnt][=srfi226_shadow_stack_audit.qnt=]] | 21: =fMount=, =fWin=, =fMcTail=, (+18 more) | =fastPushPrompt=, =fastPopPrompt=, =overflowHalfWindowSpill=, =destructiveCaptureAt=, (+8 more) | =dirtyNow=, =InvCarrierExclusivity=, =InvWinBounded=, =InvMountedAlwaysBlackenedInSatb= · neg:3 |
+| [[file:quint/srfi226_transactional_wind_and_oneshot_clear_smp.qnt][=srfi226_transactional_wind_and_oneshot_clear_smp.qnt=]] | 13: =phase=, =promptActive=, =marksIntact=, (+10 more) | =startTransactionalUnwind=, =buggyEagerWipeBeforeUnwind=, =afterThunkCompletesAndCommits=, =afterThunkThrowsCaughtInside=, (+5 more) | =InvTransactionalWind=, =InvNoMultishotClearedSlot=, =InvConsumedReclaimsMemory=, =InvAll= |
+| [[file:quint/srfi226_zero_clone_rebind_and_sparse_osc_clear.qnt][=srfi226_zero_clone_rebind_and_sparse_osc_clear.qnt=]] | 14: =origScope=, =outerScope=, =curEh=, (+11 more) | =testTopPromptRebind=, =testNestedPromptRebind=, =captureFreshCell=, =consumeAndSparseClear=, (+1 more) | =InvRebindUnwindTargetExact=, =InvConsumedZeroPinning=, =InvPromotedPreservesSubK=, =InvSatbNeverMissed= |
+| [[file:quint/srfi226_zero_clone_rebind_poo_ext.qnt][=srfi226_zero_clone_rebind_poo_ext.qnt=]] | inherits =srfi226_zero_clone_rebind_and_sparse_osc_clear= | =buggy_skip_sparse_slot_clear=, =buggy_omit_satb_barrier_on_clear= | =run:zeroCloneRebindAndSparseClearLifecycleTest=, =run:redTeamConsumedCellRetainsPinnedSubKKilledTest=, =run:redTeamMissedSatbBarrierOnSparseClearKilledTest= |
+| [[file:quint/transactional_continuation_barrier_smp.qnt][=transactional_continuation_barrier_smp.qnt=]] | 1: =threads= | =enterPrompt=, =enterBarrier=, =startReplayBeforeThunk=, =attemptCaptureInBeforeThunk=, (+6 more) | =invExactBarrierLinearity=, =invNoBeforeThunkBypass=, =invNoAfterThunkPrematurePop=, =invNoPostBarrierPoison= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/call_in_continuation_resume_throw_pso.c][=call_in_continuation_resume_throw_pso.c=]] | 2 threads, 2 PSO fences, 5 atomic blocks | 7 | =MUTANT_CALL_IN_CONT_CAS_BEFORE_PRECHECK=, =MUTANT_RESUME_THROW_DOUBLE_WIN=, =MUTANT_RESUME_THROW_LEAKS_SLOTS_ON_CONSUME=, =MUTANT_RESUME_THROW_SKIPS_INNER_CLEANUP= |
+| [[file:cbmc/denv_rebase_oneshot_pso.c][=denv_rebase_oneshot_pso.c=]] | 2 threads, 2 PSO fences, 4 atomic blocks | 10 | =MUTANT_DROP_INNER_DENV_DELTA=, =MUTANT_LEAK_CAPTURE_OUTER_DENV=, =MUTANT_MUTATE_SHARED_DENV_IN_PLACE=, =MUTANT_RETAIN_DENV_DELTA_ON_CONSUME= |
+| [[file:cbmc/mc_prefix_rebase_pso.c][=mc_prefix_rebase_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 10 | =MUTANT_MUTATE_SHARED_PREFIX_IN_PLACE=, =MUTANT_NO_REBASE_BARRIERS=, =MUTANT_NO_REBASE_HANDLERS=, =MUTANT_NO_REBASE_MARKS= |
+| [[file:cbmc/srfi226_barrier_oneshot_pso.c][=srfi226_barrier_oneshot_pso.c=]] | 2 threads, 3 PSO fences, 2 atomic blocks | 16 | =MUTANT_CAS_BEFORE_BARRIER_CHECK=, =MUTANT_CAS_BEFORE_PROMPT_CHECK=, =MUTANT_NAIVE_NONCOMP_FULL_UNWIND=, =MUTANT_NONATOMIC_ONESHOT_CONSUME= |
+| [[file:cbmc/srfi226_direct_prompt_return_call_in_fast_and_inline_frame_pso.c][=srfi226_direct_prompt_return_call_in_fast_and_inline_frame_pso.c=]] | sequential/bounds | 11 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/srfi226_direct_scoped_marks_barriers_and_fast_first_pso.c][=srfi226_direct_scoped_marks_barriers_and_fast_first_pso.c=]] | sequential/bounds | 17 | =MUTANT_DIRECT_SCOPED_ON_NONEMPTY_MC=, =MUTANT_GUARD_NONNULL_ESCAPE_K=, =MUTANT_MARK_FIRST_IGNORE_PROMPT_STOP=, =MUTANT_SKIP_CONTINUABLE_RESTORE=, =MUTANT_SKIP_DENV_RESTORE_ON_EXIT=, (+1 more) |
+| [[file:cbmc/srfi226_marks_dynamic_unwind_pso.c][=srfi226_marks_dynamic_unwind_pso.c=]] | 2 threads, 1 PSO fences, 5 atomic blocks | 9 | =INJECT_BUG_CONT_MARKS_IGNORES_TAG=, =INJECT_BUG_IMMEDIATE_IGNORES_R0=, =INJECT_BUG_STALE_CAPTURE_ST_AND_MS=, =INJECT_BUG_TAIL_REPLACE_CHANGES_FID= |
+| [[file:cbmc/srfi226_noncomp_barrier_graft_carrier_pso.c][=srfi226_noncomp_barrier_graft_carrier_pso.c=]] | 2 threads, 1 PSO fences, 6 atomic blocks | 6 | =INJECT_BUG_LANDING_THUNK_STALE_CARRIER_ST=, =INJECT_BUG_NONCOMP_ALLOWS_INNER_BARRIER_ENTRY=, =INJECT_BUG_NONCOMP_CAPTURES_OUTER_BARRIER_FALSE_POS=, =INJECT_BUG_NONCOMP_WIPES_OUTER_BARRIER= |
+| [[file:cbmc/srfi226_oneshot_reclaim_cbmc.c][=srfi226_oneshot_reclaim_cbmc.c=]] | sequential/bounds | 9 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/srfi226_p97_shadow_mark_stack_pso.c][=srfi226_p97_shadow_mark_stack_pso.c=]] | sequential/bounds | 25 | =RED_MUTANT=5= |
+| [[file:cbmc/srfi226_raw_call1cc_restore_pso.c][=srfi226_raw_call1cc_restore_pso.c=]] | sequential/bounds | 16 | =INJECT_BUG_EAGER_RAW_WIPE_BEFORE_AFTER=, =INJECT_BUG_SKIP_RAW_BARRIER_CHECK=, =INJECT_BUG_SKIP_RAW_MC_RESTORE=, =INJECT_BUG_UNCHECKED_PROMPT_PROC= |
+| [[file:cbmc/srfi226_redblue_shadow_stack_pso.c][=srfi226_redblue_shadow_stack_pso.c=]] | 2 threads, 4 atomic blocks | 15 | =MUTANT=1=, =MUTANT=10=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, (+5 more) |
+| [[file:cbmc/srfi226_scoped_prompt_denv_and_inplace_rewind_pso.c][=srfi226_scoped_prompt_denv_and_inplace_rewind_pso.c=]] | sequential/bounds | 7 | =MUTANT_ALLOW_FASTPATH_B_ON_PROMPT=, =MUTANT_ALLOW_REWIND_ON_FROZEN_PROMPT=, =MUTANT_NONCOMP_SKIP_PRECAS_PROMPT_CHECK=, =MUTANT_SKIP_DENV_RESTORE_ON_REWIND=, =MUTANT_SKIP_PF_CLEAR_BEFORE_RECLAIM=, (+1 more) |
+| [[file:cbmc/srfi226_transactional_wind_oneshot_clear_pso.c][=srfi226_transactional_wind_oneshot_clear_pso.c=]] | 2 threads, 1 PSO fences, 1 atomic blocks | 13 | =INJECT_BUG_CLEAR_ON_MULTISHOT=, =INJECT_BUG_EAGER_WIPE_BEFORE_AFTER_THUNK=, =INJECT_BUG_IGNORE_CONT_MARKS=, =INJECT_BUG_SKIP_ONESHOT_CLEAR= |
+| [[file:cbmc/srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c][=srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c=]] | sequential/bounds | 13 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/transactional_continuation_barrier_pso.c][=transactional_continuation_barrier_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 11 | =MUTANT_BARRIER_LEAKS_ON_REPLAY_EXC_OUTSIDE=, =MUTANT_BARRIER_POPS_BEFORE_INNER_DW_AFTER=, =MUTANT_BARRIER_UNWINDS_BEFORE_TARGET_BEFORE=, =MUTANT_BARRIER_USES_DYNWIND_DUP_PUSH= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design srfi-226-fibers verify
-just modern-design srfi-226-fibers verify-lean
 just modern-design srfi-226-fibers verify-quint
 just modern-design srfi-226-fibers verify-cbmc
+just modern-design srfi-226-fibers verify-cbmc-mutants
 just modern-design srfi-226-fibers verify-mutants
 #+end_src

@@ -1,101 +1,134 @@
 #+TITLE: 30.02 — SRFI-226 Delimited Continuations, Algebraic Effects & Generators
-#+OPTIONS: toc:2 num:nil
+#+OPTIONS: toc:3 num:nil
 
-* Why Neither Chez 10 Nor OCaml 5 Alone Suffices for Gambit SMP
+* Architectural Problem Statement
 
 Auditing =vendor/chez/c/schsig.c=, =vendor/ocaml/runtime/fiber.c=, and
-=vendor/gambit/lib/_mem/continuation-roots.inc= shows why Gambit requires a
-6-axis synthesis rather than copying either runtime:
+=vendor/gambit/lib/_mem/continuation-roots.inc= shows why Gambit SMP cannot
+simply import either existing runtime:
 
 - *Chez Scheme 10* (PLDI '90 / PLDI '96 / ICFP '20) provides bounded segment
-  splitting, lazy one-shot-to-multishot promotion, and frame-attached
-  continuation marks—but its =scaled_shot_1_shot_flag= is *non-atomic* (unsound
-  under cross-core work-stealing) and its =conts_to_promote= promotion is
-  serial STW.
+  splitting, lazy one-shot-to-multishot promotion, and frame-attached marks—but
+  its =scaled_shot_1_shot_flag= is *non-atomic* (unsound under cross-core
+  work-stealing) and its =conts_to_promote= list runs serially during STW.
 - *OCaml 5* (PLDI '21) provides ~5ns lock-free size-classed fiber stack caches
   and zero-copy one-shot effect switching—but *forbids multi-shot =call/cc=*
   and assumes single-domain stack affinity.
 
-Gambit's control architecture synthesizes six orthogonal research lines into
-one formally verified stack that preserves full Scheme multi-shot =call/cc=
-*and* zero-copy atomic one-shot fibers:
+Gambit synthesizes six orthogonal mechanisms into one C11/PSO-verified control
+layer supporting both *full Scheme multi-shot =call/cc=* and *zero-copy atomic
+one-shot fibers/effects*:
 
-| Control Axis | Primary Literature | Adopted Mechanism | Gambit SMP Upgrade |
+| Control Axis | Primary Literature | Concrete Data Structure & Mechanism | Gambit SMP Extension |
 |---|---|---|---|
-| *One-Shot & Lazy Promotion* | Bruggeman, Waddell, Dybvig (PLDI '96); WasmFX (OOPSLA '23) | Zero-copy one-shot capture + lazy promotion to multi-shot | Upgraded to C11 =atomic_exchange= 3-state machine (=LIVE -> CONSUMED / MULTISHOT_COW=) safe across work-stealing cores |
-| *Fiber Stack Pooling* | Sivaramakrishnan et al. OCaml 5 (PLDI '21) | Per-core 5-bucket size-classed =stack_cache= (4–64 KiB) | Eliminates pinning 512 KiB =msection= halves per suspended fiber while coexisting with multi-shot promotion |
-| *Continuation Marks* | Flatt & Dybvig Racket CS (ICFP '20) | =O(1)= tail-call-preserving =with-continuation-mark= | Two-tier mutable shadow mark-slot stack (=mark_slots=, =mark_sp=, =mark_tail=) + =##tail-call-with-r0= exact return-label check + 4 VM GC hooks |
-| *Delimited Control Standard* | Nieper-Wißkirchen (SRFI-226) | Multi-prompt tags, barriers, composable/non-composable continuations, =call/1cc=, =call-in-continuation= | Transactional pre-CAS validation, exact LCA diff, =denv= & metacontinuation prefix relativization/rebase |
-| *Effect Handlers* | Xie & Leijen Koka (ICFP '21); Effekt (OOPSLA '20/'23); Lexa (OOPSLA '24) | Tail-resumptive direct-call fast path + lexical capability handles + O(1) direct handler jump | Dynamic tail-resumptive frame pop (=%pop-handler-frame!=) + modal capability region LIFO confinement + dynamic-wind barriers |
-| *Generators & Unwind* | Scheme / SRFI-226 + Effect unwind | Zero-closure generators backed by one-shot continuations | Two-phase winding guards guaranteeing zero leaks on normal exhaustion, exception fault, or non-local escape |
+| *One-Shot & Lazy Promotion* | Bruggeman, Waddell, Dybvig (PLDI '96); WasmFX (OOPSLA '23) | 3-state one-shot continuation cell (=ONE_SHOT_LIVE=, =ONE_SHOT_CONSUMED=, =MULTISHOT_COW=) | C11 =atomic_exchange= / CAS single-winner ownership transfer across work-stealing cores |
+| *Fiber Stack Pooling* | OCaml 5 (PLDI '21) | Per-core 5-bucket size-classed =stack_cache= (4, 8, 16, 32, 64 KiB) | Eliminates pinning 512 KiB =___msection= halves per suspended fiber while permitting lazy =MULTISHOT_COW= promotion |
+| *Continuation Marks* | Flatt & Dybvig Racket CS (ICFP '20) | Two-tier shadow mark stack (=mark_slots=, =mark_sp=, =mark_tail=) | =##tail-call-with-r0= exact return-label check + 4 VM GC hooks + =O(dirty)= sparse one-shot clear |
+| *Delimited Control (SRFI-226)* | Nieper-Wißkirchen (SRFI-226) | Prompt tags, continuation barriers, composable & non-composable continuations, =call/1cc=, =call-in-continuation= | Transactional pre-CAS validation + exact LCA diff + =denv= & metacontinuation prefix relativization/rebase |
+| *Effect Handlers* | Koka (ICFP '21), Effekt (OOPSLA '20/'23), Lexa (OOPSLA '24) | Tail-resumptive direct call + lexical modal capability handles + O(1) direct handler jump | Dynamic =%pop-handler-frame!= on normal/exception unwind + LIFO capability region confinement |
+| *Generators & Unwind* | SRFI-226 + Effect unwind | One-shot-backed zero-closure generators | Two-phase winding guards guaranteeing at-most-once finalization on exhaustion, fault, or non-local =call/cc= escape |
 
-* Atomic 3-State One-Shot / Multishot Lifecycle
+* Component 1: Atomic 3-State One-Shot Cell & Transactional Pre-Check
 
 #+begin_src mermaid
 stateDiagram-v2
-    [*] --> ONE_SHOT_LIVE: Capture under Prompt (mark_sp & extent recorded)
-    ONE_SHOT_LIVE --> ONE_SHOT_LIVE: Transactional Pre-Check Reject (Barrier / Prompt / Extent) - Never Burns Cell
-    ONE_SHOT_LIVE --> ONE_SHOT_CONSUMED: atomic_exchange CAS (Single Winner Across Cores)
-    ONE_SHOT_LIVE --> MULTISHOT_COW: Atomic Promote / Freeze (Snapshot Immutable)
-    ONE_SHOT_CONSUMED --> RECLAIMED: O(1) Sparse OSC Clear + SATB Shade + Floor Reclaim
+    [*] --> ONE_SHOT_LIVE: Capture under Prompt (mark_sp, barrier_depth, extent)
+    ONE_SHOT_LIVE --> ONE_SHOT_LIVE: Transactional Pre-Check Reject (Prompt / Barrier / Extent) - Cell Unburned
+    ONE_SHOT_LIVE --> ONE_SHOT_CONSUMED: C11 atomic_exchange CAS (Exact Single Winner)
+    ONE_SHOT_LIVE --> MULTISHOT_COW: Atomic Freeze / Promote (Immutable Snapshot)
+    ONE_SHOT_CONSUMED --> RECLAIMED: O(dirty) Sparse Clear + SATB Shade + Floor Reclaim (if satb_active_==0)
     MULTISHOT_COW --> MULTISHOT_COW: Copy-on-Replay with Denv & Mark-Prefix Rebase (Never Clears subk)
     RECLAIMED --> [*]
 #+end_src
 
-* Core Formalized Protocols & Invariants
+** Transactional Pre-CAS Validation Protocol
+Every invocation of a one-shot continuation (=call/1cc=, =resume=,
+=call-in-continuation=, =resume-with-exception=) executes in two strict phases:
+1. *Read-Only Pre-Check Phase* (before any atomic write to the cell):
+   - Verify target prompt tag exists on the active metacontinuation stack.
+   - Verify no continuation barrier lies between the current extent and the
+     target extent (non-composable jump) or inside the replayed prefix.
+   - Verify dynamic extent compatibility.
+   - If *any* check fails, raise the SRFI-226 continuation violation *without*
+     burning the cell (=Srfi226BackwardRefutation.lean= catches mutating CAS
+     before barrier check as a synthesized counterexample).
+2. *Linearizable Claim Phase*:
+   - Execute C11 =atomic_exchange= (=ACQ_REL=) from =ONE_SHOT_LIVE= to
+     =ONE_SHOT_CONSUMED=. Under cross-core work-stealing, at most one core
+     succeeds; losers observe =ONE_SHOT_CONSUMED= and raise double-resume error.
+   - Promoting to =MULTISHOT_COW= permanently freezes the snapshot
+     (=promoted_cell_never_clears_subk=); subsequent replays copy the segment and
+     never run destructive reclaim.
 
-** 1. Transactional Pre-Check, LCA Diff & Prefix Rebase (SRFI-226)
-- *Pre-CAS Rejection Preserves One-Shot Cells* (=CallInContinuationAndResumeThrowRefinement.lean=,
-  =Srfi226DirectPromptAndSparseClearLaws.lean=): Prompt-tag presence, barrier
-  crossing, and dynamic-extent checks execute *before* the atomic CAS on the
-  one-shot cell; a rejected jump never burns a live one-shot continuation.
-- *Exact LCA Diff & Continuation Barriers* (=Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=,
-  =TransactionalContinuationBarrierRefinement.lean=): Non-composable jumps
-  compute the exact lowest common ancestor (LCA) of winding/barrier extents—zero
-  spurious hooks on same-scope jumps, shared ancestors stay live, and a
-  =before= thunk during composable replay cannot bypass an enclosing barrier.
-- *=denv= & Metacontinuation Prefix Relativization/Rebase*
-  (=DenvRelativizeAndRebaseRefinement.lean=,
-  =McPrefixRelativizeAndRebaseRefinement.lean=): Relativizing a captured
-  continuation excludes outer dynamic parameters while preserving inner
-  parameterizations and preventing replayed inner prompt marks from leaking
-  into the caller's extent.
+* Component 2: Exact LCA Diff, =denv= & Metacontinuation Prefix Rebase
 
-** 2. Two-Tier Shadow Mark Stack & GC Cooperation (=Srfi226P97ShadowMarkStackProof.lean=)
-- Fast-path marks live in a per-carrier shadow slot stack (=mark_slots=,
-  =mark_sp=) spilling to =mark_tail= only on deep nesting.
-- Four VM GC hooks (=vm_tc_mount_barrier=, =vm_tc_suspend_dirty=,
-  =vm_minor_gc_verify=, =vm_major_satb_verify=) guarantee that mounted/suspended
-  shadow mark slots are shaded on SATB major GC and card-dirtied on minor GC
-  (=srfi226_p97_shadow_mark_stack_pso.c=, 107/107 CBMC PSO assertions + 6 red
-  mutants; =srfi226_redblue_shadow_stack_pso.c=).
-- *Sparse One-Shot Clear*: =sparse_clear_equiv_full_clear= proves that clearing
-  only dirty mark-stack indices is observationally equivalent to full clearing
-  while running in =O(dirty)= instead of =O(capacity)=.
+For a non-composable jump from current dynamic-wind/barrier extent =E_cur= to
+target extent =E_tgt=:
+1. Compute =L = LCA(E_cur, E_tgt)= (deepest common winding/barrier prefix).
+2. Check that no continuation barrier exists strictly below =L= on =E_cur=
+   (outward crossing) or =E_tgt= (inward crossing) *before* executing any
+   =after= thunk or burning a one-shot cell.
+3. Run =after= thunks from =E_cur= up to =L=, then =before= thunks from =L=
+   down to =E_tgt=. Same-scope jumps (=E_cur == E_tgt == L=) execute zero hooks;
+   shared ancestors above =L= remain live.
+4. For composable continuation capture under prompt =P=, relativize =denv= and
+   the metacontinuation mark prefix against =P='s extent
+   (=DenvRelativizeAndRebaseRefinement.lean=,
+   =McPrefixRelativizeAndRebaseRefinement.lean=):
+   - Outer dynamic parameterizations above =P= are excluded from the captured
+     prefix so replay inherits the *invoker's* outer parameters.
+   - Inner parameterizations and prompt marks inside =P= are preserved and
+     rebased onto the invoker's extent without leaking into the caller.
 
-** 3. Tail-Resumptive Effect Fast Path & Modal Capability Regions
-- *Zero-Capture Tail-Resumptive Dispatch* (=EffectHandlersAndDynwindBarriers.lean=,
-  =EffectInlineMacrosDirectTailGuardCapFastProof.lean=): When an effect
-  handler is declared tail-resumptive and scope-matched, =perform= executes a
-  direct call without allocating a continuation or copying stack frames;
-  =%pop-handler-frame!= pops the handler frame atomically on both normal return
-  and exception unwind (=effect_tail_handler_dynamic_pop_pso.c=).
-- *Multishot Freeze & Modal Capability Confinement*
-  (=SnapshotAndCapabilityLaws.lean=, =effect_unwind_multishot_freeze_pso.c=,
-  =modal_capability_region_lifo_pso.c=): Freezing a continuation permanently
-  blocks destructive one-shot reclaim (=promoted_cell_never_clears_subk=), and
-  capability regions reject escaped handles outside their LIFO lexical scope.
+* Component 3: Two-Tier Shadow Mark Stack & Four VM GC Hooks
 
-** 4. Two-Phase Winding Guards for Generators (=GeneratorsAndWindingGuards.lean=)
-- Normal exhaustion, exception faults, and non-local =call/cc= escapes out of a
-  generator all pass through a two-phase winding guard (=two_phase_winding_gen_fault_pso.c=,
-  =winding_guard_rewind_level_pso.c=, =generator_nonlocal_escape_unwind_pso.c=),
-  ensuring finalizers execute at most once with zero dangling fiber/handler
-  leaks.
+To achieve =O(1)= tail-call-preserving =with-continuation-mark= on Gambit's
+portable GVM C backend:
+- *Storage*: Each carrier owns a fixed fast-path array =mark_slots[CAP]= with
+  cursor =mark_sp=, overflowing to heap-linked =mark_tail= only on deep nesting.
+- *Tail-Call Replacement*: =##tail-call-with-r0= compares the active frame's
+  return label (=___R0=) against the top mark slot's frame anchor; if equal, the
+  mark slot is overwritten in place (=O(1)= space under tail recursion).
+- *Sparse One-Shot Clear*: =sparse_clear_equiv_full_clear= proves clearing only
+  dirty mark indices in =[0..high_water)= is observationally identical to
+  zeroing the full capacity while running in =O(dirty)= time.
+- *Four VM GC Hooks* (=Srfi226P97ShadowMarkStackProof.lean=,
+  =srfi226_p97_shadow_mark_stack_pso.c=, 107 assertions + 6 killed mutants):
+  1. =vm_tc_mount_barrier=: shades mounted shadow slots on SATB resume.
+  2. =vm_tc_suspend_dirty=: marks card / dirty state when suspending a carrier
+     holding young mark values.
+  3. =vm_minor_gc_verify=: scans active and suspended shadow mark slots as
+     minor GC roots.
+  4. =vm_major_satb_verify=: shades overwritten and live mature mark slots
+     during concurrent SATB major GC.
 
-* Formal Verification Anchors
+* Component 4: Tail-Resumptive Effects, Modal Capabilities & Generators
 
-- [[file:../../modern-design/srfi-226-fibers/README.org][srfi-226-fibers]] (8 Lean 4 modules, 25 Quint specs, 16 CBMC PSO harnesses)
-- [[file:../../modern-design/effect-handlers/README.org][effect-handlers]] (2 Lean 4 modules, 8 Quint specs, 6 CBMC PSO harnesses)
-- [[file:../../modern-design/multishot-replay-and-capabilities/README.org][multishot-replay-and-capabilities]] (=SnapshotAndCapabilityLaws.lean=, 2 CBMC PSO harnesses)
-- [[file:../../modern-design/generators-and-unwind/README.org][generators-and-unwind]] (=GeneratorsAndWindingGuards.lean=, 5 CBMC PSO harnesses)
+- *Koka / Lexa Tail-Resumptive Fast Path*
+  (=EffectHandlersAndDynwindBarriers.lean=,
+  =EffectInlineMacrosDirectTailGuardCapFastProof.lean=):
+  When a handler is declared tail-resumptive and lexically scope-matched,
+  =perform= invokes the handler directly on the current stack with zero
+  continuation capture or segment copy. =%pop-handler-frame!= pops the handler
+  descriptor atomically on both normal return and exception unwind
+  (=effect_tail_handler_dynamic_pop_pso.c=).
+- *Modal Capability Region Confinement* (=SnapshotAndCapabilityLaws.lean=,
+  =modal_capability_region_lifo_pso.c=):
+  Lexical effect capability handles carry a monotonic region token enforced in
+  LIFO order; escaping a capability handle past its defining region fails
+  closed before dispatch.
+- *Two-Phase Generator Winding Guards* (=GeneratorsAndWindingGuards.lean=,
+  =two_phase_winding_gen_fault_pso.c=, =winding_guard_rewind_level_pso.c=,
+  =generator_nonlocal_escape_unwind_pso.c=):
+  Normal exhaustion, raised exceptions, and non-local =call/cc= escapes out of
+  an active generator all converge through a two-phase winding guard ensuring
+  finalizers execute at most once with zero dangling fiber/handler leaks.
+
+* Formal Verification Mapping
+
+| Domain | Mathematical Model & Discharged Obligations |
+|---|---|
+| [[file:../../modern-design/srfi-226-fibers/README.org][srfi-226-fibers]] | 9 Lean modules (LCA barrier/extent, =denv=/MC rebase, direct prompt & sparse clear, P97 shadow mark stack, 3 backward-search refutations in =Srfi226BackwardRefutation.lean=), 25 Quint specs, 16 CBMC PSO harnesses |
+| [[file:../../modern-design/effect-handlers/README.org][effect-handlers]] | 2 Lean modules (=EffectHandlersAndDynwindBarriers.lean=, =EffectInlineMacrosDirectTailGuardCapFastProof.lean=), 8 Quint specs, 6 CBMC PSO harnesses |
+| [[file:../../modern-design/multishot-replay-and-capabilities/README.org][multishot-replay-and-capabilities]] | =SnapshotAndCapabilityLaws.lean=, =effect_unwind_multishot_freeze_pso.c=, =modal_capability_region_lifo_pso.c= |
+| [[file:../../modern-design/generators-and-unwind/README.org][generators-and-unwind]] | =GeneratorsAndWindingGuards.lean=, 4 Quint specs, 5 CBMC PSO harnesses |

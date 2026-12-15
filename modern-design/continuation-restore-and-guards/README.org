@@ -1,37 +1,68 @@
-#+TITLE: Continuation Restore & Guards
+#+TITLE: Continuation Restore & Guards — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_continuation_restore_and_guards=
-- *In-Scope Contracts*: =continuation_restore_and_guards=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =ContinuationRestoreGuardsLaws.lean=, =ContinuationSegments.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =continuation_restore_guards_interleaving.qnt=, =continuation_segments.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =chunk_restore_tail_marks_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/srfi/226/unwind.scm=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_continuation_restore_and_guards= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 8 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
+- *Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/srfi/226/unwind.scm=
 - *Tracked Entry Symbols*: =continuation=, =unwind=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/continuation-roots.inc= | =continuation= | =continuation_restore_and_guards= | =ContinuationRestoreGuardsLaws=, =MUTANT_CONTINUATION_RESTORE_AND_GUARDS_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Img["ContinuationSegments Image(slots, version, denv)"] -->|"copy_gate Acquired"| Restore["Bounded Chunk Restore (<=64 frames / <=512w)"]
+    Restore -->|"Reserve ___MSECTION_FUDGE"| Dest["Active Stack MSection"]
+    Restore -->|"satb_active_ != 0"| Shade["Shade ALL nframes Restored"]
+    Dest -->|"replaceImage"| Next["Monotonic version' > version"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=RestoreState=* (=ContinuationRestoreGuardsLaws.lean=): =(frozen : Bool, oversize : Bool, allocFailed : Bool, slot0Ready : Bool, slot1Ready : Bool, r0 : Nat, … (+5))=
+- *=Image=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat)=
+- *=View=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat, sharedHeap : Nat → Nat)=
+- *=RestoreOutcome=* (=ContinuationRestoreGuardsLaws.lean=): =pending / accepted / rejected=
+- *=RestoreAct=* (=ContinuationRestoreGuardsLaws.lean=): =freezeNormal / freezeOversize / prepareSlot0 / prepareSlot1 / sealAccept / sealReject / allocFail / denyMutation=
+- *=ImageHistory=* (=ContinuationSegments.lean=): =refl / update=
+- *Multi-Actor Quint State* (=continuation_restore_guards_interleaving.qnt=): =(frozen, oversize, alloc_failed, slot0_ready, slot1_ready, r0, r1, cap0, cap1, outcome) (+1 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=ContinuationRestoreGuardsLaws.lean=* (2 theorems): =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound=.
+- *=ContinuationSegments.lean=* (6 theorems): =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, =preparationPreservesSharedHeapIdentity=, =sameVersionAloneDoesNotCertifySlots=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ContinuationRestoreGuardsLaws.lean][=ContinuationRestoreGuardsLaws.lean=]] | =RestoreState=, =RestoreOutcome=, =RestoreAct= | *2*: =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound= |
+| [[file:lean/ContinuationSegments.lean][=ContinuationSegments.lean=]] | =Image=, =View=, =ImageHistory= | *6*: =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, (+2 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/continuation_restore_guards_interleaving.qnt][=continuation_restore_guards_interleaving.qnt=]] | 11: =frozen=, =oversize=, =alloc_failed=, (+8 more) | =freeze_normal=, =freeze_oversize=, =prepare_slot0=, =prepare_slot1=, (+5 more) | =inv_no_frozen_mutation=, =inv_accepted_bounds=, =invAll= · neg:3 |
+| [[file:quint/continuation_segments.qnt][=continuation_segments.qnt=]] | 1: =s= | =installPrompt=, =mismatchTag=, =chooseEscapeOnly=, =captureFull=, (+31 more) | =safe= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/chunk_restore_tail_marks_pso.c][=chunk_restore_tail_marks_pso.c=]] | sequential/bounds | 21 | =INJECT_BUG_CHUNK_OVERRUN=, =INJECT_BUG_IGNORE_FUDGE_ZONE=, =INJECT_BUG_REWIND_DURING_SATB=, =INJECT_BUG_SHADE_ONLY_TOP_FRAME=, =INJECT_BUG_TAIL_MARK_STACK_GROWTH=, (+1 more) |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design continuation-restore-and-guards verify

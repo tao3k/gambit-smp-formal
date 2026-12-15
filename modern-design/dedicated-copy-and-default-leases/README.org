@@ -1,37 +1,49 @@
-#+TITLE: Dedicated Copy & Default Leases
+#+TITLE: Dedicated Copy & Default Leases — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
-- *Domain ID*: =modern_dedicated_copy_and_default_leases=
-- *In-Scope Contracts*: =dedicated_copy_and_default_leases=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/dedicated-copy-and-default-leases/lean/DedicatedCopyLeasesLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/copy-planning.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =DedicatedCopyLeasesLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =dedicated_copy_leases_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/copy-planning.inc=, =lib/_mem/section-claim.inc=
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_dedicated_copy_and_default_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/copy-planning.inc=, =lib/_mem/section-claim.inc=
 - *Tracked Entry Symbols*: =copy=, =claim=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/copy-planning.inc= | =copy= | =dedicated_copy_and_default_leases= | =DedicatedCopyLeasesLaws=, =MUTANT_DEDICATED_COPY_AND_DEFAULT_LEASES_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=DedicatedCopyState=* (=DedicatedCopyLeasesLaws.lean=): =(totalCap : Nat, dedicatedBytes : Nat, freeBytes : Nat, leaseActive : Bool, bufferRetired : Bool)=
+- *=DefaultLeaseState=* (=DedicatedCopyLeasesLaws.lean=): =(defaultCap : Nat, activeLeases : Nat, fallbackMode : Bool)=
+- *=DedicatedCopyAct=* (=DedicatedCopyLeasesLaws.lean=): =acquireDedicated / releaseDedicated / retireBuffer=
+- *=DefaultLeaseAct=* (=DedicatedCopyLeasesLaws.lean=): =enableFallback / acquireDefault / releaseDefault / disableFallback=
+- *Multi-Actor Quint State* (=dedicated_copy_leases_interleaving.qnt=): =(lease_owner, dedicated_bytes, free_bytes, buffer_retired, default_leases, w1_pc, w2_pc, double_owner_bug)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=DedicatedCopyLeasesLaws.lean=* (2 theorems): =dedicated_copy_default_lease_product_trace_sound=, =dedicated_copy_registry_patch_preserves_certificate=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/DedicatedCopyLeasesLaws.lean][=DedicatedCopyLeasesLaws.lean=]] | =DedicatedCopyState=, =DefaultLeaseState=, =DedicatedCopyAct=, =DefaultLeaseAct= | *2*: =dedicated_copy_default_lease_product_trace_sound=, =dedicated_copy_registry_patch_preserves_certificate= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/dedicated_copy_leases_interleaving.qnt][=dedicated_copy_leases_interleaving.qnt=]] | 8: =lease_owner=, =dedicated_bytes=, =free_bytes=, (+5 more) | =w1_check=, =w1_claim=, =w1_release=, =w2_check=, (+6 more) | =inv_exclusive_owner=, =inv_capacity_conserved=, =inv_retire_drained=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design dedicated-copy-and-default-leases verify

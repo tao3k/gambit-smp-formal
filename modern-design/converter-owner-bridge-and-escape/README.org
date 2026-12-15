@@ -1,37 +1,49 @@
-#+TITLE: Converter Owner Bridge & Escape
+#+TITLE: Converter Owner Bridge & Escape — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_converter_owner_bridge_and_escape=
-- *In-Scope Contracts*: =converter_owner_bridge_and_escape=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/converter-owner-bridge-and-escape/lean/ConverterOwnerBridgeLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_c_intf/c-to-scm-foreign.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =ConverterOwnerBridgeLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =converter_owner_bridge_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_c_intf/c-to-scm-foreign.inc=, =lib/_c_intf/scm-to-c-foreign.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_converter_owner_bridge_and_escape= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_c_intf/c-to-scm-foreign.inc=, =lib/_c_intf/scm-to-c-foreign.inc=
 - *Tracked Entry Symbols*: =foreign=, =___release_foreign=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_c_intf/c-to-scm-foreign.inc= | =foreign= | =converter_owner_bridge_and_escape= | =ConverterOwnerBridgeLaws=, =MUTANT_CONVERTER_OWNER_BRIDGE_AND_ESCAPE_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=ConverterState=* (=ConverterOwnerBridgeLaws.lean=): =(epoch : Nat, active : Nat, borrowers : Nat, valid : Bool, finalSigned : Bool)=
+- *=OwnerClosureState=* (=ConverterOwnerBridgeLaws.lean=): =(epoch : Nat, closed : Bool, closeEpoch : Option Nat, valid : Bool)=
+- *=ConverterAct=* (=ConverterOwnerBridgeLaws.lean=): =enterActive / exitActive / addBorrower / releaseBorrower / signFinalUse=
+- *=OwnerClosureAct=* (=ConverterOwnerBridgeLaws.lean=): =closeLocal=
+- *Multi-Actor Quint State* (=converter_owner_bridge_interleaving.qnt=): =(active, borrowers, valid, final_signed, owner_closed, signed_with_borrower, closed_before_sign, reused_after_close)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=ConverterOwnerBridgeLaws.lean=* (2 theorems): =normal_cut_bridge_admits_exact_owner_closure=, =converter_owner_product_trace_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ConverterOwnerBridgeLaws.lean][=ConverterOwnerBridgeLaws.lean=]] | =ConverterState=, =OwnerClosureState=, =ConverterAct=, =OwnerClosureAct= | *2*: =normal_cut_bridge_admits_exact_owner_closure=, =converter_owner_product_trace_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/converter_owner_bridge_interleaving.qnt][=converter_owner_bridge_interleaving.qnt=]] | 8: =active=, =borrowers=, =valid=, (+5 more) | =enter_active=, =exit_active=, =add_borrower=, =release_borrower=, (+4 more) | =inv_bridge_safepoint_lock=, =inv_bridge_ownership_transfer=, =inv_owner_close_invalidates=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design converter-owner-bridge-and-escape verify

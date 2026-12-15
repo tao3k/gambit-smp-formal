@@ -1,39 +1,89 @@
-#+TITLE: VM Registry & Resize Transaction
+#+TITLE: VM Registry & Resize Transaction — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_vm_registry_and_resize_transaction=
-- *In-Scope Contracts*: =lock_free_vm_registry_gate_and_dekker_flush=, =per_vm_member_gate_shrink_exclusion=, =transactional_grow_rollback_and_parked_launch=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Unbounded capacity/refund invariants verified in VmRegistryResizeLaws.lean; multi-core grow/shrink + interrupt storm verified in smp_vm_lifecycle_resize_stress.scm.
-- *Control & Error Flow*: Rollback on thread_create/setup_pstate failure and reverse-stage abort_vm_setup verified in rollback_resize and test_vm_registry_resize.c.
-- *External Observers*: Lock-free vm_registry_gate and per-VM member_gate Dekker flushes verified under CBMC --mm pso and TSan/ASan+UBSan.
-- *Liveness & Bounded Progress*: Two-phase writer fence and Dekker pending-interrupt flush prevent reader starvation, signal deadlocks, and lost interrupts.
-- *Platform, Atomics & Startup*: Real modern-design sources bound via live FNV-64 digest in LeanPoo CodeBoundEntry and verified across GCC-16, G++-16 C++11, and Non-SMP.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =VmRegistryBackwardRefutation.lean=, =VmRegistryResizeLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =multivm_signal_and_drain.qnt=, =vm_registry.qnt=, =vm_registry_resize_interleaving.qnt=, =vm_resize_transaction.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =vm_registry_resize_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_setup/vm-registry.inc=, =lib/_setup/global-state-and-vm.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/pstate-vmstate-setup.inc=, =lib/_setup/program-setup.inc=, =lib/_mem/object-scanning.inc=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_vm_registry_and_resize_transaction= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 26 theorems) · Quint (4 specs) · CBMC PSO (1 harness, 14 asserts, 5 negative mutant toggles)
+- *Production Sources*: =lib/_setup/vm-registry.inc=, =lib/_setup/global-state-and-vm.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/pstate-vmstate-setup.inc=, =lib/_setup/program-setup.inc=, =lib/_mem/object-scanning.inc=
 - *Tracked Entry Symbols*: =vm_registry_interrupt=, =vm_members_raise_interrupt=, =vm_members_close=, =vm_members_open=, =rollback_resize=, =___vm_resize_pstate=, =___setup_vmstate=, =___cleanup_vmstate=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_setup/vm-registry.inc= | =vm_registry_interrupt= | =lock_free_vm_registry_gate_and_dekker_flush= | =VmRegistryBackwardRefutation=, =MUTANT_DROP_REGISTRY_FLUSH_DEKKER= |
+| =lib/_setup/vm-registry.inc= | =vm_members_close= | =per_vm_member_gate_shrink_exclusion= | =VmRegistryBackwardRefutation=, =MUTANT_DROP_MEMBER_GATE_CLOSE= |
+| =lib/_setup/interrupts-and-sync.inc= | =rollback_resize= | =transactional_grow_rollback_and_parked_launch= | =VmRegistryResizeLaws=, =VmRegistryBackwardRefutation=, =MUTANT_DROP_GROW_ROLLBACK=, =MUTANT_DROP_LAUNCH_GATE_PARK= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> Stable: processor_count = N
+    Stable --> Growing: ___vm_resize_pstate(M > N)
+    Growing --> Stable: Commit target_processor_count_=M
+    Growing --> Rollback: Alloc Fail at k -> Rollback Prefix [N..k)
+    Rollback --> Stable: Restore target_processor_count_=N
+    Stable --> Shrinking: ___vm_resize_pstate(M < N)
+    Shrinking --> TransferMem: Transfer still_objs_, rc_head_, wills to Survivor
+    TransferMem --> Stable: Free Departing pstates & Commit M
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=MemberGatePolicy=* (=VmRegistryBackwardRefutation.lean=): =(closeGateOnShrink : Bool, flushOnReopen : Bool)=
+- *=MemberGateState=* (=VmRegistryBackwardRefutation.lean=): =(gateClosed : Bool, readerActive : Bool, slotAlive : Bool, intrRaised : Bool, intrPending : Bool, intrDelivered : Bool, … (+3))=
+- *=GrowTxPolicy=* (=VmRegistryBackwardRefutation.lean=): =(parkChildBeforeCommit : Bool, cleanupOnRollback : Bool)=
+- *=GrowTxState=* (=VmRegistryBackwardRefutation.lean=): =(phase : GrowPhase, pstateInit : Bool, threadCreated : Bool, threadExited : Bool, launchState : LaunchState, enteredRunLoop : Bool, … (+2))=
+- *=MultiVmRegPolicy=* (=VmRegistryBackwardRefutation.lean=): =(drainRegistryReaders : Bool)=
+- *=MultiVmRegState=* (=VmRegistryBackwardRefutation.lean=): =(vm1Linked : Bool, vm1Alive : Bool, regWriterClosed : Bool, readerActive : Bool, signalPending : Bool, vm0Signaled : Bool, … (+1))=
+- *=VmResizeTxState=* (=VmRegistryResizeLaws.lean=): =(capacity : Nat, assigned : Nat, pending : Nat, resume : Nat, created : Nat, joined : Nat, … (+1))=
+- *=ProcessorShrinkActivity=* (=VmRegistryResizeLaws.lean=): =(hasCurrentThread : Bool, btqNonEmpty : Bool, toqNonEmpty : Bool, condvarWaiting : Bool, intrPending : Bool)=
+- *=IdleDeqState=* (=VmRegistryResizeLaws.lean=): =(linkedCount : Nat, idleCount : Nat)=
+- *=MemberGateAction=* (=VmRegistryBackwardRefutation.lean=): =readerBegin / readerDeliver / readerEnd / raiseWhenClosed / shrinkCloseGate / shrinkRetireSlot / shrinkReopenGate / observeQuiescent=
+- *=LaunchState=* (=VmRegistryBackwardRefutation.lean=): =parked / run / abort=
+- *=GrowPhase=* (=VmRegistryBackwardRefutation.lean=): =idle / preparing / aborted / committed=
+- *=GrowTxAction=* (=VmRegistryBackwardRefutation.lean=): =beginGrow / initPstate / createChildThread / childTryEnterRun / childExitOnAbort / failAndRollback / joinAndCleanup / commitAndRelease=
+- *=MultiVmRegAction=* (=VmRegistryBackwardRefutation.lean=): =readerBegin / readerDeliverEnd / signalParkClosed / vm1CloseRegistry / vm1UnlinkDestroyReopen=
+- *=VmResizeAct=* (=VmRegistryResizeLaws.lean=): =reservePair / assignFromPending / createWorker / joinWorker / refundPending=
+- *Multi-Actor Quint State* (=multivm_signal_and_drain.qnt=): =(vmPhase, vmInRegistry, regWriterClosed, regReaders, regPendingSignal, signalReaderActive, signalDeliveredTo, drainYields, uafDestroyedVmFault, lostSignalForLiveVm0Fault)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=VmRegistryBackwardRefutation.lean=): =memberGatePredecessors_sound=, =memberGateBadStates_violate_safe=, =safe_member_gate_backward_exhausted=, =safe_member_gate_not_budget_exceeded=, =mutant_drop_member_gate_close_refuted=, =mutant_drop_dekker_flush_refuted=, =legal_shrink_dekker_corner_reachable=, =growTxPredecessors_sound=, (+11 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=VmRegistryResizeLaws.lean=* (7 theorems): =consume_pair_preserves_covered=, =free_headroom_covers_resume_budget=, =stack_subdivision_covers_fudge=, =unknown_outcome_forbids_refund=, =vm_resize_tx_authorized_trace_sound=, =retireable_implies_no_live_threads=, (+1 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/VmRegistryBackwardRefutation.lean][=VmRegistryBackwardRefutation.lean=]] | =MemberGatePolicy=, =MemberGateState=, =GrowTxPolicy=, =GrowTxState=, (+7 more) | *19*: =memberGatePredecessors_sound=, =memberGateBadStates_violate_safe=, =safe_member_gate_backward_exhausted=, =safe_member_gate_not_budget_exceeded=, (+15 more) =[BackwardSearch]= |
+| [[file:lean/VmRegistryResizeLaws.lean][=VmRegistryResizeLaws.lean=]] | =VmResizeTxState=, =ProcessorShrinkActivity=, =IdleDeqState=, =VmResizeAct= | *7*: =consume_pair_preserves_covered=, =free_headroom_covers_resume_budget=, =stack_subdivision_covers_fudge=, =unknown_outcome_forbids_refund=, (+3 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/multivm_signal_and_drain.qnt][=multivm_signal_and_drain.qnt=]] | 10: =vmPhase=, =vmInRegistry=, =regWriterClosed=, (+7 more) | =signalBeginOpen=, =signalParkWhenClosed=, =signalDeliverAndEnd=, =vm1CloseRegistryGate=, (+3 more) | =inv_no_uaf_destroyed_vm=, =inv_destroyed_vm_unlinked=, =inv_pending_signal_flushed_when_open=, =invAll= |
+| [[file:quint/vm_registry.qnt][=vm_registry.qnt=]] | 1: =s= | =borrow=, =returnReader=, =acquire=, =release=, (+17 more) | =safe= |
+| [[file:quint/vm_registry_resize_interleaving.qnt][=vm_registry_resize_interleaving.qnt=]] | 6: =phase=, =assigned=, =pending_new=, (+3 more) | =reserve_grow=, =create_one_worker=, =publish_resize=, =creation_failed_rollback=, (+4 more) | =inv_capacity_floor_respected=, =inv_publish_requires_all_created=, =inv_refund_requires_quiescence=, =invAll= · neg:3 |
+| [[file:quint/vm_resize_transaction.qnt][=vm_resize_transaction.qnt=]] | 1: =s= | =request=, =collect=, =reserve=, =allocationFailure=, (+28 more) | =safe= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/vm_registry_resize_pso.c][=vm_registry_resize_pso.c=]] | 2 threads, 4 PSO fences, 11 atomic blocks | 14 | =MUTANT_DROP_GROW_ROLLBACK=, =MUTANT_DROP_LAUNCH_GATE_PARK=, =MUTANT_DROP_MEMBER_GATE_CLOSE=, =MUTANT_DROP_REGISTRY_FLUSH_DEKKER=, =MUTANT_DROP_SHRINK_MEM_TRANSFER= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design vm-registry-and-resize-transaction verify
+just modern-design vm-registry-and-resize-transaction verify-cbmc
+just modern-design vm-registry-and-resize-transaction verify-cbmc-mutants
 just modern-design vm-registry-and-resize-transaction verify-mutants
 #+end_src

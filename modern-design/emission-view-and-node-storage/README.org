@@ -1,37 +1,47 @@
-#+TITLE: Emission View & Node Storage
+#+TITLE: Emission View & Node Storage — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_emission_view_and_node_storage=
-- *In-Scope Contracts*: =emission_view_and_node_storage=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/emission-view-and-node-storage/lean/EmissionViewStorageLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/root-origins.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =EmissionViewStorageLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =emission_view_storage_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/root-origins.inc=, =lib/_mem/root-tasks.inc=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_emission_view_and_node_storage= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 1 theorem) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/root-origins.inc=, =lib/_mem/root-tasks.inc=
 - *Tracked Entry Symbols*: =root=, =task=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/root-origins.inc= | =root= | =emission_view_and_node_storage= | =EmissionViewStorageLaws=, =MUTANT_EMISSION_VIEW_AND_NODE_STORAGE_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=EmissionStorageState=* (=EmissionViewStorageLaws.lean=): =(capacity : Nat, writtenCursor : Nat, committedCursor : Nat, viewFrozen : Bool, activeReaders : Nat, authorityTransferred : Bool, … (+1))=
+- *=EmissionStorageAct=* (=EmissionViewStorageLaws.lean=): =emitBytes / commitWindow / freezeView / enterReader / exitReader / transferAuthority / reclaimStorage=
+- *Multi-Actor Quint State* (=emission_view_storage_interleaving.qnt=): =(readers, storage_reclaimed, reader_uaf_bug, written, committed, view_frozen, authority_transferred)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=EmissionViewStorageLaws.lean=* (1 theorems): =emission_view_storage_guard_mixin_trace_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/EmissionViewStorageLaws.lean][=EmissionViewStorageLaws.lean=]] | =EmissionStorageState=, =EmissionStorageAct= | *1*: =emission_view_storage_guard_mixin_trace_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/emission_view_storage_interleaving.qnt][=emission_view_storage_interleaving.qnt=]] | 7: =readers=, =storage_reclaimed=, =reader_uaf_bug=, (+4 more) | =reader_enter=, =reader_exit=, =reclaim_storage=, =stutter=, (+4 more) | =inv_reclaim_drained=, =inv_emission_window=, =inv_transfer_frozen=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design emission-view-and-node-storage verify

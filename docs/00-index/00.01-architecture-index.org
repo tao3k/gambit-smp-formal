@@ -19,7 +19,7 @@ live in each =modern-design/<domain>/README.org=.
 #+begin_src mermaid
 flowchart TB
     Root["docs/ (Johnny.Decimal Technical Reference)"]
-    A00["00-index (00.01 Architecture Index)"]
+    A00["00-index (00.01 Architecture Index, 00.02 Unified Runtime Spec)"]
     A10["10-verification-methodology (10.01 Four Engines, 10.02 Contract Closure)"]
     A20["20-memory-and-gc (20.01 Why Not STW, 20.02 Nursery & Barriers, 20.03 SATB/Immix/Sizing)"]
     A30["30-control-and-continuations (30.01 FrameSpec & Segments, 30.02 SRFI-226 & Effects)"]
@@ -37,6 +37,7 @@ flowchart TB
 | JD ID | Document | Technical Scope |
 |---|---|---|
 | =00.01= | [[file:00.01-architecture-index.org][00.01-architecture-index.org]] | Johnny.Decimal index, audience, and structural rules |
+| =00.02= | [[file:00.02-unified-runtime-architecture.org][00.02-unified-runtime-architecture.org]] | Unified end-to-end runtime architecture: topology, ABI/header bit layouts, cross-component cut matrix, global lock-order & PSO fence lattice |
 | =10.01= | [[file:../10-verification-methodology/10.01-zero-mirror-four-engines.org][10.01-zero-mirror-four-engines.org]] | Zero-Mirror 4-engine division (Lean 4 + LeanPoo, Quint Loader/TLC/Apalache, CBMC PSO, Premises) |
 | =10.02= | [[file:../10-verification-methodology/10.02-cross-layer-contract-closure.org][10.02-cross-layer-contract-closure.org]] | Whole-codebase premises (=p0=–=p11=), 6-layer =p12= Assume-Guarantee DAG, anti-gap gates, red-team non-vacuity |
 | =20.01= | [[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01-why-not-stw-copying.org]] | Why Gambit's sectioned-semispace STW copying GC hits an SMP wall; why read barriers (LVB/Brooks) and G1 dual barriers are rejected |

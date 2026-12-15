@@ -1,37 +1,47 @@
-#+TITLE: Catcher Settlement & Escrow
+#+TITLE: Catcher Settlement & Escrow — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_catcher_settlement_and_escrow=
-- *In-Scope Contracts*: =catcher_settlement_and_escrow=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/catcher-settlement-and-escrow/lean/CatcherSettlementAndEscrowLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/copy-reservations.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =CatcherSettlementAndEscrowLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =catcher_settlement_escrow_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/copy-reservations.inc=, =lib/_mem/copy-planning.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_catcher_settlement_and_escrow= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/copy-reservations.inc=, =lib/_mem/copy-planning.inc=
 - *Tracked Entry Symbols*: =copy=, =section=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/copy-reservations.inc= | =copy= | =catcher_settlement_and_escrow= | =CatcherSettlementAndEscrowLaws=, =MUTANT_CATCHER_SETTLEMENT_AND_ESCROW_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=CatcherEscrowState=* (=CatcherSettlementAndEscrowLaws.lean=): =(innerRefs : Nat, outerRefs : Nat, rootAdmissionOpen : Bool, rootsRetired : Bool, graceAcked : Bool, descriptorLive : Bool)=
+- *=CatcherAct=* (=CatcherSettlementAndEscrowLaws.lean=): =decInner / decOuter / closeAdmission / retireRoots / ackGrace / retireDescriptor=
+- *Multi-Actor Quint State* (=catcher_settlement_escrow_interleaving.qnt=): =(admission_open, roots_retired, grace_acked, descriptor_live, premature_descriptor_retire, roots_retired_while_open, inner_refs, outer_refs, outer_before_inner)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=CatcherSettlementAndEscrowLaws.lean=* (3 theorems): =catcher_descriptor_requires_grace_and_zero_refs=, =catcher_escrow_authorized_trace_sound=, =catcher_escrow_registry_patch_preserves=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/CatcherSettlementAndEscrowLaws.lean][=CatcherSettlementAndEscrowLaws.lean=]] | =CatcherEscrowState=, =CatcherAct= | *3*: =catcher_descriptor_requires_grace_and_zero_refs=, =catcher_escrow_authorized_trace_sound=, =catcher_escrow_registry_patch_preserves= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/catcher_settlement_escrow_interleaving.qnt][=catcher_settlement_escrow_interleaving.qnt=]] | 9: =admission_open=, =roots_retired=, =grace_acked=, (+6 more) | =close_root_admission=, =retire_roots=, =ack_descriptor_grace=, =retire_descriptor=, (+3 more) | =inv_escrow_grace=, =inv_release_order=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design catcher-settlement-and-escrow verify

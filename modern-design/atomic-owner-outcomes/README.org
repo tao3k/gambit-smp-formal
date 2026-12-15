@@ -1,37 +1,46 @@
-#+TITLE: Atomic Owner Outcomes
+#+TITLE: Atomic Owner Outcomes — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_atomic_owner_outcomes=
-- *In-Scope Contracts*: =atomic_owner_outcomes=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/atomic-owner-outcomes/lean/AtomicOwnerOutcomeLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/lifecycle.h.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =AtomicOwnerOutcomeLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =atomic_owner_claim_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/lifecycle.h=, =lib/_conc/futex.h=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_atomic_owner_outcomes= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/lifecycle.h=, =lib/_conc/futex.h=
 - *Tracked Entry Symbols*: =___lifecycle_cas=, =___conc_futex_mutex_lock=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/lifecycle.h= | =___lifecycle_cas= | =atomic_owner_outcomes= | =AtomicOwnerOutcomeLaws=, =MUTANT_ATOMIC_OWNER_OUTCOMES_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=AtomicOutcome=* (=AtomicOwnerOutcomeLaws.lean=): =(exchanged : Bool, observed : Int)=
+- *Multi-Actor Quint State* (=atomic_owner_claim_interleaving.qnt=): =(activation_word, parent_holds_custody, claim_winner, active_claimants, current_epoch, observer_floor, w1_commit_epoch, w2_commit_epoch, orphaned_parent_custody, dual_claim_violation) (+1 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=AtomicOwnerOutcomeLaws.lean=* (5 theorems): =native_vs_legacy_strong_cas_agree=, =legacy_refines_strong_and_weak_cas=, =observation_floor_monotone_rejects_stale=, =single_winner_claim_exclusive=, =atomic_owner_registry_patch_preserves=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/AtomicOwnerOutcomeLaws.lean][=AtomicOwnerOutcomeLaws.lean=]] | =AtomicOutcome= | *5*: =native_vs_legacy_strong_cas_agree=, =legacy_refines_strong_and_weak_cas=, =observation_floor_monotone_rejects_stale=, =single_winner_claim_exclusive=, (+1 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/atomic_owner_claim_interleaving.qnt][=atomic_owner_claim_interleaving.qnt=]] | 11: =activation_word=, =parent_holds_custody=, =claim_winner=, (+8 more) | =parent_activate=, =worker_weak_cas_spurious_fail=, =w1_claim=, =w2_claim=, (+2 more) | =inv_custody=, =inv_single_claim=, =inv_ownership_trait=, =inv_floor= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design atomic-owner-outcomes verify

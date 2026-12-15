@@ -1,37 +1,49 @@
-#+TITLE: Callback Producer & Carry
+#+TITLE: Callback Producer & Carry — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_callback_producer_and_carry=
-- *In-Scope Contracts*: =callback_producer_and_carry=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/callback-producer-and-carry/lean/CallbackProducerCarryLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_setup/c-call-handler.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =CallbackProducerCarryLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =callback_producer_carry_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_setup/c-call-handler.inc=, =lib/_c_intf/sfun-entry.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_callback_producer_and_carry= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_setup/c-call-handler.inc=, =lib/_c_intf/sfun-entry.inc=
 - *Tracked Entry Symbols*: =c_call=, =sfun=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_setup/c-call-handler.inc= | =c_call= | =callback_producer_and_carry= | =CallbackProducerCarryLaws=, =MUTANT_CALLBACK_PRODUCER_AND_CARRY_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=ProducerState=* (=CallbackProducerCarryLaws.lean=): =(rootsOpen : Bool, pendingChildren : Nat, sealed : Bool, resultPublished : Bool)=
+- *=CarryReleaseState=* (=CallbackProducerCarryLaws.lean=): =(carryPins : Nat, releaseSettled : Bool, domainRetired : Bool)=
+- *=ProducerAct=* (=CallbackProducerCarryLaws.lean=): =dispatchChild / childLanded / closeRoots / sealProducer / publishResult=
+- *=CarryAct=* (=CallbackProducerCarryLaws.lean=): =addPin / dropPin / settleRelease / retireDomain=
+- *Multi-Actor Quint State* (=callback_producer_carry_interleaving.qnt=): =(roots_open, pending_children, sealed, result_published, release_settled, domain_retired)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=CallbackProducerCarryLaws.lean=* (3 theorems): =producer_seal_and_publish_sound=, =carry_retire_requires_zero_pins_and_settlement=, =callback_producer_carry_product_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/CallbackProducerCarryLaws.lean][=CallbackProducerCarryLaws.lean=]] | =ProducerState=, =CarryReleaseState=, =ProducerAct=, =CarryAct= | *3*: =producer_seal_and_publish_sound=, =carry_retire_requires_zero_pins_and_settlement=, =callback_producer_carry_product_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/callback_producer_carry_interleaving.qnt][=callback_producer_carry_interleaving.qnt=]] | 6: =roots_open=, =pending_children=, =sealed=, (+3 more) | =dispatch_child=, =child_landed=, =close_roots=, =seal_producer=, (+4 more) | =inv_seal_requires_quiescent_children=, =inv_publish_requires_seal=, =inv_retire_requires_release_settlement=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design callback-producer-and-carry verify

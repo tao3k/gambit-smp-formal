@@ -1,42 +1,86 @@
-#+TITLE: Concurrent Major
+#+TITLE: Concurrent Major — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
-- *Domain ID*: =concurrent_major_satb=
-- *In-Scope Contracts*: =parallel_clear=, =parallel_sweep_prep=, =remark_boundary=, =root_seeding=, =snapshot_boundary=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Unbounded object graph reachability preservation under SATB barriers and parallel mark/sweep in Lean 4 + Quint.
-- *Control & Error Flow*: SATB buffer overflow falls back to complete remark drain without losing reachable snapshot edges.
-- *External Observers*: Weak tables/wills are cleared atomically at STW Remark before non-moving sweep prevents resurrection UAF.
-- *Liveness & Bounded Progress*: Work-stealing mark drain strictly decreases termination measure and never stalls on parked FFI cores.
-- *Platform, Atomics & Startup*: Verified under weak-memory PSO (cbmc --mm pso) with SATB read/write barriers and local mark buffer flushes.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =ConcurrentMajorBackwardRefutation.lean=, =ConcurrentMajorSatbAndHandshake.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =concurrent_major_satb_contracts.qnt=, =concurrent_major_satb_cycle.qnt=, =major_remark_chez_quiescence_smp.qnt=, =quiescence_root_guard_and_fused_park_switch_smp.qnt=, =satb_watermark_fused_direct_switch_smp.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =concurrent_major_satb_cbmc.c=, =dual_bloom_satb_young_scan_card_pso.c=, =single_source_mature_bloom_satb_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/concurrent-major.inc=
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =concurrent_major_satb= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 13 theorems) · Quint (5 specs) · CBMC PSO (3 harnesses, 67 asserts, 18 negative mutant toggles)
+- *Production Sources*: =lib/_mem/concurrent-major.inc=
 - *Tracked Entry Symbols*: =major_sweep_nm=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_begin= | =snapshot_boundary= | =satb_preserves_reachability=, =safe_start_initial_mark= |
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_clear_parallel= | =parallel_clear= | =satb_preserves_reachability= |
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_seed_static_dirty_parallel= | =root_seeding= | =satb_preserves_reachability= |
+| =lib/_mem/concurrent-major.inc= | =major_remark_phase_b_coord= | =remark_boundary= | =safe_remark_drain_to_sweep=, =MUTANT_SKIP_WEAK_CLEAR= |
+| =lib/_mem/concurrent-major.inc= | =major_remark_phase_c_parallel= | =parallel_sweep_prep= | =safe_sweep_step= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> MAJOR_IDLE
+    MAJOR_IDLE --> INITIAL_MARK: Minor STW Piggyback (satb_active_=1)
+    INITIAL_MARK --> CONCURRENT_MARK: Mutator & Idle-Core 32K Slices + 128-Entry Local Buf
+    CONCURRENT_MARK --> REMARK_RA: Global/Local Mark Stacks Drained
+    REMARK_RA --> REMARK_RB: Parallel SATB Flush + Single-Word Inflight Quiescence
+    REMARK_RB --> SWEEP_RC: Overflow Recovery, Wills & Weak Tables Cleared, Disarm SATB
+    SWEEP_RC --> FINAL_RD: Parallel i%W Leaf Filler Coalesce & Immix Hole Discovery
+    FINAL_RD --> MAJOR_IDLE: Unlink 100%-Dead Sections & MemBalancer Update
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=MajorState=* (=ConcurrentMajorBackwardRefutation.lean=): =(cycleActive : Bool, edgeLive : Bool, objMarked : Bool, satbQueued : Bool, remarkDone : Bool, lineSwept : Bool, … (+1))=
+- *=HandshakeState=* (=ConcurrentMajorSatbAndHandshake.lean=): =(pState : Proc → ProcState, reqEpoch : Nat, ackEpoch : Proc → Nat, coordScanning : Proc → Bool)=
+- *=MajorAct=* (=ConcurrentMajorBackwardRefutation.lean=): =startMajorCycle / mutatorOverwriteSafe / drainSatbQueue / markFromRoot / remarkCutSafe / immixSweepSafe / badOverwriteSkipSatb / badSweepBeforeRemark / … (+1)=
+- *=ProcState=* (=ConcurrentMajorSatbAndHandshake.lean=): =running / safeFFI / inHandshake=
+- *=Color=* (=ConcurrentMajorSatbAndHandshake.lean=): =white / grey / black=
+- *=Reachable=* (=ConcurrentMajorSatbAndHandshake.lean=): =root / step=
+- *Multi-Actor Quint State* (=concurrent_major_satb_contracts.qnt=): =(phase, color, line_live, edge_a, edge_b, satb_buf, satb_overflow, local_mark_buf, mark_stack, idle_core_mark_count) (+19 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=ConcurrentMajorBackwardRefutation.lean=): =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, =major_remark_skip_drain_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=ConcurrentMajorSatbAndHandshake.lean=* (8 theorems): =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, =satb_preserves_reachability=, =drc_zero_unreachable_safe=, (+2 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ConcurrentMajorBackwardRefutation.lean][=ConcurrentMajorBackwardRefutation.lean=]] | =MajorState=, =MajorAct= | *5*: =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, (+1 more) =[BackwardSearch]= |
+| [[file:lean/ConcurrentMajorSatbAndHandshake.lean][=ConcurrentMajorSatbAndHandshake.lean=]] | =HandshakeState=, =ProcState=, =Color=, =Reachable= | *8*: =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, (+4 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/concurrent_major_satb_contracts.qnt][=concurrent_major_satb_contracts.qnt=]] | 29: =phase=, =color=, =line_live=, (+26 more) | =safe_start_initial_mark=, =safe_concurrent_mark_step=, =safe_spill_local_mark_buf=, =safe_idle_core_cooperative_mark=, (+28 more) | =inv_satb_no_live_freed=, =inv_satb_mark_sweep_no_bugs=, =inv_weak_ffi_immix_clean=, =inv_interrupt_dekker_no_lost_wake= · neg:13 |
+| [[file:quint/concurrent_major_satb_cycle.qnt][=concurrent_major_satb_cycle.qnt=]] | 1: =s= | =safeStartInitialMark=, =safeConcurrentMarkStep=, =safeSpillLocalMarkBuf=, =safeIdleCoreCooperativeMark=, (+25 more) | =safe=, =inv= |
+| [[file:quint/major_remark_chez_quiescence_smp.qnt][=major_remark_chez_quiescence_smp.qnt=]] | 8: =wState=, =localWork=, =inboxes=, (+5 more) | =workRouteRemote=, =workPushMarkStack=, =workScanLeaf=, =workDrainOwnInbox=, (+10 more) | =invExactInflightConservation=, =invNoPrematureExit=, =invNoOrphanedInboxLivelock=, =invDrainableProgress= |
+| [[file:quint/quiescence_root_guard_and_fused_park_switch_smp.qnt][=quiescence_root_guard_and_fused_park_switch_smp.qnt=]] | 17: =rootDone=, =rootCompleted=, =detachedSpawned=, (+14 more) | =spawnDetached=, =finishRoot=, =finishDetached=, =checkQuiescent=, (+6 more) | =inv_no_premature_quiescence=, =inv_fk_disjoint=, =inv_no_lost_wakeup=, =inv_nursery_bounded= |
+| [[file:quint/satb_watermark_fused_direct_switch_smp.qnt][=satb_watermark_fused_direct_switch_smp.qnt=]] | 14: =satbActive=, =satbBufYoung=, =satbBufMature=, (+11 more) | =startSatbMajor=, =fusedSendDirectHandoff=, =fusedParkRecvDirectSwitch=, =concurrentSatbDrain=, (+1 more) | =anyNonYoung=, =invNoLostMatureObject=, =invNoYoungDerefInSatb=, =invNoDanglingFkPointer= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/concurrent_major_satb_cbmc.c][=concurrent_major_satb_cbmc.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
+| [[file:cbmc/dual_bloom_satb_young_scan_card_pso.c][=dual_bloom_satb_young_scan_card_pso.c=]] | 2 threads, 2 PSO fences | 27 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/single_source_mature_bloom_satb_pso.c][=single_source_mature_bloom_satb_pso.c=]] | 2 threads, 2 PSO fences | 35 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design concurrent-major verify
-just modern-design concurrent-major verify-lean
 just modern-design concurrent-major verify-quint-loaded
 just modern-design concurrent-major verify-cbmc
+just modern-design concurrent-major verify-cbmc-mutants
 just modern-design concurrent-major verify-mutants
 #+end_src

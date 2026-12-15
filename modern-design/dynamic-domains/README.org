@@ -1,42 +1,57 @@
-#+TITLE: Dynamic Domains
+#+TITLE: Dynamic Domains — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =dynamic_vm_domains=
-- *In-Scope Contracts*: =dynamic_capacity_calc=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Eliminates compile-time 64-core ceiling; scales dynamically up to 65,536 processors with O(live) adaptive GC copy workers.
-- *Control & Error Flow*: Overflow-checked contiguous slot storage guarantees zero leaked blocks on mid-constructor OOM rollback.
-- *External Observers*: Exclusive sync_targets custody under RUNNING state prevents concurrent overwrite during interrupt delivery.
-- *Liveness & Bounded Progress*: Idle multi-core VMs size down to 1 copy worker while heavy heaps scale up to full active processor count.
-- *Platform, Atomics & Startup*: 16-byte and 64-byte cacheline alignment proved for arbitrary core counts and hardware topologies.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =DynamicVmDomainsAndPacing.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =dynamic_vm_domains_contracts.qnt=, =dynamic_vm_domains_lifecycle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =dynamic_vm_domains_cbmc.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_setup/vm-registry.inc=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =dynamic_vm_domains= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 19 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 20 asserts, 1 negative mutant toggle)
+- *Production Sources*: =lib/_setup/vm-registry.inc=
 - *Tracked Entry Symbols*: =vm_compute_processor_capacity=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_setup/vm-registry.inc= | =<file-scope>= | =dynamic_capacity_calc= | =processor_capacity_bounds=, =processor_capacity_covers_explicit_request=, =vmComputeCapacity= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *Quint State Tuple* (=dynamic_vm_domains_contracts.qnt=): =(vm_state : str, slot_capacity : int, participants : int, live_allocs : int, snapshot_heap_live : bool, snapshot_shard_cap : int, oom_leak_bug : bool, snapshot_oob_bug : bool)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=DynamicVmDomainsAndPacing.lean=* (19 theorems): =align16_ge=, =align16_mod_zero=, =slice_disjoint_and_monotone=, =oom_rollback_zero_leak=, =snapshot_capacity_covers_all_participants=, =clampRange_bounds=, (+13 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/DynamicVmDomainsAndPacing.lean][=DynamicVmDomainsAndPacing.lean=]] | — | *19*: =align16_ge=, =align16_mod_zero=, =slice_disjoint_and_monotone=, =oom_rollback_zero_leak=, (+15 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/dynamic_vm_domains_contracts.qnt][=dynamic_vm_domains_contracts.qnt=]] | 30: =vm_state=, =slot_capacity=, =participants=, (+27 more) | =vm_create_success=, =vm_create_fail_rollback=, =vm_dispose=, =globals_snapshot_begin=, (+15 more) | =inv_vm_table_lifecycle=, =inv_sync_targets_custody=, =inv_adaptive_copy_workers=, =invAll= · neg:9 |
+| [[file:quint/dynamic_vm_domains_lifecycle.qnt][=dynamic_vm_domains_lifecycle.qnt=]] | 1: =s= | =vmCreateSuccess=, =vmCreateFailRollback=, =vmDispose=, =globalsSnapshotBegin=, (+14 more) | =safe=, =inv= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/dynamic_vm_domains_cbmc.c][=dynamic_vm_domains_cbmc.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 20 | =USE_RUNNING_STATE_GATE=0= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design dynamic-domains verify
-just modern-design dynamic-domains verify-lean
 just modern-design dynamic-domains verify-quint-loaded
 just modern-design dynamic-domains verify-cbmc
+just modern-design dynamic-domains verify-cbmc-mutants
 just modern-design dynamic-domains verify-mutants
 #+end_src

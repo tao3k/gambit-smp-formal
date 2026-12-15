@@ -1,37 +1,47 @@
-#+TITLE: Bootstrap & Startup Capacity
+#+TITLE: Bootstrap & Startup Capacity — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_bootstrap_and_startup_capacity=
-- *In-Scope Contracts*: =bootstrap_and_startup_capacity=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/bootstrap-and-startup-capacity/lean/BootstrapStartupCapacityLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/startup-reservation.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =BootstrapStartupCapacityLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =bootstrap_startup_capacity_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/startup-reservation.inc=, =lib/_setup/program-setup.inc=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_bootstrap_and_startup_capacity= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/startup-reservation.inc=, =lib/_setup/program-setup.inc=
 - *Tracked Entry Symbols*: =startup=, =setup=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/startup-reservation.inc= | =startup= | =bootstrap_and_startup_capacity= | =BootstrapStartupCapacityLaws=, =MUTANT_BOOTSTRAP_AND_STARTUP_CAPACITY_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=StartupCapacityState=* (=BootstrapStartupCapacityLaws.lean=): =(active : Nat, target : Nat, assigned : Nat, resume : Nat, capacity : Nat, granted : Bool, … (+4))=
+- *=StartupCapacityAct=* (=BootstrapStartupCapacityLaws.lean=): =addCapacity / requestTarget / markUnknown / resolveUnknown / grantPlan / coverClass / markSelfBuilt=
+- *Multi-Actor Quint State* (=bootstrap_startup_capacity_interleaving.qnt=): =(covered, self_built, active, target, assigned, resume, capacity, granted, unknown)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=BootstrapStartupCapacityLaws.lean=* (2 theorems): =startup_capacity_guard_mixin_compose_sound=, =startup_capacity_authorized_trace_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/BootstrapStartupCapacityLaws.lean][=BootstrapStartupCapacityLaws.lean=]] | =StartupCapacityState=, =StartupCapacityAct= | *2*: =startup_capacity_guard_mixin_compose_sound=, =startup_capacity_authorized_trace_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/bootstrap_startup_capacity_interleaving.qnt][=bootstrap_startup_capacity_interleaving.qnt=]] | 9: =covered=, =self_built=, =active=, (+6 more) | =cover_class=, =promote_self_built=, =stutter=, =add_capacity=, (+3 more) | =inv_self_built_coverage=, =inv_grant_capacity=, =inv_grant_known=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design bootstrap-and-startup-capacity verify

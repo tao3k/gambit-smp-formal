@@ -1,42 +1,119 @@
-#+TITLE: Fiber Channels
+#+TITLE: Fiber Channels — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
-- *Domain ID*: =modern_fiber_channels_and_select=
-- *In-Scope Contracts*: =mpmc_ring_and_waiter_bit=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-channel 4-way select, Vyukov MPMC rings, and broadcast rings under high fanout.
-- *Control & Error Flow*: Channel close and cancellation wake every cross-scheduler waiter without leaks.
-- *External Observers*: No lost message, duplicate delivery, or missed close notification.
-- *Liveness & Bounded Progress*: Zero-OFD select fast-path with Dekker waiter-bit handoff.
-- *Platform, Atomics & Startup*: Weak-memory Dekker protocol verified by fiber_channels_dekker_cbmc.c.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =FiberChannelsAndSyncPrimitives.lean=, =FiberDirectExchangeAndRateLimitRefinement.lean=, =FiberP108Ch4BroadcastZeroOfdProof.lean=, =FiberSpscChannelAndTickerRefinement.lean=, =FiberUnboundedChannelAndTimedAwaitRefinement.lean=, =FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=, =FiberWaitfreeSpscAndPoolRefinement.lean=, =FiberWaitfreeWatchBroadcastRefinement.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =fiber_channel_close_and_cross_sched_wake.qnt=, =fiber_channel_dekker_cross_sched_and_nursery_close.qnt=, =fiber_channel_waiter_bit.qnt=, =fiber_channel_waiter_bit_poo_ext.qnt=, =fiber_direct_exchange_and_ratelimit_smp.qnt=, =fiber_p108_ch4_broadcast_zero_ofd.qnt=, =fiber_select_multichannel.qnt=, =fiber_select_task_promise_latch_joinset.qnt=, =fiber_select_watch_broadcast_cancel_token.qnt=, =fiber_spsc_channel_and_ticker_smp.qnt=, =fiber_unbounded_channel_and_timed_await_smp.qnt=, =fiber_unbounded_recv_batch_pool_timeout_cancel_scope_smp.qnt=, =fiber_waitfree_spsc_and_pool_smp.qnt=, =fiber_waitfree_watch_broadcast_smp.qnt=, =fiber_watch_and_broadcast.qnt=, =vyukov_batch_channel.qnt=, =vyukov_mpmc_channel_and_fk_pool.qnt=, =vyukov_mpmc_channel_poo_ext.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =fiber_channels_dekker_cbmc.c=, =fiber_direct_exchange_and_ratelimit_pso.c=, =fiber_p108_ch4_broadcast_zero_ofd_pso.c=, =fiber_spsc_channel_and_ticker_pso.c=, =fiber_unbounded_channel_and_timed_await_pso.c=, =fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c=, =fiber_waitfree_spsc_and_pool_pso.c=, =fiber_waitfree_watch_broadcast_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_fiber_channels_and_select= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (8 modules, 66 theorems) · Quint (18 specs) · CBMC PSO (8 harnesses, 53 asserts, 28 negative mutant toggles)
+- *Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
 - *Tracked Entry Symbols*: =channel=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/gambit/fiber/channel-ring.scm= | =vyukov_mpmc= | =mpmc_ring_and_waiter_bit= | =fiber_channel_waiter_bit=, =MUTANT_DROP_CHANNEL_WAITER_BIT_DEKKER= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Vyukov["Bounded Vyukov MPMC (Per-Slot seq == pos)"] --> Waiter["Unified 5-State Waiter Kernel"]
+    SPSC["Zero-seq[] Cached-Index SPSC"] --> Waiter
+    Unb["Lock-Free Chunked Unbounded MPMC"] --> Waiter
+    Watch["Wait-Free Watch & Zero-OFD Broadcast"] --> Select["Fair / Biased fiber-select"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=DualSched=* (=FiberChannelsAndSyncPrimitives.lean=): =(spawnedA : Nat, completedA : Nat, spawnedB : Nat, completedB : Nat)=
+- *=WatchState=* (=FiberChannelsAndSyncPrimitives.lean=): =(ver : Nat, closed : Bool, seen : Nat, gotEof : Bool)=
+- *=BroadcastState=* (=FiberChannelsAndSyncPrimitives.lean=): =(cap : Nat, tail : Nat, closed : Bool, next : Nat, delivered : Nat, lagged : Nat, … (+1))=
+- *=RwState=* (=FiberChannelsAndSyncPrimitives.lean=): =(readers : Nat, writer : Bool, readWaiters : Nat, writeWaiters : Nat)=
+- *=RaceState=* (=FiberChannelsAndSyncPrimitives.lean=): =(won : Bool, winners : Nat, cancelled : Bool)=
+- *=FEntry=* (=FiberP108Ch4BroadcastZeroOfdProof.lean=): =(roundId : Nat, state : Ch4State, hasFk : Bool, metaWord : Nat)=
+- *=FbcTimedEntry=* (=FiberP108Ch4BroadcastZeroOfdProof.lean=): =(est : TimedEst, hasFk : Bool, hasTnode : Bool, wakeCount : Nat)=
+- *=PoolState=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =(closed : Bool, pending : Nat, qLen : Nat, qCap : Nat, qClosed : Bool, submitted : Nat, … (+2))=
+- *=ScopeState=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =(exited : Bool, parentCancelled : Bool, childAttached : Bool, childCancelled : Bool, timer : TimerSt)=
+- *=SchedId=* (=FiberChannelsAndSyncPrimitives.lean=): =A / B=
+- *=ScOrder=* (=FiberChannelsAndSyncPrimitives.lean=): =senderFirst / recvFirst=
+- *=UnbufQueue=* (=FiberChannelsAndSyncPrimitives.lean=): =empty / hasSender=
+- *=NurseryState=* (=FiberChannelsAndSyncPrimitives.lean=): =live / cancelled / closed=
+- *=Ch4State=* (=FiberP108Ch4BroadcastZeroOfdProof.lean=): =arming / parked / claimed / aborted=
+- *=TimedEst=* (=FiberP108Ch4BroadcastZeroOfdProof.lean=): =arming / parked / woken / earlyWoken / timedOut=
+- *=ScOrder=* (=FiberUnboundedChannelAndTimedAwaitRefinement.lean=): =producerFirst / consumerFirst=
+- *=Est=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =arming=
+- *=TimerSt=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =unarmed=
+- *Multi-Actor Quint State* (=fiber_channel_close_and_cross_sched_wake.qnt=): =(rkParked, rkOwner, schedAReady, schedBReady, badNullCtxCrash, badCrossSchedSteal, chClosed, bufCount, rxFastOccupied, txFastOccupied) (+6 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=FiberChannelsAndSyncPrimitives.lean=* (15 theorems): =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, =parker_dekker_seq_cst_no_missed_work=, =watch_send_preserves_wf=, (+9 more).
+- *=FiberDirectExchangeAndRateLimitRefinement.lean=* (5 theorems): =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, =rate_limiter_token_bounds=.
+- *=FiberP108Ch4BroadcastZeroOfdProof.lean=* (14 theorems): =meta_pack_roundtrip=, =meta_set_armed_preserves_immutable=, =meta_clear_armed_preserves_immutable=, =meta_fresh_clone_zeroes_armed_preserves_dmask_flags=, =anti_aba_round_isolation=, =pre_publish_linearizability_ch4=, (+8 more).
+- *=FiberSpscChannelAndTickerRefinement.lean=* (5 theorems): =cached_head_lower_bound_safety=, =cached_tail_upper_bound_safety=, =spsc_batch_bounds_preserved=, =spsc_close_zero_inflight=, =ticker_bounded_non_accumulating=.
+- *=FiberUnboundedChannelAndTimedAwaitRefinement.lean=* (5 theorems): =uch_admitted_conservation=, =uch_eof_implies_all_admitted_delivered=, =uch_dekker_no_lost_wakeup=, =timed_entry_unique_wake=, =stale_waiter_cleanup=.
+- *=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=* (12 theorems): =claim_then_timeout_zero_extra_wake=, =timeout_then_claim_zero_extra_wake=, =early_wake_then_timeout_zero_wake=, =uch_batch_conservation=, =uch_eof_implies_all_admitted_drained=, =pool_init_inv=, (+6 more).
+- (+2 additional Lean modules proving 10 theorems; see table below.)
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/FiberChannelsAndSyncPrimitives.lean][=FiberChannelsAndSyncPrimitives.lean=]] | =DualSched=, =WatchState=, =BroadcastState=, =RwState=, (+5 more) | *15*: =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, (+11 more) |
+| [[file:lean/FiberDirectExchangeAndRateLimitRefinement.lean][=FiberDirectExchangeAndRateLimitRefinement.lean=]] | — | *5*: =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, (+1 more) |
+| [[file:lean/FiberP108Ch4BroadcastZeroOfdProof.lean][=FiberP108Ch4BroadcastZeroOfdProof.lean=]] | =FEntry=, =FbcTimedEntry=, =Ch4State=, =TimedEst= | *14*: =meta_pack_roundtrip=, =meta_set_armed_preserves_immutable=, =meta_clear_armed_preserves_immutable=, =meta_fresh_clone_zeroes_armed_preserves_dmask_flags=, (+10 more) |
+| [[file:lean/FiberSpscChannelAndTickerRefinement.lean][=FiberSpscChannelAndTickerRefinement.lean=]] | — | *5*: =cached_head_lower_bound_safety=, =cached_tail_upper_bound_safety=, =spsc_batch_bounds_preserved=, =spsc_close_zero_inflight=, (+1 more) |
+| [[file:lean/FiberUnboundedChannelAndTimedAwaitRefinement.lean][=FiberUnboundedChannelAndTimedAwaitRefinement.lean=]] | =ScOrder= | *5*: =uch_admitted_conservation=, =uch_eof_implies_all_admitted_delivered=, =uch_dekker_no_lost_wakeup=, =timed_entry_unique_wake=, (+1 more) |
+| [[file:lean/FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean][=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=]] | =PoolState=, =ScopeState=, =Est=, =TimerSt= | *12*: =claim_then_timeout_zero_extra_wake=, =timeout_then_claim_zero_extra_wake=, =early_wake_then_timeout_zero_wake=, =uch_batch_conservation=, (+8 more) |
+| [[file:lean/FiberWaitfreeSpscAndPoolRefinement.lean][=FiberWaitfreeSpscAndPoolRefinement.lean=]] | — | *5*: =ldadd_spsc_head_preserves_tx_wait_bit=, =ldadd_spsc_batch_preserves_tx_wait_bit=, =deferred_spawn_wake_zero_strand=, =fiber_pool_exact_job_conservation=, (+1 more) |
+| [[file:lean/FiberWaitfreeWatchBroadcastRefinement.lean][=FiberWaitfreeWatchBroadcastRefinement.lean=]] | — | *5*: =watch_snapshot_no_torn_read=, =watch_state_bit_encoding=, =broadcast_pow2_ring_no_aliasing=, =broadcast_len_bounded=, (+1 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/fiber_channel_close_and_cross_sched_wake.qnt][=fiber_channel_close_and_cross_sched_wake.qnt=]] | 16: =rkParked=, =rkOwner=, =schedAReady=, (+13 more) | =wakeFromCaller=, =buggyWakeFromCaller=, =rxPublishWaiter=, =rxDekkerRecheck=, (+6 more) | =InvSafeWakeRouting=, =InvNoLostWakeupAfterClose=, =InvAll= |
+| [[file:quint/fiber_channel_dekker_cross_sched_and_nursery_close.qnt][=fiber_channel_dekker_cross_sched_and_nursery_close.qnt=]] | 20: =spawnedA=, =completedA=, =spawnedB=, (+17 more) | =crossSchedExchangeCancel=, =dekkerSenderStep=, =dekkerRecvStep=, =unbufTryRecvStep=, (+3 more) | =noViolationInv=, =dekkerNoLostWakeupInv=, =crossSchedQuiescenceBoundedInv=, =closedNurseryZeroActiveInv= |
+| [[file:quint/fiber_channel_waiter_bit.qnt][=fiber_channel_waiter_bit.qnt=]] | 18: =tail_pos=, =rx_wait=, =closed=, (+15 more) | =producer_claim_batch=, =producer_commit=, =producer_direct_handoff=, =consumer_pop_batch=, (+7 more) | =inv_item_conservation=, =inv_ring_bounds=, =inv_no_lost_rx_wake=, =inv_no_lost_tx_wake= |
+| [[file:quint/fiber_channel_waiter_bit_poo_ext.qnt][=fiber_channel_waiter_bit_poo_ext.qnt=]] | inherits =fiber_channel_waiter_bit_smp= | =buggy_clear_rx_wait_without_recheck= | =run:batchFillParkDrainCloseTest=, =run:redTeamSkipDekkerRecheckKilledTest= |
+| [[file:quint/fiber_direct_exchange_and_ratelimit_smp.qnt][=fiber_direct_exchange_and_ratelimit_smp.qnt=]] | 17: =tail_pos=, =head_pos=, =cached_head=, (+14 more) | =spsc_prod_push=, =spsc_prod_park=, =spsc_cons_pop_and_inline_refill=, =spsc_cons_clear_recheck=, (+5 more) | =inv_spsc=, =inv_pp_token_conservation=, =inv_rl_bounds=, =inv_all= |
+| [[file:quint/fiber_p108_ch4_broadcast_zero_ofd.qnt][=fiber_p108_ch4_broadcast_zero_ofd.qnt=]] | 26: =ch4_round=, =ch4_phase=, =ch4_dmask=, (+23 more) | =keep_fbc=, =keep_ch4=, =ch4_start_fast_arm=, =ch4_commit_fast_park=, (+15 more) | =inv_meta_field_isolation=, =inv_ch4_single_wake_and_prepublish=, =inv_fbc_dekker_no_lost_wakeup=, =inv_fbc_timed_single_wake_and_clean= |
+| [[file:quint/fiber_select_multichannel.qnt][=fiber_select_multichannel.qnt=]] | 14: =selState=, =reg0=, =reg1=, (+11 more) | =beginAndRegisterCh0=, =registerCh1=, =dekkerPassPark=, =dekkerAbortWin=, (+4 more) | =inv= |
+| [[file:quint/fiber_select_task_promise_latch_joinset.qnt][=fiber_select_task_promise_latch_joinset.qnt=]] | 23: =tp_state=, =tp_ch_alloc=, =tp_sel_reg=, (+20 more) | =keepTp=, =keepL=, =keepJs=, =tpComplete=, (+14 more) | =tpInv=, =latchInv=, =jsInv=, =Inv= |
+| [[file:quint/fiber_select_watch_broadcast_cancel_token.qnt][=fiber_select_watch_broadcast_cancel_token.qnt=]] | 28: =w_ver=, =w_closed=, =w_sel_reg=, (+25 more) | =keepW=, =keepBc=, =keepTok=, =watchPublish=, (+16 more) | =watchSelectInv=, =bcSelectInv=, =tokSelectInv=, =Inv= |
+| [[file:quint/fiber_spsc_channel_and_ticker_smp.qnt][=fiber_spsc_channel_and_ticker_smp.qnt=]] | 17: =tail_pos=, =cached_head=, =rx_wait=, (+14 more) | =spsc_refresh_cached_head=, =spsc_refresh_cached_tail=, =spsc_push_one=, =spsc_push_batch2=, (+9 more) | =inv_cache_monotone=, =inv_spsc_bounds=, =inv_no_lost_wake=, =inv_closed_clean= |
+| [[file:quint/fiber_unbounded_channel_and_timed_await_smp.qnt][=fiber_unbounded_channel_and_timed_await_smp.qnt=]] | 16: =uch_len=, =uch_q_len=, =uch_rx_wait=, (+13 more) | =uch_prod_admit=, =uch_prod_enqueue=, =uch_prod_wake=, =uch_close=, (+8 more) | =inv_uch_no_eof_before_admitted_item=, =inv_uch_no_lost_wakeup=, =inv_uch_len_conservation=, =inv_task_no_double_wake= |
+| [[file:quint/fiber_unbounded_recv_batch_pool_timeout_cancel_scope_smp.qnt][=fiber_unbounded_recv_batch_pool_timeout_cancel_scope_smp.qnt=]] | 23: =uch_len=, =uch_enq=, =uch_closed=, (+20 more) | =keepUch=, =keepPool=, =keepScope=, =uchProducerAdmit=, (+20 more) | =uchConservationInv=, =uchNoPrematureEofInv=, =uchSingleWakeInv=, =poolPendingAndCloseBarrierInv= |
+| [[file:quint/fiber_waitfree_spsc_and_pool_smp.qnt][=fiber_waitfree_spsc_and_pool_smp.qnt=]] | 18: =spsc_tail=, =spsc_head_word=, =spsc_prod_parked=, (+15 more) | =spsc_prod_push=, =spsc_prod_park_full=, =spsc_cons_ldadd_pop=, =spawn_push=, (+10 more) | =inv_spsc_bounds=, =inv_spsc_wait_bit=, =inv_spawn_no_strand=, =inv_pool_conservation= |
+| [[file:quint/fiber_waitfree_watch_broadcast_smp.qnt][=fiber_waitfree_watch_broadcast_smp.qnt=]] | 16: =w_ver=, =w_val=, =w_closed=, (+13 more) | =watch_send=, =watch_close=, =watch_rx_changed_fast_or_park=, =watch_rx_resume=, (+6 more) | =inv_watch_no_torn_snapshot=, =inv_bc_no_aliasing=, =inv_once_try_get_sound=, =inv_all= |
+| [[file:quint/fiber_watch_and_broadcast.qnt][=fiber_watch_and_broadcast.qnt=]] | 11: =wVer=, =wClosed=, =wSeen=, (+8 more) | =watchSend=, =watchClose=, =watchChanged=, =bcSend=, (+2 more) | =invWatchMonotonicAndDrainBeforeEof=, =invBroadcastConservationAndSafeWindow=, =invAll= |
+| [[file:quint/vyukov_batch_channel.qnt][=vyukov_batch_channel.qnt=]] | 13: =ringTail=, =ringHead=, =closed=, (+10 more) | =batchSendReserve=, =batchSendCommit=, =batchRecvPop=, =rxPark=, (+3 more) | =inv= |
+| [[file:quint/vyukov_mpmc_channel_and_fk_pool.qnt][=vyukov_mpmc_channel_and_fk_pool.qnt=]] | 23: =rTail=, =rHead=, =seq0=, (+20 more) | =prod_direct_handoff=, =prod_vyukov_push=, =prod_check_no_waiters=, =prod_wake_receiver=, (+7 more) | =inv_bounds_and_conservation=, =inv_strict_fifo=, =inv_no_lost_wakeup=, =inv_fk_pool_clean= |
+| [[file:quint/vyukov_mpmc_channel_poo_ext.qnt][=vyukov_mpmc_channel_poo_ext.qnt=]] | inherits =vyukov_mpmc_channel_and_fk_pool_smp= | =buggy_park_recv_without_recheck=, =buggy_nursery_done_without_after= | =run:pushPopAndNurseryUnwindTest=, =run:redTeamLostWakeupKilledTest=, =run:redTeamNurseryUnwindSkipKilledTest= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/fiber_channels_dekker_cbmc.c][=fiber_channels_dekker_cbmc.c=]] | sequential/bounds | 8 | =MUTANT=1=, =MUTANT=2=, =MUTANT=4=, =MUTANT=5= |
+| [[file:cbmc/fiber_direct_exchange_and_ratelimit_pso.c][=fiber_direct_exchange_and_ratelimit_pso.c=]] | 9 threads, 4 PSO fences, 7 atomic blocks | 4 | =MUTANT_EXCHANGE_DROP_PAYLOAD=, =MUTANT_INLINE_CLEAR_NO_DEKKER=, =MUTANT_RL_OVER_GRANT=, =MUTANT_SPSC_WAKE_BEFORE_PUSH= |
+| [[file:cbmc/fiber_p108_ch4_broadcast_zero_ofd_pso.c][=fiber_p108_ch4_broadcast_zero_ofd_pso.c=]] | 6 threads, 4 PSO fences, 11 atomic blocks | 9 | — |
+| [[file:cbmc/fiber_spsc_channel_and_ticker_pso.c][=fiber_spsc_channel_and_ticker_pso.c=]] | 7 threads, 4 PSO fences, 3 atomic blocks | 4 | =MUTANT_MPMC_DROP_SEQ_RELEASE=, =MUTANT_SPSC_DROP_RELEASE=, =MUTANT_SPSC_STALE_CACHED_HEAD_OVERWRITE=, =MUTANT_TICKER_UNBOUNDED_ACCUM= |
+| [[file:cbmc/fiber_unbounded_channel_and_timed_await_pso.c][=fiber_unbounded_channel_and_timed_await_pso.c=]] | 5 threads, 4 PSO fences, 3 atomic blocks | 5 | =MUTANT_AWAIT_TO_DOUBLE_WAKE=, =MUTANT_AWAIT_TO_STALE_WAITER_BLOCKS_NEXT=, =MUTANT_UCH_EOF_WITH_INFLIGHT=, =MUTANT_UCH_SKIP_DEKKER_WAKE= |
+| [[file:cbmc/fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c][=fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c=]] | 2 threads, 4 PSO fences, 11 atomic blocks | 10 | =MUTANT_POOL_LEAK_PENDING_ON_TIMEOUT=, =MUTANT_SKIP_DEKKER_FENCE=, =MUTANT_SKIP_PARENT_DETACH=, =MUTANT_SKIP_PREMATURE_EOF_GUARD= |
+| [[file:cbmc/fiber_waitfree_spsc_and_pool_pso.c][=fiber_waitfree_spsc_and_pool_pso.c=]] | 4 threads, 4 PSO fences, 8 atomic blocks | 5 | =MUTANT_LDADD_CORRUPTS_WAIT_BIT=, =MUTANT_POOL_ACCEPT_AFTER_CLOSE=, =MUTANT_POOL_SKIP_DRAIN=, =MUTANT_SPAWN_NO_FLUSH_WAKE= |
+| [[file:cbmc/fiber_waitfree_watch_broadcast_pso.c][=fiber_waitfree_watch_broadcast_pso.c=]] | 7 threads, 2 PSO fences, 8 atomic blocks | 8 | =MUTANT_BC_RING_SMALLER_THAN_CAP=, =MUTANT_ONCE_PUBLISH_BEFORE_VAL=, =MUTANT_WATCH_SKIP_WAKE_WITH_WAITERS=, =MUTANT_WATCH_TORN_PAIR_PUBLISH= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design fiber-channels verify
-just modern-design fiber-channels verify-lean
 just modern-design fiber-channels verify-quint
 just modern-design fiber-channels verify-cbmc
+just modern-design fiber-channels verify-cbmc-mutants
 just modern-design fiber-channels verify-mutants
 #+end_src

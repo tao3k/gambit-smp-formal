@@ -1,42 +1,68 @@
-#+TITLE: SRFI 230
+#+TITLE: SRFI 230 — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
-- *Domain ID*: =modern_srfi230_atomics=
-- *In-Scope Contracts*: =srfi230_atomic_box=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Atomic boxes, fxboxes, flags, pairs, and memory fences across SMP cores.
-- *Control & Error Flow*: Write-barrier and nursery promotion safety under concurrent atomic-box updates.
-- *External Observers*: Linearizable acquire/release publication observed by concurrent readers.
-- *Liveness & Bounded Progress*: Lock-free single-word CAS with zero hidden mutexes.
-- *Platform, Atomics & Startup*: PSO weak-memory verification via srfi230_and_chase_lev_cbmc.c.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =Srfi230AtomicsAndNursery.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =srfi230_and_chase_lev_contracts.qnt=, =srfi230_and_chase_lev_deque.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =srfi230_and_chase_lev_cbmc.c=, =srfi230_atomic_pair_cas_order_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/srfi/230/230.scm=, =lib/srfi/230/230#.scm=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_srfi230_atomics= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 8 theorems) · Quint (2 specs) · CBMC PSO (2 harnesses, 19 asserts, 7 negative mutant toggles)
+- *Production Sources*: =lib/srfi/230/230.scm=, =lib/srfi/230/230#.scm=
 - *Tracked Entry Symbols*: =atomic-box=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/srfi/230/230.scm= | =atomic-box-cas!= | =srfi230_atomic_box= | =srfi230_and_chase_lev_contracts=, =MUTANT_RELAXED_SRFI230_CAS= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    API["SRFI-230: atomic-box / fxbox / flag / pair"] -->|"Explicit C11 Order"| Sub["___conc_atomic_word (Relaxed / Acquire / Release / AcqRel / SeqCst)"]
+    Plain["Ordinary vector-set! / set-car!"] -->|"Strict DRF-0"| NonAtomic["Unbarriered Non-Atomic Access"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=HeapState=* (=Srfi230AtomicsAndNursery.lean=): =(loc : Obj → Placement Proc, edge : Obj → Option Obj, root : Proc → Option Obj, atomicBox : Option Obj)=
+- *=PairCell=* (=Srfi230AtomicsAndNursery.lean=): =(car : Nat, cdr : Nat, allocs : Nat, satbShaded : Bool)=
+- *=Placement=* (=Srfi230AtomicsAndNursery.lean=): =unalloc / nursery / shared=
+- *=MemOrder=* (=Srfi230AtomicsAndNursery.lean=): =relaxed / acquire / release / acqRel / seqCst=
+- *Multi-Actor Quint State* (=srfi230_and_chase_lev_contracts.qnt=): =(major_phase, box_slot, box_card_dirty, shaded, swept, live_roots, satb_lost_object, young_lost_in_minor, pair_epoch, pair_car) (+11 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=Srfi230AtomicsAndNursery.lean=* (8 theorems): =promote_preserves_disjointness=, =srfi230_publish_sound=, =local_minor_gc_preserves_all_processors=, =sibling_nursery_untouched=, =pair_cas_mismatch_zero_alloc=, =pair_cas_match_linearizable_and_satb_shaded=, (+2 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/Srfi230AtomicsAndNursery.lean][=Srfi230AtomicsAndNursery.lean=]] | =HeapState=, =PairCell=, =Placement=, =MemOrder= | *8*: =promote_preserves_disjointness=, =srfi230_publish_sound=, =local_minor_gc_preserves_all_processors=, =sibling_nursery_untouched=, (+4 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/srfi230_and_chase_lev_contracts.qnt][=srfi230_and_chase_lev_contracts.qnt=]] | 21: =major_phase=, =box_slot=, =box_card_dirty=, (+18 more) | =start_major_mark=, =atomic_box_exchange=, =atomic_box_cas_hit=, =minor_gc_check=, (+14 more) | =inv_srfi230_gc_barriers=, =inv_chase_lev_deque=, =invAll= · neg:7 |
+| [[file:quint/srfi230_and_chase_lev_deque.qnt][=srfi230_and_chase_lev_deque.qnt=]] | 21: =majorPhase=, =boxSlot=, =boxCardDirty=, (+18 more) | =startMajorMark=, =atomicBoxExchange=, =atomicBoxCas=, =minorGcCheck=, (+12 more) | =safe=, =inv= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/srfi230_and_chase_lev_cbmc.c][=srfi230_and_chase_lev_cbmc.c=]] | 6 threads, 1 PSO fences, 6 atomic blocks | 11 | =USE_ATOMIC_EXCHANGE_SATB=0=, =USE_CARD_BARRIER=0=, =USE_CHASE_LEV_SEQ_CST=0= |
+| [[file:cbmc/srfi230_atomic_pair_cas_order_pso.c][=srfi230_atomic_pair_cas_order_pso.c=]] | 2 threads, 1 PSO fences, 1 atomic blocks | 8 | =INJECT_BUG_EAGER_ALLOC_ON_MISMATCH=, =INJECT_BUG_RELEASE_LOAD_ORDER=, =INJECT_BUG_SKIP_SATB_SHADE_ON_PAIR_CAS=, =INJECT_BUG_UNCHECKED_VEC_OOB= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design srfi-230 verify
-just modern-design srfi-230 verify-lean
 just modern-design srfi-230 verify-quint-loaded
 just modern-design srfi-230 verify-cbmc
+just modern-design srfi-230 verify-cbmc-mutants
 just modern-design srfi-230 verify-mutants
 #+end_src

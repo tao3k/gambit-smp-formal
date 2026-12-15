@@ -1,41 +1,73 @@
-#+TITLE: Concurrency Substrate
+#+TITLE: Concurrency Substrate — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
-- *Domain ID*: =modern_concurrency_substrate=
-- *In-Scope Contracts*: =concurrency_substrate=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/concurrency-substrate/lean/ConcurrencySubstrateLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_conc/prologue.h.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =ConcSubstrateBackwardRefutation.lean=, =ConcurrencySubstrateLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =concurrency_substrate_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =conc_futex_parker_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
+- *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_concurrency_substrate= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 12 theorems) · Quint (1 spec) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
+- *Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
 - *Tracked Entry Symbols*: =___conc_futex_mutex_lock=, =___conc_work_park_prepare=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_conc/prologue.h= | =___conc_futex_mutex_lock= | =concurrency_substrate= | =ConcurrencySubstrateLaws=, =MUTANT_CONCURRENCY_SUBSTRATE_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Atomics["Opaque ___atomic_word_box (Explicit C11 Order)"] --> Handles["Generational Handle (slot, gen) -> Anti-ABA"]
+    Atomics --> Ranks["Ranked Lock Tiers (Tier-1 Disjoint from STW GC)"]
+    Atomics --> Parker["Stateless Futex / ulock / WaitOnAddress + Dekker SEQ_CST"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=C4State=* (=ConcSubstrateBackwardRefutation.lean=): =(epoch : Nat, snapEpoch : Nat, waiters : Bool, sleeping : Bool, wakeSent : Bool, mtxState : Nat, … (+3))=
+- *=Handle=* (=ConcurrencySubstrateLaws.lean=): =(slot : Nat, gen : Nat)=
+- *=HandleSlot=* (=ConcurrencySubstrateLaws.lean=): =(curGen : Nat, live : Bool, borrows : Nat, reclaimed : Bool)=
+- *=LeafLockContract=* (=ConcurrencySubstrateLaws.lean=): =(tier : SyncTier, callsGcSafepoint : Bool, allocatesScheme : Bool)=
+- *=ChildProcess=* (=ConcurrencySubstrateLaws.lean=): =(exited : Bool, registered : Bool, reaped : Bool)=
+- *=BlockingPromiseConfig=* (=ConcurrencySubstrateLaws.lean=): =(resolvedFastPathAcquiresLock : Bool, userThunkRunsUnderLock : Bool, metadataWaitUsesBlockingLock : Bool, absorptionAllocatesFreshTok : Bool, maxForwardingDepth : Nat)=
+- *=C4Act=* (=ConcSubstrateBackwardRefutation.lean=): =parkPrepare / notifyEpochAndWake / parkCommitSleep / parkWakeAndUnregister / mtxLockAcquire / mtxContendSleep / mtxUnlockWake / badDropDekkerSeqCst / … (+1)=
+- *=SyncTier=* (=ConcurrencySubstrateLaws.lean=): =tier0AsyncSignalForkSafe / tier1CLeafLock / tier2SchemeBlocking=
+- *Multi-Actor Quint State* (=concurrency_substrate_interleaving.qnt=): =(slot_gen, slot_live, slot_borrows, slot_reclaimed, stale_gen, uaf_observed, aba_observed, lo_holds_mutex, hi_waiting, hi_runnable) (+5 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=ConcSubstrateBackwardRefutation.lean=): =c4_hardened_no_bad_state=, =c4_drop_dekker_refuted=, =c4_drop_contended_wake_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=ConcurrencySubstrateLaws.lean=* (9 theorems): =borrowHandle_preserves_wf_and_no_uaf=, =releaseHandle_preserves_wf=, =stale_handle_fails_after_release_and_realloc=, =disjoint_slot_borrows_commute=, =rank_ordered_chain_strict_lt=, =tier1_rank_order_acyclic=, (+3 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ConcSubstrateBackwardRefutation.lean][=ConcSubstrateBackwardRefutation.lean=]] | =C4State=, =C4Act= | *3*: =c4_hardened_no_bad_state=, =c4_drop_dekker_refuted=, =c4_drop_contended_wake_refuted= =[BackwardSearch]= |
+| [[file:lean/ConcurrencySubstrateLaws.lean][=ConcurrencySubstrateLaws.lean=]] | =Handle=, =HandleSlot=, =LeafLockContract=, =ChildProcess=, (+2 more) | *9*: =borrowHandle_preserves_wf_and_no_uaf=, =releaseHandle_preserves_wf=, =stale_handle_fails_after_release_and_realloc=, =disjoint_slot_borrows_commute=, (+5 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/concurrency_substrate_interleaving.qnt][=concurrency_substrate_interleaving.qnt=]] | 15: =slot_gen=, =slot_live=, =slot_borrows=, (+12 more) | =handle_borrow_live=, =handle_return_borrow=, =handle_release=, =handle_realloc_slot=, (+6 more) | =inv_no_uaf_or_aba=, =inv_priority_and_exception_safe=, =inv_registered_zero_zombie=, =invAll= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/conc_futex_parker_pso.c][=conc_futex_parker_pso.c=]] | 4 threads, 3 PSO fences, 10 atomic blocks | 6 | =MUTANT_SKIP_WAITER_BIT=, =MUTANT_WEAK_DEKKER= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design concurrency-substrate verify
 just modern-design concurrency-substrate verify-lean
 just modern-design concurrency-substrate verify-quint-loaded
 just modern-design concurrency-substrate verify-cbmc
+just modern-design concurrency-substrate verify-cbmc-mutants
 #+end_src

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical Johnny.Decimal documentation, link, Mermaid, and hygiene audit."""
+"""Mechanical Johnny.Decimal documentation, link, Mermaid, anti-boilerplate, and symbol-grounding audit."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ JD_FILE_RE = re.compile(r"^(\d{2})\.\d{2}-[a-z0-9-]+\.org$")
 
 REQUIRED_GLOBAL_DOCS = [
     "00-index/00.01-architecture-index.org",
+    "00-index/00.02-unified-runtime-architecture.org",
     "10-verification-methodology/10.01-zero-mirror-four-engines.org",
     "10-verification-methodology/10.02-cross-layer-contract-closure.org",
     "20-memory-and-gc/20.01-why-not-stw-copying.org",
@@ -37,6 +38,15 @@ FORBIDDEN_LOG_PATTERNS = [
     re.compile(r"\bprompt\s+session\b", re.I),
 ]
 
+FORBIDDEN_BOILERPLATE_PATTERNS = [
+    re.compile(r"Multi-actor / unbounded-state invariants verified in"),
+    re.compile(r"Error, rollback, and unwind custody bound to"),
+    re.compile(r"Concurrent reader/observer visibility verified across SMP cores"),
+    re.compile(r"Bounded progress and anti-livelock checks enforced via Quint/Lean"),
+    re.compile(r"Domain safety, progress, and weak-memory invariants are discharged"),
+    re.compile(r"Unbounded parametric laws, protocol refinements, and backward refutation theorems"),
+]
+
 SUPPORTED_MERMAID_HEADERS = (
     "flowchart ",
     "graph ",
@@ -47,6 +57,13 @@ SUPPORTED_MERMAID_HEADERS = (
     "erDiagram",
     "xychart-beta",
 )
+
+EXTERNAL_RUNTIME_FILES = {
+    "mem.c", "os_io.c", "os_tty.c", "setup.c", "domain.c", "fiber.c",
+    "schsig.c", "erl_gc.c", "erl_process.c", "erl_alloc.c", "alloc.c",
+    "segment.c", "gc.c", "shared_heap.c", "config.h", "os_futex.h",
+    "prologue.h", "futex.h",
+}
 
 
 def check_links(doc_path: Path, text: str, errors: list[str]) -> None:
@@ -86,8 +103,61 @@ def check_mermaid_blocks(doc_path: Path, text: str, errors: list[str]) -> int:
     return len(blocks)
 
 
+def check_global_formal_filenames(doc_path: Path, text: str, all_repo_files: set[str], errors: list[str]) -> None:
+    for m in re.finditer(r"=([A-Za-z0-9_/-]+\.(?:lean|qnt|c))=", text):
+        ref = m.group(1)
+        if ref.startswith(("lib/", "include/", "vendor/", "gsc/")):
+            continue
+        fname = Path(ref).name
+        if fname in EXTERNAL_RUNTIME_FILES:
+            continue
+        if fname not in all_repo_files:
+            errors.append(f"{doc_path.relative_to(ROOT)}: cites nonexistent formal file {ref!r}")
+
+
+def check_domain_grounding(domain_dir: Path, text: str, errors: list[str]) -> None:
+    rel_doc = (domain_dir / "README.org").relative_to(ROOT)
+    if "* Mathematical Model" not in text:
+        errors.append(f"{rel_doc}: missing '* Mathematical Model' section")
+
+    lean_dir = domain_dir / "lean"
+    if lean_dir.is_dir():
+        lean_files = sorted(lean_dir.glob("*.lean"))
+        if lean_files:
+            lean_syms: set[str] = set()
+            for lf in lean_files:
+                ltxt = lf.read_text(encoding="utf-8", errors="replace")
+                lean_syms.update(
+                    re.findall(r"^\s*(?:private\s+)?(?:theorem|lemma|structure|inductive)\s+([A-Za-z0-9_']+)", ltxt, re.M)
+                )
+            if lean_syms and not any(f"={s}=" in text for s in lean_syms):
+                errors.append(f"{rel_doc}: does not cite any real Lean theorem/type from {domain_dir.name}/lean/")
+
+    quint_dir = domain_dir / "quint"
+    if quint_dir.is_dir():
+        qfiles = sorted(quint_dir.glob("*.qnt"))
+        if qfiles:
+            q_syms: set[str] = set()
+            for qf in qfiles:
+                qtxt = qf.read_text(encoding="utf-8", errors="replace")
+                q_syms.update(
+                    re.findall(r"^\s*(?:action|val|pure\s+val|temporal|run)\s+([A-Za-z0-9_]+)", qtxt, re.M)
+                )
+            if q_syms and not any(f"={s}=" in text or f"=run:{s}=" in text or f"=temporal:{s}=" in text for s in q_syms):
+                errors.append(f"{rel_doc}: does not cite any real Quint action/invariant from {domain_dir.name}/quint/")
+
+    cbmc_dir = domain_dir / "cbmc"
+    if cbmc_dir.is_dir():
+        cfiles = sorted(cbmc_dir.glob("*.c"))
+        if cfiles:
+            for cf in cfiles:
+                if cf.name not in text:
+                    errors.append(f"{rel_doc}: omits CBMC harness {cf.name}")
+
+
 def main() -> int:
     errors: list[str] = []
+    all_repo_files = {p.name for p in ROOT.rglob("*") if p.is_file() and ".lake" not in p.parts}
 
     # 1. Top-level README.md conciseness & references check
     readme = ROOT / "README.md"
@@ -129,6 +199,7 @@ def main() -> int:
             continue
         text = p.read_text(encoding="utf-8")
         check_links(p, text, errors)
+        check_global_formal_filenames(p, text, all_repo_files, errors)
         mcount = check_mermaid_blocks(p, text, errors)
         mermaid_total += mcount
         if mcount == 0:
@@ -137,7 +208,7 @@ def main() -> int:
             if pat.search(text):
                 errors.append(f"docs/{rel} contains forbidden execution-log pattern: {pat.pattern}")
 
-    # 3. Every modern-design/<domain>/ must have a local README.org indexed in 60.02
+    # 3. Every modern-design/<domain>/ must have a grounded local README.org indexed in 60.02
     domain_dirs = sorted(
         d for d in MD_ROOT.iterdir()
         if d.is_dir() and d.name not in {"quint"}
@@ -156,8 +227,13 @@ def main() -> int:
         for pat in FORBIDDEN_LOG_PATTERNS:
             if pat.search(text):
                 errors.append(f"modern-design/{d.name}/README.org contains forbidden log pattern: {pat.pattern}")
-        if d.name != "code-bound-contracts" and f"modern-design/{d.name}/README.org" not in catalog_text:
-            errors.append(f"docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org does not link modern-design/{d.name}/README.org")
+        for pat in FORBIDDEN_BOILERPLATE_PATTERNS:
+            if pat.search(text):
+                errors.append(f"modern-design/{d.name}/README.org contains forbidden template boilerplate: {pat.pattern}")
+        if d.name != "code-bound-contracts":
+            check_domain_grounding(d, text, errors)
+            if f"modern-design/{d.name}/README.org" not in catalog_text:
+                errors.append(f"docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org does not link modern-design/{d.name}/README.org")
 
     if errors:
         for e in errors:
@@ -167,7 +243,8 @@ def main() -> int:
 
     print(
         f"[DOC-AUDIT-PASS] ok=true jd_docs={len(REQUIRED_GLOBAL_DOCS)} "
-        f"domain_docs={len(domain_dirs)} mermaid_diagrams={mermaid_total} errors=0"
+        f"domain_docs={len(domain_dirs)} mermaid_diagrams={mermaid_total} "
+        f"boilerplate_violations=0 grounding_errors=0 errors=0"
     )
     return 0
 

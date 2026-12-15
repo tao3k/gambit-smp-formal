@@ -1,33 +1,34 @@
 #+TITLE: 40.02 — Work-Stealing, Heterogeneous Epoch Parker, Fibers & SRFI-230
-#+OPTIONS: toc:2 num:nil
+#+OPTIONS: toc:3 num:nil
 
-* Why Legacy SMP Scheduling & Thread-Per-Task Fail at High Fanout
+* Architectural Problem Statement
 
-1. *Single-Core Spawn Pileup & Empty-Peer Polling*: In upstream Gambit, when
-   =idle == 0=, =##add-thread-to-run-queue-of-some-processor-out-of-line!=
-   piles newly spawned tasks onto =current-processor=, while peers calling
-   =##thread-yield!= return immediately without stealing—serializing parallel
-   pipelines onto one core.
+Upstream Gambit's scheduler fails under high-fanout SMP and M:N fiber
+workloads for four concrete structural reasons:
+
+1. *Single-Core Spawn Pileup & Empty-Peer Yield*: When =idle == 0=,
+   =##add-thread-to-run-queue-of-some-processor-out-of-line!= queues newly
+   spawned work onto =current-processor=, while peers calling =##thread-yield!=
+   return without stealing—serializing parallel pipelines onto one core.
 2. *64-Core Bitmask Ceiling & Cache-Line Bouncing*: Legacy single-word runqueue
-   masks cap scaling at 64 cores (=p4c=/=p4d=), and unconditional linear scans
-   across idle peer runqueues cause MESI cache-line storms.
-3. *Heterogeneous Big.LITTLE Straggler Stalls*: On Apple Silicon (P+E cores)
-   and hybrid x86 topologies, waking E-cores prematurely during bursty high-fanout
-   workloads or blocking P-cores behind E-core steals degrades P99 latency.
-4. *Carrier-Blocking I/O & Fragmented Waiter Protocols*: Blocking Scheme port
-   I/O (=##wait-for-io!=) parks the underlying OS worker carrier thread,
-   starving an M:N fiber scheduler once =W= fibers wait on I/O concurrently.
-   Meanwhile, duplicating timed-waiter CAS logic across timers, locks, channels,
-   and =select= creates subtle early-wake / timeout races.
+   masks cap scaling at 64 cores (=p4c=/=p4d=), and unconditional scans over
+   empty peer runqueues generate MESI cache-line storms.
+3. *Heterogeneous P+E Core Stragglers*: On Apple Silicon (P+E) and hybrid x86
+   CPUs, waking E-cores prematurely during bursty workloads or blocking P-cores
+   behind E-core steals degrades P99 tail latency.
+4. *Carrier-Blocking I/O & Fragmented Waiter State Machines*: Blocking Scheme
+   port I/O (=##wait-for-io!=) stalls the underlying OS carrier thread, and
+   duplicating timed-waiter CAS logic across timers, locks, channels, and
+   =select= breeds early-wake / timeout races.
 
 * Layered Scheduler & Fiber Concurrency Architecture
 
 #+begin_src mermaid
 flowchart TB
     subgraph Sched["B3: Work-Stealing & Heterogeneous Epoch Parker"]
-        P2C["Mitzenmacher P2C Spawn Placement & Bitmap Work-Stealing"]
+        P2C["Mitzenmacher P2C Spawn Placement & Multi-Word runq_nonempty_bits_"]
         ChaseLev["C11 Chase-Lev Work-Stealing Deque (Le et al. PPoPP '13)"]
-        EpParker["Heterogeneous P+E Dekker Epoch Parker & Wake Coalescing"]
+        EpParker["Packed 32-bit work_parker_word_ + P+E Dekker Epoch Parker"]
     end
 
     subgraph Waiter["B4 Core: Unified 5-State Waiter Kernel & Sharded Timers"]
@@ -35,10 +36,10 @@ flowchart TB
         Timers["Per-Scheduler Sharded Min-Heap Timers & Mixed Waiter Drain"]
     end
 
-    subgraph Primitives["B4 Concurrency Primitives & Async Fiber I/O"]
-        Ch["Channels: Vyukov Bounded/Unbounded MPMC, Zero-seq[] SPSC, Watch/Broadcast, Select"]
-        Sync["Wait-Bit Mutex / Semaphore / RWLock / Once / Latch / Barrier / Condvar"]
-        Nursery["Structured Nurseries, Cancellation, JoinSets & Parallel Futures"]
+    subgraph Primitives["B4 Primitives & Async Fiber I/O"]
+        Ch["Channels: Vyukov MPMC, Zero-seq[] SPSC, Unbounded MPMC, Watch/Broadcast, Select"]
+        Sync["Wait-Bit Single-Word Mutex / Semaphore / RWLock / Once / Latch / Barrier"]
+        Nursery["Structured Nurseries (Close CAS), Cancellation, JoinSets & Parallel Futures"]
         FiberIO["Non-Blocking Async Fiber I/O (Register-Only / Zero-OFD) + OS Blocking Pool"]
         SRFI230["SRFI-230 Explicit-Order Atomics (atomic-box / fxbox / flag / pair)"]
     end
@@ -48,42 +49,54 @@ flowchart TB
     SRFI230 --> Ch & Sync & Nursery
 #+end_src
 
-* Core Formalized Protocols & Memory-Ordering Laws
+* Component 1: C11 Chase-Lev Work-Stealing & Multi-Word Runqueue Bitmaps
 
-** 1. Chase-Lev Work-Stealing & Mitzenmacher P2C (=work-stealing=, =srfi-230=)
-- Grounded in Le, Pop, Cohen & Zappa Nardelli (PPoPP '13), Chase-Lev deques
-  use C11 relaxed/acquire/release/=seq_cst= fences proven sound under =--mm pso=
-  for ARM64/POWER (=work_stealing_chase_lev_cbmc.c=,
-  =srfi230_and_chase_lev_cbmc.c=).
-- Mitzenmacher power-of-two-choices (P2C) spawn placement paired with unbounded
-  word-array runqueue bitmaps (=CoreBtqWorkStealingArch.lean=,
-  =core_btq_worksteal_arch.qnt=) eliminates both single-core spawn pileup and
-  64-core ceilings, while honoring pinned-thread affinity
-  (=##thread-pin!=, =MUTANT_STEAL_PINNED=).
-- =SRFI-230= exposes standard Scheme explicit-order atomics (=atomic-box=,
-  =atomic-fxbox=, =atomic-flag=, =atomic-pair= CAS) lowered directly onto the
-  C11 substrate while keeping ordinary =vector-set!= / =set-car!= DRF-0
-  (=Srfi230AtomicsAndNursery.lean=, =srfi230_atomic_pair_cas_order_pso.c=).
+- *Chase-Lev Deque Memory-Ordering Protocol* (Le, Pop, Cohen & Zappa Nardelli
+  PPoPP '13; =work_stealing_chase_lev_cbmc.c=, =srfi230_and_chase_lev_cbmc.c=):
+  - *Owner =push(x)=*: Write slot =buf[b & mask] = x=, execute =STORE_RELEASE=
+    on =bottom = b + 1= (ensures payload visible before stealer observes new
+    =bottom=).
+  - *Owner =pop()=*: Decrement =bottom = b - 1= (=RELAXED=), execute full
+    =___conc_full_fence()= (=SEQ_CST= Dekker pair), load =top= (=RELAXED=). If
+    =top < bottom=, return =buf[bottom & mask]= lock-free; if =top == bottom=,
+    arbitrate the last element via =CAS_SEQ_CST(&top, t, t + 1)= and restore
+    =bottom = t + 1=.
+  - *Stealer =steal()=*: Load =top= (=ACQUIRE=), execute full fence, load
+    =bottom= (=ACQUIRE=); if =top < bottom=, read =x = buf[t & mask]= then
+    claim via =CAS_SEQ_CST(&top, t, t + 1)=.
+- *Mitzenmacher P2C + Unbounded Runqueue Bitmap*:
+  - =___virtual_machine_state_struct.runq_nonempty_bits_[___RUNQ_BITMAP_WORDS]=
+    tracks non-empty peer queues across arbitrary core counts (>64).
+  - Spawn placement samples two candidate processors (Power-of-Two-Choices)
+    and enqueues onto the lighter peer, honoring pinned-thread affinity
+    (=##thread-pin!=, verified against =MUTANT_STEAL_PINNED=).
 
-** 2. Heterogeneous Epoch Parker & High-Fanout Affinity (=heterogeneous-parker-and-affinity=, =fiber-nurseries=)
-- *Dekker Store-Buffer Publication*: Publishing work and checking the parker
-  state are separated by a =SEQ_CST= fence (verified under PSO in
-  =b3_epoch_parker_worksteal_pso.c=, =fiber_parker_inflight_wake_coalescing_pso.c=,
-  =B3BackwardRefutation.lean=). Dropping the fence is caught deterministically
-  by red-team mutants.
-- *P-Core-First Tiered Dispatch & Overflow Cluster Widening*
-  (=FiberP99TcFastpathClusterWidenProof.lean=,
-  =FiberP100BulkCoopHighFanoutProof.lean=,
-  =FiberP101WaiterHarvestInboxFairnessProof.lean=,
-  =FiberP102FanoutC1ParityInlineSemProof.lean=,
-  =FiberP103HighFanoutInboxWakeProof.lean=): Preserves sticky empty-inbox
-  affinity (=inbox_count == 0 -> own=), widens across P-core clusters on high
-  fanout without prematurely waking E-cores, and bounds cooperative bulk-stream
-  I/O budgets (=FIBER_IO_COOP_BUDGET=6=) so no single FD starves peers.
+* Component 2: Packed 32-Bit Heterogeneous Dekker Epoch Parker
 
-** 3. Unified 5-State Timed Waiter Kernel (=FiberUnifiedWaiterKernelRefinement.lean=)
-A single verified state machine governs timers, locks, semaphores, channels,
-=fiber-select=, and async I/O:
+- *State Encoding* (=___virtual_machine_state_struct.work_parker_word_=):
+  - =bits 0..15=: count of currently parked idle workers (=idle_count=).
+  - =bits 16..31=: monotonic 16-bit wake epoch (=wake_epoch=).
+- *Dekker Publish-vs-Park Protocol* (=b3_epoch_parker_worksteal_pso.c=,
+  =fiber_parker_inflight_wake_coalescing_pso.c=, =B3BackwardRefutation.lean=):
+  - *Producer*: Enqueue task + set =runq_nonempty_bits_= -> =___conc_full_fence()=
+    -> load =work_parker_word_=; if =idle_count > 0=, atomically bump
+    =wake_epoch= and issue =___CONC_FUTEX_WAKE_ONE_U32=.
+  - *Consumer (Idle Worker)*: Snapshot =epoch= -> increment =idle_count= ->
+    =___conc_full_fence()= -> re-check =runq_nonempty_bits_=; if empty, sleep
+    on =___CONC_FUTEX_WAIT_U32(&work_parker_word_, expected)=; on wake or abort,
+    decrement =idle_count= (forgetting the decrement or skipping the epoch check
+    is synthesized as a counterexample in =B3BackwardRefutation.lean=).
+- *Heterogeneous P+E Tiered Dispatch & Overflow Cluster Widening*:
+  - Preserves sticky empty-inbox affinity (=inbox_count == 0 -> own=), widens
+    across P-core clusters on high fanout before waking E-cores, and bounds
+    cooperative bulk-stream I/O loops to =FIBER_IO_COOP_BUDGET = 6=
+    (=FiberP99=–=FiberP103= Lean + Quint + CBMC).
+
+* Component 3: Unified 5-State Timed Waiter Kernel
+
+One shared state machine governs timers, locks, semaphores, channels,
+=fiber-select=, and async fiber I/O (=FiberUnifiedWaiterKernelRefinement.lean=,
+=WaiterKernelBackwardRefutation.lean=, =fiber_unified_waiter_kernel_pso.c=):
 
 #+begin_src mermaid
 stateDiagram-v2
@@ -98,41 +111,61 @@ stateDiagram-v2
     TIMED_OUT --> [*]: Exact-Once Timeout Cleanup
 #+end_src
 
-- Proves terminal immutability (=terminal_blocks_claim=,
-  =terminal_blocks_timeout=), mutual exclusion and exact-once resumption across
-  all four claim/timeout interleavings, and exact conservation when draining
-  mixed waiter/select lists (=fiber_unified_waiter_kernel_pso.c=).
+| Transition | Atomic Operation | Discharged Safety Law |
+|---|---|---|
+| =ARMING -> PARKED= | =CAS_ACQ_REL(ARMING, PARKED)= | Only the owning fiber transitions out of =ARMING= to sleep; if producer/timer won first, fiber observes =EARLY_WOKEN=/=TIMED_OUT= and never parks |
+| =ARMING -> EARLY_WOKEN= | =CAS_ACQ_REL(ARMING, EARLY_WOKEN)= | Producer publishes value *before* CAS (=RELEASE=); prevents lost wakeup when producer beats fiber park |
+| =PARKED -> WOKEN= | =CAS_ACQ_REL(PARKED, WOKEN)= | Exact single winner enqueues fiber resume; terminal state blocks subsequent claim or timeout (=terminal_blocks_claim=, =terminal_blocks_timeout=) |
+| ={ARMING, PARKED} -> TIMED_OUT= | =CAS_ACQ_REL(cur, TIMED_OUT)= | Timer expiry cannot clobber =WOKEN= or =EARLY_WOKEN= (caught by =WaiterKernelBackwardRefutation.lean=) |
 
-** 4. Lock-Free Channels, Wait-Bit Sync & Structured Nurseries (=fiber-channels=, =fiber-nurseries=, =parallel-futures=)
-- *Channels*: Bounded Vyukov MPMC (batched send/recv), zero-=seq[]= cached-index
-  SPSC (=FiberSpscChannelAndTickerRefinement.lean=), lock-free unbounded MPMC
-  (=FiberUnboundedChannelAndTimedAwaitRefinement.lean=), wait-free watch &
-  broadcast (=FiberWaitfreeWatchBroadcastRefinement.lean=,
-  =FiberP108Ch4BroadcastZeroOfdProof.lean=), and multi-channel fair/biased
-  =fiber-select= (=fiber_channels_dekker_cbmc.c=).
-- *Wait-Bit Synchronization*: Single-word waiter-bit encoding for mutex,
-  counting semaphore, writer-fair RWLock, poison-free once, latch, and barrier
-  avoids lock acquisitions on uncontended fast paths
+* Component 4: Channels, Wait-Bit Sync, Structured Nurseries & Async Fiber I/O
+
+- *Lock-Free Channels* (=fiber-channels=):
+  - *Bounded Vyukov MPMC*: Per-slot monotonic sequence word (=seq == pos= ready
+    to write, =seq == pos + 1= ready to read, =seq == pos + cap= recycled),
+    supporting batched send/recv and fair/biased =fiber-select=.
+  - *Zero-=seq[]= SPSC*: Cached producer/consumer indices avoid touching remote
+    cache lines on the common path (=FiberSpscChannelAndTickerRefinement.lean=).
+  - *Lock-Free Unbounded MPMC*: Linked fixed-size chunks with safe segment
+    reclamation (=FiberUnboundedChannelAndTimedAwaitRefinement.lean=).
+  - *Wait-Free Watch & Broadcast*: Monotonic version word + zero-OFD broadcast
+    delivery (=FiberWaitfreeWatchBroadcastRefinement.lean=,
+    =FiberP108Ch4BroadcastZeroOfdProof.lean=).
+- *Wait-Bit Synchronization Primitives*:
+  Single-word bit-encoded fast paths (=locked/count= + =HAS_WAITERS= bit) for
+  mutex, counting semaphore, writer-fair RWLock, poison-free once, latch, and
+  barrier; uncontended acquire/release executes a single atomic CAS/RMW with
+  zero waiter-queue lock acquisition
   (=FiberWaitbitSemRwlockAndLazyTaskRefinement.lean=,
   =FiberWaitbitOnceAndFastSelectRefinement.lean=).
-- *Structured Nurseries & Parallel Futures*: Nursery close CAS eliminates
-  orphan fibers across cancellation and =finally= unwind
-  (=FiberNurseriesAndUnwindGuards.lean=); parallel futures isolate barrier
-  escapes, unwind cyclic awaits, and drain worker pools cleanly under SATB GC
-  (=ParallelFuturesAndPoolShutdown.lean=, =parallel_future_satb_shutdown_pso.c=).
+- *Structured Nurseries & Parallel Futures*:
+  Nursery close CAS guarantees zero orphan fibers across cancellation and
+  =finally= unwind (=FiberNurseriesAndUnwindGuards.lean=); parallel futures
+  isolate barrier escapes, unwind cyclic awaits, and drain worker pools cleanly
+  under active SATB GC (=ParallelFuturesAndPoolShutdown.lean=,
+  =parallel_future_satb_shutdown_pso.c=).
+- *Non-Blocking Async Fiber I/O & OS Blocking Offload Pool* (=io-reactor=):
+  Plugs =kqueue=/=epoll= one-shot readiness into the unified 5-state waiter
+  kernel so suspended fiber TCP/UDP/Unix/pipe I/O releases its OS carrier
+  immediately; synchronous filesystem/DNS/blocking C calls offload to a bounded
+  OS thread pool (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=,
+  =fiber_async_io_reactor_and_blocking_pool_pso.c=). Register-only leaf parking
+  and zero-OFD TCP/UDP/bidirectional copy paths eliminate heap allocation per
+  I/O wait (=FiberP104=–=FiberP107=).
+- *SRFI-230 Explicit-Order Atomics* (=srfi-230=):
+  Lowers Scheme =atomic-box=, =atomic-fxbox=, =atomic-flag=, and =atomic-pair=
+  CAS onto the C11 substrate while keeping ordinary =vector-set!=/=set-car!=
+  strictly DRF-0 (=Srfi230AtomicsAndNursery.lean=,
+  =srfi230_atomic_pair_cas_order_pso.c=).
 
-** 5. Non-Blocking Async Fiber I/O & OS Blocking Offload Pool (=io-reactor=)
-- Plugs =kqueue=/=epoll= one-shot FD readiness directly into the unified waiter
-  kernel so blocking fiber TCP/UDP/Unix/pipe I/O suspends only the *fiber* (not
-  the OS carrier thread), while synchronous filesystem/DNS/blocking C FFI calls
-  offload to a lazily-spawned bounded OS thread pool
-  (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=,
-  =fiber_async_io_reactor_and_blocking_pool_pso.c=).
-- Register-only leaf parking and zero-OFD TCP/UDP/bidirectional copy paths
-  eliminate heap allocation per I/O wait while preserving byte conservation and
-  anti-ABA FD-context monotonicity (=FiberP104=–=FiberP107= Lean + Quint + CBMC).
+* Formal Verification Mapping
 
-* Formal Verification Anchors
-
-- [[file:../../modern-design/work-stealing/README.org][work-stealing]], [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]], [[file:../../modern-design/srfi-230/README.org][srfi-230]]
-- [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]], [[file:../../modern-design/fiber-channels/README.org][fiber-channels]], [[file:../../modern-design/parallel-futures/README.org][parallel-futures]], [[file:../../modern-design/io-reactor/README.org][io-reactor]]
+| Domain | Mathematical Model & Discharged Obligations |
+|---|---|
+| [[file:../../modern-design/work-stealing/README.org][work-stealing]] | Chase-Lev C11 deque, Mitzenmacher P2C, unbounded runqueue bitmaps, pinned-thread affinity (=CoreBtqWorkStealingArch.lean=, =work_stealing_chase_lev_cbmc.c=) |
+| [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=B3BackwardRefutation.lean=, =b3_epoch_parker_worksteal_pso.c=) |
+| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | 14 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, P98–P103 stack/affinity/fairness proofs), 24 Quint specs, 13 CBMC PSO harnesses |
+| [[file:../../modern-design/fiber-channels/README.org][fiber-channels]] | 8 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, P108 zero-OFD broadcast), 18 Quint specs, 8 CBMC PSO harnesses |
+| [[file:../../modern-design/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 5 Quint specs, 3 CBMC PSO harnesses) |
+| [[file:../../modern-design/srfi-230/README.org][srfi-230]] | SRFI-230 atomic-box/fxbox/flag/pair memory-order lowering (=Srfi230AtomicsAndNursery.lean=, 2 Quint specs, 2 CBMC PSO harnesses) |
+| [[file:../../modern-design/io-reactor/README.org][io-reactor]] | Async fiber I/O reactor, blocking offload pool, register-only leaf parking & zero-OFD TCP/UDP/bidi copy (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=, =FiberP104=–=FiberP107=) |

@@ -1,37 +1,47 @@
-#+TITLE: Binding Observer & Reentry
+#+TITLE: Binding Observer & Reentry — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_binding_observer_and_reentry=
-- *In-Scope Contracts*: =binding_observer_and_reentry=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/binding-observer-and-reentry/lean/BindingObserverReentryLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/binding-views.inc.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =BindingObserverReentryLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =binding_observer_reentry_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_mem/binding-views.inc=, =lib/_mem/global-bindings.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_binding_observer_and_reentry= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Production Sources*: =lib/_mem/binding-views.inc=, =lib/_mem/global-bindings.inc=
 - *Tracked Entry Symbols*: =binding=, =global=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/binding-views.inc= | =binding= | =binding_observer_and_reentry= | =BindingObserverReentryLaws=, =MUTANT_BINDING_OBSERVER_AND_REENTRY_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=BindingObserverState=* (=BindingObserverReentryLaws.lean=): =(writers : Nat, demand : Nat, epoch : Nat, planEpoch : Nat, closed : Bool)=
+- *=BindingObserverAct=* (=BindingObserverReentryLaws.lean=): =registerDemand / enterWriter / exitWriter / advanceEpoch / syncPlanEpoch / closeBinding=
+- *Multi-Actor Quint State* (=binding_observer_reentry_interleaving.qnt=): =(writers, demand, epoch, plan_epoch, closed, reentry_stale_bug)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=BindingObserverReentryLaws.lean=* (2 theorems): =binding_observer_guard_mixin_compose_sound=, =binding_observer_authorized_trace_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/BindingObserverReentryLaws.lean][=BindingObserverReentryLaws.lean=]] | =BindingObserverState=, =BindingObserverAct= | *2*: =binding_observer_guard_mixin_compose_sound=, =binding_observer_authorized_trace_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/binding_observer_reentry_interleaving.qnt][=binding_observer_reentry_interleaving.qnt=]] | 6: =writers=, =demand=, =epoch=, (+3 more) | =register_demand=, =enter_writer=, =exit_writer=, =advance_epoch=, (+4 more) | =inv_writer_demand_bounds=, =inv_epoch_and_reentry=, =invAll= · neg:3 |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design binding-observer-and-reentry verify

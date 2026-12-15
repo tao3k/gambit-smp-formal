@@ -1,42 +1,90 @@
-#+TITLE: Effect Handlers
+#+TITLE: Effect Handlers — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]])
-- *Domain ID*: =modern_effect_handlers=
-- *In-Scope Contracts*: =effect_handlers=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/effect-handlers/cbmc/effect_handlers_cbmc.c.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/gambit/effect/handler.scm.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =EffectHandlersAndDynwindBarriers.lean=, =EffectInlineMacrosDirectTailGuardCapFastProof.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =effect_direct_scoped_handler_and_tail_resume.qnt=, =effect_direct_scoped_handler_poo_ext.qnt=, =effect_handlers_contracts.qnt=, =effect_inline_macros_direct_tail_guard_and_cap_fast_smp.qnt=, =effect_return_clause_scope_and_multival.qnt=, =effect_tail_handler_delegation_and_scope_isolation.qnt=, =effect_tail_handler_dynamic_pop_smp.qnt=, =effect_unwind_and_multishot_freeze.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =composable_effect_resume_dynwind_barrier_pso.c=, =effect_handlers_cbmc.c=, =effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c=, =effect_return_clause_scope_multival_pso.c=, =effect_tail_delegation_pso.c=, =effect_tail_handler_dynamic_pop_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/gambit/effect/handler.scm=, =lib/gambit/effect/resume.scm=, =lib/gambit/effect/capability.scm=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_effect_handlers= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 22 theorems) · Quint (8 specs) · CBMC PSO (6 harnesses, 80 asserts, 28 negative mutant toggles)
+- *Production Sources*: =lib/gambit/effect/handler.scm=, =lib/gambit/effect/resume.scm=, =lib/gambit/effect/capability.scm=
 - *Tracked Entry Symbols*: =handler=, =resume=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/gambit/effect/handler.scm= | =handler= | =effect_handlers= | =effect_handlers_cbmc=, =MUTANT_EFFECT_HANDLERS_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Perform["perform(op, arg)"] -->|"Tail-Resumptive & Scope-Matched"| Direct["Direct Stack Call (Zero Continuation Alloc)"]
+    Perform -->|"General / Multi-Shot"| Capture["Delimited SRFI-226 Capture"]
+    Direct -->|"Normal Return or Exception"| Pop["%pop-handler-frame! (Atomic Pop)"]
+    Capture -->|"Modal Capability Region"| Guard["LIFO Region Confinement & Dynamic-Wind Barrier"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=McFrame=* (=EffectHandlersAndDynwindBarriers.lean=): =(scopeId : Nat, isGen : Bool, savedMarks : Nat)=
+- *=CtrlState=* (=EffectHandlersAndDynwindBarriers.lean=): =(mc : Nat, marks : Nat, barriers : Nat, handlers : Nat)=
+- *=ComposedDelta=* (=EffectHandlersAndDynwindBarriers.lean=): =(prefixMc : Nat, capMarks : Nat, capHandlers : Nat)=
+- *=EhCache=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(trampProc : Option Nat, outerProc : Option Nat)=
+- *=McFrame=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(kind : FrameKind, tag : Nat, frozen : Bool, escapeK : Option Nat, savedHandlers : List Nat, ehScope : Option Nat, … (+1))=
+- *=ControlState=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(denv : Nat, mc : List McFrame, handlers : List Nat, capLive : Bool, capOwner : Nat)=
+- *=HandlerEntry=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(eff : Nat, kind : Nat)=
+- *=GenPframe=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(frozen : Bool, escapeK : Nat)=
+- *=GenState=* (=EffectHandlersAndDynwindBarriers.lean=): =init / running / suspended / done=
+- *=EcState=* (=EffectHandlersAndDynwindBarriers.lean=): =live / consumed / multishot=
+- *=ReplayOutcome=* (=EffectHandlersAndDynwindBarriers.lean=): =enteredTarget / afterAborted=
+- *=FrameKind=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =prompt / unwindGuard=
+- *Multi-Actor Quint State* (=effect_direct_scoped_handler_and_tail_resume.qnt=): =(threadDenv, localParamVer, cacheParamVer, rawLiveSpans, inHandlerClause, inExactTailPos, deepActive, deepSavedDenv, deepNonDestructive, ecLive) (+11 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=EffectHandlersAndDynwindBarriers.lean=* (13 theorems): =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, =unwind_clears_inner_preserves_outer=, =unwind_terminates_traversed_generator=, (+7 more).
+- *=EffectInlineMacrosDirectTailGuardCapFastProof.lean=* (9 theorems): =eh_trampoline_fast_exact=, =direct_tail_guard_abi=, =direct_tail_handler_normal_roundtrip=, =direct_tail_cap_normal_roundtrip=, =continuable_cap_unwind_and_restore=, =transactional_dw_escape_sees_active=, (+3 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/EffectHandlersAndDynwindBarriers.lean][=EffectHandlersAndDynwindBarriers.lean=]] | =McFrame=, =CtrlState=, =ComposedDelta=, =GenState=, (+2 more) | *13*: =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, (+9 more) |
+| [[file:lean/EffectInlineMacrosDirectTailGuardCapFastProof.lean][=EffectInlineMacrosDirectTailGuardCapFastProof.lean=]] | =EhCache=, =McFrame=, =ControlState=, =HandlerEntry=, (+2 more) | *9*: =eh_trampoline_fast_exact=, =direct_tail_guard_abi=, =direct_tail_handler_normal_roundtrip=, =direct_tail_cap_normal_roundtrip=, (+5 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/effect_direct_scoped_handler_and_tail_resume.qnt][=effect_direct_scoped_handler_and_tail_resume.qnt=]] | 21: =threadDenv=, =localParamVer=, =cacheParamVer=, (+18 more) | =gcEvacuateActiveSection=, =enterScopedDeepHandler=, =performSuspend=, =resumeEffect=, (+7 more) | =invDenvRestoredExact=, =invParamCacheCoherent=, =invNoMemsetThrashOnEffect=, =invTailResumeSound= |
+| [[file:quint/effect_direct_scoped_handler_poo_ext.qnt][=effect_direct_scoped_handler_poo_ext.qnt=]] | inherits =effect_direct_scoped_handler_and_tail_resume_smp= | =buggy_exit_tail_handler_without_pop= | =run:deepPerformResumeAndTailExitTest=, =run:redTeamLeakedTailHandlerKilledTest= |
+| [[file:quint/effect_handlers_contracts.qnt][=effect_handlers_contracts.qnt=]] | 21: =thread_denv=, =local_param_ver=, =cache_param_ver=, (+18 more) | =gc_evacuate_active_section=, =enter_scoped_deep_handler=, =perform_suspend_exact_tail=, =perform_suspend_non_tail=, (+9 more) | =inv_denv_restored_exact=, =inv_param_cache_coherent=, =inv_no_memset_thrash_on_effect=, =inv_tail_resume_sound= · neg:3 |
+| [[file:quint/effect_inline_macros_direct_tail_guard_and_cap_fast_smp.qnt][=effect_inline_macros_direct_tail_guard_and_cap_fast_smp.qnt=]] | 21: =phase=, =curEh=, =outerEh=, (+18 more) | =enterTailHandler=, =enterTailCap=, =enterInnerDw=, =normalExit=, (+4 more) | =InvCacheSound=, =InvTrampFastExact=, =InvGuardAbiContract=, =InvDirectGuardRequiresEmptyMc= |
+| [[file:quint/effect_return_clause_scope_and_multival.qnt][=effect_return_clause_scope_and_multival.qnt=]] | 10: =handlers=, =mcDepth=, =suspendReturnTarget=, (+7 more) | =suspendReturnDispatchesOuter=, =tailReturnDispatchesOuter=, =multishotReturnPerBranch=, =checkMultivalReturn=, (+1 more) | =clean=, =noViolationInv=, =suspendAndTailAgreeInv=, =outerHandlerPreservedInv= |
+| [[file:quint/effect_tail_handler_delegation_and_scope_isolation.qnt][=effect_tail_handler_delegation_and_scope_isolation.qnt=]] | 8: =stHandlers=, =phase=, =resumerActive=, (+5 more) | =enterTailHandler=, =delegateInsideTail=, =suspendToOuter=, =resumeUnderExtraHandler=, (+4 more) | =invNoSelfRecursion=, =invNoScopeHijack=, =invNoResumerLost=, =invCatcherSeesOuter= |
+| [[file:quint/effect_tail_handler_dynamic_pop_smp.qnt][=effect_tail_handler_dynamic_pop_smp.qnt=]] | 7: =st_handlers=, =st_barriers=, =phase=, (+4 more) | =resumeUnder=, =pushInnerFrame=, =exitTailNormal=, =exitTailException=, (+2 more) | =inv_resumer_preserved=, =inv_no_zombie=, =inv_tail_popped_after_exit=, =inv_barrier_preserved= |
+| [[file:quint/effect_unwind_and_multishot_freeze.qnt][=effect_unwind_and_multishot_freeze.qnt=]] | 21: =mc=, =activeCatcher=, =trampolineActive=, (+18 more) | =enterCatcher=, =exitCatcher=, =enterPrompt=, =pushMark=, (+9 more) | =boundary=, =InvNoStaleReturn=, =InvExactCatcherDelivery=, =InvNoGeneratorStuckRunning= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/composable_effect_resume_dynwind_barrier_pso.c][=composable_effect_resume_dynwind_barrier_pso.c=]] | sequential/bounds, 1 atomic blocks | 17 | =INJECT_BUG_BARRIER_WIPED_BY_AFTER_THUNK=, =INJECT_BUG_CLEAR_MULTISHOT_SLOTS=, =INJECT_BUG_EAGER_COMMIT_BEFORE_AFTER=, =INJECT_BUG_STALE_UFRAME_ON_AFTER_THROW= |
+| [[file:cbmc/effect_handlers_cbmc.c][=effect_handlers_cbmc.c=]] | sequential/bounds | 7 | =MUTANT_DESTRUCTIVE_RECLAIM_ON_EFFECT_HANDLER=, =MUTANT_SCOPED_HANDLER_OVERWRITE_CACHE=, =MUTANT_TAIL_HANDLER_SKIP_CONTINUABLE_RESTORE=, =MUTANT_TAIL_HANDLER_SKIP_DENV_RESTORE=, =MUTANT_TAIL_RESUME_SKIP_BREAK_CHECK=, (+1 more) |
+| [[file:cbmc/effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c][=effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c=]] | sequential/bounds | 23 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/effect_return_clause_scope_multival_pso.c][=effect_return_clause_scope_multival_pso.c=]] | 2 threads, 1 PSO fences, 2 atomic blocks | 11 | =INJECT_BUG_MULTISHOT_SKIPS_RETURN_CLAUSE=, =INJECT_BUG_MULTIVAL_RETURN_PACKS_SINGLE_ARG=, =INJECT_BUG_RETURN_RUNS_INSIDE_INNER_HANDLER=, =INJECT_BUG_TAIL_RETURN_STALE_EXC_HANDLER= |
+| [[file:cbmc/effect_tail_delegation_pso.c][=effect_tail_delegation_pso.c=]] | 2 threads, 2 PSO fences | 16 | =MUTANT_TAIL_BLIND_OVERWRITE_ON_RESUME=, =MUTANT_TAIL_CONTINUABLE_WRONG_SCOPE=, =MUTANT_TAIL_NO_EH_RESTORE_BEFORE_CATCHER=, =MUTANT_TAIL_NO_SCOPE_SHIFT= |
+| [[file:cbmc/effect_tail_handler_dynamic_pop_pso.c][=effect_tail_handler_dynamic_pop_pso.c=]] | sequential/bounds | 6 | =INJECT_BUG_RESTORE_STALE_OLD_HANDLERS_EXC=, =INJECT_BUG_RESTORE_STALE_OLD_HANDLERS_NORMAL=, =INJECT_BUG_SKIP_POP_INNER_ON_EXC=, =INJECT_BUG_STALE_BARRIER_RESTORE= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design effect-handlers verify
-just modern-design effect-handlers verify-lean
 just modern-design effect-handlers verify-quint-loaded
 just modern-design effect-handlers verify-cbmc
+just modern-design effect-handlers verify-cbmc-mutants
 just modern-design effect-handlers verify-mutants
 #+end_src

@@ -1,37 +1,64 @@
-#+TITLE: Frame Activation & Commit
+#+TITLE: Frame Activation & Commit — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
-- *Domain ID*: =modern_frame_activation_and_commit=
-- *In-Scope Contracts*: =frame_activation_and_commit=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
-
-* Core Invariants & Threat Model
-
-- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/frame-activation-and-commit/lean/FrameActivationCommitLaws.lean.
-- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_conc/kernel_rest.h.
-- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
-- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
-- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
-
-* Engine Division (Zero-Mirror)
-
-| Engine | Local Artifacts | Responsibility |
-|---|---|---|
-| *Lean 4* | =FrameActivationCommitLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =frame_activation_commit_interleaving.qnt=, =unified_framespec_authority.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =slice1_framespec_authority_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
-
-* Code & Cross-Layer Binding
-
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Mapped Production Sources*: =lib/_conc/kernel_rest.h=, =lib/_setup/rest-fast-hosts.inc=
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_frame_activation_and_commit= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 5 asserts, 1 negative mutant toggle)
+- *Production Sources*: =lib/_conc/kernel_rest.h=, =lib/_setup/rest-fast-hosts.inc=
 - *Tracked Entry Symbols*: =rest=, =frame=
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
 
-* Verification
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_conc/kernel_rest.h= | =rest= | =frame_activation_and_commit= | =FrameActivationCommitLaws=, =MUTANT_FRAME_ACTIVATION_AND_COMMIT_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    GSC["gsc Canonical FrameSpec / PointId Table"] -->|"cfs vs F, live_mask, raw_f64_mask"| Setup["UnresolvedOutline -> BoundOutline"]
+    Setup -->|"i -> F + 1 - i Bijection"| Scan["GC Object/Frame Scanner"]
+    Setup -->|"Exact RETN / RETI"| Restore["Continuation Capture & Restore"]
+    Setup -->|"Scrub F64 & R2..R4"| Poll["___POLL / ___JUMPEXTPRM Commit"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=FrameCommitState=* (=FrameActivationCommitLaws.lean=): =(runtimeGate : Bool, gcActive : Bool, sourceRoot : Nat, destRoot : Nat, childRoot : Nat, copyOps : Nat, … (+5))=
+- *=DomainResetState=* (=FrameActivationCommitLaws.lean=): =(epoch : Nat, closed : Bool)=
+- *=SplitDecision=* (=FrameActivationCommitLaws.lean=): =undecided / aborted / committed=
+- *=FrameCommitAct=* (=FrameActivationCommitLaws.lean=): =enterRuntime / leaveRuntime / allocateCopy / commitSplit / abortSplit / grantLocal / grantRemote / enterGc / … (+2)=
+- *Multi-Actor Quint State* (=frame_activation_commit_interleaving.qnt=): =(runtime_gate, gc_active, copy_ops, copy_rev, revision, local_grants, remote_grants, decision)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=FrameActivationCommitLaws.lean=* (2 theorems): =frame_commit_single_grant_and_single_copy=, =frame_commit_and_domain_reset_product_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/FrameActivationCommitLaws.lean][=FrameActivationCommitLaws.lean=]] | =FrameCommitState=, =DomainResetState=, =SplitDecision=, =FrameCommitAct= | *2*: =frame_commit_single_grant_and_single_copy=, =frame_commit_and_domain_reset_product_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/frame_activation_commit_interleaving.qnt][=frame_activation_commit_interleaving.qnt=]] | 8: =runtime_gate=, =gc_active=, =copy_ops=, (+5 more) | =enter_runtime=, =leave_runtime=, =allocate_copy=, =commit_split=, (+6 more) | =inv_runtime_gc_excl=, =inv_single_grant=, =inv_no_local_after_commit=, =inv_single_copy= · neg:3 |
+| [[file:quint/unified_framespec_authority.qnt][=unified_framespec_authority.qnt=]] | 1: =s= | =safeBindAndPublishModule=, =safeCaptureToMature=, =safeScrubAndAdvancePoint=, =safeMatureFrameSet=, (+9 more) | =safe=, =inv= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/slice1_framespec_authority_pso.c][=slice1_framespec_authority_pso.c=]] | 3 threads, 2 PSO fences, 3 atomic blocks | 5 | =USE_GUARD=0= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design frame-activation-and-commit verify

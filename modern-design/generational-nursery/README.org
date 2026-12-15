@@ -1,35 +1,81 @@
-#+TITLE: Generational Nursery
+#+TITLE: Generational Nursery — Mathematical Model & Formal Verification
 #+OPTIONS: toc:nil num:nil
 
-* Scope & Boundaries
+* Scope & Runtime Binding
 
-- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]])
-- *Domain ID*: =generational-nursery=
-- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (4 modules, 30 theorems) · Quint (8 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
 
-* Core Invariants & Threat Model
+* Mathematical Model
 
-- Domain safety, progress, and weak-memory invariants are discharged across the local Lean, Quint, and CBMC artifacts below.
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> LocalOnly: Fresh Empty MSection (local_young_escaped=0)
+    LocalOnly --> EscapedYoung: Publish Young Ref to Mature/Sibling (Write Barrier Marks 64w Card)
+    EscapedYoung --> MinorStw: Nursery Full or Still Escape Threshold
+    MinorStw --> FfiRootPin: NativeScopeGate Frozen Receipt (gen, rev)
+    FfiRootPin --> PromoteAndSweep: Promote Survivors + Sweep young_still_objs_
+    PromoteAndSweep --> LocalOnly: Assign Fresh MSection + Invalidate WBCaches
+#+end_src
 
-* Engine Division (Zero-Mirror)
+** State Space & Algebraic Structures
 
-| Engine | Local Artifacts | Responsibility |
+- *=BarrierState=* (=GenerationalNurseryAndBarrier.lean=): =(maturePointsToYoung : MatureId → YoungId → Bool, stillDirty : MatureId → Bool, allCardsDirty : MatureId → Bool)=
+- *=LocalNurseryState=* (=GenerationalNurseryAndBarrier.lean=): =(localRootReachable : ObjId → Bool, externalReachable : ObjId → Bool, localYoungEscaped : Bool, concurrentMajorActive : Bool, tracerAborted : Bool, reclaimed : ObjId → Bool)=
+- *=Gate=* (=NativeScopeGate.lean=): =(generation : Nat, actor : Nat, closed : Bool, used : Nat → Bool, live : Nat → Bool)=
+- *=NurseryState=* (=NurseryBarrierBackwardRefutation.lean=): =(youngLive : Bool, matureEdge : Bool, remsetLogged : Bool, ffiPinned : Bool, promoted : Bool, sharedToPeer : Bool, … (+3))=
+- *=BarrierStep=* (=GenerationalNurseryAndBarrier.lean=): =storeSlotWithBarrier / storeRangeWithBarrier / minorGcPromotesAndClears=
+- *=BarrierReach=* (=GenerationalNurseryAndBarrier.lean=): =init / step=
+- *=LocalNurseryStep=* (=GenerationalNurseryAndBarrier.lean=): =escapeToExternal / startMajorCycle / finishMajorCycle / tracerOverflowAbort / localSweepUnmarked=
+- *=LocalNurseryReach=* (=GenerationalNurseryAndBarrier.lean=): =init / step=
+- *=NurseryAct=* (=NurseryBarrierBackwardRefutation.lean=): =allocYoung / storeMatureToYoungSafe / enterFfiScope / exitFfiScope / promoteAndShareSafe / localMinorGcSafe / badStoreSkipBarrier / badMinorGcIgnoreFfiPin / … (+1)=
+- *Multi-Actor Quint State* (=gc_fromspace_reclaim.qnt=): =(phase, destHalf, allDrained, sourcePins, customAlloc, nbSections, pageSize, baseOffset, policy, physMemBytes) (+11 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=NurseryBarrierBackwardRefutation.lean=): =nurseryPredecessors_sound=, =nursery_hardened_no_bad_state=, =nursery_skip_barrier_refuted=, =nursery_ignore_ffi_pin_refuted=, =nursery_unpromoted_share_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=GenerationalNurseryAndBarrier.lean=* (3 theorems): =write_barrier_records_mature_to_young_edge=, =local_nursery_reclamation_sound=, =remset_buffer_geometric_capacity_bounds=.
+- *=GuardPublication.lean=* (7 theorems): =measuredBurstLeavesMappedHalf=, =fudgeBeforeHardEndLandsOnHardEnd=, =measuredHardEndIsInsidePast=, =breakFromBaseIsFourBelow=, =measuredCensusOffsetIsBelowBase=, =staleTripMissesRaisedLimit=, (+1 more).
+- *=NativeScopeGate.lean=* (15 theorems): =closeRejectsAcquisition=, =spentRoleRejectsAcquisition=, =releaseKeepsUsed=, =releaseIsIdempotent=, =releaseKeepsOtherPermit=, =releasePreservesTag=, (+9 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
 |---|---|---|
-| *Lean 4* | =GenerationalNurseryAndBarrier.lean=, =GuardPublication.lean=, =NativeScopeGate.lean=, =NurseryBarrierBackwardRefutation.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =gc_fromspace_reclaim.qnt=, =generational_nursery_contracts.qnt=, =native_scope_gate.qnt=, =per_domain_rest_slab_and_io_check.qnt=, =rc_freeze_publication.qnt=, =shared_heap_cut.qnt= (+2 more) | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =generational_nursery_cbmc.c=, =per_domain_rest_slab_and_io_check_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
+| [[file:lean/GenerationalNurseryAndBarrier.lean][=GenerationalNurseryAndBarrier.lean=]] | =BarrierState=, =LocalNurseryState=, =BarrierStep=, =BarrierReach=, (+2 more) | *3*: =write_barrier_records_mature_to_young_edge=, =local_nursery_reclamation_sound=, =remset_buffer_geometric_capacity_bounds= |
+| [[file:lean/GuardPublication.lean][=GuardPublication.lean=]] | — | *7*: =measuredBurstLeavesMappedHalf=, =fudgeBeforeHardEndLandsOnHardEnd=, =measuredHardEndIsInsidePast=, =breakFromBaseIsFourBelow=, (+3 more) |
+| [[file:lean/NativeScopeGate.lean][=NativeScopeGate.lean=]] | =Gate= | *15*: =closeRejectsAcquisition=, =spentRoleRejectsAcquisition=, =releaseKeepsUsed=, =releaseIsIdempotent=, (+11 more) |
+| [[file:lean/NurseryBarrierBackwardRefutation.lean][=NurseryBarrierBackwardRefutation.lean=]] | =NurseryState=, =NurseryAct= | *5*: =nurseryPredecessors_sound=, =nursery_hardened_no_bad_state=, =nursery_skip_barrier_refuted=, =nursery_ignore_ffi_pin_refuted=, (+1 more) =[BackwardSearch]= |
 
-* Code & Cross-Layer Binding
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
-- *Domain Manifest*: [[file:manifest.json][manifest.json]]
-- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/gc_fromspace_reclaim.qnt][=gc_fromspace_reclaim.qnt=]] | 21: =phase=, =destHalf=, =allDrained=, (+18 more) | =configureGeometry=, =beginStwCollection=, =releaseSourcePin=, =finishDrain=, (+7 more) | =geometryAndDataIntactInv=, =interiorAlignmentInv=, =customAllocNeverReclaimedInv=, =policyAndThresholdRespectedInv= |
+| [[file:quint/generational_nursery_contracts.qnt][=generational_nursery_contracts.qnt=]] | 15: =m_edge_y1=, =m_dirty=, =y1_live_minor=, (+12 more) | =mature_store_young=, =run_minor_gc=, =escape_ly1_to_sibling=, =toggle_major_gc=, (+5 more) | =inv_no_dangling_mature_to_young=, =inv_no_escaped_uaf=, =inv_abort_preserves_transitive_live=, =inv_no_local_gc_during_major= · neg:4 |
+| [[file:quint/native_scope_gate.qnt][=native_scope_gate.qnt=]] | 1: =s= | =take=, =readAcquire=, =acquireCas=, =failedCas=, (+21 more) | =bound=, =safe= |
+| [[file:quint/per_domain_rest_slab_and_io_check.qnt][=per_domain_rest_slab_and_io_check.qnt=]] | 1: =s= | =safeDomainAdmitRest=, =safeDomainRetireRest=, =safeSelectEnter=, =safeSelectEnterPassCheck=, (+13 more) | =fdValid=, =closedNow=, =slabInvariantsOk=, =pollfdBounded= |
+| [[file:quint/rc_freeze_publication.qnt][=rc_freeze_publication.qnt=]] | 1: =s= | =prepare=, =publish=, =enter=, =nestedEnter=, (+26 more) | =safe= |
+| [[file:quint/shared_heap_cut.qnt][=shared_heap_cut.qnt=]] | 1: =cycle= | =prepare=, =publish=, =enter=, =close=, (+26 more) | =safe= |
+| [[file:quint/smp_rest_nursery_refill.qnt][=smp_rest_nursery_refill.qnt=]] | 1: =s= | =initWith=, =restPhysicalShortage=, =mutantLegacyGcPerSection=, =mutantUnboundedPreGcGrowth=, (+4 more) | =safety= |
+| [[file:quint/smp_spawn_and_rest_fastpath.qnt][=smp_spawn_and_rest_fastpath.qnt=]] | 22: =osOnceState=, =forkInChild=, =atforkCorruption=, (+19 more) | =initWith=, =initWithSpawnPath=, =siblingBeginNotifyOnce=, =siblingFinishNotifyOnce=, (+5 more) | =boundedEnvProbes=, =inv= |
 
-* Verification
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/generational_nursery_cbmc.c][=generational_nursery_cbmc.c=]] | sequential/bounds | 15 | =MUTANT_NO_VISITED_ABORT=, =MUTANT_REMSET_CAP_OVERFLOW= |
+| [[file:cbmc/per_domain_rest_slab_and_io_check_pso.c][=per_domain_rest_slab_and_io_check_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 7 | =USE_POST_CHECK_FENCE=0= |
+
+* Verification Commands
 
 #+begin_src bash
 just modern-design generational-nursery verify
-just modern-design generational-nursery verify-lean
 just modern-design generational-nursery verify-quint-loaded
 just modern-design generational-nursery verify-cbmc
+just modern-design generational-nursery verify-cbmc-mutants
 just modern-design generational-nursery verify-mutants
 #+end_src
