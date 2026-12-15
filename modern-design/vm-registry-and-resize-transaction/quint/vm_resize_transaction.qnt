@@ -141,4 +141,6 @@ module vm_resize_transaction {
   action dropRequestRoot={s'={...empty,phase:"request",vmRoot:false}}
   action noResumeBudget={s'={...empty,phase:"initialize",vmRoot:true,
     capacity:6,assigned:6,grant:added}}
+  // LeanPoo.Quint.Loader master invariant alias
+  val invSafe = safe
 }

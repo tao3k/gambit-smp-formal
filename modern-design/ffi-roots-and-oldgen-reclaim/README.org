@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (8 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
 - *Tracked Entry Symbols*: =rc_head=, =still=
 
@@ -55,6 +55,7 @@ sequenceDiagram
 | [[file:quint/gc_ffi_worker_domain.qnt][=gc_ffi_worker_domain.qnt=]] | 1: =s= | =publishWorkerCensus=, =armWriteGroupDemand=, =retireDemandOnOverflowAndRaise=, =enterFfiAndPin=, (+14 more) | =safe=, =invSafe= |
 | [[file:quint/gc_ffi_worker_domain_slot_oracle.qnt][=gc_ffi_worker_domain_slot_oracle.qnt=]] | 1: =s= | =mutatorComputeUnboxedF64=, =compilerScrubDirtyUnboxed=, =enterFfiAndPin=, =acquireLock=, (+11 more) | =uniqueClaimantPerDomain=, =inv=, =safe= · neg:2 |
 | [[file:quint/pin_roster_lifecycle.qnt][=pin_roster_lifecycle.qnt=]] | 1: =s= | =register=, =loadHandle=, =publishPin=, =beginAccess=, (+15 more) | =safe=, =invSafe= |
+| [[file:quint/pin_roster_lifecycle_ext.qnt][=pin_roster_lifecycle_ext.qnt=]] | inherits =pin_roster_lifecycle= | =stepNeg_clear_pin_during_access=, =stepNeg_retire_while_pinned=, =buggy_clear_pin_during_access=, =buggy_retire_while_pinned= | =run:safeRegisterPinAccessRetireTest=, =run:redTeamClearPinDuringAccessKilledTest=, =run:redTeamRetireWhilePinnedKilledTest= |
 | [[file:quint/source_pin_handoff.qnt][=source_pin_handoff.qnt=]] | 1: =s= | =pinOuter=, =pinNested=, =closeSource=, =rejectLatePin=, (+34 more) | =safe=, =invSafe= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_will_cut_and_drain= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (4 specs) · CBMC PSO (1 harness, 7 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 7 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/wills-and-weak-tables.inc=, =lib/_mem/object-scanning.inc=, =lib/_kernel/gc-and-vm-c.scm=, =lib/_nonstd/define-type-construct.scm=
 - *Tracked Entry Symbols*: =##gc-pop-executable-will!=, =##will-claim-action!=, =##final-will-registry-take-all!=
 
@@ -49,6 +49,7 @@ stateDiagram-v2
 |---|---|---|---|
 | [[file:quint/smp_migration_and_wills_refinement.qnt][=smp_migration_and_wills_refinement.qnt=]] | 1: =s= | =safeBeginMigrateToCFrameOwner=, =peerAttemptWorkSteal=, =targetDequeueAndReturnToC=, =safeEnterGcFinalizeAndLockWillMtx=, (+7 more) | =noSelfStealLivelock=, =cReturnValuePreserved=, =noWillMutexSelfDeadlock=, =inv= · neg:3 |
 | [[file:quint/will_action_drain.qnt][=will_action_drain.qnt=]] | 1: =s= | =reserveExternal=, =reserveChild=, =commitWill=, =abortReservation=, (+19 more) | =safe=, =invSafe= |
+| [[file:quint/will_action_drain_ext.qnt][=will_action_drain_ext.qnt=]] | inherits =will_action_drain= | =stepNeg_double_retire_will=, =stepNeg_issue_drain_cert_with_live_will=, =buggy_double_retire_will=, =buggy_issue_drain_cert_with_live_will= | =run:safeWillReserveCommitExecuteTest=, =run:redTeamDoubleRetireWillKilledTest=, =run:redTeamPrematureDrainCertKilledTest= |
 | [[file:quint/will_classification_cut.qnt][=will_classification_cut.qnt=]] | 1: =s= | =initLegacy=, =strongReachable=, =decideA=, =decideB=, (+5 more) | =safe=, =invSafe= |
 | [[file:quint/will_cut_drain_interleaving.qnt][=will_cut_drain_interleaving.qnt=]] | 9: =strong_marked=, =weak_marked=, =cut_classified=, (+6 more) | =mark_strong=, =classify_cut=, =weak_mark_for_will=, =worker_a_decide=, (+3 more) | =inv_worker_unanimity=, =inv_weak_mark_isolated_from_cut=, =inv_drain_after_cut_consensus=, =invAll= · neg:3 |
 

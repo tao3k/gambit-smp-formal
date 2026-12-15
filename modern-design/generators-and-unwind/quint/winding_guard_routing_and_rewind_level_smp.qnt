@@ -204,4 +204,7 @@ module winding_guard_routing_and_rewind_level_smp {
       .then(performStartWindingAtLvl1)
       .then(promptReturnClearsRewindEsc)
       .expect(rewindEscLvl == -1 and postReturnRewindClear)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

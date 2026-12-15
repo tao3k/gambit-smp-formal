@@ -286,4 +286,7 @@ module mc_prefix_relativize_and_rebase_smp {
       .expect(queriedInnerMarks == [11])
       .then(innerPromptReturn)
       .expect(curMarks == [10, 13] and curBarriers == [31] and curHandlers == [20, 23] and relPfMarks == [10])
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

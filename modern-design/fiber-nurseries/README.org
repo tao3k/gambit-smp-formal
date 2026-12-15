@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_nurseries= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (14 modules, 148 theorems) · Quint (41 specs) · CBMC PSO (13 harnesses, 161 asserts, 80 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (14 modules, 148 theorems) · Quint (42 specs) · CBMC PSO (13 harnesses, 161 asserts, 80 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/nursery.scm=, =lib/gambit/fiber/mutex.scm=, =lib/gambit/fiber/barrier.scm=, =lib/gambit/fiber/condvar.scm=
 - *Tracked Entry Symbols*: =nursery=, =mutex=
 
@@ -117,6 +117,7 @@ stateDiagram-v2
 | [[file:quint/fiber_p84_intrusive_timer_tail_park_smp.qnt][=fiber_p84_intrusive_timer_tail_park_smp.qnt=]] | 15: =gc_epoch=, =node_phase=, =node_is_sleep=, (+12 more) | =alloc_and_enqueue_sleep=, =alloc_and_enqueue_timeout=, =ingest_inbox_to_heap=, =pop_heap_to_fire=, (+7 more) | =inv_slot5_disjoint=, =inv_nursery_pool_fence=, =inv_no_timeout_recycle=, =inv_single_fire= |
 | [[file:quint/fiber_p98_stack_wrap_reclaim.qnt][=fiber_p98_stack_wrap_reclaim.qnt=]] | 12: =floor=, =fp=, =brk=, (+9 more) | =stepGrow=, =stepPublishSpan=, =stepPinAcquire=, =stepPinRelease=, (+12 more) | =invBounds=, =invTwoZone=, =invDisjoint=, =invNoOverlap= |
 | [[file:quint/fiber_p99_tc_fastpath_cluster_widen.qnt][=fiber_p99_tc_fastpath_cluster_widen.qnt=]] | 29: =gc_epoch=, =satb_active=, =fd_gen=, (+26 more) | =yield_noop=, =park_detach_and_publish=, =io_edge_bump=, =dekker_reclaim_win=, (+13 more) | =inv_exclusive_mount=, =inv_mounted_disjoint_fk=, =inv_zero_freelist_zombie_tc=, =inv_unique_fk_tc= |
+| [[file:quint/fiber_rt_admit_spawn_shutdown_ext.qnt][=fiber_rt_admit_spawn_shutdown_ext.qnt=]] | inherits =fiber_rt_admit_spawn_shutdown_smp= | =stepNeg_stop_with_orphan_task=, =stepNeg_admit_after_shutdown_drain=, =buggy_stop_with_orphan_task=, =buggy_admit_after_shutdown_drain= | =run:safeSpawnCompleteDrainShutdownTest=, =run:redTeamStopWithOrphanTaskKilledTest=, =run:redTeamAdmitAfterDrainKilledTest= |
 | [[file:quint/fiber_rt_admit_spawn_shutdown_smp.qnt][=fiber_rt_admit_spawn_shutdown_smp.qnt=]] | 12: =rtClosed=, =inFlightAdmits=, =extSpawned=, (+9 more) | =taskAAdmit=, =taskAEnqueueAndReleaseAdmit=, =taskAComplete=, =callerAReturn=, (+8 more) | =noSpawnAfterDrainInv=, =zeroOrphanOnStopInv=, =accountingInv=, =chunkDirInv= |
 | [[file:quint/fiber_rwlock_and_race.qnt][=fiber_rwlock_and_race.qnt=]] | 10: =rwState=, =activeReaders=, =activeWriters=, (+7 more) | =rwReadLock=, =rwReadUnlock=, =rwWriteLock=, =rwWriteUnlock=, (+2 more) | =invRwExclusion=, =invRwZeroLostWakeup=, =invRaceUniqueWinnerAndCancel=, =invAll= |
 | [[file:quint/fiber_scheduler_nursery_smp.qnt][=fiber_scheduler_nursery_smp.qnt=]] | 13: =fState=, =fOwner=, =fResumeCount=, (+10 more) | =spawnFiber=, =claimFiber=, =yieldFiber=, =chanSendDirectHandoff=, (+8 more) | =invExclusiveExecution=, =invChannelNoLostWakeup=, =invMessageConservation=, =invStructuredNurserySoundness= |

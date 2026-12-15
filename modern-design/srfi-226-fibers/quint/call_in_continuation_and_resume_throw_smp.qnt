@@ -196,4 +196,7 @@ module call_in_continuation_and_resume_throw_smp {
       .then(invokeAlreadyConsumed)
       .then(invokeAlreadyConsumed)
       .expect(allInvs and oneshotWinners == 1 and innerCleanupRuns == 1)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

@@ -417,4 +417,7 @@ module nursery_cas_close_continuable_finally_and_parker_seq_smp {
       .then(producerPushAndWake)
       .then(workerAParkCheck)
       .expect(allInvs and wakeupSent == 1 and not(workerAParked))
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

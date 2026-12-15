@@ -41,7 +41,7 @@
 |---|---|---|---|
 | [[file:quint/delayed_chunk_ledger.qnt][=delayed_chunk_ledger.qnt=]] | 1: =s= | =drainStrong=, =freezeStrong=, =classifyA=, =classifyB=, (+16 more) | =safe=, =invSafe= |
 | [[file:quint/delayed_ledger_interleaving.qnt][=delayed_ledger_interleaving.qnt=]] | 11: =strong_frozen=, =weak_open=, =ledger_sealed=, (+8 more) | =freeze_strong=, =open_weak=, =accept_delayed=, =seal_ledger=, (+5 more) | =inv_delayed_ledger=, =invAll= · neg:3 |
-| [[file:quint/smp_heap_limit_lock_release.qnt][=smp_heap_limit_lock_release.qnt=]] | 1: =s= | =unlock=, =refuse=, =valid=, =continueValid= | =safe= |
+| [[file:quint/smp_heap_limit_lock_release.qnt][=smp_heap_limit_lock_release.qnt=]] | 1: =s= | =unlock=, =refuse=, =valid=, =continueValid=, (+2 more) | =safe=, =invSafe= |
 
 * Verification Commands
 

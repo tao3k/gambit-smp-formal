@@ -21,7 +21,8 @@
     "modern-design/continuation-restore-and-guards/quint/smp_resume_owner_handoff.qnt",
     "modern-design/continuation-restore-and-guards/quint/smp_resume_publication_tfib.qnt",
     "modern-design/continuation-restore-and-guards/quint/smp_resume_section_interval.qnt",
-    "modern-design/continuation-restore-and-guards/quint/smp_tfib_cost_recurrence.qnt"
+    "modern-design/continuation-restore-and-guards/quint/smp_tfib_cost_recurrence.qnt",
+    "modern-design/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt"
   ],
   "scan_files": [
     "lib/_mem/continuation-roots.inc",

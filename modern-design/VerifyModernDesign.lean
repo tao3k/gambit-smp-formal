@@ -34,6 +34,7 @@ import SmpFoundation
 import ThreadLockOrderAndScheduler
 import InterruptDelivery
 import IntrusiveRingAlgebra
+import CrossLayerSeamRefutation
 import GenerationalNurseryAndBarrier
 import ConcurrentMajorSatbAndHandshake
 import ImmixEvacuationAndSlab
@@ -769,3 +770,11 @@ import CircularStackWrapRefinement
 #print axioms CircularStackWrap.wrap_preserves_lower_span_disjointness
 #print axioms CircularStackWrap.post_wrap_publish_strictly_disjoint
 #print axioms CircularStackWrap.single_section_pingpong_zero_overflow
+-- Cross-layer seam refutations (pure structural invariants, zero synthetic *_bug flags)
+#print axioms Gambit.Common.CrossLayerSeamRefutation.gcIoSeam_step_preserves_safe
+#print axioms Gambit.Common.CrossLayerSeamRefutation.all_five_cross_layer_seams_certified
+#print axioms Gambit.Common.CrossLayerSeamRefutation.seam1_gc_io_mutant_refuted
+#print axioms Gambit.Common.CrossLayerSeamRefutation.seam2_satb_weak_mutant_refuted
+#print axioms Gambit.Common.CrossLayerSeamRefutation.seam3_effect_barrier_mutant_refuted
+#print axioms Gambit.Common.CrossLayerSeamRefutation.seam4_ws_parker_mutant_refuted
+#print axioms Gambit.Common.CrossLayerSeamRefutation.seam5_resize_handshake_mutant_refuted

@@ -300,4 +300,7 @@ module fiber_channel_dekker_cross_sched_and_nursery_close_smp {
       .then(nurseryCloseStep)
       .then(attemptSpawnAfterClose)
       .expect(spawnAfterCloseRejected and nurseryActive == 0 and isNurseryCancelled(nurseryState) and not(violation))
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

@@ -468,4 +468,7 @@ module tail_cap_scope_isolation_and_channel_tail_wake_smp {
       .then(tailWakeOneReceiver)
       .then(tailWakeOneSender)
       .expect(rxWoken == 3 and txWoken == 3 and rxWaiters == 0 and txWaiters == 0 and maxWakeStackDepth == 1 and wakeStackDepth == 0)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

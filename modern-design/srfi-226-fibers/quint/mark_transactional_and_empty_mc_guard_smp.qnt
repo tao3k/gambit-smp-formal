@@ -232,4 +232,7 @@ module mark_transactional_and_empty_mc_guard_smp {
       .then(normalOrExcExitBareGuard)
       .expect(allInvs and mode == 5 and not(guard_installed) and mc_len == 0)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

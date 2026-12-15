@@ -240,4 +240,7 @@ module srfi226_marks_dynamic_unwind_and_immediate_smp {
       sliceUntilStop(List(fA, fB), List(fA, fB, fE)) == List()
     )
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

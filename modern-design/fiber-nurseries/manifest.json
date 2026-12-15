@@ -68,7 +68,8 @@
     "modern-design/fiber-nurseries/quint/fiber_timer_compact_oneshot_timeout_smp.qnt",
     "modern-design/fiber-nurseries/quint/fiber_unified_nursery_fk_macro_and_handoff_smp.qnt",
     "modern-design/fiber-nurseries/quint/nursery_cas_close_continuable_finally_and_parker_seq_smp.qnt",
-    "modern-design/fiber-nurseries/quint/nursery_prereserved_credits_and_flat_dq_smp.qnt"
+    "modern-design/fiber-nurseries/quint/nursery_prereserved_credits_and_flat_dq_smp.qnt",
+    "modern-design/fiber-nurseries/quint/fiber_rt_admit_spawn_shutdown_ext.qnt"
   ],
   "scan_files": [
     "lib/gambit/fiber/nursery.scm",

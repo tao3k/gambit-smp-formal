@@ -262,4 +262,7 @@ module transactional_exc_unwind_lifo_smp {
       .then(commitAndDeliverToCatcher)
       .expect(allInvs and phase == 4 and not(dw_after_ran) and finally_ran == 1)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

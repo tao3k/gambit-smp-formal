@@ -167,4 +167,7 @@ module srfi226_noncomp_barrier_and_graft_carrier_smp {
     val blocked = enteringBarrier(capB, List(BARRIER_OUTER2))
     init.expect(blocked)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

@@ -237,4 +237,7 @@ module modal_capability_region_and_lifo_resume_smp {
     init
       .then(resumedWithFinallyEscapingUnwind)
       .expect(allInvs and dwRanCount == 1 and wfRanCount == 1)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

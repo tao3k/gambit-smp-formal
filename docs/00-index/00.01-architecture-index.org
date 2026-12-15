@@ -20,7 +20,7 @@ live in each =modern-design/<domain>/README.org=.
 flowchart TB
     Root["docs/ (Johnny.Decimal Technical Reference)"]
     A00["00-index (00.01 Architecture Index, 00.02 Unified Runtime Spec)"]
-    A10["10-verification-methodology (10.01 Four Engines, 10.02 Contract Closure)"]
+    A10["10-verification-methodology (10.01 Four Engines, 10.02 Contract Closure, 10.03 Oracle & Seams)"]
     A20["20-memory-and-gc (20.01 Why Not STW, 20.02 Nursery & Barriers, 20.03 SATB/Immix/Sizing)"]
     A30["30-control-and-continuations (30.01 FrameSpec & Segments, 30.02 SRFI-226 & Effects)"]
     A40["40-concurrency-scheduler-and-io (40.01 Substrate/Registry/Reactor, 40.02 Work-Stealing/Parker/Fibers)"]
@@ -40,6 +40,7 @@ flowchart TB
 | =00.02= | [[file:00.02-unified-runtime-architecture.org][00.02-unified-runtime-architecture.org]] | Unified end-to-end runtime architecture: topology, ABI/header bit layouts, cross-component cut matrix, global lock-order & PSO fence lattice |
 | =10.01= | [[file:../10-verification-methodology/10.01-zero-mirror-four-engines.org][10.01-zero-mirror-four-engines.org]] | Zero-Mirror 4-engine division (Lean 4 + LeanPoo, Quint Loader/TLC/Apalache, CBMC PSO, Premises) |
 | =10.02= | [[file:../10-verification-methodology/10.02-cross-layer-contract-closure.org][10.02-cross-layer-contract-closure.org]] | Whole-codebase premises (=p0=–=p11=), 6-layer =p12= Assume-Guarantee DAG, anti-gap gates, red-team non-vacuity |
+| =10.03= | [[file:../10-verification-methodology/10.03-oracle-calibration-and-seam-closure.org][10.03-oracle-calibration-and-seam-closure.org]] | Unified Lean entry point over =LeanPoo.Quint.Loader=, disk-verified =baseVars= parity, 5 structural cross-layer seams, mechanical quality gate |
 | =20.01= | [[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01-why-not-stw-copying.org]] | Why Gambit's sectioned-semispace STW copying GC hits an SMP wall; why read barriers (LVB/Brooks) and G1 dual barriers are rejected |
 | =20.02= | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02-generational-nursery-and-barriers.org]] | Per-core local nurseries, escape-on-publish, O(1) virtual arena radix, pre-store card+SATB write barrier, =NativeScopeGate= & FFI parking |
 | =20.03= | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03-concurrent-satb-immix-and-sizing.org]] | Non-moving Immix 128-word lines / 64-word cards, Yuasa SATB + 4-barrier parallel remark/sweep, =RelocationSlots=, MemBalancer =O(sqrt)= heap sizing |

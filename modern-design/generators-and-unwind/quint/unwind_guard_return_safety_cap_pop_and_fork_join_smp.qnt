@@ -337,4 +337,7 @@ module unwind_guard_return_safety_cap_pop_and_fork_join_smp {
       .then(fjLeftRaise)
       .then(fjEhEscape)
       .expect(allInvs and fjRightDone and fjRightJoins == 1 and not(fjGuardOnMc) and fjCatcherSawJoined)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

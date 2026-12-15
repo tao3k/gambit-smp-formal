@@ -9,6 +9,7 @@ module kernel_handler_dispatch {
     { layout: {legacySlotIsRole: legacySlotIsRole, generatedMapMatches: generatedMapMatches},
       published: false, dispatched: false, actualRole: false, rejected: false }
 
+  action init = shifted
   action shifted = s' = initial(false, true)
   action shiftedStale = s' = initial(false, false)
   action original = s' = initial(true, true)
@@ -22,7 +23,10 @@ module kernel_handler_dispatch {
       else { ...s, rejected: true }
   }
   action dispatch = all { s.published, not(s.dispatched), s' = { ...s, dispatched: true } }
+  action step = any { validateAndPublish, dispatch, s' = s }
+  action stepNeg_shiftedLegacy = any { publishLegacy, dispatch, s' = s }
   val safe = s.dispatched implies (s.actualRole and not(s.rejected))
+  val invSafe = safe
 
   run shiftedLegacyCanDispatchWrongRoleTest = shifted.then(publishLegacy).then(dispatch)
     .expect(not(safe))

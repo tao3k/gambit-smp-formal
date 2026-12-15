@@ -267,4 +267,7 @@ module two_phase_winding_guard_and_gen_fault_smp {
       .then(phase2StepOk)
       .expect(allInvs and phase == 3 and not(gframe_on_mc) and mc_leaked == 0)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

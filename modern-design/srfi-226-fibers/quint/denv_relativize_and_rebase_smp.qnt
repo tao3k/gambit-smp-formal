@@ -137,4 +137,7 @@ module denv_relativize_and_rebase_smp {
     .then(invokeInExtent(V_INV_EXT1))
     .expect(cellState == PROMOTED and deltaRetained and replaysCompleted == 3 and allInvs)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

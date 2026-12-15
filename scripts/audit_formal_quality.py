@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Mechanical Formal Quality & Oracle-Sharpness Audit Gate.
+
+Enforces structural formal-verification hygiene across `gambit-smp-formal`:
+  Q1. Zero unpicked master-invariant blind spots (`allInvs` without Loader-recognized
+      `invAll` / `invSafe` alias).
+  Q2. Zero core architectural pillars left without active red-team fault refutation
+      (`neg_*` mutant module, inline `stepNeg*`/`negativeStep`, or loaded `*_ext.qnt`).
+  Q3. Cross-layer seam refutation module (`CrossLayerSeamRefutation.lean`) exists
+      and stays free of synthetic `*_bug : Bool` tautology flags.
+"""
+
+from __future__ import annotations
+
+import glob
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+CORE_PILLARS = [
+    "generational-nursery",
+    "concurrent-major",
+    "lxr-immix",
+    "gc-pacing-and-refc",
+    "asymmetric-gc-handshake",
+    "ffi-roots-and-oldgen-reclaim",
+    "weak-admission-and-coverage",
+    "will-cut-and-drain",
+    "adaptive-heap-scaling",
+    "srfi-226-fibers",
+    "effect-handlers",
+    "generators-and-unwind",
+    "continuation-restore-and-guards",
+    "multishot-replay-and-capabilities",
+    "frame-activation-and-commit",
+    "frame-cursor-and-roots",
+    "work-stealing",
+    "heterogeneous-parker-and-affinity",
+    "io-reactor",
+    "fiber-channels",
+    "fiber-nurseries",
+    "parallel-futures",
+    "vm-registry-and-resize-transaction",
+    "dynamic-domains",
+    "concurrent-tables-and-queues",
+    "concurrency-substrate",
+    "srfi-230",
+]
+
+LOADER_INV_RE = re.compile(
+    r"\b(?:val|def)\s+(?:inv\w*|Inv\w*|\w+Inv|\w+Invariant|\w+Invariants|safety|Safety|allSafe)\b"
+)
+MUTANT_RE = re.compile(
+    r"\bmodule\s+(?:neg_|mutant_|bad_|bug_)\w*|"
+    r"\baction\s+(?:stepNeg\w*|stepMut\w*|negativeStep|buggy\w*)\b"
+)
+
+
+def main() -> int:
+    errors: list[str] = []
+
+    all_qnt = sorted(glob.glob(os.path.join(ROOT, "modern-design", "*", "quint", "*.qnt")))
+    all_invs_blindspots: list[str] = []
+    ext_count = 0
+    mutant_files = 0
+
+    for p in all_qnt:
+        rel = os.path.relpath(p, ROOT)
+        txt = open(p, encoding="utf-8").read()
+        if rel.endswith("_ext.qnt") or rel.endswith("_poo_ext.qnt"):
+            ext_count += 1
+        if MUTANT_RE.search(txt):
+            mutant_files += 1
+        # Q1: `allInvs` without an explicit `invAll` / `invSafe` master conjunction
+        if re.search(r"\bval\s+allInvs\b", txt) and not re.search(
+            r"\bval\s+(?:invAll|invAllSafety|invSafe)\b", txt
+        ):
+            all_invs_blindspots.append(rel)
+
+    for b in all_invs_blindspots:
+        errors.append(f"[Q1] Unpicked `allInvs` master invariant blind spot in {b}")
+
+    # Q2: Every core architectural pillar must have active red-team refutation
+    pillar_summary = []
+    for dom in CORE_PILLARS:
+        qnts = sorted(glob.glob(os.path.join(ROOT, "modern-design", dom, "quint", "*.qnt")))
+        muts = [q for q in qnts if MUTANT_RE.search(open(q, encoding="utf-8").read())]
+        exts = [q for q in qnts if q.endswith("_ext.qnt") or q.endswith("_poo_ext.qnt")]
+        if not muts and not exts:
+            errors.append(f"[Q2] Core pillar '{dom}' has ZERO red-team mutants or loaded extensions")
+        pillar_summary.append((dom, len(qnts), len(muts), len(exts)))
+
+    # Q3: Cross-layer seam refutation module must exist and avoid synthetic *_bug flags
+    seam_path = os.path.join(ROOT, "common", "lean", "CrossLayerSeamRefutation.lean")
+    if not os.path.exists(seam_path):
+        errors.append("[Q3] Missing common/lean/CrossLayerSeamRefutation.lean")
+    else:
+        seam_txt = open(seam_path, encoding="utf-8").read()
+        seam_code = re.sub(r"/-.*?-/", "", seam_txt, flags=re.S)
+        seam_code = re.sub(r"--[^\n]*", "", seam_code)
+        if re.search(r"\w+Bug\s*:\s*Bool|_bug\s*:\s*Bool", seam_code):
+            errors.append("[Q3] Synthetic *_bug : Bool flag detected in CrossLayerSeamRefutation.lean")
+        seam_theorems = len(re.findall(r"^\s*theorem\s+seam\d+_", seam_txt, re.M))
+        if seam_theorems < 10:
+            errors.append(f"[Q3] Expected >=10 seam certification/refutation theorems, found {seam_theorems}")
+
+    if errors:
+        for e in errors:
+            print(f"ERROR: {e}", file=sys.stderr)
+        print(f"FORMAL_QUALITY_AUDIT_FAIL errors={len(errors)}", file=sys.stderr)
+        return 1
+
+    print(
+        f"FORMAL_QUALITY_AUDIT_OK modern_qnt={len(all_qnt)} loaded_extensions={ext_count} "
+        f"mutant_calibrated_qnt={mutant_files} core_pillars={len(CORE_PILLARS)}/{len(CORE_PILLARS)} "
+        f"blindspots=0 seam_theorems={seam_theorems} errors=0"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

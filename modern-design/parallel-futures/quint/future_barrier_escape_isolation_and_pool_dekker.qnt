@@ -266,4 +266,7 @@ module future_barrier_escape_isolation_and_pool_dekker {
       .expect(workerPhase == 4 and invPoolNoLostWakeup)
 
   val inv = allInvs
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

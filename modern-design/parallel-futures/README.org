@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_parallel_futures_and_pool= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (5 specs) · CBMC PSO (3 harnesses, 32 asserts, 12 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (6 specs) · CBMC PSO (3 harnesses, 32 asserts, 12 negative mutant toggles)
 - *Production Sources*: =lib/gambit/parallel/future.scm=, =lib/gambit/parallel/pool.scm=, =lib/gambit/parallel/deque.scm=, =lib/gambit/parallel/atomics.scm=
 - *Tracked Entry Symbols*: =future=
 
@@ -57,6 +57,7 @@ stateDiagram-v2
 | [[file:quint/parallel_effects_and_dynamic_threads.qnt][=parallel_effects_and_dynamic_threads.qnt=]] | 20: =parentMarks=, =parentTailHandlers=, =parentSuspHandlers=, (+17 more) | =captureParallelCtx=, =workerStartWithCtx=, =workerPerformTailAndMark=, =workerAttemptParentSuspend=, (+4 more) | =invNoParentPromptCopied=, =invNoParentSuspendBreach=, =invNoModalCapBreach=, =invNoWorkerPoolLeak= |
 | [[file:quint/parallel_future_cycle_unwind_and_deque_clear.qnt][=parallel_future_cycle_unwind_and_deque_clear.qnt=]] | 15: =futState=, =futGuardOnMc=, =cycleDetected=, (+12 more) | =futStart=, =futSelfCycleCheck=, =futNonLocalUnwind=, =futCompleteOk=, (+7 more) | =invNoCycleDeadlock=, =invNoWedgedFutureAfterUnwind=, =invForkJoinZeroOrphans=, =invNoSelfShutdownDeadlock= |
 | [[file:quint/parallel_future_satb_and_pool_shutdown.qnt][=parallel_future_satb_and_pool_shutdown.qnt=]] | 13: =fState=, =fThunkAlive=, =fSatbActive=, (+10 more) | =claimFuture=, =clearThunkWithSatb=, =publishFutureResult=, =observeFuture=, (+5 more) | =invSingleRun=, =invDoneClearsThunk=, =invConsistentObservations=, =invUniqueJoiner= |
+| [[file:quint/parallel_future_satb_pool_ext.qnt][=parallel_future_satb_pool_ext.qnt=]] | inherits =parallel_future_satb_and_pool_shutdown_smp= | =stepNeg_publish_without_satb_shade=, =stepNeg_double_future_run=, =buggy_publish_without_satb_shade=, =buggy_double_future_run= | =run:safeFutureClaimShadePublishAndShutdownTest=, =run:redTeamPublishWithoutSatbShadeKilledTest=, =run:redTeamDoubleFutureRunKilledTest= |
 | [[file:quint/parallel_futures_contracts.qnt][=parallel_futures_contracts.qnt=]] | 12: =f_state=, =f_thunk_alive=, =f_satb_shaded_thunk=, (+9 more) | =claim_future=, =clear_thunk_with_satb=, =publish_future_result=, =observe_future=, (+4 more) | =inv_single_run=, =inv_done_clears_thunk=, =inv_consistent_obs=, =inv_unique_joiner= · neg:2 |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)

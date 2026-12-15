@@ -1,0 +1,86 @@
+#+TITLE: 10.03 — Oracle Calibration, Anti-Tautology & Cross-Layer Seam Closure
+#+OPTIONS: toc:2 num:nil
+
+* Why All-Green Isolated Models Still Miss Real SMP Failures
+
+Systematic runtime audits expose five recurring failure modes in early
+formal specifications that can pass 100% of positive checks while permitting
+real-world SMP failures:
+
+1. *Uncalibrated Oracles (Zero-Mutant Specs)*: A Quint specification that
+   passes =[POS-SIM]= or =[POS-TEST]= without any negative mutant (=neg_*=
+   module, =stepNeg_*= inline mutant, or loaded red-team extension) never
+   proves that its invariant can actually refute a real bug.
+2. *Master-Invariant Naming Blind Spots*: When a Quint spec names its full
+   conjunction =allInvs= (unrecognized by =LeanPoo.Quint.Loader='s default
+   invariant matcher), the runner silently checks only the last sub-invariant
+   instead of the complete conjunction.
+3. *Synthetic =*_bug : Bool= Flag Tautologies*: Models whose invariants only
+   assert =not(foo_bug)= and only set =foo_bug = true= inside a synthetic
+   mutant branch validate author assumptions rather than structural runtime
+   invariants.
+4. *Lean-vs-Quint Responsibility Duplication*: Hand-transcribing on-disk
+   =.qnt= protocols into Lean AST boilerplate duplicates maintenance and
+   drifts from the real Quint state machine, whereas Lean should act as the
+   unified entry point composing zero-rewrite =.extension= overlays directly
+   via =LeanPoo.Quint.Loader=.
+5. *Cross-Layer Prose Seams*: Real crashes systematically occur at the
+   boundaries *between* subsystems (GC safepoint vs. I/O reactor park, SATB
+   marking vs. weak tables/wills, SRFI-226 barriers vs. direct tail-resume,
+   work-stealing deques vs. epoch parker Dekker wakeups, VM resize vs.
+   asymmetric GC handshakes) whenever cross-layer preconditions remain in
+   comments instead of joint state machines.
+
+* Unified Lean Entry Point & Loaded-Quint Architecture
+
+Instead of duplicating base =.qnt= state machines in Lean, =gambit-quint-emit=
+serves as the single Lean-controlled entry point governing both engines:
+
+#+begin_src mermaid
+flowchart TB
+    Entry["Unified Lean Entry Point (common/lean/QuintEmitMain.lean)"]
+    Mixins["Loaded-Quint Extension Mixins (QuintLoadedMixins.lean)"]
+    MemExt["Section 20 GC/Memory Extensions (QuintMemoryExtensions.lean)"]
+    SysExt["Section 30/40 Control & Runtime Extensions (QuintSystemsExtensions.lean)"]
+    DiskQnt["On-Disk Domain .qnt Contracts (modern-design/*/quint/*.qnt)"]
+    Seams["5 Cross-Layer Seam Refutations (CrossLayerSeamRefutation.lean)"]
+    Quality["Mechanical Quality Gate (scripts/audit_formal_quality.py)"]
+
+    Entry -->|"--check: byte drift + loadQuintFile baseVars parity"| MemExt
+    Entry -->|"--check: byte drift + loadQuintFile baseVars parity"| SysExt
+    Mixins --> MemExt
+    Mixins --> SysExt
+    MemExt -->|"QntSpec.inheritFromFile (zero base rewrite)"| DiskQnt
+    SysExt -->|"QntSpec.inheritFromFile (zero base rewrite)"| DiskQnt
+    Entry -->|"--load: [POS-TEST] + [POS-SIM] + [EXT-NEG-SIM]"| DiskQnt
+    Seams -->|"Pure structural inv + BackwardSearch AttackTrace"| Quality
+    DiskQnt -->|"Q1 blindspot + Q2 core-pillar mutant checks"| Quality
+#+end_src
+
+* Five Cross-Layer Runtime Seams Closed Structurally
+
+All five seams in =common/lean/CrossLayerSeamRefutation.lean= use purely
+structural invariants (zero =*_bug : Bool= flags), verified by unbounded Lean
+theorems + exhaustive =BackwardSearch= (=.exhausted=) + constructive mutant
+refutations:
+
+| Seam | Coupled Subsystems | Structural Joint Invariant | Dropped-Guard Mutant Refuted |
+|------+--------------------+----------------------------+------------------------------|
+| Seam 1 | GC Safepoint <-> I/O Reactor Park | =reactorParked -> fdOpen /\ fdBorrows >= 1= | Peer closes FD without draining reactor borrow |
+| Seam 2 | Concurrent Major SATB <-> Weak/Will | =remarkDone /\ weakExposed -> entryShaded= & =willDrained -> willCutDone= | Weak lookup exposes unshaded entry during SATB |
+| Seam 3 | SRFI-226 Barrier/Marks <-> Effect Tail-Resume | =directTailResumed -> barrierDepth = 0 /\ dynwindDepth = 0 /\ !paramRebound= | Direct tail-resume bypasses active barrier/mark |
+| Seam 4 | Work-Stealing Deque <-> Epoch Parker <-> Nursery | =workerParked /\ dequeItems > 0 -> wakePending= & =nurseryStopped -> dequeItems = 0= | Parker omits Dekker epoch recheck before sleep |
+| Seam 5 | VM Resize Tx <-> Asymmetric GC Handshake / Signal | =resizeCommitting -> memberGateClosed /\ !gcHandshakeActive /\ !signalInFlight= | Resize commits while GC handshake scans slots |
+
+* Mechanical Enforcement Gates
+
+- =just verify-quint-emit=: runs =gambit-quint-emit --check .=, proving both
+  exact artifact drift-freedom AND live =loadQuintFile= parity for every
+  base =var= and master invariant referenced by every loaded extension.
+- =just verify-quint-loaded=: runs =LeanPoo.Quint.Loader= across all direct
+  on-disk =.qnt= specs plus live =[EXT-NEG-SIM]= stochastic attacks for every
+  registered =stepNeg_*= extension mutant.
+- =just verify-formal-quality=: runs =scripts/audit_formal_quality.py=
+  enforcing Rules Q1 (zero =allInvs= blind spots), Q2 (27/27 core pillars
+  mutant-calibrated), and Q3 (zero synthetic =*_bug= flags in cross-layer
+  seam proofs).

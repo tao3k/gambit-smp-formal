@@ -384,4 +384,7 @@ module fiber_nursery_finally_unwind_and_close_aba_smp {
       .then(chParkRxFast)
       .expect(allInvs and not(rxfOccupied) and not(postCloseDelivery))
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

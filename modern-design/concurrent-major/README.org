@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =concurrent_major_satb= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 21 theorems) · Quint (5 specs) · CBMC PSO (5 harnesses, 84 asserts, 25 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 21 theorems) · Quint (6 specs) · CBMC PSO (5 harnesses, 84 asserts, 25 negative mutant toggles)
 - *Production Sources*: =lib/_mem/concurrent-major.inc=
 - *Tracked Entry Symbols*: =major_sweep_nm=
 
@@ -75,6 +75,7 @@ stateDiagram-v2
 | [[file:quint/major_remark_chez_quiescence_smp.qnt][=major_remark_chez_quiescence_smp.qnt=]] | 8: =wState=, =localWork=, =inboxes=, (+5 more) | =workRouteRemote=, =workPushMarkStack=, =workScanLeaf=, =workDrainOwnInbox=, (+10 more) | =invExactInflightConservation=, =invNoPrematureExit=, =invNoOrphanedInboxLivelock=, =invDrainableProgress= |
 | [[file:quint/quiescence_root_guard_and_fused_park_switch_smp.qnt][=quiescence_root_guard_and_fused_park_switch_smp.qnt=]] | 17: =rootDone=, =rootCompleted=, =detachedSpawned=, (+14 more) | =spawnDetached=, =finishRoot=, =finishDetached=, =checkQuiescent=, (+6 more) | =inv_no_premature_quiescence=, =inv_fk_disjoint=, =inv_no_lost_wakeup=, =inv_nursery_bounded= |
 | [[file:quint/satb_watermark_fused_direct_switch_smp.qnt][=satb_watermark_fused_direct_switch_smp.qnt=]] | 14: =satbActive=, =satbBufYoung=, =satbBufMature=, (+11 more) | =startSatbMajor=, =fusedSendDirectHandoff=, =fusedParkRecvDirectSwitch=, =concurrentSatbDrain=, (+1 more) | =anyNonYoung=, =invNoLostMatureObject=, =invNoYoungDerefInSatb=, =invNoDanglingFkPointer= |
+| [[file:quint/satb_watermark_fused_switch_ext.qnt][=satb_watermark_fused_switch_ext.qnt=]] | inherits =satb_watermark_fused_direct_switch_smp= | =stepNeg_push_young_stack_into_satb=, =stepNeg_remark_drop_unshaded_mature=, =buggy_push_young_stack_into_satb=, =buggy_remark_drop_unshaded_mature= | =run:safeSatbCycleDrainAndRemarkTest=, =run:redTeamYoungStackInSatbKilledTest=, =run:redTeamDropUnshadedMatureKilledTest= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 

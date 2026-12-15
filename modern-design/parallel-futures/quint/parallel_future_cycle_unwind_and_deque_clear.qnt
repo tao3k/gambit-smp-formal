@@ -348,4 +348,7 @@ module parallel_future_cycle_unwind_and_deque_clear_smp {
       .then(dqOwnerPopLastWin)
       .expect(allInvs and dqSlotCleared and dqWinners == 1)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

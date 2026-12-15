@@ -75,10 +75,14 @@ flowchart LR
   isolation) are proved once in =common/lean/= and instantiated via
   =ProtocolRefinement= homomorphisms across both =official-gambit/= and
   =modern-design/=.
-- *No Quint Rewrites in Lean*: Existing =.qnt= specifications on disk are
-  loaded and verified directly via =LeanPoo.Quint.Loader= (with zero-rewrite
-  POO extensions using =QntSpec.inheritFromFile= when injecting adversarial
-  faults).
+- *Unified Entry Point Over =LeanPoo.Quint.Loader=*: Existing =.qnt=
+  specifications on disk are loaded and verified directly via
+  =LeanPoo.Quint.Loader=, and extended without rewriting base state machines
+  through =QntSpec.inheritFromFile= (=QuintLoadedMixins=,
+  =QuintMemoryExtensions=, =QuintSystemsExtensions=). =gambit-quint-emit --check=
+  mechanically verifies =baseVars= and master-invariant parity against disk;
+  =--load= executes both direct specs and live =[EXT-NEG-SIM]= mutant attacks
+  (see [[file:10.03-oracle-calibration-and-seam-closure.org][10.03-oracle-calibration-and-seam-closure.org]]).
 
 ** Engine 2 — Quint (Rust Evaluator + TLC + Apalache)
 - *Direct Loading + Content-Addressed Caching*: =scripts/quint-runner.sh=

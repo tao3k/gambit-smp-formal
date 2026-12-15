@@ -226,4 +226,7 @@ module srfi226_noncomp_lca_diff_and_oneshot_precheck_smp {
       .then(invokeValidSameBarrier)
       .then(invokeValidExitingInnerBarrier)
       .expect(allInvs and oscState == 2 and jumpsExecuted == 2 and not(cellCleared))
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

@@ -196,4 +196,7 @@ module effect_return_clause_scope_and_multival {
     init
       .then(checkExcInReturnClean)
       .expect(excInReturnClean and handlers == List(H_OUTER))
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

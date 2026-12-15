@@ -153,6 +153,7 @@
     "modern-design/generational-nursery/quint/native_prefix_permission.qnt",
     "modern-design/generational-nursery/quint/native_return_domains.qnt",
     "modern-design/generational-nursery/quint/native_scope_writers.qnt",
-    "modern-design/generational-nursery/quint/pending_start_composition.qnt"
+    "modern-design/generational-nursery/quint/pending_start_composition.qnt",
+    "modern-design/generational-nursery/quint/gc_fromspace_reclaim_ext.qnt"
   ]
 }

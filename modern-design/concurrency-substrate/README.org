@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_concurrency_substrate= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 12 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 12 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
 - *Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
 - *Tracked Entry Symbols*: =___conc_futex_mutex_lock=, =___conc_work_park_prepare=
 
@@ -55,6 +55,7 @@ flowchart LR
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/advantage_architecture.qnt][=advantage_architecture.qnt=]] | 1: =s= | =sealPlan=, =emitC=, =compileNative=, =backendEdit=, (+31 more) | =safe=, =invSafe= |
+| [[file:quint/advantage_architecture_ext.qnt][=advantage_architecture_ext.qnt=]] | inherits =advantage_architecture= | =stepNeg_resume_before_gc_epoch_reload=, =stepNeg_unremembered_mature_to_young_store=, =buggy_resume_before_gc_epoch_reload=, =buggy_unremembered_mature_to_young_store= | =run:safeRememberedWriteCollectReloadResumeTest=, =run:redTeamResumeBeforeReloadKilledTest=, =run:redTeamUnrememberedStoreKilledTest= |
 | [[file:quint/axis1_convergence_contracts.qnt][=axis1_convergence_contracts.qnt=]] | 1: =p= | =initPlan=, =expandGroup=, =recordGroupEffect=, =commitAndEmitSpec= | =planSafe=, =sound= |
 | [[file:quint/concurrency_substrate_interleaving.qnt][=concurrency_substrate_interleaving.qnt=]] | 15: =slot_gen=, =slot_live=, =slot_borrows=, (+12 more) | =handle_borrow_live=, =handle_return_borrow=, =handle_release=, =handle_realloc_slot=, (+6 more) | =inv_no_uaf_or_aba=, =inv_priority_and_exception_safe=, =inv_registered_zero_zombie=, =invAll= |
 | [[file:quint/family6_spinlock_and_fastpath.qnt][=family6_spinlock_and_fastpath.qnt=]] | — | =fix1aPendingDemandNoSelfDeadlockTest=, =fix1aUnconditionalInterruptMutantDeadlocksControlTest=, =fix1bPrimlockBarrierFreeRefillNoAbBaTest=, =fix1bGcBarrierUnderPrimlockMutantDeadlocksControlTest=, (+2 more) | =hValid=, =cleanGuards=, =refNoTrip=, =optNoTrip= |

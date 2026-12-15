@@ -414,4 +414,7 @@ module generator_slowpath_unwind_and_multival_smp {
       .then(finishGen)
       .expect(allInvs and genState == GEN_DONE)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

@@ -357,4 +357,7 @@ module tail_handler_continuable_cap_scope_and_raw_restore_smp {
       .then(rawJumpBToA)
       .expect(allInvs and f0State == 1 and f1State == 1 and f2State == 0)
   }
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

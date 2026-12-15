@@ -96,6 +96,9 @@ roots = [
   "PooQuintLoadedExtensions",
   "PooQuintLoadedExtensionsRuntime",
   "PooQuintLoadedExtensionsCore",
+  "QuintLoadedMixins",
+  "QuintMemoryExtensions",
+  "QuintSystemsExtensions",
 ]
 
 [[lean_lib]]
@@ -513,11 +516,11 @@ name = "GambitModern"
 srcDir = "modern-design"
 roots = ["ModernSurfaceReuse", "VerifyModernDesign"]
 
-# Shared adversarial environment mixins (strict-priority, ABA, sync-exception, weak-memory)
+# Shared adversarial environment mixins & cross-layer seam refutations
 [[lean_lib]]
 name = "GambitAdversarial"
 srcDir = "common/lean"
-roots = ["PooAdversarialMixins"]
+roots = ["PooAdversarialMixins", "CrossLayerSeamRefutation"]
 
 # Modern-design unified concurrency substrate (generational handles, ranked tiers, reap, promises)
 [[lean_lib]]

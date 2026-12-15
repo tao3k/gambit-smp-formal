@@ -9,7 +9,8 @@
     "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction.qnt",
     "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt",
     "modern-design/vm-registry-and-resize-transaction/quint/registry_slot_issuance.qnt",
-    "modern-design/vm-registry-and-resize-transaction/quint/resize_sources.qnt"
+    "modern-design/vm-registry-and-resize-transaction/quint/resize_sources.qnt",
+    "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction_ext.qnt"
   ],
   "scan_files": [
     "lib/_setup/vm-registry.inc",

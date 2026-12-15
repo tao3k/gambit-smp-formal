@@ -347,4 +347,7 @@ module parallel_effects_and_dynamic_threads {
       .expect(allInvs and not(workerLeakedToPool))
 
   val inv = allInvs
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

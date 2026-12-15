@@ -9,7 +9,8 @@
     "modern-design/ffi-roots-and-oldgen-reclaim/quint/ffi_root_admission.qnt",
     "modern-design/ffi-roots-and-oldgen-reclaim/quint/gc_ffi_worker_domain.qnt",
     "modern-design/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle.qnt",
-    "modern-design/ffi-roots-and-oldgen-reclaim/quint/source_pin_handoff.qnt"
+    "modern-design/ffi-roots-and-oldgen-reclaim/quint/source_pin_handoff.qnt",
+    "modern-design/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle_ext.qnt"
   ],
   "scan_files": [
     "lib/_mem/rc-roots.inc",

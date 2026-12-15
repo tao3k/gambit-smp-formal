@@ -8,7 +8,8 @@
     "modern-design/asymmetric-gc-handshake/cbmc/slice2_interrupt_idle_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/sync_futex_tree_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt",
-    "modern-design/asymmetric-gc-handshake/quint/gc_barrier_ulock_and_actor_tls_smp.qnt"
+    "modern-design/asymmetric-gc-handshake/quint/gc_barrier_ulock_and_actor_tls_smp.qnt",
+    "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint_ext.qnt"
   ],
   "scan_files": [
     "lib/_setup/interrupts-and-sync.inc",

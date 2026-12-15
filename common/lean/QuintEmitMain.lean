@@ -42,6 +42,9 @@ import PooQuintModernConcurrentMajor
 import PooQuintLoadedExtensions
 import PooQuintLoadedExtensionsRuntime
 import PooQuintLoadedExtensionsCore
+import QuintLoadedMixins
+import QuintMemoryExtensions
+import QuintSystemsExtensions
 
 /-!
   Deterministic Lazy LeanPoo POO Quint Emitter, Zero-Drift Verifier, and
@@ -100,6 +103,9 @@ open Gambit.Common.PooQuintModernConcurrentMajor
 open Gambit.Common.PooQuintLoadedExtensions
 open Gambit.Common.PooQuintLoadedExtensionsRuntime
 open Gambit.Common.PooQuintLoadedExtensionsCore
+open Gambit.Common.QuintLoadedMixins
+open Gambit.Common.QuintMemoryExtensions
+open Gambit.Common.QuintSystemsExtensions
 
 private def mkTarget {State Effect : Type} (relPath moduleName : String)
     (maxSteps : Nat) (mkProj : Unit → BoundedQuintProjection State Effect)
@@ -330,7 +336,16 @@ private def verifyTargets : List LazyVerifyTarget :=
       moduleName := "weak_table_overflow_and_serial_poo_ext"
       maxSteps := 10
       supportsTlc := false
-      artifact := Thunk.mk fun _ => weakTableOverflowAndSerialPooExtArtifact } ]
+      artifact := Thunk.mk fun _ => weakTableOverflowAndSerialPooExtArtifact } ] ++
+  (memoryLoadedExtensions ++ systemsLoadedExtensions).map fun ext =>
+    { relPath := ext.relPath
+      moduleName := ext.moduleName
+      maxSteps := ext.maxSteps
+      supportsTlc := false
+      artifact := Thunk.mk fun _ => ext.artifact }
+
+private def diskVerifiedExtensions : List LoadedExtensionEntry :=
+  memoryLoadedExtensions ++ systemsLoadedExtensions
 
 private def emitTargets : List LazyQntArtifact :=
   verifyTargets.map fun t =>
@@ -344,24 +359,103 @@ private def findFlagVal (args : List String) (flag : String) : Option String :=
   | k :: v :: rest => if k == flag then some v else findFlagVal (v :: rest) flag
   | _ => none
 
+private def verifyLoadedExtensionDiskParity (rootDir : String)
+    (exts : List LoadedExtensionEntry) : IO UInt32 := do
+  let mut failures : Nat := 0
+  let mut totalVars : Nat := 0
+  let mut totalNegSteps : Nat := 0
+  for ext in exts do
+    let analysis ← LeanPoo.Quint.loadQuintFile rootDir ext.baseRelPath
+    match analysis.modules.find? (fun m => m.name == ext.baseModuleName) with
+    | none =>
+        IO.eprintln s!"[EXT-PARITY-FAIL] {ext.relPath}: base module '{ext.baseModuleName}' not found in {ext.baseRelPath}"
+        failures := failures + 1
+    | some bm =>
+        let missingVars := bm.vars.filter (fun v => !ext.baseVars.contains v)
+        if !missingVars.isEmpty then
+          IO.eprintln s!"[EXT-PARITY-FAIL] {ext.relPath}: unframed base vars in {ext.baseRelPath}::{ext.baseModuleName}: {missingVars}"
+          failures := failures + 1
+        if !bm.invariants.contains ext.baseInvName then
+          IO.eprintln s!"[EXT-PARITY-FAIL] {ext.relPath}: base invariant '{ext.baseInvName}' not found in {ext.baseRelPath}::{ext.baseModuleName} (found: {bm.invariants})"
+          failures := failures + 1
+        totalVars := totalVars + bm.vars.length
+        totalNegSteps := totalNegSteps + ext.stepNegActions.length
+  if failures == 0 then
+    IO.println s!"LOADED_EXTENSION_DISK_PARITY_OK extensions={exts.length} verified_base_vars={totalVars} live_step_neg_mutants={totalNegSteps}"
+    pure 0
+  else
+    IO.eprintln s!"LOADED_EXTENSION_DISK_PARITY_FAIL failures={failures}"
+    pure 1
+
+private def runLoadedExtensionMutants (args : List String) : IO UInt32 := do
+  let rootDir := (findFlagVal args "--root").getD "."
+  let scanFilter? := findFlagVal args "--scan"
+  let onlyFilter? := findFlagVal args "--only"
+  let workers := (findFlagVal args "--workers").bind String.toNat? |>.getD 4
+  let quiet := args.contains "--quiet"
+  let noCache := args.contains "--no-cache"
+  let matchingExts := diskVerifiedExtensions.filter fun ext =>
+    let scanOk := match scanFilter? with
+      | some sc => ext.relPath.startsWith sc || (ext.relPath.splitOn sc).length > 1
+      | none => true
+    let onlyOk := match onlyFilter? with
+      | some o => (ext.relPath.splitOn o).length > 1 || (ext.moduleName.splitOn o).length > 1
+      | none => true
+    scanOk && onlyOk
+  let mut jobs : Array QuintCheckJob := #[]
+  for ext in matchingExts do
+    for sn in ext.stepNegActions do
+      jobs := jobs.push
+        { label := s!"[EXT-NEG-SIM] {ext.relPath}::{ext.moduleName}::{sn}"
+          specPath := ext.relPath
+          backend := .sim 500
+          mainModule? := some ext.moduleName
+          stepAction? := some sn
+          invariant := ext.baseInvName
+          maxSteps? := some ext.maxSteps
+          expect := .fail }
+  if jobs.isEmpty then
+    return 0
+  let cfg : RunnerConfig := { rootDir := rootDir, workers := max 1 workers, useCache := !noCache }
+  let t0 ← IO.monoMsNow
+  let summary ← LeanPoo.Quint.runQuintJobs cfg jobs.toList
+  let elapsed := (← IO.monoMsNow) - t0
+  for o in summary.outcomes do
+    if o.passed then
+      if !quiet then
+        let tag := if o.cached then "CACHE-HIT" else "PASS"
+        IO.println s!"[{tag}] {o.label}"
+    else
+      IO.eprintln s!"[FAIL] {o.label}"
+      if !o.detail.isEmpty then
+        IO.eprintln o.detail
+  IO.println s!"LOADED_EXTENSION_MUTANTS_SUMMARY total={summary.total} cached={summary.cached} executed={summary.executed} failed={summary.failed} timed_out={summary.timedOut} oom_killed={summary.oomKilled} peak_rss_mb={summary.peakRssMb} elapsed_ms={elapsed}"
+  pure (if summary.failed == 0 then 0 else 1)
+
 private def runLoadedCli (args : List String) : IO UInt32 := do
   let hasExplicit := args.any (fun a => a == "--scan" || a == "--file")
-  if hasExplicit then
-    LeanPoo.Quint.runVerifyWithDirsCli [] [] args
-  else
-    let rootDir := (findFlagVal args "--root").getD "."
-    let projected : Std.HashSet String :=
-      (verifyTargets.filter (fun t => t.supportsTlc)).foldl (fun s t => s.insert t.relPath) {}
-    let mut directFiles : Array String := #[]
-    let mut seen : Std.HashSet String := {}
-    for dir in directScanRoots do
-      let found ← LeanPoo.Quint.discoverQuintPaths rootDir dir
-      for p in found do
-        if !projected.contains p && !seen.contains p then
-          seen := seen.insert p
-          directFiles := directFiles.push p
-    let fileArgs := directFiles.toList.foldl (fun acc p => acc ++ ["--file", p]) []
-    LeanPoo.Quint.runVerifyWithDirsCli [] [] (fileArgs ++ args)
+  let rcMain ←
+    if hasExplicit then
+      LeanPoo.Quint.runVerifyWithDirsCli [] [] args
+    else
+      let rootDir := (findFlagVal args "--root").getD "."
+      let projected : Std.HashSet String :=
+        (verifyTargets.filter (fun t => t.supportsTlc)).foldl (fun s t => s.insert t.relPath) {}
+      let mut directFiles : Array String := #[]
+      let mut seen : Std.HashSet String := {}
+      for dir in directScanRoots do
+        let found ← LeanPoo.Quint.discoverQuintPaths rootDir dir
+        for p in found do
+          if !projected.contains p && !seen.contains p then
+            seen := seen.insert p
+            directFiles := directFiles.push p
+      let fileArgs := directFiles.toList.foldl (fun acc p => acc ++ ["--file", p]) []
+      LeanPoo.Quint.runVerifyWithDirsCli [] [] (fileArgs ++ args)
+  if rcMain != 0 then
+    return rcMain
+  if args.any (fun a => a == "--file") then
+    return 0
+  runLoadedExtensionMutants args
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -369,5 +463,9 @@ def main (args : List String) : IO UInt32 := do
       LeanPoo.Quint.runVerifyCli verifyTargets rest
   | "--load" :: rest =>
       runLoadedCli rest
+  | "--check" :: rootDir :: rest =>
+      let rc ← LeanPoo.Quint.runLazyCli emitTargets ("--check" :: rootDir :: rest)
+      if rc != 0 then return rc
+      verifyLoadedExtensionDiskParity rootDir diskVerifiedExtensions
   | _ =>
       LeanPoo.Quint.runLazyCli emitTargets args

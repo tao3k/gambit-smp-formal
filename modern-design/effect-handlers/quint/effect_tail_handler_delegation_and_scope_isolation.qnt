@@ -222,4 +222,7 @@ module effect_tail_handler_delegation_and_scope_isolation {
       .expect(allInvs and stHandlers == Set(1, 2, 3, 4))
 
   val inv = allInvs
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

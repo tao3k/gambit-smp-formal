@@ -313,4 +313,7 @@ module transactional_continuation_barrier_smp {
       .then(exitBarrierNormal(0))
       .then(postBarrierCapture(0))
       .expect(allInvs and threads.get(0).barriers.length() == 0 and threads.get(1).barriers.length() == 0)
+
+  // LeanPoo.Quint.Loader master invariant alias (full conjunction)
+  val invAll = allInvs
 }

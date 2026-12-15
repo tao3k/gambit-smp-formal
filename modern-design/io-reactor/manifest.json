@@ -70,7 +70,9 @@
     "modern-design/io-reactor/quint/fiber_p87_wait_wake_timer_cover_stream_fd_buf_fusion_smp.qnt",
     "modern-design/io-reactor/quint/fiber_p88_targeted_shard_wake_inbox_dekker_stream_fd_udp_fusion_smp.qnt",
     "modern-design/io-reactor/quint/fiber_p89_unified_reactor_timer_spsc_smp.qnt",
-    "modern-design/io-reactor/quint/fiber_sharded_io_reactor_smp.qnt"
+    "modern-design/io-reactor/quint/fiber_sharded_io_reactor_smp.qnt",
+    "modern-design/io-reactor/quint/fiber_io_split_refcount_ext.qnt",
+    "modern-design/io-reactor/quint/smp_io_select_close_custody_ext.qnt"
   ],
   "scan_files": [
     "include/_gambit/memory_state.h.in",
