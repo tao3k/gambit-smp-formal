@@ -28,6 +28,7 @@ verify-cbmc:
     @echo "=== [POS] CBMC Weak-Memory PSO (io-reactor): evented_io_reactor_cbmc + fiber_sharded_io_reactor_pso ==="
     "{{CBMC}}" --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=1 --bounds-check --signed-overflow-check --unsigned-overflow-check --unwind 20 cbmc/evented_io_reactor_cbmc.c
     "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_sharded_io_reactor_pso.c
+    "{{CBMC}}" --mm pso --unwind 8 cbmc/device_borrow_release_pso.c
 
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only evented_io_reactor_park_contracts --root ../..
@@ -41,6 +42,8 @@ verify-cbmc-mutants:
       else echo "PASS [NEG-CAUGHT]: $label"; fi; \
     }; \
     check_cbmc USE_FD_GEN_CHECK=0 --mm pso -DUSE_FD_GEN_CHECK=0 -DUSE_FULL_SYNC_ABORT=1 --unwind 20 cbmc/evented_io_reactor_cbmc.c; \
-    check_cbmc USE_FULL_SYNC_ABORT=0 --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=0 --unwind 20 cbmc/evented_io_reactor_cbmc.c
+    check_cbmc USE_FULL_SYNC_ABORT=0 --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=0 --unwind 20 cbmc/evented_io_reactor_cbmc.c; \
+    check_cbmc MUTANT_RAW_FOREIGN_PTR_DEREF --mm pso -DMUTANT_RAW_FOREIGN_PTR_DEREF --unwind 8 cbmc/device_borrow_release_pso.c; \
+    check_cbmc MUTANT_DROP_SIGCHLD_DEKKER_FENCE --mm pso -DMUTANT_DROP_SIGCHLD_DEKKER_FENCE --unwind 8 cbmc/device_borrow_release_pso.c
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants

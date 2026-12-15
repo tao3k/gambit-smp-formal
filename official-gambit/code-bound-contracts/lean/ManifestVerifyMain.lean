@@ -10,12 +10,12 @@ import ReverseBugHunterScore
   Reverse Bug Hunter Scorecard (`gambit-manifest-verify`).
 
   Built directly on upstream `LeanPoo.Object.CodeBoundEntry` +
-  `LeanPoo.Quint.parseAttestedProbes`, NEVER fabricating `RefutationReceipt`
+  `LeanPoo.Verification.parseAttestedProbes`, NEVER fabricating `RefutationReceipt`
   observations in memory:
   - In full empirical mode (`--receipt <empirical_receipt.json>`), parses the
     externally executed receipt JSON, re-hashes EVERY real file listed in all
     31 `official-gambit/manifests/*.json`, rejects placeholder digests via
-    `LeanPoo.Quint.isPlaceholderDigest`, enforces exact digest consistency,
+    `LeanPoo.Verification.isPlaceholderDigest`, enforces exact digest consistency,
     verifies all 31 manifests through `CodeBoundEntry.standardContract` and
     `CodeBoundEntry.buildFamily` (C4 CLOS-MOP `contract-and` + `policy-append`),
     validates live `[REFUTE-PROBE]` stdout attestations via `parseAttestedProbes`,
@@ -34,7 +34,7 @@ open LeanPoo.Object
 open LeanPoo.Object.CodeBoundEntry
 open LeanPoo.Object.CodeContractSyntax
 open LeanPoo.Proof
-open LeanPoo.Quint
+open LeanPoo.Verification
 open Gambit.Official.ManifestCodeSubject
 open Gambit.Official.CodeBoundGovernance
 open Gambit.Official.EmpiricalReceiptJson

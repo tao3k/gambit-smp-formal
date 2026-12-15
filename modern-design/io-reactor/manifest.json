@@ -5,21 +5,27 @@
     "modern-design/io-reactor/quint/evented_io_reactor_park.qnt",
     "modern-design/io-reactor/quint/smp_io_select_close_custody.qnt",
     "modern-design/io-reactor/cbmc/evented_io_reactor_cbmc.c",
-    "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c"
+    "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c",
+    "modern-design/io-reactor/cbmc/device_borrow_release_pso.c"
   ],
   "scan_files": [
+    "lib/_c_intf/scm-to-c-integers.inc",
+    "lib/_os_io/device-groups.inc",
+    "lib/_os_io/generic-devices.inc",
+    "lib/_os_io/device-close-and-select.inc",
     "lib/_os_io/device-open-core.inc",
     "lib/_os_io/device-open-net-dir.inc",
-    "lib/_os_io/device-select-and-setup.inc",
+    "lib/_os_io/device-select-loop.inc",
     "lib/_os_io/process-spawn.inc",
     "lib/_os_tty/module-setup.inc",
-    "lib/gambit/fiber/io/reactor.scm",
-    "lib/gambit/fiber/io/park.scm"
+    "lib/os_io.h",
+    "lib/os_tty.h"
   ],
   "symbol_patterns": [
     "___device_borrow_from_foreign",
     "___os_condvar_select",
-    "sigchld_pending"
+    "sigchld_pending",
+    "DEVICE_STAGE_LOAD"
   ],
   "expected_sites": [
     {
@@ -27,17 +33,17 @@
       "scope": "device_borrow",
       "role": "typed_device_handle_borrow",
       "modeled_in": [
-        "evented_io_reactor_park",
+        "device_borrow_release_pso",
         "MUTANT_RAW_FOREIGN_PTR_DEREF"
       ]
     },
     {
-      "file": "lib/_os_io/device-select-and-setup.inc",
+      "file": "lib/_os_io/device-select-loop.inc",
       "scope": "___os_condvar_select",
       "role": "atomic_btq_owner_and_sigchld",
       "modeled_in": [
         "smp_io_select_close_custody",
-        "MUTANT_PLAIN_BTQ_OWNER_WRITE"
+        "MUTANT_DROP_SIGCHLD_DEKKER_FENCE"
       ]
     }
   ],

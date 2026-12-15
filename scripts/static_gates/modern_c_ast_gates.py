@@ -115,20 +115,19 @@ def check_m_law2_atomic_stage_and_sigchld(root: pathlib.Path) -> list[str]:
 
 
 def check_m_law3_atomic_condvar_owner(root: pathlib.Path) -> list[str]:
-    """M-LAW3: Zero plain ___BTQ_OWNER_FIELD accesses in lib/_os_io/device-select-and-setup.inc."""
+    """M-LAW3: Zero plain ___BTQ_OWNER_FIELD accesses across lib/_os_io/*.inc."""
     errors: list[str] = []
-    target = root / "lib/_os_io/device-select-and-setup.inc"
-    if not target.is_file():
-        return errors
-    cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
-    lines = cleaned.splitlines()
-    for idx, ln in _strip_single_threaded_else(lines):
-        prev = lines[idx - 2] if idx >= 2 else ""
-        if "___BTQ_OWNER_FIELD" in ln and not (_ATOMIC_LINE_RE.search(ln) or _ATOMIC_LINE_RE.search(prev)):
-            errors.append(
-                f"M-LAW3[unpaired-btq-owner] lib/_os_io/device-select-and-setup.inc:{idx}: "
-                f"plain non-atomic ___BTQ_OWNER_FIELD access races with ##io-condvar?: {ln.strip()}"
-            )
+    for target in _iter_inc_c_files(root, ("lib/_os_io",)):
+        cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
+        lines = cleaned.splitlines()
+        rel = target.relative_to(root)
+        for idx, ln in _strip_single_threaded_else(lines):
+            prev = lines[idx - 2] if idx >= 2 else ""
+            if "___BTQ_OWNER_FIELD" in ln and not (_ATOMIC_LINE_RE.search(ln) or _ATOMIC_LINE_RE.search(prev)):
+                errors.append(
+                    f"M-LAW3[unpaired-btq-owner] {rel}:{idx}: "
+                    f"plain non-atomic ___BTQ_OWNER_FIELD access races with ##io-condvar?: {ln.strip()}"
+                )
     return errors
 
 

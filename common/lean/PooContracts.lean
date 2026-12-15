@@ -8,8 +8,8 @@ import LeanPoo.Object.MOP
 import LeanPoo.Object.CodeBoundMOP
 import LeanPoo.Object.CodeBoundModule
 import LeanPoo.Object.CodeContractSyntax
-import LeanPoo.Quint.ProbeAttestation
-import LeanPoo.Quint.ReceiptBridge
+import LeanPoo.Verification.ProbeAttestation
+import LeanPoo.Verification.ReceiptBridge
 import LeanPoo.Functional.ContractJoin
 import LeanPoo.Functional.EmpiricalRefutation
 import LeanPoo.Functional.ObjectContractEmpirical
@@ -242,7 +242,7 @@ export LeanPoo.Object.CodeBoundEntry (
   standardCodeSlotObligation
 )
 
-export LeanPoo.Quint (
+export LeanPoo.Verification (
   parseAttestedProbeLine
   parseAttestedProbes
   parseDomainProofBindings
