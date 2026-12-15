@@ -1,5 +1,5 @@
 /-
-  Program P102 (Stage M150 / Phase C203):
+
   High-Fanout Cluster-1 Steal/Wake Parity, Adaptive 16-Tick Uncovered-Waiter
   Cadence, and Direct-In-Struct Shiftless Atomic Semaphore CAS
 

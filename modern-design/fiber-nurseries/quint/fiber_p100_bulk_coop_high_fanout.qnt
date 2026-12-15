@@ -1,4 +1,4 @@
-// Program P100 Unbounded-State Quint Specification:
+// Unbounded-State Quint Specification:
 // Cooperative Bulk-Stream I/O Budget (r_coop / w_coop) + High-Fanout
 // Overflow-Only Cluster-1 Widening (armed_fds >= 48 && c0_no_idle).
 //

@@ -1,5 +1,5 @@
 /*
- * CBMC PSO Weak-Memory Verification Model (Program P21):
+ * CBMC PSO Weak-Memory Verification Model:
  *   Sharded Multi-Driver Cooperative OS I/O Reactor (2 shards under PSO)
  *   Verifies:
  *     1. External task publish + SEQ_CST wake_io_driver_once across shards (no lost wake under PSO)

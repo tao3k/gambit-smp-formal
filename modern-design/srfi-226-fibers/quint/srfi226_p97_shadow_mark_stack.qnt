@@ -1,4 +1,4 @@
-// Program P97 (Stage M145 / Phase C198):
+//
 // Unbounded-State Parametric Quint Model for the SRFI-226 Two-Tier Mutable
 // Shadow Mark-Slot Stack (`mark_slots`, `mark_sp`, `mark_tail`), with
 // Mount-Boundary Eager Blackening (SATB), Suspend-Dirtying (Minor GC),

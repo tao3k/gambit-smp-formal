@@ -1,4 +1,4 @@
-// Formal SMP Protocol Model for Program P51 (Stage M99 / Phase C152):
+// Formal SMP Protocol Model :
 //   1. Per-FD Co-Located 128B st->lock Mutual Exclusion & Zero Stripe Collision
 //      (fd0 = 8 and fd1 = 72 lock independently despite 8 % 64 == 72 % 64)
 //   2. Close-vs-Park Serialization under Per-FD st->lock (zero orphaned waiters)

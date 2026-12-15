@@ -1,5 +1,5 @@
 /*
- * Stage M49 (Phase C102): CBMC PSO Harness for the Unified Waiter,
+ * CBMC PSO Harness for the Unified Waiter,
  * 5-State Timed-Handoff & Mixed Queue Wake Kernel (`waiter.scm`).
  *
  * Clean verification:

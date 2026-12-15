@@ -1,4 +1,4 @@
-// Quint Protocol Model (Program P19):
+// Quint Protocol Model:
 //   1. Busy-Aware Single-Shot Batched Quiet I/O Wakeup:
 //      `%sched-push-lifo-quiet!` + trailing `wake_n(wasBusy ? woken : woken - 1)`
 //   2. Fused C-Side Dekker `peek_gen(ACQUIRE) -> read/write(EAGAIN) -> park(has_waiter + recheck gen)`

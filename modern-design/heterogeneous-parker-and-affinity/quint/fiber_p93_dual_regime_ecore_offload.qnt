@@ -1,4 +1,4 @@
-// Program P93 (Stage M141 / Phase C194): Dual-Regime I/O Elasticity & Zero-Leak
+// Dual-Regime I/O Elasticity & Zero-Leak
 // P-Core Isolation (Exact io_bulk_fds Lifecycle, E-Core Offload Poller Routing,
 // E-Core Inbox-Steal Abstention & Timer Deferral, Saturated-C0 Elasticity).
 module fiber_p93_dual_regime_ecore_offload {
@@ -68,7 +68,7 @@ module fiber_p93_dual_regime_ecore_offload {
   pure def any_p_inbox_free(ib: int -> int): bool =
     P_W.exists(w => ib.get(w) < INBOX_CAP)
 
-  // P93 v2 C1/E steal skip predicate (mirrors fiber_io_steal_skip):
+  // v2 C1/E steal skip predicate (mirrors fiber_io_steal_skip):
   // - Non-I/O or Cluster-0: never skips.
   // - E-core under active I/O: strictly defers to P-cores (only steals if active_p == 0 && parked_p == 0).
   // - Cluster-1: never skips in bulk mode; in small-RPC mode keeps C0 consolidation for avail < 6.
@@ -169,7 +169,7 @@ module fiber_p93_dual_regime_ecore_offload {
     lost_routed_wake' = lost_routed_wake,
   }
 
-  // 4. Active worker spawns/pushes work and runs elastic wake (P93 dual-regime)
+  // 4. Active worker spawns/pushes work and runs elastic wake (dual-regime)
   action push_and_elastic_wake(w: int, delta: int): bool = all {
     w_state.get(w) == "RUN",
     delta >= 1, delta <= 4,
@@ -241,7 +241,7 @@ module fiber_p93_dual_regime_ecore_offload {
     lost_routed_wake' = lost_routed_wake,
   }
 
-  // 6. Idle worker steals from victim deque (with P93 two-tier + bulk override)
+  // 6. Idle worker steals from victim deque (with two-tier + bulk override)
   action steal_from_deque(w: int, v: int): bool = all {
     w_state.get(w) == "RUN",
     w != v,
@@ -291,7 +291,7 @@ module fiber_p93_dual_regime_ecore_offload {
     }
   }
 
-  // 7. Idle worker attempts peer-inbox steal (P93 E-core abstention when P-core alive/parked)
+  // 7. Idle worker attempts peer-inbox steal (E-core abstention when P-core alive/parked)
   action steal_from_inbox(w: int, v: int): bool = all {
     w_state.get(w) == "RUN",
     w != v,
@@ -516,7 +516,7 @@ module fiber_p93_dual_regime_ecore_offload {
     timer_fire_and_service(p),
   }
 
-  // ===== 8 Coupled P93 Safety & Liveness Invariants =====
+  // ===== 8 Coupled Safety & Liveness Invariants =====
   val InvBulkCountExact: bool =
     io_bulk_fds == count_bulk_flags(fd_bulk) and io_bulk_fds >= 0 and io_armed_fds == count_armed_fds(fd_armed)
 

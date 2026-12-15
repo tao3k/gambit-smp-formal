@@ -1,4 +1,4 @@
-// Quint Protocol Model (Program P21):
+// Quint Protocol Model:
 //   Sharded Multi-Driver Cooperative OS I/O Reactor (S independent kqueue/epoll shards)
 //   Proves:
 //     1. Per-shard driver mutual exclusion (at most 1 carrier holds shards[s].locked)

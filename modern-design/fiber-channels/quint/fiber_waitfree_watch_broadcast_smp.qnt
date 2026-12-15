@@ -1,4 +1,4 @@
-// Stage M31 (Phase C84) Formal Model:
+// Formal Model:
 //   1. Wait-Free Atomic-Snapshot `fiber-watch`:
 //      - Immutable `(ver, val)` snapshot published with release store, read wait-free
 //        with acquire load (zero torn reads!).

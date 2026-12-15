@@ -1,4 +1,4 @@
-// Program P102 (Stage M150 / Phase C203):
+//
 // Unbounded-State Quint Model for High-Fanout Cluster-1 Steal/Wake Parity,
 // Adaptive 16-Tick Uncovered-Waiter Cadence, and Inline Shiftless Atomic Semaphore CAS.
 //

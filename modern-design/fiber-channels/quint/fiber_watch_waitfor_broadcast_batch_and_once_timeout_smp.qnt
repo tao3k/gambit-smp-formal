@@ -1,4 +1,4 @@
-// Stage M45 (Phase C98): Reactive Watch Predicate Await (fiber-watch-wait-for!),
+// Reactive Watch Predicate Await (fiber-watch-wait-for!),
 // Batched Broadcast Pub/Sub (fiber-broadcast-send-batch! / recv-batch!), and
 // Timed Poison-Free Once (fiber-once-call-timeout!) SMP Model.
 

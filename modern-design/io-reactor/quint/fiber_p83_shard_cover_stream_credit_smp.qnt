@@ -1,4 +1,4 @@
-// Program P83 (Stage M131 / Phase C184):
+//
 // Dedicated Per-Shard Driver-Coverage Token Protocol & Full-Chunk Streaming
 // Read-Credit Preservation — Quint TLA+/SMP State-Space Model.
 //

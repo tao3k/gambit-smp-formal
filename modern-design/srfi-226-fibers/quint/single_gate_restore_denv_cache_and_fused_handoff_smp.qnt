@@ -1,4 +1,4 @@
-// Phase C11 Formal Model:
+// Formal Model:
 //   1. Single-copy_gate merged dest_room + chunk restore in ___restore_stack_break_frame
 //      (strictly <= 1 copy_gate held per carrier => zero AB-BA deadlock, exact fudge guard)
 //   2. Same-denv cache-preservation fast path in ___CONTINUATION_GRAFT_NO_WINDING /

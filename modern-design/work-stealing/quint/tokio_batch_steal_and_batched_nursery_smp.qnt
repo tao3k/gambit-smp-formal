@@ -1,4 +1,4 @@
-// Phase C13 Formal Model:
+// Formal Model:
 //   1. Tokio/Go SPSC-Push + MPMC-FIFO CAS(head) Local Runqueue with Batch Work-Stealing
 //      (owner_pop claims [h, h+1), thief steal_batch claims [h, h+n) on the SAME head!)
 //   2. Per-Worker Batched Nursery Completion Flushing (eliminates 16x ldaddal contention)

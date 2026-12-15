@@ -2,7 +2,7 @@
 #include <stdbool.h>
 
 /*
- * CBMC --mm pso harness for Phase C62:
+ * CBMC --mm pso harness :
  * Modal Capability Region Confinement & Resumed LIFO Unwinding
  *
  * Verifies under PSO memory ordering + concurrent async worker:

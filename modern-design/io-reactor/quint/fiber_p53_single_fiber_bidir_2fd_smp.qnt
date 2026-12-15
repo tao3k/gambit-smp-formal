@@ -1,4 +1,4 @@
-// Program P53 (Stage M101 / Phase C154):
+//
 // Formal SMP Model for Single-Fiber Bidirectional Stream Copy (1:1 Tokio
 // CopyBidirectional Architecture) + Full-Duplex 2-FD 4-State Dekker Wait.
 module fiber_p53_single_fiber_bidir_2fd_smp {

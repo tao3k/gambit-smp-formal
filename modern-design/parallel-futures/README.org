@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_parallel_futures_and_pool= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (6 specs) · CBMC PSO (3 harnesses, 32 asserts, 12 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 19 theorems) · Quint (6 specs) · CBMC PSO (3 harnesses, 32 asserts, 12 negative mutant toggles)
 - *Production Sources*: =lib/gambit/parallel/future.scm=, =lib/gambit/parallel/pool.scm=, =lib/gambit/parallel/deque.scm=, =lib/gambit/parallel/atomics.scm=
 - *Tracked Entry Symbols*: =future=
 
@@ -28,17 +28,31 @@ stateDiagram-v2
 
 ** State Space & Algebraic Structures
 
+- *=ForkJoinState=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =(rightReady : Bool, joined : Bool)=
+- *=Pool=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =(poolId : Nat, shut : Nat)=
+- *=DequeSlot=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =(top : Nat, slotVal : Option Nat)=
+- *=Future=* (=ParallelFutureSatbAndPoolShutdownRefinement.lean=): =(state : FutureState, thunkPresent : Bool, satbShaded : Bool, runs : Nat)=
+- *=Pool=* (=ParallelFutureSatbAndPoolShutdownRefinement.lean=): =(shut : PoolShutState, joinCalls : Nat, workersAlive : Bool)=
 - *=FutureState=* (=ParallelFuturesAndPoolShutdown.lean=): =(status : FutureStatus, thunkPresent : Bool, satbShaded : Bool, runs : Nat)=
 - *=PoolShutState=* (=ParallelFuturesAndPoolShutdown.lean=): =(status : PoolShutStatus, joinCalls : Nat, workersAlive : Bool)=
+- *=FutureState=* (=FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean=): =pending / running / suspended / readyOk / readyErr / readyAborted=
+- *=AfterTrigger=* (=FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean=): =normalOrCaughtDone / suspendingPerform / nonLocalEscape=
+- *=FutureState=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =pending / running / ok / err=
+- *=ForceResult=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =value / raised / cycleError / waitPeer=
+- *=UnwindPhase=* (=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=): =unwind / suspend / restore=
+- *=FutureState=* (=ParallelFutureSatbAndPoolShutdownRefinement.lean=): =pending / running / doneOk / doneErr=
+- *=PoolShutState=* (=ParallelFutureSatbAndPoolShutdownRefinement.lean=): =running / shuttingDown / shutdownDone=
 - *=FutureStatus=* (=ParallelFuturesAndPoolShutdown.lean=): =pending / running / suspended / doneOk / doneErr / doneAborted=
 - *=FutureEffect=* (=ParallelFuturesAndPoolShutdown.lean=): =claimRun / clearThunkSatb / suspendPerform / resumePerform / publishOk / publishErr / abortNonLocalEscape=
 - *=PoolShutStatus=* (=ParallelFuturesAndPoolShutdown.lean=): =running / shuttingDown / shutdownDone=
-- *=PoolShutEffect=* (=ParallelFuturesAndPoolShutdown.lean=): =claimAndJoin / finishShutdown / idempotentWaiterReturn=
-- *=ParallelKey=* (=ParallelFuturesAndPoolShutdown.lean=): =future / poolShutdown=
+- (+2 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=future_barrier_escape_isolation_and_pool_dekker.qnt=): =(futureState, inFutureBody, doneBox, thunkCompletions, reentryBlocked, dequeWork, sleepers, prodPhase, workerPhase, signalPending)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *=FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean=* (5 theorems): =future_nonlocal_escape_transitions_to_aborted=, =future_suspending_perform_preserves_resumability=, =future_before_guard_blocks_all_reentry_after_done=, =future_normal_exit_idempotent=, =pool_dekker_seq_cst_no_lost_wakeup=.
+- *=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=* (5 theorems): =future_self_cycle_detected_immediately=, =future_unwind_transitions_to_err_never_wedged=, =fork_join_unwind_quiesces_right_before_outer_handler=, =worker_self_shutdown_rejected_preserves_pool=, =last_pop_clears_slot_on_cas_win=.
+- *=ParallelFutureSatbAndPoolShutdownRefinement.lean=* (4 theorems): =future_run_once_unique_winner_clears_thunk=, =future_done_implies_thunk_cleared_and_satb_shaded=, =shutdown_cas_unique_joiner=, =shutdown_return_implies_workers_joined=.
 - *=ParallelFuturesAndPoolShutdown.lean=* (5 theorems): =future_authorized_trace_preserves_inv=, =future_before_guard_blocks_all_reentry_after_done=, =pool_shutdown_authorized_trace_preserves_inv=, =pool_dekker_seq_cst_no_lost_wakeup=, =parallel_future_patch_reuses_pool_certificate=.
 
 * Formal Verification Inventory
@@ -47,6 +61,9 @@ stateDiagram-v2
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean][=FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean=]] | =FutureState=, =AfterTrigger= | *5*: =future_nonlocal_escape_transitions_to_aborted=, =future_suspending_perform_preserves_resumability=, =future_before_guard_blocks_all_reentry_after_done=, =future_normal_exit_idempotent=, (+1 more) |
+| [[file:lean/ParallelFutureCycleUnwindAndDequeClearRefinement.lean][=ParallelFutureCycleUnwindAndDequeClearRefinement.lean=]] | =ForkJoinState=, =Pool=, =DequeSlot=, =FutureState=, (+2 more) | *5*: =future_self_cycle_detected_immediately=, =future_unwind_transitions_to_err_never_wedged=, =fork_join_unwind_quiesces_right_before_outer_handler=, =worker_self_shutdown_rejected_preserves_pool=, (+1 more) |
+| [[file:lean/ParallelFutureSatbAndPoolShutdownRefinement.lean][=ParallelFutureSatbAndPoolShutdownRefinement.lean=]] | =Future=, =Pool=, =FutureState=, =PoolShutState= | *4*: =future_run_once_unique_winner_clears_thunk=, =future_done_implies_thunk_cleared_and_satb_shaded=, =shutdown_cas_unique_joiner=, =shutdown_return_implies_workers_joined= |
 | [[file:lean/ParallelFuturesAndPoolShutdown.lean][=ParallelFuturesAndPoolShutdown.lean=]] | =FutureState=, =PoolShutState=, =FutureStatus=, =FutureEffect=, (+3 more) | *5*: =future_authorized_trace_preserves_inv=, =future_before_guard_blocks_all_reentry_after_done=, =pool_shutdown_authorized_trace_preserves_inv=, =pool_dekker_seq_cst_no_lost_wakeup=, (+1 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

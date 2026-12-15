@@ -1,4 +1,4 @@
-// Phase C22: SATB Stack-Watermark One-Shot Rewind + Fused Zero-Hop Direct Switch
+// SATB Stack-Watermark One-Shot Rewind + Fused Zero-Hop Direct Switch
 //
 // Models:
 //   1. Concurrent SATB major cycle (satbActive) with address-only mature lookup

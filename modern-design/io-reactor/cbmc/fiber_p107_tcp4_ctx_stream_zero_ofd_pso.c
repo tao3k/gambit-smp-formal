@@ -1,7 +1,7 @@
 /*
  * fiber_p107_tcp4_ctx_stream_zero_ofd_pso.c
  *
- * CBMC 6.11 --mm pso weak-memory model of Program P107 (Stage M155 / Phase C208):
+ * CBMC 6.11 --mm pso weak-memory model :
  *   State-packed `t4ctx` TCP4 select pre-publish parking, lock-free `slot[8]`
  *   CAS registration/rollback, co-resident `slot[6]` direct-waiter preservation,
  *   anti-ABA fresh-entry handoff, and SATB-safe `t4ctx[13]` clear on wakeup.

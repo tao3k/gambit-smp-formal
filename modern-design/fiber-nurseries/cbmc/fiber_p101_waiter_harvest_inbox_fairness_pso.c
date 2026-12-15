@@ -1,5 +1,5 @@
 /*
- * Program P101 (Stage M149 / Phase C202):
+ *
  * CBMC 6.11 --mm pso Weak-Memory C Verification Harness
  *
  * Verifies under PSO (Partial Store Order):
@@ -199,7 +199,7 @@ static void verify_pso_inbox_fairness(void) {
     int streak = MAX_LIFO_STREAK;
     int dq_empty = 1;
 #ifdef RED_M2
-    /* Red M2: pre-P101 ignores inbox when dq_empty == 1 -> starves inbox! */
+    /* Red M2: unguarded path ignores inbox when dq_empty == 1 -> starves inbox! */
     int take_lifo = (streak < MAX_LIFO_STREAK) || dq_empty;
 #else
     int has_inbox = (g_inbox_count > 0);

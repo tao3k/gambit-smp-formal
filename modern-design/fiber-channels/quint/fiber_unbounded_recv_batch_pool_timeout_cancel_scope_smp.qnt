@@ -1,4 +1,4 @@
-// Stage M41 (Phase C94): Formal SMP model for:
+// Formal SMP model :
 //   (A) Blocking & timed batched unbounded receive (`fiber-unbounded-recv-batch!`
 //       and `fiber-unbounded-recv-batch-timeout!`),
 //   (B) Bounded worker pool admission control (`fiber-pool-try-submit!`,

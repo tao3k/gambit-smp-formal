@@ -1,4 +1,4 @@
-// Phase C16 Formal Model (Quint):
+// Formal Model (Quint):
 // 1. Fused fiber-spawn (n.active++ & store_rel(spawned) before LIFO/deque publish)
 // 2. Fused yield-push-and-pop + inline %free-fk-c! under concurrent thief CAS(head)
 // 3. Exact task conservation, zero fk aliasing, zero nursery underflow

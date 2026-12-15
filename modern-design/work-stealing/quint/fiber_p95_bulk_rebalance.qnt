@@ -276,17 +276,17 @@ module fiber_p95_m2pro {
   import fiber_p95_core(P_CORES = 8, HALF_P = 4, E_CORES = 4, MUTANT = "BLUE").*
 }
 
-// Red-Team Mutant 1: Unconditional owner pinning (P94 bug)
+// Red-Team Mutant 1: Unconditional owner pinning (bug)
 module neg_fiber_p95_red_own_pin {
   import fiber_p95_core(P_CORES = 8, HALF_P = 4, E_CORES = 4, MUTANT = "RED_OWN_PIN").*
 }
 
-// Red-Team Mutant 2: Fixed per-batch start index (P94 ascending-wid bias, bounded 4P+2E topology)
+// Red-Team Mutant 2: Fixed per-batch start index (ascending-wid bias, bounded 4P+2E topology)
 module neg_fiber_p95_red_fixed_start {
   import fiber_p95_core(P_CORES = 4, HALF_P = 2, E_CORES = 2, MUTANT = "RED_FIXED_START").*
 }
 
-// Red-Team Mutant 3: Slow-path surplus E-core leak (P94 bug)
+// Red-Team Mutant 3: Slow-path surplus E-core leak (bug)
 module neg_fiber_p95_red_slow_ecore {
   import fiber_p95_core(P_CORES = 8, HALF_P = 4, E_CORES = 4, MUTANT = "RED_SLOW_ECORE").*
 }

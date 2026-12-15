@@ -1,5 +1,5 @@
 /-
-  Lean 4 Machine-Checked Refinement Proof for Program P9 / Stage M57 / Phase C110:
+Lean 4 Machine-Checked Refinement Proof :
     1. Reference-counted atomic admission word (`rtAdmit` = closed bit + `inFlight << 1`)
        guaranteeing zero spawn-after-drain and zero orphaned tasks across concurrent
        `fiber-runtime-spawn`, `fiber-runtime-block-on`, and `fiber-runtime-shutdown!`.

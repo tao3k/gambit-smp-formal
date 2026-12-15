@@ -1,4 +1,4 @@
-// Program P29 (Stage M77 / Phase C130):
+//
 // R7RS fiber-select fast-wait dispatch parity, local-runnable spin bypass,
 // and %select-ch4-park-and-pop-c! non-empty deque peer wakeup under 4-state sel-rxf.
 module fiber_r7rs_select_wait_and_parker_wake_smp {

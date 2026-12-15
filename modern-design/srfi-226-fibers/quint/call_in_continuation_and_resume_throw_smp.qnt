@@ -1,4 +1,4 @@
-// Phase C61: SRFI-226 call-in-continuation & WasmFX/OCaml-5 resume-with-exception (SMP)
+// SRFI-226 call-in-continuation & WasmFX/OCaml-5 resume-with-exception (SMP)
 // Models atomic one-shot consumption (LIVE -> CONSUMED | MULTISHOT_COW),
 // pre-CAS barrier/prompt validation, inner dynamic-wind/finally execution under
 // target extent on resume-with-exception, and zero-leak slot clearing across 2 SMP threads.

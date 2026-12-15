@@ -1,4 +1,4 @@
-// Program P77 (Stage M125 / Phase C178)
+//
 // 1-to-1 Quint SMP specification of:
 //  1) Owner-Affinity Timer Wakeup (`%wake-fk-affinity!`) with empty-inbox guard
 //     (`inbox_count == 0`), sleeping-I/O-driver pre-check (`!was_parked && io_slp`

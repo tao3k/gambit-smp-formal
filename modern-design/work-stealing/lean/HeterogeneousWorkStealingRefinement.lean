@@ -1,5 +1,5 @@
 /-
-  Phase C19 Formal Proof (Lean 4):
+Formal Proof (Lean 4):
   Go/Tokio-Style Bounded Searching-Worker Throttling (`numSearching <= max(1, W/2)`),
   FastRand Victim Coverage, and Uniform-QoS STW-Barrier Non-Inversion:
   1. `maxSearching W = max 1 (W / 2)` is strictly positive (`>= 1`) for all `W >= 1`,

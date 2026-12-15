@@ -1,6 +1,6 @@
 /*
  * CBMC PSO Concurrency Verification Harness:
- * Program P6 — Persistent Edge-Triggered Async I/O Readiness Epoch (EV_CLEAR),
+ * Persistent Edge-Triggered Async I/O Readiness Epoch (EV_CLEAR),
  * Fence-Free Acquire-Load Vyukov Bounded MPMC Ring, and Open-Empty vs Close.
  *
  * Clean run:

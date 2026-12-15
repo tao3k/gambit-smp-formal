@@ -1,5 +1,5 @@
 /-
-  Lean 4 Formal Verification for Program P36 (Stage M84 / Phase C137):
+Lean 4 Formal Verification :
   Native `(gambit effect)` Compile-Time Inline Slot/Atomic Macros,
   3-Way Cached `%eh-trampoline-fast?`, Zero-Closure Direct Scoped Top-Level
   Tail Handler & Tail Capability `'unwind-guard`, Empty-Prefix Multi-Shot

@@ -1,4 +1,4 @@
-// Quint Specification: Program P62 (Stage M110 / Phase C163)
+// Quint Specification:
 // 1-to-1 Model of:
 //   Pillar 1: Zero-double-EAGAIN inline C write-all & read-exact loops
 //             (%io-stream-write!, %io-stream-write-all!, %io-stream-read-exact!,
@@ -424,7 +424,7 @@ module fiber_p62_inline_write_dns_driver_gating_smp {
   }
 
   // =========================================================================
-  // Safety Invariants (1-to-1 across all 3 P62 pillars)
+  // Safety Invariants (1-to-1 across all 3 pillars)
   // =========================================================================
   val InvWriteByteConservation =
     wWritten >= 0 and wRemaining >= 0 and (wWritten + wRemaining == WRITE_TOTAL) and not(wDoubleEagain)

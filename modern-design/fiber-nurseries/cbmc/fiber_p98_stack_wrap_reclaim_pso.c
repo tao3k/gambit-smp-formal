@@ -1,5 +1,5 @@
 /*
- * Program P98 (Stage M146 / Phase C199):
+ *
  * CBMC 6.11 PSO Bit-Exact C11 Model for Cross-Carrier Active Stack Floor Reclaim,
  * Expanded Circular Stack Wrap-Around (32 frames / 384 words), and
  * Full-Suffix Transfer under Concurrent Remote Steals (`copy_gate` + `source_pins`).
@@ -153,7 +153,7 @@ static void remote_reclaim_span(stack_sec_t *s, uint32_t idx) {
   }
 }
 
-/* Exact model of P98 ___stack_limit() cross-carrier floor reclaim + circular wrap */
+/* Exact model of ___stack_limit cross-carrier floor reclaim + circular wrap*/
 static int try_reclaim_floor_and_wrap(stack_sec_t *s, uint32_t wfc, uint32_t wwords) {
   uint32_t pins = __atomic_load_n(&s->source_pins, __ATOMIC_ACQUIRE);
 
@@ -210,7 +210,7 @@ static int try_reclaim_floor_and_wrap(stack_sec_t *s, uint32_t wfc, uint32_t wwo
   return 0;
 }
 
-/* Exact model of P98 section switch transferred_all decision */
+/* Exact model of section switch transferred_all decision*/
 static void test_switch_transfer_all(uint32_t frames_to_brk, uint32_t words_to_brk) {
   uint32_t fc = 0;
   int reached_brk = 0;

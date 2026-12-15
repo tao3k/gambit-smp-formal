@@ -1,5 +1,5 @@
 /-
-  Program P101 (Stage M149 / Phase C202):
+
   Single-Visit Waiter-First Non-Blocking Harvest, Relaxed-Atomic Inbox-Aware
   LIFO-Streak Fairness, and High-Fanout Elastic Spawn Widening
 
@@ -192,7 +192,7 @@ def takeLifoBlue (lifoPresent dqEmpty hasInbox : Bool) (streak : Nat) : Bool :=
 def readsInboxBlue (lifoPresent dqEmpty : Bool) (streak : Nat) : Bool :=
   lifoPresent && !(streak < maxLifoStreak) && dqEmpty
 
-/-- Red Mutant M2 (pre-P101): omits `!hasInbox`, starving inbox when `dqEmpty = true`. -/
+/-- Red Mutant M2 (pre-): omits `!hasInbox`, starving inbox when `dqEmpty = true`.-/
 def takeLifoRedNoInboxGuard (lifoPresent dqEmpty : Bool) (streak : Nat) : Bool :=
   lifoPresent && ((streak < maxLifoStreak) || dqEmpty)
 

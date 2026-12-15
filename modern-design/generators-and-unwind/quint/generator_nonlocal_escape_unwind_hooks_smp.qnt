@@ -139,7 +139,7 @@ module generator_nonlocal_escape_unwind_hooks_smp {
     premature_done' = premature_done,
   }
 
-  // Buggy pre-C40 action: abort/call1cc/perform pops pf_gen without calling unwind hook
+  // Buggy action: abort/call1cc/perform pops pf_gen without calling unwind hook
   action buggyEscapeSkipsUnwindHook = all {
     gen_state == GEN_RUNNING,
     on_mc_stack,

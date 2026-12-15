@@ -1,4 +1,4 @@
-// Stage M33 (Phase C86) Formal Model:
+// Formal Model:
 //   1. FIFO Multi-Permit Waiter-Bit `fiber-semaphore` with Banked Permits:
 //      - `perm_word = (avail << 1) | has_waiters`.
 //      - When waiters are queued (has_waiters == 1), `avail == 0` in `perm_word`

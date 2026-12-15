@@ -1,5 +1,5 @@
 /-
-  Program P105 (Stage M153 / Phase C206): Register-Only Zero-OFD Leaf Park
+Register-Only Zero-OFD Leaf Park
   for UDP Sockets, Buffered Writer Flush, and Fused Stream Copy.
 
   Unbounded mathematical soundness proofs (Blue Team) and formal counterexample

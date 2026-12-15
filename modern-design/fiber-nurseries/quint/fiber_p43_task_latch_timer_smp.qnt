@@ -1,6 +1,6 @@
 // -*- mode: quint -*-
 // File: "fiber_p43_task_latch_timer_smp.qnt"
-// Formal SMP state-machine model for Program P43 (Stage M91 / Phase C144):
+// Formal SMP state-machine model :
 //   1. 6-state lock-free waiter-bit fiber-task (0=RUN, 1=RUN_WAITERS, 2=WRITING,
 //      3=OK, 4=ERR, 5=ABORTED): concurrent lock-free complete vs abort vs waiter park.
 //   2. Waiter-bit packed fiber-latch ((rem << 1) | has_waiters): concurrent

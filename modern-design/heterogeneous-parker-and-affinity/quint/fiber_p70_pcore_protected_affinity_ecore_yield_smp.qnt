@@ -1,6 +1,6 @@
 // -*- mode: Bluespec; -*-
 //
-// 1-to-1 Quint SMP model for Program P70 (Stage M118 / Phase C171):
+// 1-to-1 Quint SMP model :
 //   1) Full-fleet work conservation + automatic E-core -> P-core promotion on I/O dispatch
 //   2) Persistent st->armed kqueue delta filter arming (avoiding EV_ONESHOT kq_mask false
 //      skip and duplicate EV_ADD) + lazy fiber-pipe-streams write-end arming

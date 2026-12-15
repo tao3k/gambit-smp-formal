@@ -262,7 +262,7 @@ module composable_and_effect_resume_dynwind_barrier_smp {
     multishot_wiped' = multishot_wiped,
   }
 
-  // Buggy eager-commit action (demonstrates exact pre-C36 defect for unit test)
+  // Buggy eager-commit action (demonstrates defect for unit test)
   action buggyEagerInvokeAcrossBarrier = all {
     phase == 0,
     st_barriers == 1,

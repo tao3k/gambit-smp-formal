@@ -1,4 +1,4 @@
-/* Stage 6 CBMC --mm pso weak-memory contract harness for Wave A:
+/* CBMC --mm pso weak-memory contract harness :
  * Parallel Minor GC atomic CAS claim on young_still objects and
  * deferred ___sFOREIGN release custody.
  *

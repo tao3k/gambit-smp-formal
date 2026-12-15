@@ -1,4 +1,4 @@
-// Phase C62: Modal Capability Region Confinement & Resumed LIFO Unwinding (SMP)
+// Modal Capability Region Confinement & Resumed LIFO Unwinding (SMP)
 // Models Affect (POPL '25) / Modal Effect Types (OOPSLA '25 / POPL '26) scoped
 // capability ownership (live? + owner-tc) with affine continuation transfer,
 // plus strict LIFO unwinding for resumed with-finally guards under escaping catchers.

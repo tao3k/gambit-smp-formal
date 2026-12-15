@@ -1,4 +1,4 @@
-// Program P2 / Stage M50 (Phase C103):
+//
 // Formal Model of Native One-Shot Async I/O Reactor (io.scm) &
 // Lazy Bounded OS Blocking Offload Pool (blocking.scm)
 

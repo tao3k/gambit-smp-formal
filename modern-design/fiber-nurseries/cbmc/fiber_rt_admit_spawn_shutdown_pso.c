@@ -1,6 +1,6 @@
 /*
  * CBMC PSO Concurrency Verification Harness:
- * Program P9 / Stage M57 / Phase C110:
+ *
  *   1. Reference-counted atomic admission word (rt_admit: bit 0 = CLOSED, bits 1.. = in_flight)
  *      protecting concurrent external fiber-runtime-spawn / block-on vs fiber-runtime-shutdown!
  *   2. Per-call handle independence (block-on A returns while background spawn B runs;

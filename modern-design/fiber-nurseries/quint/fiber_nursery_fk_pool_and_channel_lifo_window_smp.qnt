@@ -1,4 +1,4 @@
-// Program P30 (Stage M78 / Phase C131):
+//
 // Nursery-resident %fiber-k freelist recycling with:
 //   1. Zero mature->young slow write barriers on fk.raw_k / fk.val reuse
 //   2. Unconditional fk.raw_k / fk.val clearing to #f before oneshot stack

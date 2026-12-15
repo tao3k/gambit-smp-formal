@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P84 / Stage M132 / Phase C185:
+//
 // Intrusive Zero-Cons Timer-Node Lifecycle, Per-Carrier Nursery Sleep-Node
 // & FK Pre-Refill Pool Fence, Zero-Cons Drain Hysteresis, Tail-Call Untimed
 // Edge-Park / Sleep Return Domain, & Inlined Pure-ASCII Line-Slice Soundness.

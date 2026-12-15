@@ -1,5 +1,5 @@
 /-
-  Program P2 / Stage M50 (Phase C103): Machine-Checked Refinement & Safety Proofs for:
+Machine-Checked Refinement & Safety Proofs :
     1. Native One-Shot Async I/O Reactor (`io.scm`: close drain, armed visibility, timeout exclusivity)
     2. Lazy Bounded OS Blocking Offload Pool (`blocking.scm`: worker cap & exact job conservation)
 -/

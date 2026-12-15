@@ -1,4 +1,4 @@
-// Phase C49 Quint Specification:
+// Quint Specification:
 // 1. Linearizable Zero-Orphan Nursery Close & Non-Zero Refill CAS
 // 2. Zero-Capture Continuable-Exception Parity for with-finally & with-nursery
 // 3. Seq-Cst Parker Searching-Counter Wakeup Freedom from Lost Wakeups

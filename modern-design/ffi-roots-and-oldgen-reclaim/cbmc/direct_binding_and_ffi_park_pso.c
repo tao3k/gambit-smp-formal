@@ -1,5 +1,5 @@
 /*
- * Wave 9 CBMC Weak-Memory (PSO) Formal Verification Harness:
+ * CBMC Weak-Memory (PSO) Formal Verification Harness:
  *   1. Direct-Indexed Global Slot Directory Growth & In-Place Page Publication:
  *      Proves release/acquire ordering for both geometric directory replacement
  *      (direct_cap + entries[key]) and in-place entry insertion into an active

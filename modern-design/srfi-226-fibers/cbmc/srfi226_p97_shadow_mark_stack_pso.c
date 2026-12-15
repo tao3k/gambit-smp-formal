@@ -1,5 +1,5 @@
 /*
- * Program P97 (Stage M145 / Phase C198):
+ *
  * Bit-Exact C11 PSO CBMC Formal Verification of the SRFI-226 Two-Tier Mutable
  * Shadow Mark-Slot Stack (`mark_slots`, `mark_sp`, `mark_tail`) + 4 VM GC Hooks
  * + 6 Red-Team Mutants (`-DRED_MUTANT=1..6`).

@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Phase C41: Thread-Safe Dynamic Continuation-Mark Frame Unwind,
+// Thread-Safe Dynamic Continuation-Mark Frame Unwind,
 // Tail-Checked Immediate Marks & Prompt-Scoped `continuation-marks` Slicing.
 
 module srfi226_marks_dynamic_unwind_and_immediate_smp {

@@ -1,4 +1,4 @@
-// Formal SMP Protocol Model for Program P50 (Stage M98 / Phase C151):
+// Formal SMP Protocol Model :
 //   1. Single-Word Atomic RMW Packed I/O State: r_state = (r_gen << 1) | r_hw,
 //      w_state = (w_gen << 1) | w_hw (bump = fetch_add(+2), park = fetch_or(1))
 //   2. Persistent Runtime Deep-Idle Native Condvar Dekker Protocol

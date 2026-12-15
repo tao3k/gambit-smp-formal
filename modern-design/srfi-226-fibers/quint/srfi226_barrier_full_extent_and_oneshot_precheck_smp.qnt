@@ -1,4 +1,4 @@
-// Phase C51 Quint Specification:
+// Quint Specification:
 // 1. Exact LCA Unwind/Restore Diff (%mc-diff-list) in %commit-noncomp-and-return!
 //    (shared ancestor frames are NEVER spuriously unwound or restored; divergent
 //     frames get exact 'unwind on dropped and 'restore on reentered)

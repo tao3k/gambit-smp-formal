@@ -2,7 +2,7 @@
 #include <stdbool.h>
 
 /*
- * CBMC --mm pso harness for Phase C61:
+ * CBMC --mm pso harness :
  * SRFI-226 `call-in-continuation` & WasmFX/OCaml-5 `resume-with-exception`
  *
  * Verifies under PSO memory ordering + concurrent async worker:

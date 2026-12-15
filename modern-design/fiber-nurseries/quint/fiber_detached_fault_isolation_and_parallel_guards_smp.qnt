@@ -166,7 +166,7 @@ module fiber_detached_fault_isolation_and_parallel_guards_smp {
     }
   }
 
-  // Buggy pre-C37 action: uncaught detached error kills carrier worker & skips completed++
+  // Buggy action: uncaught detached error kills carrier worker & skips completed++
   action buggyDetachedKillsWorker(w: int): bool = all {
     not(finished),
     worker_alive.get(w),

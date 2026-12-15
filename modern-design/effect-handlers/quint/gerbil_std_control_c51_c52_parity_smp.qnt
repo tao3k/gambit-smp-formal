@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 tao3k team and Contributors
 // SPDX-License-Identifier: Apache-2.0 AND LGPL-2.1-or-later
 //
-// Downstream Kontinuum Audit — Gerbil `:std/control` Phase C51 & C52 Parity
+// Downstream Kontinuum Audit — Gerbil `:std/control` Parity
 // Counterexample & Refinement Quint Specification:
-//   1. Counterexample C51 (`gerbil-smp/src/std/control/prompt.ss:263-301`):
+//   1. Counterexample (`gerbil-smp/src/std/control/prompt.ss:263-301`):
 //      `%wrap-one-shot` executes atomic CAS(LIVE -> CONSUMED) BEFORE checking
 //      `%entering-barrier?` or active target prompt, burning live one-shots on
 //      rejected calls.
-//   2. Counterexample C52 (`gerbil-smp/src/std/control/effect.ss:218-225`):
+//   2. Counterexample (`gerbil-smp/src/std/control/effect.ss:218-225`):
 //      `%perform-dispatch` executes `'tail` handler `proc` without shifting
 //      `(&%TCState-handlers st)` to outer frames, allowing inner handlers to
 //      hijack outer tail clauses and causing self-recursion on same-effect
@@ -63,7 +63,7 @@ module gerbil_std_control_c51_c52_parity_smp {
     validJumps' = validJumps,
   }
 
-  // --- Fixed Phase C51 Pre-CAS Validation in `:std/control/prompt.ss` ---
+  // Fixed Pre-CAS Validation in `:std/control/prompt.ss` ---
   action fixedInvokeRejected(barrierBlocked: bool, promptActive: bool): bool = all {
     barrierBlocked or not(promptActive),
     // Pre-check rejects BEFORE CAS: oscState remains strictly unchanged!
@@ -109,7 +109,7 @@ module gerbil_std_control_c51_c52_parity_smp {
     handlerStackDepth' = handlerStackDepth,
   }
 
-  // --- Fixed Phase C52 Tail-Handler Scope Shift in `:std/control/effect.ss` ---
+  // Fixed Tail-Handler Scope Shift in `:std/control/effect.ss` ---
   action fixedTailPerformOuterE1 = all {
     // Shift st.handlers to outer=[outer-e2] -> resolves outer-e2 (1), restores depth 3!
     lastResolvedE2' = 1,

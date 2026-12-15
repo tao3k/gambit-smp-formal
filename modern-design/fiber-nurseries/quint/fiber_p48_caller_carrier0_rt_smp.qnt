@@ -1,4 +1,4 @@
-// Program P48 Formal Model: Zero-Oversubscription Caller-Borrows-Carrier-0
+// Formal Model: Zero-Oversubscription Caller-Borrows-Carrier-0
 // Persistent fiber-runtime (Tokio block_on / Rayon join / 1:1 M:N pinning):
 //   - W >= 2 runtime runs (W - 1) background carriers + 1 caller-borrowable slot 0
 //   - Lock-free rt_admit = (in_flight << 1) | closed pins runtime lifetime while

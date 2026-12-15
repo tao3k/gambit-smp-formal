@@ -1,4 +1,4 @@
-// Stage M26 (Phase C79): Fused Direct Send-Recv Exchange, SPSC Frozen-Producer
+// Fused Direct Send-Recv Exchange, SPSC Frozen-Producer
 // Inline Refill + Inline Wait-Bit Clear & Lazy Token-Bucket Rate Limiter
 
 module fiber_direct_exchange_and_ratelimit_smp {

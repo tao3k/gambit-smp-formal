@@ -73,7 +73,7 @@ module unified_b3_parker_bitmap {
   pure def bitmapHasPeer(bw: int -> Set[int]): bool =
     bw.get(0).contains(P0) or bw.get(1).contains(P64)
 
-  // Producer on P0 or P64 enqueues unpinned task -> sets multi-word bitmap bit
+  // Producer on processor 0 or 64 enqueues unpinned task -> sets multi-word bitmap bit
   // -> calls ___conc_work_notify_one(&vm->work_parker_word) [SeqCst epoch+=1]
   action enqueueUnpinned(p: int): bool = all {
     p == P0 or p == P64,
@@ -93,7 +93,7 @@ module unified_b3_parker_bitmap {
     bitmapFalseNegativeFault' = bitmapFalseNegativeFault,
   }
 
-  // Local dequeue on P0 or P64 (lazy bitmap clear)
+  // Local dequeue on processor 0 or 64 (lazy bitmap clear)
   action localDequeue(p: int): bool = all {
     p == P0 or p == P64,
     unpinnedQ.get(p) > 0,

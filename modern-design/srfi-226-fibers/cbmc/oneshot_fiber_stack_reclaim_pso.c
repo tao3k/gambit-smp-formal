@@ -1,4 +1,4 @@
-/* Phase C20: Adversarial CBMC PSO Harness for One-Shot Fiber Continuation
+/* Adversarial CBMC PSO Harness for One-Shot Fiber Continuation
  * Stack Rewind & Parked-Section Recycling.
  *
  * Verifies under --mm pso:

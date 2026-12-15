@@ -2,7 +2,7 @@
 #include <stdbool.h>
 
 /*
- * CBMC --mm pso harness for Phase C60:
+ * CBMC --mm pso harness :
  * Transactional Native Continuation-Barrier Frame
  *
  * Verifies under PSO memory ordering + concurrent async worker:

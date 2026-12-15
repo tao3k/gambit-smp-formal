@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P4 (Stage M52 / Phase C105): Bidirectional Gerbil-SMP <-> (gambit fiber)
+// Bidirectional Gerbil-SMP <-> (gambit fiber)
 // Bridge Protocol Model
 //
 // Models:

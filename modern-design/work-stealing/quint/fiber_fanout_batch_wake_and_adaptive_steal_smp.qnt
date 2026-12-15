@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P28 / Stage M76 / Phase C129
+//
 // Formal SMP Model: Thresholded Fan-Out Spawn Batch Wakeup (`qlen in {8, 11, 16+}`)
 // + Locality-Preserving Adaptive Work-Steal (`avail <= 12 -> steal 1; > 12 -> batch`).
 //

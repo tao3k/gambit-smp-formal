@@ -1,4 +1,4 @@
-// Stage M30 (Phase C83) Formal Model:
+// Formal Model:
 //   1. Lock-Free Single-Word 3-State `fiber-notify` (0=EMPTY, 1=NOTIFIED, 2=WAITING)
 //      with timeout vs notify-one! CAS linearization and notify-waiters! broadcast.
 //   2. Lazy `done-ch` + Direct Single-Waiter `fiber-latch` (zero eager channel).

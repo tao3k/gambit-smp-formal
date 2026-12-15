@@ -1,5 +1,5 @@
 /*
- * Stage M35 (Phase C88) — CBMC (--mm pso) Concurrent Verification Harness
+ * CBMC (--mm pso) Concurrent Verification Harness
  *
  * Verifies:
  *   S1: Timed FIFO multi-permit fiber-semaphore-acquire-timeout! racing with

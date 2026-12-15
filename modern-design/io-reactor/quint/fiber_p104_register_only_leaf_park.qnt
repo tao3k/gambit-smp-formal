@@ -1,4 +1,4 @@
-// Program P104 (Stage M152 / Phase C205) — Unbounded-State Quint Specification:
+// Unbounded-State Quint Specification:
 // Register-Only No-Timeout I/O Park & Frame-Minimal Leaf Continuations
 //
 // Models unbounded generation counters (rGen, wGen), unbounded byte progress,
@@ -16,7 +16,7 @@ module fiber_p104_register_only_leaf_park {
   pure val ST_FALLBACK = 4
   pure val ST_DONE = 5
 
-  // Legacy vs P104 frame word counts
+  // Legacy vs register-only leaf frame word counts
   pure val LEGACY_FRAME_WORDS = 19
   pure val LEAF_BUF_FRAME_WORDS = 2
   pure val LEAF_TCP_FRAME_WORDS = 5

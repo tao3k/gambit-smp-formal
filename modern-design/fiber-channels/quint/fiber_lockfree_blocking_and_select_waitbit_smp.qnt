@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P5 (Stage M53 / Phase C106):
+//
 //   1. Lock-Free Blocking-Offload Pool (`blocking.scm`) Dekker Wakeup & Shutdown Drain
 //   2. Select Unregister `rx_wait` / `tx_wait` Bit Clearing Safety (`select.scm`)
 

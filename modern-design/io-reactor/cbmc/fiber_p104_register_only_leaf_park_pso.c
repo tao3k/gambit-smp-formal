@@ -1,5 +1,5 @@
 /*
- * Program P104 (Stage M152 / Phase C205) — CBMC 6.11 Weak-Memory (--mm pso) Model:
+ * CBMC 6.11 Weak-Memory (--mm pso) Model:
  * Register-Only No-Timeout I/O Park & Frame-Minimal Leaf Continuations
  *
  * Verifies under Partial Store Order (PSO):

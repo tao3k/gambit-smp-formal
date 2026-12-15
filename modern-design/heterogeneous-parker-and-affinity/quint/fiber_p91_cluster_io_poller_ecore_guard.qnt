@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P91 (Stage M139 / Phase C192):
+//
 // Scaled-Up Multi-Cluster I/O Poller, Exact Target-Shard Cover Handoff,
 // Single-Pass Acquisition, and Live-Armed E-Core Quiescence Model.
 //
@@ -255,7 +255,7 @@ module fiber_p91_cluster_io_poller_ecore_guard {
     }
   }
 
-  // P91 exact target-shard cover acquisition: worker w in COV acquires target s = coverShard[w] - 1 FIRST.
+  // exact target-shard cover acquisition: worker w in COV acquires target s = coverShard[w] - 1 FIRST.
   // Clears coverShard[w] = 0 and coverWaking[s] = 0 atomically (mirrors leave_wait + acquire_or_poll).
   action coverWorkerAcquire(w: int): bool = all {
     wState.get(w) == "COV",
@@ -285,7 +285,7 @@ module fiber_p91_cluster_io_poller_ecore_guard {
     }
   }
 
-  // Work-stealing with P91 E-core I/O quiescence guard:
+  // Work-stealing with E-core I/O quiescence guard:
   // If w is an E-core and ioArmed:
   //   - If idlePCores != empty: decline steal, wake one idle P-core instead!
   //   - Else if activePCores > 0 and dqLen[v] < ECORE_STEAL_THRESH: decline steal!
@@ -362,7 +362,7 @@ module fiber_p91_cluster_io_poller_ecore_guard {
   }
 
   // Blocking driver w on shard s harvests nev ready events (1 <= nev <= waitersCount[s]).
-  // P91 cluster-pinned poller fast path:
+  // cluster-pinned poller fast path:
   //   If w >= HALF_P (Cluster-1/E poller) AND !regimeBulk AND nev < HIGH_BATCH:
   //     route ALL nev events into Cluster-0 (0..HALF_P-1) inboxes (waking parked Cluster-0 peers)
   //     and re-enter DRV directly on shard s with ZERO driver bounce!

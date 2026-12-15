@@ -1,4 +1,4 @@
-/* Stage M18 (Phase C71): CBMC --mm pso Harness for:
+/* CBMC --mm pso Harness :
  *   1. Lock-free counting fiber-semaphore Dekker acquire/release under PSO
  *   2. Structured fiber-async / fiber-await release-acquire publication +
  *      broadcast done-ch close

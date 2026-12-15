@@ -1,5 +1,5 @@
 // Fixed activation slot; finite safety, not an OS fairness/time-bound proof.
-// Phase 8 retains a published startup whose readiness failed or is unknown.
+// Retained fault state (s.phase == 8): a published startup whose readiness failed or is unknown.
 module startup_custody {
   type S={phase:int,generation:int,ack:int,expected:int,member:bool,
     root:bool,marker:bool,nativeHeld:bool,joined:bool,unknown:bool,unknownGen:int,

@@ -1,5 +1,5 @@
 /*
- * Stage M31 (Phase C84) CBMC PSO Memory-Model Verification Harness:
+ * CBMC PSO Memory-Model Verification Harness:
  *   S1: Wait-Free Atomic Snapshot `fiber-watch` (release snapshot store + acquire load)
  *       + waiter-count gated broadcast under `w.mtx` (zero torn read, zero lost wakeup)
  *   S2: Power-of-2 Bitmask `fiber-broadcast` (zero slot aliasing + exact lag & len)

@@ -1,7 +1,7 @@
 /-
   FiberP107Tcp4CtxStreamZeroOfdProof.lean
 
-  Unbounded mathematical verification of Program P107 (Stage M155 / Phase C208):
+Unbounded mathematical verification :
   1. State-packed TCP4 select descriptor (`t4ctx`) pre-publish safety, anti-ABA
      round uniqueness, lock-free in-place rollback completeness, zero-zombie
      unregistration, co-resident direct-waiter preservation, Dekker lost-wakeup

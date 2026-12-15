@@ -1,5 +1,5 @@
 /-
-  Stage M35 (Phase C88): Refinement Proofs for
+Refinement Proofs for
   1. Sharded Multi-Core Lazy Timer Bank Shutdown Completeness
   2. Timed FIFO Multi-Permit Semaphore Head-of-Line Timeout Cascade & Permit Conservation
   3. Wait-Free Clamped fiber-channel-len Bounds

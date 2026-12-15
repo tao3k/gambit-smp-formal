@@ -1,5 +1,5 @@
 /-
-  Phase C54: Metacontinuation Prefix Relativization & Pointer-Shared Tail Re-Basing
+Metacontinuation Prefix Relativization & Pointer-Shared Tail Re-Basing
   Refinement Proofs (`srfi/226/prompt.scm`, `srfi/226/cont.scm`, `effect/handler.scm`,
   `effect/resume.scm`, `effect/generator.scm`).
 -/

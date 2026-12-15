@@ -128,7 +128,7 @@ portable GVM C backend:
 
 | Domain | Mathematical Model & Discharged Obligations |
 |---|---|
-| [[file:../../modern-design/srfi-226-fibers/README.org][srfi-226-fibers]] | 9 Lean modules (LCA barrier/extent, =denv=/MC rebase, direct prompt & sparse clear, P97 shadow mark stack, 3 backward-search refutations in =Srfi226BackwardRefutation.lean=), 25 Quint specs, 16 CBMC PSO harnesses |
-| [[file:../../modern-design/effect-handlers/README.org][effect-handlers]] | 2 Lean modules (=EffectHandlersAndDynwindBarriers.lean=, =EffectInlineMacrosDirectTailGuardCapFastProof.lean=), 8 Quint specs, 6 CBMC PSO harnesses |
+| [[file:../../modern-design/srfi-226-fibers/README.org][srfi-226-fibers]] | 17 Lean modules (LCA barrier/extent, =denv=/MC rebase, direct prompt & sparse clear, shadow mark stack, 3 backward-search refutations in =Srfi226BackwardRefutation.lean=), 25 Quint specs, 19 CBMC PSO harnesses |
+| [[file:../../modern-design/effect-handlers/README.org][effect-handlers]] | 10 Lean modules (=EffectHandlersAndDynwindBarriers.lean=, =EffectInlineMacrosDirectTailGuardCapFastProof.lean=, tail-cap scope isolation & return-clause proofs), 8 Quint specs, 7 CBMC PSO harnesses |
 | [[file:../../modern-design/multishot-replay-and-capabilities/README.org][multishot-replay-and-capabilities]] | =SnapshotAndCapabilityLaws.lean=, =effect_unwind_multishot_freeze_pso.c=, =modal_capability_region_lifo_pso.c= |
 | [[file:../../modern-design/generators-and-unwind/README.org][generators-and-unwind]] | =GeneratorsAndWindingGuards.lean=, 4 Quint specs, 5 CBMC PSO harnesses |

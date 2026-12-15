@@ -1,5 +1,5 @@
 /*
- * Phase C19 CBMC PSO Adversarial Verification Harness:
+ * CBMC PSO Adversarial Verification Harness:
  *   1. Go/Tokio-style bounded `num_searching <= max(1, W/2)` CAS permit under PSO
  *   2. Exact permit release on both steal-success and steal-miss (zero permit leak!)
  *   3. Uniform carrier QoS prevents XNU STW-GC barrier priority inversion

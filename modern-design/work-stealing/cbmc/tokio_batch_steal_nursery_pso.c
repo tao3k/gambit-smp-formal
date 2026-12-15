@@ -1,5 +1,5 @@
 /*
- * Phase C13 CBMC (--mm pso) Concurrency Verification Harness:
+ * CBMC (--mm pso) Concurrency Verification Harness:
  *   1. Tokio-style SPSC-push + MPMC-FIFO CAS(head) owner-pop vs thief steal_batch(2)
  *   2. PSO store-store visibility on owner SPSC push -> thief steal_batch
  *   3. Per-worker batched nursery completion flush (zero deadlock, zero overflush)

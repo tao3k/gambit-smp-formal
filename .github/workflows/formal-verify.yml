@@ -47,15 +47,18 @@ jobs:
           retention-days: 1
 
   coverage-gate:
-    name: "Entry-Point Coverage Manifest & Bypass Self-Test"
+    name: "Formal Quality, Docs, Coverage Manifest & Bypass Self-Test"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
 
-      - name: Run bidirectional manifest-to-formal & red-team bypass gate
-        run: just verify-coverage
+      - name: Run formal quality (Q1-Q5), docs, and bidirectional coverage gates
+        run: |
+          just verify-formal-quality
+          just verify-docs
+          just verify-coverage
 
   cbmc-symbolic:
     name: "CBMC Symbolic & Weak-Memory PSO Verification + Mutants"

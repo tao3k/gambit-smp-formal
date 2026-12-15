@@ -1,5 +1,5 @@
 /*
- * CBMC --mm pso verification harness for Phase C44 `(gambit effect)` `return:`
+ * CBMC --mm pso verification harness for `(gambit effect)` `return:`
  * clause out-of-scope tail execution and full multiple-value dispatch.
  *
  * Negative mutants (all 4 must FAIL with VERIFICATION FAILED):

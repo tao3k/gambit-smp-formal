@@ -1,6 +1,6 @@
 /*
  * CBMC PSO Concurrency Verification Harness (Adversarially Hardened):
- * Program P8 / Stage M56 / Phase C109:
+ *
  *   1. Lock-Free C-Side c_gen[fd] + has_waiter[fd] 2-Variable Dekker Filter
  *      (zero-lock absorption of spurious edges when no waiters are parked).
  *   2. Persistent Multi-Epoch fiber-runtime with Monotonic Odd/Even epoch_seq CAS

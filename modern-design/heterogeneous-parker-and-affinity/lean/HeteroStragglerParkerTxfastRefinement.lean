@@ -1,5 +1,5 @@
 /-
-  Phase C23: Heterogeneous Straggler-Evicting Work-Stealing + Adaptive OS Parker
+Heterogeneous Straggler-Evicting Work-Stealing + Adaptive OS Parker
              + Symmetric Lock-Free tx-fast / rx-fast Bounded Channel
   Formal Refinement & Soundness Proofs (Zero `sorry`).
 

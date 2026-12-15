@@ -1,4 +1,4 @@
-// Formal SMP Protocol Model for Program P49:
+// Formal SMP Protocol Model :
 //   1. Exact Per-Shard armed_count + per-FD in_kqueue Idempotency & Zero-Underflow
 //   2. Decoupled nowait_locked + driver_sleeping Guard & saw_wake Re-Trigger
 //   3. Optimistic Zero-Touch Write Fast Path -> Dekker Snapshot-Before-Retry Fallback

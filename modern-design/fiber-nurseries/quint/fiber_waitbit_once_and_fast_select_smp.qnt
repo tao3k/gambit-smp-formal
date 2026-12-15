@@ -1,4 +1,4 @@
-// Stage M32 (Phase C85) Formal Model:
+// Formal Model:
 //   1. 4-State Waiter-Bit-in-State Poison-Free `fiber-once`:
 //      0=UNINIT, 1=RUNNING (no waiters), 3=RUNNING_WAITERS (>=1 waiters), 2=DONE.
 //      - Uncontended commit CAS(1 -> 2) skips lock completely.

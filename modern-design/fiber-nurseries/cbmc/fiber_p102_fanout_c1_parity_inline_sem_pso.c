@@ -1,5 +1,5 @@
 /*
- * Program P102 (Stage M150 / Phase C203):
+ *
  * CBMC 6.11 --mm pso Weak-Memory C Verification Harness
  *
  * Verifies under PSO (Partial Store Order):

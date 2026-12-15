@@ -1,5 +1,5 @@
 // -*- mode: quint; -*-
-// Phase C53: Lexical Tail-Capability Creation-Site Dynamic Scope Isolation
+// Lexical Tail-Capability Creation-Site Dynamic Scope Isolation
 // (`effect/capability.scm`) & O(1)-Stack Tail-Recursive Channel Wakeup Cascade
 // (`fiber/channel-ring.scm`).
 

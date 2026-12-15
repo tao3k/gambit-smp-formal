@@ -1,4 +1,4 @@
-// Stage M39 (Phase C92) — Quint Formal Model
+// Quint Formal Model
 // Models:
 //   1. Timed writer-fair wait-bit fiber-rwlock: R1 holds read lock, timed W1
 //      queued in whead, R2 queued in rhead (writer-fair). Verifies writer-timeout

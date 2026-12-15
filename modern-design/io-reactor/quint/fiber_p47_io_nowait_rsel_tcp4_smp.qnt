@@ -1,4 +1,4 @@
-// P47-v2 Formal Model: Fused C r-sel-fast 4-State Batch Dispatch + Fused C
+// v2 Formal Model: Fused C r-sel-fast 4-State Batch Dispatch + Fused C
 // 1..4 TCP Select Registration/Unregistration with Prefix Rollback & Co-Resident
 // has_waiter Preservation + Close-vs-Register Stripe Serialization.
 module fiber_p47_io_nowait_rsel_tcp4_smp {

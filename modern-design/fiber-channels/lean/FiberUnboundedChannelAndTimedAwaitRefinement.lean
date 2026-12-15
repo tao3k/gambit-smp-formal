@@ -1,5 +1,5 @@
 /-
-  Stage M37 (Phase C90): Refinement Proofs for
+Refinement Proofs for
   1. Lock-Free Unbounded Channel In-Flight Close Linearizability & Conservation
   2. Dekker Zero-Lost-Wakeup Ordering on Unbounded Send vs Receiver Park
   3. Direct Zero-Channel Timed Await Unique Claim & Stale-Waiter Cleanup

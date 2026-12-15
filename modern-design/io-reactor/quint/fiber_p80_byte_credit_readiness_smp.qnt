@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P80 (Stage M128 / Phase C181):
+//
 // Exact kqueue kev.data Byte-Credit Readiness & Epoch-Guarded Zero-EAGAIN Skip
 //
 // Models 1-to-1 the packed 64-bit r_state ([63:32]=avail | [31:2]=gen | [1]=ready | [0]=has_waiter),

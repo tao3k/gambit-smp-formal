@@ -1,5 +1,5 @@
 /*
- * CBMC Bounded Model Checking Harness for Program P36 (Stage M84 / Phase C137):
+ * CBMC Bounded Model Checking Harness :
  * Native (gambit effect) compile-time inline slot/atomic macros, 3-way cached
  * %eh-trampoline-fast?, zero-closure direct scoped top-level tail handler &
  * tail capability ('unwind-guard with escape-k=#f, tag=entry-dw), empty-prefix

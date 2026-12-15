@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Phase C7 Formal Adversarial SMP Model:
+// Formal Adversarial SMP Model:
 //   1. Relaxed Empty/Full Channel Hint + Authoritative Locked Re-Check
 //      (proves ZERO lost wakeups & exact FIFO message conservation even when
 //       relaxed hints return arbitrary stale values!)

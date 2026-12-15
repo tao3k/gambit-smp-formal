@@ -1,4 +1,4 @@
-// Stage M12 (Phase C65): Carrier-Local %tc-state Single-Slot Recycling &
+// Carrier-Local %tc-state Single-Slot Recycling &
 // Fused Single-C-Block fiber-recv! Dekker Sender Wakeup Protocol.
 
 module carrier_tc_cache_and_fused_recv_smp {

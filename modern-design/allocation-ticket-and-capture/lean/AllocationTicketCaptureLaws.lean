@@ -83,8 +83,8 @@ def ticketProtocol : SmpProtocol TicketLedgerState TicketAct where
     subst hEq
     cases a <;> simp only [ticketStep, TicketLedgerInv] at hInv hG ⊢
     · omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
-    · simp only [hG, decide_true, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
+    · simp only [hG, ↓reduceIte]; omega
     · simp only [hG, ↓reduceIte]; omega
     · simp only [hG, ↓reduceIte]; omega
     · simp only [hG, ↓reduceIte]; omega

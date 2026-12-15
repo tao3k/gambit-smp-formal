@@ -1,5 +1,5 @@
 /-
-  Phase C21: Single-Section Circular Stack-Wrap Protocol
+Single-Section Circular Stack-Wrap Protocol
   Formal Refinement & Soundness Proofs (Zero `sorry`).
 
   Proves 4 core theorems:

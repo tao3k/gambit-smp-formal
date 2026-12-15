@@ -1,5 +1,5 @@
 // ============================================================================
-// Program P81 (Stage M129 / Phase C182): Epoch-Guarded Global Timer Min-Deadline,
+// Epoch-Guarded Global Timer Min-Deadline,
 // Pure-C Tick-Gate Predicate & Zero-Graft Direct-Switch `fiber-sleep!`
 // ============================================================================
 // Models 1-to-1 with:

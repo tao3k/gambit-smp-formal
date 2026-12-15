@@ -1,4 +1,4 @@
-// Stage M49 (Phase C102): Unified 5-State Waiter, Timed-Handoff & Mixed Queue Wake Kernel
+// Unified 5-State Waiter, Timed-Handoff & Mixed Queue Wake Kernel
 // Models lib/gambit/fiber/waiter.scm:
 //   1. Shared 5-state timed waiter state machine:
 //      0=ARMING, 1=PARKED, 2=WOKEN, 3=EARLY_WOKEN, 4=TIMED_OUT

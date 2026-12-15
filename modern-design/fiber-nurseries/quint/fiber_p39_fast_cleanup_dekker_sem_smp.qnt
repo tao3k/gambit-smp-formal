@@ -1,6 +1,6 @@
 // ============================================================================
 // File: "fiber_p39_fast_cleanup_dekker_sem_smp.qnt"
-// Formal SMP Model for Program P39 (gambit/fiber + srfi/226):
+// Formal SMP Model for (gambit/fiber + srfi/226):
 //   1. Fast Escaping-EH & Inline Guard-Frame with-finally / with-nursery
 //      (direct R1 multi-value return, zero call-with-values, LIFO unwind,
 //       run-once idempotence, zero leaked guard frames).

@@ -1,4 +1,4 @@
-// Stage M47 (Phase C100): Deterministic Biased Select (`fiber-select` `(biased:)`),
+// Deterministic Biased Select (`fiber-select` `(biased:)`),
 // Structured Timeout Combinators (`fiber-join-all-timeout` / `fiber-race-timeout`),
 // and Batched Worker Pool Submission (`fiber-pool-submit-batch!`) SMP Model.
 

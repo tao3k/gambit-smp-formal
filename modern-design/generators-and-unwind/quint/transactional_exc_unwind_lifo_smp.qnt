@@ -1,4 +1,4 @@
-// Phase C58: Transactional Exception Unwinding (`%mc-unwind-and-raise!`,
+// Transactional Exception Unwinding (`%mc-unwind-and-raise!`,
 // `%mc-unwind-dw-to!`, `%mc-make-cleanup-eh`) across Prompts, Marks,
 // Tail Handlers, Tail Capabilities, `with-finally`, and `dynamic-wind`.
 //

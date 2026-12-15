@@ -1,4 +1,4 @@
-// Stage M38 (Phase C91) — Quint Formal Model
+// Quint Formal Model
 // Models:
 //   1. Batched lock-free unbounded channel: amortized len CAS(s -> s + 4*k),
 //      batch dequeue sub(4*m), in-flight close safety & last-drain broadcast.

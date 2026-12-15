@@ -1,5 +1,5 @@
 /*
- * CBMC Bounded Model Checking Harness for Program P37 (Stage M85 / Phase C138):
+ * CBMC Bounded Model Checking Harness :
  * - Direct R1 (%mc-return1 (proc)) preserving 0/1/2/N values
  * - Zero-closure direct return-to-one-shot / return-to & single-pass
  *   call-in-one-shot / call-in-one-shot-continuation with 0/1-arg graft

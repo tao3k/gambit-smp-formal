@@ -44,7 +44,7 @@ theorem cyclic_nursery_reach_is_closed {Proc Obj : Type}
   NurseryReach.step hx hEdge hy
 
 theorem cyclic_promote_preserves_shared_closed {Proc Obj : Type} [DecidableEq Proc]
-    (h : CyclicHeap Proc Obj) (p : Proc) (start : Obj)
+    (h : CyclicHeap Proc Obj) (p : Proc) (_start : Obj)
     (hSharedClosed : ∀ u v, h.place u = .shared → h.edge u v → h.place v = .shared)
     (promote : Obj → Prop)
     (hPromClosed : ∀ u v, promote u → h.edge u v → h.place v = .nursery p → promote v)

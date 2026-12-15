@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P65 (Stage M113 / Phase C166) 1-to-1 SMP Concurrency & GC-Barrier Model:
+// 1-to-1 SMP Concurrency & GC-Barrier Model:
 //   1. Zero-hop C-inline I/O driver wakeup direct oneshot jump (%io-park-and-poll-driver!
 //      with direct_out register handoff, pre-jump surplus/uncovered sleeper wake,
 //      caller0_done guard, and fallback ctx.lifo preservation).

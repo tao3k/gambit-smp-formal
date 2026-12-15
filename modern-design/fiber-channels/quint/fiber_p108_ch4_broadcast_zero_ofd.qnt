@@ -1,6 +1,6 @@
 // fiber_p108_ch4_broadcast_zero_ofd.qnt
 //
-// Unbounded-state Quint formal model for Program P108:
+// Unbounded-state Quint formal model :
 //   - State-packed 4-channel select `fentry` (`meta = dmask | (armed << 4) | (flags << 8)`),
 //     pre-publish linearizability, anti-ABA fresh `fentry` per fast round, SATB clear,
 //     and concurrent channel senders + locked fallback.

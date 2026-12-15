@@ -1,7 +1,7 @@
 /-
   FiberP108Ch4BroadcastZeroOfdProof.lean
 
-  Unbounded mathematical formal verification for Program P108:
+Unbounded mathematical formal verification :
     1. State-packed 4-channel select `fentry` bitfield algebra (`meta = dmask | (armed << 4) | (flags << 8)`),
        pre-publish linearizability, single-wake exclusivity, and anti-ABA round isolation.
     2. Broadcast Dekker waiter enqueue completeness, 4-slot timed entry (`#(est fk #f tnode)`)

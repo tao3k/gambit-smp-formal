@@ -1,4 +1,4 @@
-// Program P92 (Stage M140 / Phase C193):
+//
 // Quint SMP Model for Unified Elastic Cluster-0 I/O Wakeup & Two-Tier Steal Abstention.
 //
 // Models 6 workers across 3 heterogeneous tiers:

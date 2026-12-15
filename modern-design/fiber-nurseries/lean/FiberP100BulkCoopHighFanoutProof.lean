@@ -1,5 +1,5 @@
 /-
-  Program P100 Formal Proof: Cooperative Bulk-Stream I/O Budget & High-Fanout
+Formal Proof: Cooperative Bulk-Stream I/O Budget & High-Fanout
   Overflow-Only Cluster-1 Widening (Unbounded Mathematical Model).
 
   Scope:
@@ -392,7 +392,7 @@ theorem red_m2_budget12_never_yields_across_8chunk_eagain_cycles (k : Nat) :
     have h1 := hstep s hw
     rw [ih _ h1.1, h1.2]
 
-/-- Contrast: With P100 `budget = 6` (< 8 chunks = 128 KiB SO_SNDBUF), a single 8-chunk burst
+/-- Contrast: With `budget = 6` (< 8 chunks = 128 KiB SO_SNDBUF), a single 8-chunk burst
     triggers a cooperative yield BEFORE hitting EAGAIN. -/
 theorem blue_budget6_yields_before_sndbuf_eagain :
     let cfg : CoopConfig := { minBytes := 4096, budget := 6, maxChunk := 16384,

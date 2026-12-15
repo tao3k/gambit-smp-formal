@@ -1,19 +1,19 @@
 /*
- * Program P33 (Stage M81 / Phase C134):
+ *
  * CBMC C-level harness + 6 negative mutants for native (srfi 226) direct
  * scoped prompt entry, Fast-Path-A-only in-place rewind (prompts & one-shot
  * underflows), pre-reclaim pf[4] clearing/rollback, and single-pass call/1cc
  * non-destructive I4 pre-CAS validation.
  *
  * Negative mutants (all must fail with rc=10):
- *   -DMUTANT_ALLOW_FASTPATH_B_ON_PROMPT   (reproduces P31 composable-replay aliased reclaim)
+ *   DMUTANT_ALLOW_FASTPATH_B_ON_PROMPT (reproduces composable-replay aliased reclaim)
  *   -DMUTANT_SKIP_DENV_RESTORE_ON_REWIND  (forgets old-denv restore on in-place rewind)
  *   -DMUTANT_SKIP_PF_CLEAR_BEFORE_RECLAIM (leaves dangling mature pf[4] into reclaimed span)
  *   -DMUTANT_SKIP_PF_RESTORE_ON_DECLINE   (loses escape-k when reclaim declines)
  *   -DMUTANT_ALLOW_REWIND_ON_FROZEN_PROMPT(reclaims frozen prompt frame)
  *   -DMUTANT_NONCOMP_SKIP_PRECAS_PROMPT_CHECK (burns live one-shot cell when prompt inactive)
  *
- * Note: The final P33 runtime landing restricts destructive reclaim strictly to
+ * Note: The final runtime landing restricts destructive reclaim strictly to
  * (not h) frames and takes the non-destructive ##continuation-return fallback on
  * SRFI-226 prompts/underflows to avoid raw_live_spans 1->0->1 32 KiB memset.
  */

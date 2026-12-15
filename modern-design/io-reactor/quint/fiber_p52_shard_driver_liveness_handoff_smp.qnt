@@ -1,4 +1,4 @@
-// Program P52 (Stage M100 / Phase C153):
+//
 // Formal SMP Model for Per-Shard Uncovered I/O Status, Arm 0->1 Dekker Liveness,
 // Zero-Latency Driver Handoff on Event Harvest, & Sleeper-Only Parker Wake.
 module fiber_p52_shard_driver_liveness_handoff_smp {

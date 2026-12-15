@@ -1,4 +1,4 @@
-// Stage M44 (Phase C97): Formal SMP model for:
+// Formal SMP model :
 //   (A) Deadline-bounded partial-progress `fiber-send-batch-timeout!` on bounded
 //       channels (exact conservation, zero drop/dup on timeout, immediate close error),
 //   (B) Deadline-bounded `fiber-recv-batch-timeout!` (opportunistic batch drain,

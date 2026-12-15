@@ -1,5 +1,5 @@
 /-
-  Stage M32 (Phase C85) Lean 4 Refinement Proofs:
+Lean 4 Refinement Proofs:
     1. 4-State Waiter-Bit-in-State Poison-Free `fiber-once`:
        - States: 0=UNINIT, 1=RUNNING (no waiters), 3=RUNNING_WAITERS, 2=DONE.
        - Fast-path commit CAS(1 -> 2) and rollback CAS(1 -> 0) succeed ONLY when

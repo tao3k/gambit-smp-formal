@@ -1,4 +1,4 @@
-// Stage M27 (Phase C80): Wait-Free LDADDL SPSC Consumer Pop, Deferred
+// Wait-Free LDADDL SPSC Consumer Pop, Deferred
 // Spawn-Wake Coalescing, and Structured Bounded Fiber Pool (fiber-pool).
 //
 // Verifies:

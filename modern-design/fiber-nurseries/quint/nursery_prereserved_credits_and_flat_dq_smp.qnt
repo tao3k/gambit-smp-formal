@@ -1,4 +1,4 @@
-// Phase C18 Formal Model (Quint):
+// Formal Model (Quint):
 // 1. Unified Non-Negative Pre-Reserved Nursery Credit Accounting (+32 spawn / +1 complete / flush)
 // 2. Zero-Cons Flat Dual-Array (buf + nbuf) Work-Stealing Deque under Concurrent Batch Stealing
 // Proves:

@@ -1,4 +1,4 @@
-// Program P75 (Stage M123 / Phase C176)
+//
 // 1-to-1 Quint SMP specification of the Tokio-style single-word ScheduledIo
 // readiness-bit cache packed into `fiber_io_fd_state_t.{r_state, w_state}`:
 //   state = (gen << 2) | (ready << 1) | has_waiter

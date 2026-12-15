@@ -1,5 +1,5 @@
 /*
- * Program P105 (Stage M153 / Phase C206): CBMC 6.11 --mm pso Weak-Memory Model
+ * CBMC 6.11 --mm pso Weak-Memory Model
  * Register-Only Zero-OFD Leaf Park for UDP Sockets, Buffered Writer Flush,
  * and Fused Stream Copy.
  *

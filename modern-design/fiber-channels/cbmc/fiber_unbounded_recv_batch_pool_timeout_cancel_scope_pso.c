@@ -1,5 +1,5 @@
 /*
- * Stage M41 (Phase C94): CBMC (--mm pso) Concurrent Verification Harness
+ * CBMC (--mm pso) Concurrent Verification Harness
  *
  * Verifies under weak store-buffer ordering (--mm pso):
  *   S1: Blocking & timed batched unbounded receive Dekker handshake & 5-state entry

@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Phase C6 Formal Adversarial SMP Model:
+// Formal Adversarial SMP Model:
 //   1. Sharded Per-Worker Monotonic (spawned[w], completed[w]) Lock-Free Quiescence
 //      Detection — proves ZERO false premature termination even when scanners
 //      interleave with concurrent cross-core spawn, steal, and completion!

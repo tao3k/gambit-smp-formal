@@ -219,7 +219,7 @@ module concurrent_lfq_wsdeque_table_smp {
     }
   }
 
-  // Buggy pre-C38 action: lf-queue consumer livelocks when t > 256 and next unlinked
+  // Buggy action: lf-queue consumer livelocks when t > 256 and next unlinked
   action buggyLfqLivelock = all {
     seg0_h >= 256,
     seg0_t > 256,

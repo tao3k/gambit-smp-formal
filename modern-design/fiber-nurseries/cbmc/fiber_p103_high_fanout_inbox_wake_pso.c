@@ -1,5 +1,5 @@
 /*
- * Program P103 (Stage M151 / Phase C204) — CBMC 6.11 --mm pso Weak-Memory Harness:
+ * CBMC 6.11 --mm pso Weak-Memory Harness:
  * High-Fanout Full-P-Core Dispatch Parity, Affinity-Preserving Empty-Inbox
  * Overflow Fan-Out, P-Core-Only Tiered Surplus Wakeup, and PSO Dekker
  * Direct-Inbox Publication / Lost-Wakeup Freedom.

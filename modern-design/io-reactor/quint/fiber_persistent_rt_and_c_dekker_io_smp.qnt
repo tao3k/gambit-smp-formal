@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P8 / Stage M56 / Phase C109 Formal Model (Adversarially Hardened):
+// Formal Model (Adversarially Hardened):
 //   1. Lock-free C-side per-fd readiness epoch (cGen) + hasWaiter Dekker filter
 //      (zero-lock absorption of zero-waiter edges; single source of truth via dynamic chunked slab).
 //   2. Persistent multi-epoch fiber-runtime with monotonic odd/even epochSeq CAS (2k=IDLE, 2k+1=RUNNING)

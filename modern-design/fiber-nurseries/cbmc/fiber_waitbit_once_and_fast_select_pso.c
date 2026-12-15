@@ -1,5 +1,5 @@
 /*
- * Stage M32 (Phase C85) CBMC PSO Memory-Model Verification Harness:
+ * CBMC PSO Memory-Model Verification Harness:
  *   S1: 4-State Waiter-Bit-in-State `fiber-once` (0=UNINIT, 1=RUNNING, 2=DONE, 3=RUNNING_WAITERS)
  *       - True concurrent PSO commit vs waiter park (zero stranded waiter, exact val visibility)
  *       - Poison-free rollback vs waiter park (zero stranded waiter, clean retry)

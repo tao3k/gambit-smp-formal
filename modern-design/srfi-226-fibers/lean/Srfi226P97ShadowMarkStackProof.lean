@@ -1,5 +1,5 @@
 /-
-  Program P97 (Stage M145 / Phase C198):
+
   Rigorous Unbounded Mathematical Proof for the SRFI-226 Two-Tier Mutable
   Shadow Mark-Slot Stack (`mark_slots`, `mark_sp`, `mark_tail`).
 
@@ -345,7 +345,7 @@ def initState (cap : Nat) : ShadowMarkState cap :=
 
 /--
   Inductive Blue-Team Runtime Transition System (`BlueStep`).
-  Every transition corresponds 1-to-1 with the P97 Scheme/C implementation.
+Every transition corresponds 1-to-1 with the Scheme/C implementation.
 -/
 inductive BlueStep {cap : Nat} (hcap : cap ≥ 2) :
     ShadowMarkState cap → ShadowMarkState cap → Prop where
@@ -891,7 +891,7 @@ theorem reachable_safe_and_exact {cap : Nat} (hcap : cap ≥ 2) {s : ShadowMarkS
 /-!
   === FORMAL REACHABILITY-BASED RED-TEAM REFUTATIONS (Red1 .. Red4) ===
   Each theorem constructs a concrete finite execution trace proving that omitting
-  the corresponding P97 guard makes the safety invariant FALSE.
+the corresponding guard makes the safety invariant FALSE.
 -/
 
 /-- Red1: Omitting raw-clear on `popFast` leaves a zombie frame at `win[0]` while `markSp = 0`. -/

@@ -1,5 +1,5 @@
 /-
-  Stage M25 (Phase C78): Algebraic Refinement Proof for
+Algebraic Refinement Proof for
   Zero-seq[] Cached-Index SPSC Channel & Bounded Non-Accumulating Fiber Ticker.
 
   Zero `sorry`, zero warnings, pure Lean 4 core (no Mathlib dependency).

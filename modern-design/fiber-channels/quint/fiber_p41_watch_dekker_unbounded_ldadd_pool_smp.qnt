@@ -1,6 +1,6 @@
 // -*- mode: quint -*-
 // File: "fiber_p41_watch_dekker_unbounded_ldadd_pool_smp.qnt"
-// Formal SMP state-machine model for Program P41 (Stage M89 / Phase C142):
+// Formal SMP state-machine model :
 //   1. fiber-watch zero-convoy Dekker waiter queue (sharing sel-lock/sel-cnt),
 //      exact sel-cnt == |sel-rx| + |wait-q| conservation, and close-drain safety.
 //   2. fiber-unbounded-channel wait-free ldaddal (+4) admission with closed-bit

@@ -1,5 +1,5 @@
 /* CBMC Weak-Memory (--mm pso) & Exact C Arithmetic Contract Harness
- * for Slice 2.5 Runtime Hardening (commit f6510651):
+ * for.5 Runtime Hardening (commit f6510651):
  *   1. OCaml-5-style per-domain geometric rest_directory chunk growth arithmetic
  *      overflow guards (4 -> 8 -> 16 -> ..., zero wrap, non-relocating append,
  *      retired_generation monotonicity on slot reuse).

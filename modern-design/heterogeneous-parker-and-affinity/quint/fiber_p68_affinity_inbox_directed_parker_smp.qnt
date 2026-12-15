@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P68 (Stage M116 / Phase C169) 1-to-1 SMP Concurrency Model:
+// 1-to-1 SMP Concurrency Model:
 //   1. Pillar 1 — Per-Worker Packed 64-Bit Bitmask Parker (atomics.scm):
 //      Each tier packs (waking_32 << 32) | parked_32 into one 64-bit atomic
 //      word (p_bits / e_bits). Targeted wake_worker(wid) and generic wake_n

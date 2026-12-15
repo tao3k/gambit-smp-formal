@@ -1,4 +1,4 @@
-// Program P94 (Stage M142 / Phase C195): Unbounded-State Quint Model
+// Unbounded-State Quint Model
 // Dual-Regime Zero-Leak P-Core Isolation + Uniform Round-Robin Bulk P-Core
 // Selection + Non-Bulk Park Reactor-Cover P-Core-Only Liveness.
 //

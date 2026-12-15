@@ -1,5 +1,5 @@
 /-
-  Phase C13 Machine-Checked Refinement Proofs (Lean 4, 0 sorry):
+Machine-Checked Refinement Proofs (Lean 4, 0 sorry):
     1. Tokio-style SPSC-push / MPMC-FIFO CAS(head) batch-steal disjointness:
        two successful CAS claims `[h1, h1 + n1)` and `[h2, h2 + n2)` ordered
        on the single monotonic `head` counter never overlap (zero double-consume).

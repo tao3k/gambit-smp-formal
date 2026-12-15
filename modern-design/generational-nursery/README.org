@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 30 theorems) · Quint (15 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (6 modules, 41 theorems) · Quint (15 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
 
 * Mathematical Model
 
@@ -25,11 +25,14 @@ stateDiagram-v2
 - *=LocalNurseryState=* (=GenerationalNurseryAndBarrier.lean=): =(localRootReachable : ObjId → Bool, externalReachable : ObjId → Bool, localYoungEscaped : Bool, concurrentMajorActive : Bool, tracerAborted : Bool, reclaimed : ObjId → Bool)=
 - *=Gate=* (=NativeScopeGate.lean=): =(generation : Nat, actor : Nat, closed : Bool, used : Nat → Bool, live : Nat → Bool)=
 - *=NurseryState=* (=NurseryBarrierBackwardRefutation.lean=): =(youngLive : Bool, matureEdge : Bool, remsetLogged : Bool, ffiPinned : Bool, promoted : Bool, sharedToPeer : Bool, … (+3))=
+- *=CreditState=* (=NurseryPreReservedCreditsRefinement.lean=): =(parentAlive : Nat, live : Nat, c0 : Nat, c1 : Nat, active : Nat, h_inv : active = parentAlive + live + c0 + c1)=
+- *=WriteGroupPlan=* (=WriteGroupPlanRefinement.lean=): =(entryFp : Nat, codeStart : Nat, codeEnd : Option Nat, stackWords : Nat, heapWords : Nat, obsStack : Nat, … (+2))=
 - *=BarrierStep=* (=GenerationalNurseryAndBarrier.lean=): =storeSlotWithBarrier / storeRangeWithBarrier / minorGcPromotesAndClears=
 - *=BarrierReach=* (=GenerationalNurseryAndBarrier.lean=): =init / step=
 - *=LocalNurseryStep=* (=GenerationalNurseryAndBarrier.lean=): =escapeToExternal / startMajorCycle / finishMajorCycle / tracerOverflowAbort / localSweepUnmarked=
 - *=LocalNurseryReach=* (=GenerationalNurseryAndBarrier.lean=): =init / step=
 - *=NurseryAct=* (=NurseryBarrierBackwardRefutation.lean=): =allocYoung / storeMatureToYoungSafe / enterFfiScope / exitFfiScope / promoteAndShareSafe / localMinorGcSafe / badStoreSkipBarrier / badMinorGcIgnoreFfiPin / … (+1)=
+- *=PlanPhase=* (=WriteGroupPlanRefinement.lean=): =openPhase / committedPhase=
 - *Multi-Actor Quint State* (=gc_fromspace_reclaim.qnt=): =(phase, destHalf, allDrained, sourcePins, customAlloc, nbSections, pageSize, baseOffset, policy, physMemBytes) (+11 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -38,6 +41,8 @@ stateDiagram-v2
 - *=GenerationalNurseryAndBarrier.lean=* (3 theorems): =write_barrier_records_mature_to_young_edge=, =local_nursery_reclamation_sound=, =remset_buffer_geometric_capacity_bounds=.
 - *=GuardPublication.lean=* (7 theorems): =measuredBurstLeavesMappedHalf=, =fudgeBeforeHardEndLandsOnHardEnd=, =measuredHardEndIsInsidePast=, =breakFromBaseIsFourBelow=, =measuredCensusOffsetIsBelowBase=, =staleTripMissesRaisedLimit=, (+1 more).
 - *=NativeScopeGate.lean=* (15 theorems): =closeRejectsAcquisition=, =spentRoleRejectsAcquisition=, =releaseKeepsUsed=, =releaseIsIdempotent=, =releaseKeepsOtherPermit=, =releasePreservesTag=, (+9 more).
+- *=NurseryPreReservedCreditsRefinement.lean=* (5 theorems): =fast_spawn_preserves_invariant=, =refill_spawn_preserves_invariant=, =completion_preserves_invariant=, =zero_premature_parent_wakeup=, =flush_reaches_zero_iff_all_done=.
+- *=WriteGroupPlanRefinement.lean=* (6 theorems): =expand_monotonic=, =committed_rejects_expansion=, =open_to_commit_coverage_safe=, =admitted_effects_preserve_bounds=, =dirty_flush_conserves_group_heap_demand=, =mid_block_commit_eliminates_recharging=.
 
 * Formal Verification Inventory
 
@@ -49,6 +54,8 @@ stateDiagram-v2
 | [[file:lean/GuardPublication.lean][=GuardPublication.lean=]] | — | *7*: =measuredBurstLeavesMappedHalf=, =fudgeBeforeHardEndLandsOnHardEnd=, =measuredHardEndIsInsidePast=, =breakFromBaseIsFourBelow=, (+3 more) |
 | [[file:lean/NativeScopeGate.lean][=NativeScopeGate.lean=]] | =Gate= | *15*: =closeRejectsAcquisition=, =spentRoleRejectsAcquisition=, =releaseKeepsUsed=, =releaseIsIdempotent=, (+11 more) |
 | [[file:lean/NurseryBarrierBackwardRefutation.lean][=NurseryBarrierBackwardRefutation.lean=]] | =NurseryState=, =NurseryAct= | *5*: =nurseryPredecessors_sound=, =nursery_hardened_no_bad_state=, =nursery_skip_barrier_refuted=, =nursery_ignore_ffi_pin_refuted=, (+1 more) =[BackwardSearch]= |
+| [[file:lean/NurseryPreReservedCreditsRefinement.lean][=NurseryPreReservedCreditsRefinement.lean=]] | =CreditState= | *5*: =fast_spawn_preserves_invariant=, =refill_spawn_preserves_invariant=, =completion_preserves_invariant=, =zero_premature_parent_wakeup=, (+1 more) |
+| [[file:lean/WriteGroupPlanRefinement.lean][=WriteGroupPlanRefinement.lean=]] | =WriteGroupPlan=, =PlanPhase= | *6*: =expand_monotonic=, =committed_rejects_expansion=, =open_to_commit_coverage_safe=, =admitted_effects_preserve_bounds=, (+2 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 

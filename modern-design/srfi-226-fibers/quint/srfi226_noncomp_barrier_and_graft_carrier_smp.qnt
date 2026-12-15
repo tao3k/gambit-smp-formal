@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Phase C43: Prompt-Scoped Non-Composable Barrier Capture/Restore,
+// Prompt-Scoped Non-Composable Barrier Capture/Restore,
 // Optional-Continuation `continuation-prompt-available?` & Carrier-Safe
 // Post-Unwind Landing Thunks.
 

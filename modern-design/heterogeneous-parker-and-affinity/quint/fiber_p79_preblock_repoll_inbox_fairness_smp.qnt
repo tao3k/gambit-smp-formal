@@ -1,4 +1,4 @@
-// Program P79 (Stage M127 / Phase C180)
+//
 // 1-to-1 Quint SMP specification of:
 //  1) Bounded Exclusive-Driver Pre-Block Micro-Repoll (`fiber_io_reactor_acquire_or_poll`):
 //     P-core (`allow_spin = true`) runs up to 3 rounds under exclusive `driver_locked`,

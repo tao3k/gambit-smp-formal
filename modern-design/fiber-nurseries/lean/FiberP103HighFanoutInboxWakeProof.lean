@@ -1,5 +1,5 @@
 /-
-  Program P103 (Stage M151 / Phase C204) — Unbounded Mathematical Proof:
+Unbounded Mathematical Proof:
   High-Fanout Unconditional Full-P-Core Dispatch Parity, Affinity-Preserving
   Empty-Inbox Overflow Fan-Out, P-Core-Only Tiered Surplus Wakeup, and
   Zero-Allocation Accept Sentinel Disjointness.
@@ -202,7 +202,7 @@ theorem accept_sentinel_disjoint (fd : Nat) :
 
 /-! ## Red Team: 6 Formal Negation Theorems (Proving Defects Are Caught) -/
 
-/-- R1: Legacy P102 `c0NoIdle`-gated `c0Spill` collapses `targetP` to `halfP` and
+/-- R1: Legacy `c0NoIdle`-gated `c0Spill` collapses `targetP` to `halfP` and
     triggers Cluster-1 evacuation under high fanout (`armed = 256, nev = 8`) when
     a single C0 core briefly parks (`c0NoIdle = false`). -/
 def legacyTargetP (isBulk c0NoIdle : Bool) (armed nev halfP effPc : Nat) : Nat :=
@@ -232,7 +232,7 @@ theorem red_proto_a_spread_hijacks_owner_affinity :
   decide
 
 /-- R3: Prototype A (`overflowCap = 4`) traps fibers in non-empty unstealable peer inboxes
-    (`peerMinInbox = 3`), whereas P103 (`overflowCap = 1`) keeps them in stealable `localDq`. -/
+(`peerMinInbox = 3`), whereas (`overflowCap = 1`) keeps them in stealable `localDq`.-/
 def protoAOverflowRoute (armed peerMinInbox : Nat) : RouteDecision :=
   if isHighFanout false armed && decide (peerMinInbox < 4) then
     .overflowPeer 4

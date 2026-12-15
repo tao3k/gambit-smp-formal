@@ -1,4 +1,4 @@
-// Program P87 (Stage M135 / Phase C188):
+//
 // 1-to-1 Quint model of:
 //  (A) fiber_io_reactor_wait_owned saw_wake zero-event shard re-coverage
 //      (io/c-driver.scm:647-665) and timer-hijack shard re-coverage in

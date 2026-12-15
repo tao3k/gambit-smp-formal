@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P25 / Stage M73 / Phase C126
+//
 // Formal SMP Model: Decoupled Blocking/Non-Blocking Sharded OS I/O Harvest
 // with EVFILT_USER Wake Forwarding + Channel Inline-LIFO Non-Empty Deque Wakeup.
 //

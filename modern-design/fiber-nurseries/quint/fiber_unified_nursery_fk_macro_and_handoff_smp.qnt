@@ -1,4 +1,4 @@
-// Program P32 (Stage M80 / Phase C133):
+//
 // Unified Canonical Nursery-Only %fiber-k Macro Pair & Handoff Residency Guard
 // across ALL 8 fiber carrier hot-path sites:
 //   - io/park.scm (%io-park-and-pop-c! [LIFO + DQ], %io-park-edge-c-sched!)

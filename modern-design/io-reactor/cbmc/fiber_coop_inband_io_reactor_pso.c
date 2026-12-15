@@ -1,6 +1,6 @@
 /*
  * CBMC PSO Concurrency Verification Harness:
- * Program P7 — Tokio-Style Single-Lease Cooperative I/O Driver (0 Background Pthreads),
+ * Tokio-Style Single-Lease Cooperative I/O Driver (0 Background Pthreads),
  * 3-State driver_sleeping (0/1/2) CAS Dekker Wakeup, 64-Stripe FD-Lock Readiness Epochs,
  * and Direct r-fast + Overflow Waiter Slots.
  *

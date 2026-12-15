@@ -1,4 +1,4 @@
-/* Phase C22: Adversarial CBMC PSO Harness for SATB Stack-Watermark One-Shot
+/* Adversarial CBMC PSO Harness for SATB Stack-Watermark One-Shot
  * Rewind + Fused Send-to-LIFO + Zero-Hop Park-Recv Direct Switch.
  *
  * Verifies under --mm pso:

@@ -1,4 +1,4 @@
-/* Phase C21: Adversarial CBMC PSO Harness for Single-Section Circular
+/* Adversarial CBMC PSO Harness for Single-Section Circular
  * Stack-Wrap Protocol (Zero-Overflow Ping-Pong).
  *
  * Verifies under --mm pso:

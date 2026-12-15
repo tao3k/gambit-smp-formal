@@ -1,4 +1,4 @@
-// Phase C21: Single-Section Circular Stack-Wrap Protocol (Zero-Overflow Ping-Pong)
+// Single-Section Circular Stack-Wrap Protocol (Zero-Overflow Ping-Pong)
 //
 // Models a single dedicated stack_msection [0 .. CAP) with dynamic floor
 // (alloc_stack_limit), raw_wrap_low, raw_low, raw_high, one-shot & multi-shot

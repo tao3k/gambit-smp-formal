@@ -1,4 +1,4 @@
-// Program P103 (Stage M151 / Phase C204) — Unbounded-State Quint Model:
+// Unbounded-State Quint Model:
 // High-Fanout Full-P-Core Dispatch Parity, Affinity-Preserving Empty-Inbox
 // Overflow Fan-Out, and P-Core-Only Tiered Surplus Wakeup.
 //
@@ -390,7 +390,7 @@ module fiber_p103_high_fanout_inbox_wake {
     init.expect(legacyTarget == HALF_P and legacyTarget != targetP(false, false, 256, 8))
   }
 
-  // T8 (Red): Prototype A overflow cap 4 traps non-empty inbox (3 < 4), while P103 cap 1 rejects it.
+  // T8 (Red): Prototype A overflow cap 4 traps non-empty inbox (3 < 4), while cap 1 rejects it.
   run testRedProtoACap4TrapsInbox = {
     val protoAAccepts = 3 < 4
     val p103Accepts = 3 < 1

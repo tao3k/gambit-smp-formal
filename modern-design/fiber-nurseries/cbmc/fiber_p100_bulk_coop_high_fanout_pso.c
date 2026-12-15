@@ -1,7 +1,7 @@
 /*
- * Program P100 CBMC PSO Weak-Memory Verification Harness (`--mm pso`)
+ * CBMC PSO Weak-Memory Verification Harness (`--mm pso`)
  *
- * Verifies the exact C11/C23 atomic synchronization & routing invariants of:
+ * Verifies the exact atomic synchronization & routing invariants :
  *   1. Per-FD Cooperative Bulk-Stream I/O Budget (`r_coop`/`w_coop`,
  *      `FIBER_IO_COOP_MIN_BYTES=4096`, `FIBER_IO_COOP_BUDGET=6`) across
  *      read/write/EAGAIN/disarm-recycle sequences.

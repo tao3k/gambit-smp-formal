@@ -1,6 +1,6 @@
 // ============================================================================
 // File: "fiber_p40_lf_broadcast_flocal_pctx_smp.qnt"
-// Formal SMP Model for Program P40 (gambit/fiber):
+// Formal SMP Model for (gambit/fiber):
 //   1. Lock-Free Per-Slot Seqlock Multi-Subscriber fiber-broadcast Reader
 //      (writer odd-seq -> buf -> even-seq -> state; reader lag clamp,
 //       sq1/buf/sq2 validation, closed-EOF linearizability).
@@ -265,7 +265,7 @@ module fiber_p40_lf_broadcast_flocal_pctx_smp {
       else if (regime == 3) inner_v
       else if (inner_v != 0) inner_v
       else outer_v
-    // P40 fast inline scan: regime 0 returns 0 without allocating tc;
+    // fast inline scan: regime 0 returns 0 without allocating tc;
     // regimes 1 & 2 scan marks inline; regime 3 falls back to continuation-mark-set-first
     val fast_res =
       if (regime == 0) 0

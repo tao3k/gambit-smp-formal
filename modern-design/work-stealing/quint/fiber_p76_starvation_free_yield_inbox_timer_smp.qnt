@@ -1,4 +1,4 @@
-// Program P76 (Stage M124 / Phase C177)
+//
 // 1-to-1 Quint SMP specification of Starvation-Free Cooperative Yield,
 // Affinity-Inbox Priority, 16-Tick Cross-Shard Timer Fairness, and
 // Unconditional Sub-2ms Tightened Timer Wakeup.

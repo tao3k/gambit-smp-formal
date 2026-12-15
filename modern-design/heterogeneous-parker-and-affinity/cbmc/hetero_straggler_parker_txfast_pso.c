@@ -1,4 +1,4 @@
-/* Phase C23: Adversarial CBMC PSO Harness for Heterogeneous Straggler Spill,
+/* Adversarial CBMC PSO Harness for Heterogeneous Straggler Spill,
  * Adaptive OS Parker (Dekker seq/waiters + Unconditional Steal Cascade), and
  * Symmetric Lock-Free tx-fast / rx-fast Bounded Channel.
  *

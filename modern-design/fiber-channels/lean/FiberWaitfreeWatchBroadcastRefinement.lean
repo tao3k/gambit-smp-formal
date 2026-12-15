@@ -1,5 +1,5 @@
 /-
-  Stage M31 (Phase C84) Lean 4 Refinement Proofs:
+Lean 4 Refinement Proofs:
     1. Wait-free immutable snapshot `(ver, val)` publication for `fiber-watch`:
        - Release-acquire snapshot swap preserves exact `(ver, val)` pairing
          (zero torn reads) and monotonic version order across concurrent sends.

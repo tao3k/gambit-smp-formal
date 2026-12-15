@@ -84,7 +84,7 @@ static int lfq_try_deq_closed_segment(bool next_linked, int tail_ctr) {
   if (!next_linked) {
 #ifdef INJECT_BUG_LFQ_SPIN_ON_UNLINKED_NEXT
     if (tail_ctr > 256) {
-      return -1; /* Pre-C38 livelock spinning on stalled producer */
+      return -1; /* livelock spinning on stalled producer*/
     }
 #endif
     (void)tail_ctr;

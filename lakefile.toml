@@ -172,6 +172,8 @@ roots = [
   "GuardPublication",
   "NativeScopeGate",
   "NurseryBarrierBackwardRefutation",
+  "NurseryPreReservedCreditsRefinement",
+  "WriteGroupPlanRefinement",
 ]
 
 [[lean_lib]]
@@ -182,6 +184,9 @@ roots = [
   "ConcurrentMajorBackwardRefutation",
   "SatbWatermarkFusedSwitchRefinement",
   "MajorRemarkChezQuiescenceRefinement",
+  "LongTermUnifiedRefinement",
+  "QuiescenceRootGuardFusedSwitchRefinement",
+  "ShardedQuiescenceRefinement",
 ]
 
 [[lean_lib]]
@@ -212,6 +217,9 @@ roots = [
   "FiberP105UdpBufLeafParkProof",
   "FiberP106CopyBidirZeroOfdProof",
   "FiberP107Tcp4CtxStreamZeroOfdProof",
+  "FiberIoBufAndBidirCopyRefinement",
+  "FiberIoHalfcloseAndUdpCacheRefinement",
+  "FiberIoProcessWaitidAndIpv6CacheRefinement",
 ]
 
 [[lean_lib]]
@@ -234,6 +242,14 @@ roots = [
   "OneshotFiberStackReclaimRefinement",
   "CircularStackWrapRefinement",
   "Srfi226BackwardRefutation",
+  "ChunkRestoreAndTailMarksRefinement",
+  "FrontierContinuationRefinement",
+  "MarkTransactionalAndEmptyMcGuardRefinement",
+  "ModalCapabilityRegionAndLifoResumeRefinement",
+  "Srfi226MarksDynamicUnwindRefinement",
+  "Srfi226NoncompBarrierAndGraftCarrierRefinement",
+  "Srfi226RawCall1ccTransactionalRestoreRefinement",
+  "Srfi226TransactionalWindAndOneshotClearRefinement",
 ]
 
 [[lean_lib]]
@@ -249,6 +265,20 @@ roots = [
   "FiberDirectExchangeAndRateLimitRefinement",
   "FiberP108Ch4BroadcastZeroOfdProof",
   "FiberChannelBackwardRefutation",
+  "CarrierTcCacheAndFusedRecvRefinement",
+  "ChannelRelaxedHintRefinement",
+  "FiberBatchChannelTimeoutAndTickerScopeRefinement",
+  "FiberChannelCloseAndCrossSchedWakeRefinement",
+  "FiberOneshotSelectAndChannelTimeoutRefinement",
+  "FiberSelectMultiChannelRefinement",
+  "FiberSelectWatchBroadcastCancelTokenRefinement",
+  "FiberTimerAndCancelChannelRefinement",
+  "FiberWatchSendIfModifiedAndJoinSetBatchRefinement",
+  "FiberWatchWaitforBroadcastBatchAndOnceTimeoutRefinement",
+  "FusedRecvTxFastRefillAndGerbilTxParityRefinement",
+  "GerbilTailElisionAndBlockingBatchChannelRefinement",
+  "LockFreeRxFastSlotRefinement",
+  "VyukovBatchChannelRefinement",
 ]
 
 [[lean_lib]]
@@ -260,6 +290,9 @@ roots = [
   "TokioBatchStealNurseryRefinement",
   "HeterogeneousWorkStealingRefinement",
   "WorkStealingBackwardRefutation",
+  "FiberCascadeWakeupAndCarrierTlsRefinement",
+  "FiberDirectSwitchLifoRefinement",
+  "FusedYieldSpawnRecycleRefinement",
 ]
 
 [[lean_lib]]
@@ -274,12 +307,25 @@ roots = [
   "EffectHandlersAndDynwindBarriers",
   "EffectInlineMacrosDirectTailGuardCapFastProof",
   "EffectHandlerBackwardRefutation",
+  "EffectEcAndGenZeroLeakRefinement",
+  "EffectReturnClauseScopeAndMultivalRefinement",
+  "EffectTailHandlerDelegationAndScopeIsolationRefinement",
+  "EffectUnwindAndMultishotFreezeRefinement",
+  "ParallelEffectsAndDynamicThreadsRefinement",
+  "ScopeMatchedTailElisionAndFiberCtxRefinement",
+  "TailCapScopeIsolationAndChannelTailWakeRefinement",
+  "TailHandlerContinuableCapScopeAndRawRestoreRefinement",
 ]
 
 [[lean_lib]]
 name = "AdaptiveHeapScaling"
 srcDir = "modern-design/adaptive-heap-scaling/lean"
-roots = ["AdaptiveHeapScalingAndSafepoints"]
+roots = [
+  "AdaptiveHeapScalingAndSafepoints",
+  "AdversarialGCHighOrderRefinement",
+  "AmpDeepAlgorithmsRefinement",
+  "ModernGcAmplificationRefinement",
+]
 
 [[lean_lib]]
 name = "FiberNurseries"
@@ -299,17 +345,47 @@ roots = [
   "FiberP102FanoutC1ParityInlineSemProof",
   "FiberP103HighFanoutInboxWakeProof",
   "WaiterKernelBackwardRefutation",
+  "FiberBarrierTimeoutAndNotifySelectRefinement",
+  "FiberBatchUnboundedAndTimedMutexLatchRefinement",
+  "FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement",
+  "FiberCancelTokenAndNotifyRefinement",
+  "FiberCondvarAndPromiseRefinement",
+  "FiberDetachedFaultIsolationAndParallelGuardsRefinement",
+  "FiberLockfreeBlockingAndSelectWaitbitRefinement",
+  "FiberMultiPermitSemCancelBarrierRefinement",
+  "FiberMutexBarrierAndTimeoutScopeRefinement",
+  "FiberNotifyLatchJoinSetRefinement",
+  "FiberNurseryRefinement",
+  "FiberOnceLatchAndBoundedMapRefinement",
+  "FiberSelectTaskPromiseLatchJoinSetRefinement",
+  "FiberSemaphoreCloseTaskAbortAndLocalsRefinement",
+  "FiberTimedRwlockJoinSetUnboundedSelectRefinement",
+  "FiberTimerCompactOneshotTimeoutRefinement",
+  "GerbilFiberBridgeRefinement",
+  "GerbilStdControlC51C52ParityRefinement",
+  "GerbilStdNurseryTgroupDetachRefinement",
+  "NurseryCasCloseContinuableFinallyAndParkerSeqRefinement",
 ]
 
 [[lean_lib]]
 name = "ParallelFutures"
 srcDir = "modern-design/parallel-futures/lean"
-roots = ["ParallelFuturesAndPoolShutdown"]
+roots = [
+  "ParallelFuturesAndPoolShutdown",
+  "FutureBarrierEscapeIsolationAndPoolDekkerRefinement",
+  "ParallelFutureCycleUnwindAndDequeClearRefinement",
+  "ParallelFutureSatbAndPoolShutdownRefinement",
+]
 
 [[lean_lib]]
 name = "GeneratorsAndUnwind"
 srcDir = "modern-design/generators-and-unwind/lean"
-roots = ["GeneratorsAndWindingGuards", "GeneratorUnwindBackwardRefutation"]
+roots = [
+  "GeneratorsAndWindingGuards",
+  "GeneratorUnwindBackwardRefutation",
+  "GeneratorNonlocalEscapeUnwindHooksRefinement",
+  "GeneratorSlowpathUnwindAndMultivalRefinement",
+]
 
 [[lean_lib]]
 name = "ConcurrentTablesAndQueues"
@@ -349,7 +425,10 @@ roots = ["BindingActivationLaws"]
 [[lean_lib]]
 name = "CacheReadyPublicationLaws"
 srcDir = "modern-design/cache-ready-publication/lean"
-roots = ["CacheReadyPublicationLaws"]
+roots = [
+  "CacheReadyPublicationLaws",
+  "WorkerOwnedCacheRefinement",
+]
 
 [[lean_lib]]
 name = "AtomicOwnerOutcomeLaws"
@@ -438,6 +517,10 @@ srcDir = "modern-design/continuation-restore-and-guards/lean"
 roots = [
   "ContinuationRestoreGuardsLaws",
   "ContinuationSegments",
+  "TransactionalExcUnwindLifoRefinement",
+  "TwoPhaseWindingGuardAndGenFaultRefinement",
+  "UnwindGuardReturnSafetyCapPopAndForkJoinRefinement",
+  "WindingGuardRoutingAndRewindLevelRefinement",
 ]
 
 [[lean_lib]]
@@ -508,7 +591,10 @@ roots = ["CollectorTicketCleanupIngressLaws"]
 [[lean_lib]]
 name = "HostAdmissionPlatformLeasesLaws"
 srcDir = "modern-design/host-admission-and-platform-leases/lean"
-roots = ["HostAdmissionPlatformLeasesLaws"]
+roots = [
+  "HostAdmissionPlatformLeasesLaws",
+  "CompiledHostRefinement",
+]
 
 [[lean_lib]]
 name = "GambitModern"

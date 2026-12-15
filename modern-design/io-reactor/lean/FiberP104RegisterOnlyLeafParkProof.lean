@@ -1,5 +1,5 @@
 /-
-  Program P104 (Stage M152 / Phase C205) — Unbounded Mathematical Proof:
+Unbounded Mathematical Proof:
   Register-Only No-Timeout I/O Park & Frame-Minimal Leaf Continuations
   across TCP, Unix, Raw FD/Pipe, Byte-Stream, and Buffered Line Readers.
 

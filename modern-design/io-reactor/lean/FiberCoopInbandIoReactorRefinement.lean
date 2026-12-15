@@ -1,6 +1,6 @@
 /-!
   Lean 4 Machine-Checked Refinement & Invariant Proof:
-  Program P7 — Cooperative In-Band kevent(0) + Background kevent(NULL) Dual-Poller,
+Cooperative In-Band kevent(0) + Background kevent(NULL) Dual-Poller,
   64-Way Striped FD Locks, and Direct r-fast + Overflow Waiter Slots
 -/
 

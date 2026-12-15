@@ -1,4 +1,4 @@
-// Stage M35 (Phase C88) — Sharded Multi-Core Lazy Timer Wheels,
+// Sharded Multi-Core Lazy Timer Wheels,
 // Timed FIFO Multi-Permit fiber-semaphore-acquire-timeout! (Head-of-Line Cascade),
 // and Wait-Free Clamped fiber-channel-len / fiber-channel-empty?
 module fiber_sharded_timer_and_timed_sem_smp {

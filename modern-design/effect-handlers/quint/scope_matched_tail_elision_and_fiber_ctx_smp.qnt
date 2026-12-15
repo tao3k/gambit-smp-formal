@@ -1,4 +1,4 @@
-// Stage M11 (Phase C64): Scope-Matched Zero-Allocation Tail-Perform Elision &
+// Scope-Matched Zero-Allocation Tail-Perform Elision &
 // Fiber-Native Parallel Context Entry (Gambit-SMP & Gerbil-SMP :std/control).
 //
 // Proves that eliding per-perform exception-handler allocation whenever

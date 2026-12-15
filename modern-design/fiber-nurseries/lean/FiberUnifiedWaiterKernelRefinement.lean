@@ -1,5 +1,5 @@
 /-
-  Stage M49 (Phase C102): Machine-Checked Refinement & Safety Proofs for the
+Machine-Checked Refinement & Safety Proofs for the
   Unified Waiter, 5-State Timed-Handoff & Mixed Queue Wake Kernel (`waiter.scm`).
 -/
 

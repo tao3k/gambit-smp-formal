@@ -1,5 +1,5 @@
 /*
- * CBMC --mm pso verification harness for Phase C43:
+ * CBMC --mm pso verification harness :
  *   1. Non-composable / prompted call/1cc barrier prefix capture & restore
  *      (preserves outer barriers at invocation site; avoids false-positive
  *       rejection when outer barrier was outside delimiting prompt; still

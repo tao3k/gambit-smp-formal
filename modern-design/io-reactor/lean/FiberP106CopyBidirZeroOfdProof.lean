@@ -1,5 +1,5 @@
 /-
-  Program P106 (Stage M154 / Phase C207): Zero-OFD State-Packed Fused Copy /
+Zero-OFD State-Packed Fused Copy /
   Bidirectional Copy and Linearizable Reusable 2-FD Park Descriptor.
 
   Unbounded mathematical soundness proofs (Blue Team) and formal counterexample
@@ -180,7 +180,7 @@ theorem packed_loop_zero_ofd_bound :
 
 /-! ### Red Team Counterexample Witnesses -/
 
-/-- Red Witness 1: Writing `info[8]` AFTER `est: reg -> parked` (the pre-P106 race)
+/-- Red Witness 1: Writing `info[8]` AFTER `est: reg -> parked` (the publish-order race)
     permits a waking fiber to observe `info[8] = 0` and leak FD slot unregistration. -/
 theorem red_post_publish_race_witness :
     ∃ (dRace : Wait2Desc),

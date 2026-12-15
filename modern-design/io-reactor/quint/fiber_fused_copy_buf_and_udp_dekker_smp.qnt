@@ -1,4 +1,4 @@
-// Quint Protocol Model (Program P20):
+// Quint Protocol Model:
 //   1. Fused C Non-Blocking Stream Copy (`%io-c-fd-copy-nb!`):
 //      - Exact byte conservation: bytesRead == bytesWritten + remLen
 //      - Partial write + dst EAGAIN preserves remLen and drains BEFORE next src read

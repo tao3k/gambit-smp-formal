@@ -1,5 +1,5 @@
 // -*- mode: Quint; -*-
-// Program P98 (Stage M146 / Phase C199):
+//
 // Parametric TLA+/Quint Model for Cross-Carrier Active Stack Floor Reclaim,
 // Expanded Circular Stack Wrap-Around (32 frames / 384 words), and
 // Full-Suffix Section Transfer (`lib/_mem/allocation-limits.inc`).
@@ -161,7 +161,7 @@ module fiber_p98_stack_wrap_reclaim {
     }
   }
 
-  // P98 Step A (Blue): Cross-carrier floor reclaim at entry to `___stack_limit()`
+  // Step A (Blue): Cross-carrier floor reclaim at entry to `___stack_limit`
   action stepReclaimFloorBlue = {
     val canReclaim = (spans.size() == 0) or (minLo(spans) >= floor and brk < minLo(spans))
     all {
@@ -183,7 +183,7 @@ module fiber_p98_stack_wrap_reclaim {
     }
   }
 
-  // P98 Step B (Blue): Expanded circular wrap-around (up to 384 words / 32 frames)
+  // Step B (Blue): Expanded circular wrap-around (up to 384 words / 32 frames)
   action stepWrapAroundBlue = {
     val ww = brk - fp
     val newFloor = if (spans.size() == 0) 0 else (maxHi(spans) + FRAME_ALIGN)
@@ -210,7 +210,7 @@ module fiber_p98_stack_wrap_reclaim {
     }
   }
 
-  // P98 Step C (Blue): Clean full-suffix transfer to fresh/reclaimed section
+  // Step C (Blue): Clean full-suffix transfer to fresh/reclaimed section
   action stepSwitchTransferAllBlue = {
     val ww = brk - fp
     all {

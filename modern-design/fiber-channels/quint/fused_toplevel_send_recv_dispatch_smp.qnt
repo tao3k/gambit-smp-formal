@@ -1,4 +1,4 @@
-// Phase C14 Formal Model:
+// Formal Model:
 //   Zero-Jump Fused Top-Level %ch-send-fast-c! & %ch-recv-fast-c! Dispatch
 //   Verifies:
 //     1. Disjointness of all 6 send-fast status codes (#t, 1=wake, 2=full, 4=unbuf, 5=retry, %fiber-k)

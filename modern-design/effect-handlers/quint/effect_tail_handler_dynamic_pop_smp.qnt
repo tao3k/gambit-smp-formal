@@ -124,7 +124,7 @@ module effect_tail_handler_dynamic_pop_smp {
     }
   }
 
-  // Buggy pre-C39 action: restore stale capture-time old_handlers = [H_ZOMBIE]
+  // Buggy action: restore stale capture-time old_handlers = [H_ZOMBIE]
   action buggyRestoreStaleOldHandlers = all {
     phase == 1,
     val nextHs = List(H_ZOMBIE)

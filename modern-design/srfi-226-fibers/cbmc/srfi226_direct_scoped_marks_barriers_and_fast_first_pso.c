@@ -1,5 +1,5 @@
 /*
- * Program P35 (Stage M83 / Phase C136):
+ *
  * CBMC Bounded Model Check for Native (srfi 226) Direct Scoped Top-Level
  * Continuation Marks & Barriers, Compile-Time Inline Accessors, and
  * Zero-Allocation `continuation-mark-set-first`.

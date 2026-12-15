@@ -1,5 +1,5 @@
 /*
- * Stage M37 (Phase C90) — CBMC (--mm pso) Concurrent Verification Harness
+ * CBMC (--mm pso) Concurrent Verification Harness
  *
  * Verifies:
  *   S1: Lock-free unbounded channel concurrent send! + close! + recv!

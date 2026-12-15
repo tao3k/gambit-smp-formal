@@ -1,6 +1,6 @@
-// Quint Formal Model: Program P61 (Stage M109 / Phase C162)
+// Quint Formal Model:
 //
-// Verifies the three coupled concurrency & data-integrity protocols of Program P61
+// Verifies the three coupled concurrency & data-integrity protocols of
 // 1-to-1 with the final runtime:
 //   1. Exact-Mask Zero-Wasted-EV_DELETE FD Disarm (`io/c-driver.scm`):
 //      - `in_kqueue` (0/1) and `kq_mask` (bit 0 = READ, bit 1 = WRITE) track kernel

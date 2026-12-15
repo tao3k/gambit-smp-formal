@@ -1,4 +1,4 @@
-// Phase C17 Formal Model (Quint):
+// Formal Model (Quint):
 // Lock-free single-waiter rx-fast slot (word 1 of 128B rx-waiters line)
 // with CAS-exclusive cancel-vs-claim, linearizable tail==head direct handoff,
 // and symmetric Dekker guard against sender parking.

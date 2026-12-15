@@ -1,4 +1,4 @@
-// Stage M48 (Phase C101): Zero-Spurious-Wake Watch Updates
+// Zero-Spurious-Wake Watch Updates
 // (`fiber-watch-send-if-modified!` / `fiber-watch-send-replace!`) and
 // Dynamic Task Set Batch/Drain (`fiber-join-set-spawn-batch!` /
 // `fiber-join-set-drain-ready!` / `fiber-join-set-join-all!`) SMP Model.

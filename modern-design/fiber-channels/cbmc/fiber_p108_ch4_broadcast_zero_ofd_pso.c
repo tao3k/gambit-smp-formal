@@ -1,7 +1,7 @@
 /*
  * fiber_p108_ch4_broadcast_zero_ofd_pso.c
  *
- * CBMC 6.11 --mm pso weak-memory harness for Program P108:
+ * CBMC 6.11 --mm pso weak-memory harness :
  *   Part A: 4-channel state-packed `fentry` (`meta = dmask | (armed << 4) | (flags << 8)`),
  *           pre-publish linearizability, Dekker `sel-rxf` / `tail` ordering, and
  *           anti-ABA round isolation against a stale round-1 sender.

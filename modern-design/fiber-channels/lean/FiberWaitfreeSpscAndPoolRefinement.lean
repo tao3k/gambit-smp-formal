@@ -1,5 +1,5 @@
 /-
-  Stage M27 (Phase C80): Algebraic Refinement Proof for
+Algebraic Refinement Proof for
   Wait-Free LDADDL SPSC Consumer Pop (Single & Batched),
   Deferred Spawn-Wake Coalescing, and Structured Bounded Fiber Pool.
 

@@ -1,5 +1,5 @@
 /*
- * Program P106 (Stage M154 / Phase C207): CBMC 6.11 --mm pso Weak-Memory Model
+ * CBMC 6.11 --mm pso Weak-Memory Model
  * Zero-OFD State-Packed Fused Copy / Bidirectional Copy & Linearizable Reusable
  * 2-FD Park Descriptor.
  *
@@ -90,7 +90,7 @@ static void core_a_park_epoch1(void) {
   int entry = 1;
 
 #if RED_MUTANT == 1
-  /* BUG (pre-P106 race): do NOT publish info[8..9] before est: 0->1 */
+  /* BUG (publish-order race): do NOT publish info[8..9] before est: 0->1 */
 #else
   g_info_entry = entry;
   g_info_fast = 1;

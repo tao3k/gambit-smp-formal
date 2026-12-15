@@ -1,5 +1,5 @@
 /-
-  Phase C20: One-Shot Fiber Continuation Stack Rewind & Parked-Section Recycling
+One-Shot Fiber Continuation Stack Rewind & Parked-Section Recycling
   Formal Refinement & Soundness Proofs (Zero `sorry`).
 
   Establishes four core safety and complexity theorems:

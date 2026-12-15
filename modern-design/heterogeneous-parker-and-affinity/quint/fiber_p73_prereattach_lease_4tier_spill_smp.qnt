@@ -1,4 +1,4 @@
-// 1-to-1 Quint Model for Program P73 (Stage M121 / Phase C174):
+// 1-to-1 Quint Model :
 //   1. Pre-Reattach Cooperative I/O Lease Release & GC-Pinned Per-Worker Event Buffers
 //      (fiber_io_reactor_wait_owned releases driver_sleeping & driver_locked BEFORE
 //       ___END_BLOCKING_FFI, harvesting into private worker_evs[wid] with zero race)

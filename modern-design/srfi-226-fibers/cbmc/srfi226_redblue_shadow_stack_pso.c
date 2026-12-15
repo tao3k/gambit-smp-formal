@@ -326,7 +326,7 @@ int main(void) {
 
 #if PROOF == 11
   /* =========================================================================
-   * PROOF 11 (P96 C-Exact): Card-Stepping Suspend-Dirtying Across CAP=16,
+   * PROOF 11 (C-Exact): Card-Stepping Suspend-Dirtying Across CAP=16,
    * STRIDE=9 (144 Words, 64-Word Cards) With Arbitrary Card Alignment.
    * Red-Team Mutant 11 omits the final tail word `nwords - 1` when `nwords`
    * straddles a card boundary -> misses the last young object in the window!
@@ -358,7 +358,7 @@ int main(void) {
 
 #if PROOF == 12
   /* =========================================================================
-   * PROOF 12 (P96 C-Exact): Window-Pop In-Place One-Shot Reclaim Soundness.
+   * PROOF 12 (C-Exact): Window-Pop In-Place One-Shot Reclaim Soundness.
    * Any frame still residing in the private mutable window `slots[0..sp-1]`
    * has NEVER escaped into a captured continuation (`call/comp` freezes the
    * entire window to `mc_tail` with `sp = 0`; `call/1cc` removes `[k..sp-1]`).

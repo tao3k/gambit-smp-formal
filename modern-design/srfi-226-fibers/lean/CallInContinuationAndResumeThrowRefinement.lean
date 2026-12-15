@@ -1,5 +1,5 @@
 /-
-  Lean 4 Refinement Proof for Phase C61:
+Lean 4 Refinement Proof :
   SRFI-226 `call-in-continuation` & WasmFX/OCaml-5 `resume-with-exception`
   (Pre-CAS Validation, Exclusive One-Shot Slot Clearing, Target-Extent Unwinding,
    and Multi-Shot COW Slot Preservation)

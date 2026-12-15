@@ -1,4 +1,4 @@
-// Stage M25 (Phase C78): Zero-seq[] Cached-Index SPSC Channel & Bounded Ticker
+// Zero-seq Cached-Index SPSC Channel & Bounded Ticker
 //
 // Models:
 //   - SPSC ring with producer-private `cached_head` (word 1 of tail line) and

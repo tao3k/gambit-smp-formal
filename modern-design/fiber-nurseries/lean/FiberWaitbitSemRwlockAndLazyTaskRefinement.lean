@@ -1,5 +1,5 @@
 /-
-  Stage M29 (Phase C82): Algebraic Refinement Proof for
+Algebraic Refinement Proof for
   Single-Word Waiter-Bit-in-State fiber-semaphore & Writer-Fair fiber-rwlock,
   plus Lazy Broadcast done-ch + Single-Waiter fiber-task.
 

@@ -1,5 +1,5 @@
 /*
- * Phase C56 CBMC (--mm pso) Verification Harness:
+ * CBMC (--mm pso) Verification Harness:
  * 1. Non-Composable & Composable Winding Guard Routing & Zero-Leak Gating
  *    (`srfi/226/cont.scm`, `srfi/226/unwind.scm`, `effect/resume.scm`):
  *    - Target before-thunk raise routes to RESUMER_CATCHER (never ORIG_CATCHER)
@@ -55,7 +55,7 @@ static int is_rewind_suspending(int re_lvl, int cur_after_lvl) {
 }
 
 static int verify_winding_and_rewind(int scenario) {
-  /* Scenario 0: P1/P10 — non-composable / call/1cc invoke (cur_lvl=0, sub_lvl=1),
+  /* Scenario 0: non-composable / call/1cc invoke (cur_lvl=0, sub_lvl=1),
    * target before-thunk raises -> MUST route to RESUMER_CATCHER with 0 leaked frames. */
   if (scenario == 0) {
     int need_g = dw_has_before(0, 1, 0);

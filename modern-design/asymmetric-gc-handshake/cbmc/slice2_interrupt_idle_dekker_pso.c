@@ -1,4 +1,4 @@
-/* CBMC 6.11 Weak-Memory (--mm pso) Harness for Slice 2 v2 CI Deadlock Fix:
+/* CBMC 6.11 Weak-Memory (--mm pso) Harness for CI Deadlock Fix:
  *   1. Interrupt-Idle Dekker Protocol:
  *      `___STACK_TRIP_OFF()` + `___SHARED_MEMORY_BARRIER()` in
  *      `___service_interrupts_pstate` / `___refresh_interrupts_pstate` (`lib/setup.c`)

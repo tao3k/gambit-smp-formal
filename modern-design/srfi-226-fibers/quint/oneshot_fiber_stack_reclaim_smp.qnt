@@ -1,4 +1,4 @@
-// Phase C20: One-Shot Fiber Continuation Stack Rewind & Parked-Section Recycling
+// One-Shot Fiber Continuation Stack Rewind & Parked-Section Recycling
 //
 // Models:
 //   - Linear one-shot fiber continuations vs multi-shot call/cc continuations

@@ -1,5 +1,5 @@
 /*
- * CBMC Bounded Model Checking Harness for Program P38 (Stage M86 / Phase C139):
+ * CBMC Bounded Model Checking Harness :
  * - Zero-clone same-trampoline %rebind-noncomp-pframe elision (top-level & nested)
  * - Sparse DRF-0 & SATB-safe %osc-clear-consumed! skipping already-empty slots
  *

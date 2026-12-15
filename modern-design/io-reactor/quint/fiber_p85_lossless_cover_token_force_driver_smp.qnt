@@ -1,8 +1,8 @@
-// Program P85 (Stage M133 / Phase C186):
+//
 // Lossless Shard-Coverage Token, Force-Cover Driver Honoring,
 // Fused 2-FD 4-State Commit/Rollback, and Universal Secondary-Park Coverage.
 //
-// Models the exact P85 concurrency protocol across:
+// Models the exact concurrency protocol across:
 //   - atomics.scm (%parker-abort-wait! returning got_cover)
 //   - io/reactor.scm (%io-park-and-poll-driver! force-cover? + abort re-cover)
 //   - scheduler.scm (abort-wait cover preservation, force-cover dispatch, 16-tick poll)
@@ -181,7 +181,7 @@ module fiber_p85_lossless_cover_token_force_driver_smp {
     stranded_abort_violation' = stranded_abort_violation,
   }
 
-  // P85 lossless %parker-abort-wait! or %parker-finish-wait! returning got_cover:
+  // lossless %parker-abort-wait! or %parker-finish-wait! returning got_cover:
   // If cover_waking[s] == w+2 for any shard s, clear it and transition w to COVER_PENDING (3).
   action worker_leave_wait(w: int): bool = {
     val mine = w + 2
@@ -208,7 +208,7 @@ module fiber_p85_lossless_cover_token_force_driver_smp {
     }
   }
 
-  // P85 force-cover driver entry: COVER_PENDING worker enters %io-park-and-poll-driver!(force-cover?=#t)
+  // force-cover driver entry: COVER_PENDING worker enters %io-park-and-poll-driver!(force-cover?=#t)
   // even when remote_work == true!
   action worker_enter_force_cover(w: int): bool = all {
     w_state.get(w) == 3,

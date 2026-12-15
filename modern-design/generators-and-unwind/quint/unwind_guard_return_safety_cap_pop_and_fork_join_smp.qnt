@@ -1,4 +1,4 @@
-// Phase C50 Quint Specification:
+// Quint Specification:
 // 1. Structural Defense-in-Depth in %mc-return1 / %mc-return-vals / %mc-return1-with-fn
 //    (skipping any 'unwind-guard frames so continuation-return never receives #f)
 // 2. Zero-Leak Tail-Capability Guard Pop on Escaping Exceptions & Restore on Continuable Return

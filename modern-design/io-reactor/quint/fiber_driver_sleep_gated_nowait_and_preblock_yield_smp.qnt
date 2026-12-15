@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P26 / Stage M74 / Phase C127
+//
 // Formal SMP Model: Driver-Sleeping-Gated Decoupled I/O Harvest +
 // Pre-Block Green-Thread Yield + Full-Library No-Dangling-Break-Link Safety.
 //

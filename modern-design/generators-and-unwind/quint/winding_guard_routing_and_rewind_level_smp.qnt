@@ -1,5 +1,5 @@
 // -*- mode: quint; -*-
-// Phase C56: Non-Composable & Composable Winding Guard Routing, Zero-Leak Gating
+// Non-Composable & Composable Winding Guard Routing, Zero-Leak Gating
 // (`srfi/226/cont.scm`, `srfi/226/unwind.scm`, `effect/resume.scm`) &
 // Level-Bounded Fault-Safe `%tc-rewind-escape` Tracking (`srfi/226/prompt.scm`,
 // `effect/handler.scm`, `effect/generator.scm`, `fiber/spawn.scm`, `fiber/nursery.scm`,

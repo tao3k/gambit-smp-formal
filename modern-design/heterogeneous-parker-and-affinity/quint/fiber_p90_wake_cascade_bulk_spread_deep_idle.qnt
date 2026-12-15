@@ -1,4 +1,4 @@
-// Program P90 (Stage M138 / Phase C191) Unified Formal Model:
+// Unified Formal Model:
 //   1) Demand-proportional wake cascade immune to stalled high32 (km) wakers,
 //      concurrent-steal qlen skips, batch-steal own-deque surplus, and nursery-pop surplus.
 //   2) Bulk-stream (EVFILT_WRITE / read >= 4KiB / nev >= 4) idle-P-core-first spread

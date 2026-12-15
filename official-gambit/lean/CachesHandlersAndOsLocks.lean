@@ -263,7 +263,7 @@ theorem heartbeat_mask_counter_unbounded_exact
       have hB : countBegins (.beginMask :: rest) = 1 + countBegins rest := by
         simpa [countBegins, List.foldl] using countBegins_acc rest 1
       have hE : countEnds (.beginMask :: rest) = countEnds rest := by
-        simpa [countEnds, List.foldl] using countEnds_acc rest 0
+        simp [countEnds, List.foldl]
       omega
     | endMask =>
       cases active0 with
@@ -271,7 +271,7 @@ theorem heartbeat_mask_counter_unbounded_exact
       | succ k =>
         have hRest := ih k hRun
         have hB : countBegins (.endMask :: rest) = countBegins rest := by
-          simpa [countBegins, List.foldl] using countBegins_acc rest 0
+          simp [countBegins, List.foldl]
         have hE : countEnds (.endMask :: rest) = 1 + countEnds rest := by
           simpa [countEnds, List.foldl] using countEnds_acc rest 1
         omega
@@ -305,7 +305,7 @@ theorem cwd_serialized_transaction_exact {Dir : Type} (cwd : Dir) (tx : CwdTx Di
     For ANY unbounded initial epoch and ANY `k > 0` concurrent signals arriving during
     or after the snapshot, `sigEpoch + k ≠ snap`, so NO signal event can EVER be lost. -/
 theorem signal_epoch_handshake_no_lost_event
-    (epoch0 last0 k : Nat) :
+    (epoch0 _last0 k : Nat) :
     let snap := epoch0
     let epochAfter := epoch0 + k
     let lastAfter := snap
@@ -339,7 +339,7 @@ theorem tty_mode_save_stack_serialized_exact {α : Type} [DecidableEq α]
     have hNe : x ≠ d := fun hEq => hFresh (by rw [hEq]; exact List.mem_cons_self ..)
     have hFreshXs : d ∉ xs := fun hMem => hFresh (List.mem_cons_of_mem x hMem)
     have hNodupXs : xs.Nodup := (List.nodup_cons.mp hNodup).2
-    simp only [List.filter_cons, ne_eq, hNe, not_false_eq_true, decide_true, ↓reduceIte]
+    simp only [List.filter_cons, hNe, not_false_eq_true, decide_true, ↓reduceIte]
     exact congrArg (List.cons x) (ih hFreshXs hNodupXs)
 
 /-! ## 23. Scheduler Break-Frame Stack-Limit Poll Bound (`##thread-resume-execution!`) -/
@@ -359,8 +359,8 @@ def schedStackStep (msectionWords fudge frameWords rem : Nat) : Nat :=
     so `___ps->stack_break` NEVER underflows `alloc_stack_limit` or smashes `msection->next`. -/
 theorem scheduler_context_switch_stack_bounded
     (msectionWords fudge frameWords : Nat)
-    (hFrame : 0 < frameWords)
-    (hFudge : frameWords ≤ fudge)
+    (_hFrame : 0 < frameWords)
+    (_hFudge : frameWords ≤ fudge)
     (hSec : fudge ≤ msectionWords) :
     ∀ k : Nat, fudge ≤ Nat.repeat (schedStackStep msectionWords fudge frameWords) k msectionWords := by
   intro k

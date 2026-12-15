@@ -151,7 +151,7 @@ stateDiagram-v2
   OS thread pool (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=,
   =fiber_async_io_reactor_and_blocking_pool_pso.c=). Register-only leaf parking
   and zero-OFD TCP/UDP/bidirectional copy paths eliminate heap allocation per
-  I/O wait (=FiberP104=–=FiberP107=).
+  I/O wait.
 - *SRFI-230 Explicit-Order Atomics* (=srfi-230=):
   Lowers Scheme =atomic-box=, =atomic-fxbox=, =atomic-flag=, and =atomic-pair=
   CAS onto the C11 substrate while keeping ordinary =vector-set!=/=set-car!=
@@ -164,8 +164,8 @@ stateDiagram-v2
 |---|---|
 | [[file:../../modern-design/work-stealing/README.org][work-stealing]] | Chase-Lev C11 deque, Mitzenmacher P2C, unbounded runqueue bitmaps, pinned-thread affinity (=CoreBtqWorkStealingArch.lean=, =work_stealing_chase_lev_cbmc.c=) |
 | [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=B3BackwardRefutation.lean=, =b3_epoch_parker_worksteal_pso.c=) |
-| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | 14 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, P98–P103 stack/affinity/fairness proofs), 24 Quint specs, 13 CBMC PSO harnesses |
-| [[file:../../modern-design/fiber-channels/README.org][fiber-channels]] | 8 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, P108 zero-OFD broadcast), 18 Quint specs, 8 CBMC PSO harnesses |
-| [[file:../../modern-design/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 5 Quint specs, 3 CBMC PSO harnesses) |
+| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | 34 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, stack-wrap/affinity/fairness proofs), 24 Quint specs, 16 CBMC PSO harnesses |
+| [[file:../../modern-design/fiber-channels/README.org][fiber-channels]] | 22 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, zero-OFD broadcast), 18 Quint specs, 11 CBMC PSO harnesses |
+| [[file:../../modern-design/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 4 Lean modules, 5 Quint specs, 3 CBMC PSO harnesses) |
 | [[file:../../modern-design/srfi-230/README.org][srfi-230]] | SRFI-230 atomic-box/fxbox/flag/pair memory-order lowering (=Srfi230AtomicsAndNursery.lean=, 2 Quint specs, 2 CBMC PSO harnesses) |
-| [[file:../../modern-design/io-reactor/README.org][io-reactor]] | Async fiber I/O reactor, blocking offload pool, register-only leaf parking & zero-OFD TCP/UDP/bidi copy (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=, =FiberP104=–=FiberP107=) |
+| [[file:../../modern-design/io-reactor/README.org][io-reactor]] | Async fiber I/O reactor, blocking offload pool, register-only leaf parking & zero-OFD TCP/UDP/bidi copy (10 Lean modules, 21 Quint specs, 16 CBMC PSO harnesses) |

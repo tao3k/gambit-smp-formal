@@ -1,5 +1,5 @@
 /*
- * Phase C54 CBMC (--mm pso) Verification Harness:
+ * CBMC (--mm pso) Verification Harness:
  * Metacontinuation Prefix Relativization & Pointer-Shared Tail Re-Basing
  * for Composable, Non-Composable & Algebraic-Effect Continuation Replays.
  *

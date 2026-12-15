@@ -111,7 +111,7 @@ static bool invoke_composable_or_resume(
   }
 
 #ifdef INJECT_BUG_EAGER_COMMIT_BEFORE_AFTER
-  /* Pre-C36 bug: mutate st BEFORE unwinding dynamic-wind */
+  /* bug: mutate st BEFORE unwinding dynamic-wind*/
   st->mc = composed_mc;
   st->marks = composed_marks;
   st->barriers = caller_barriers;

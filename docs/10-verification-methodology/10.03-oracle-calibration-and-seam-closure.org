@@ -103,5 +103,9 @@ JSON-POO policies under =policies/quint-suite.json= (extending
 - =just verify-formal-quality=: runs =scripts/audit_formal_quality.py=
   enforcing Rules Q1 (zero =allInvs= blind spots), Q2 (27/27 core pillars
   mutant-calibrated), Q3 (zero synthetic =*_bug= flags in cross-layer
-  seam proofs), and Q4 (zero redundant =*_poo_ext.qnt= legacy files and
-  required =policies/quint-suite.json=).
+  seam proofs), Q4 (zero redundant =*_poo_ext.qnt= legacy files, zero legacy
+  =--load= invocations, and required =policies/quint-suite.json=), and Q5
+  (zero AI-session / roadmap progress-tracking labels such as =Phase C<N>=,
+  =Stage M<N>=, =Program P<N>=, =Wave <N>=, =Slice <N>=, or =Commit <N>= in
+  comments, docstrings, or documentation prose via
+  =scripts/audit_progress_noise.py=).

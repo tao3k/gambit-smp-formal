@@ -1,5 +1,5 @@
 /*
- * Program P24 / Stage M72 / Phase C125
+ *
  * CBMC PSO / Store-Buffer Verification Harness:
  * Single-Word Atomic (waiters, waking) In-Flight Wake Coalescing Parker
  *

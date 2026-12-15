@@ -1,5 +1,5 @@
 /*
- * Stage M26 (Phase C79): CBMC --mm pso Bounded Concurrency Proof for
+ * CBMC --mm pso Bounded Concurrency Proof for
  * SPSC Frozen-Producer Inline Refill, Inline Wait-Bit Clear Dekker Safety,
  * Fused Direct Send-Recv Exchange, and Lazy Token-Bucket Rate Limiter.
  *

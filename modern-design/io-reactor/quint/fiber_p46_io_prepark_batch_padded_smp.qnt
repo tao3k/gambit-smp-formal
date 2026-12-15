@@ -1,4 +1,4 @@
-// Program P46 (Stage M94 / Phase C147): Formal SMP Model for
+// Formal SMP Model for
 //   1. Pre-Park Non-Blocking kevent(0) + driver_sleeping Dekker Protocol
 //   2. Fused Batch Event Dispatch In-Place Slow-Compaction (zero overwrite/drop)
 //   3. Direct Empty-Queue Edge Park (fast-rc == 7) + 2-Variable FD Dekker

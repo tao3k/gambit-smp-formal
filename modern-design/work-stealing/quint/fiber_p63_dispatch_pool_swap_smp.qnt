@@ -1,4 +1,4 @@
-// Program P63 (Stage M111 / Phase C164):
+//
 // 1-to-1 Quint specification for:
 //   (A) Batch-coalesced register-LIFO I/O event dispatch & spurious-wakeup-free steal
 //       (lib/gambit/fiber/io/reactor.scm, lib/gambit/fiber/io/park.scm)

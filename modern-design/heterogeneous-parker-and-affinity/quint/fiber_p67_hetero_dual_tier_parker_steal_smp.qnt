@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P67 (Stage M115 / Phase C168) 1-to-1 SMP Concurrency Model:
+// 1-to-1 SMP Concurrency Model:
 //   1. Pillar 1 — Dual-Tier Heterogeneous OS Parker (atomics.scm + scheduler.scm):
 //      P-cores (wid < pcores) park on tier 0 (p_state/p_seq) with exact timer
 //      wait_us; E-cores (wid >= pcores) park on tier 1 (e_state/e_seq) and defer

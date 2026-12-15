@@ -1,4 +1,4 @@
--- Phase C51 Lean 4 Refinement Proofs:
+-- Lean 4 Refinement Proofs:
 -- 1. Exact LCA Diff (%mc-diff-list) for Non-Composable Continuation Unwind/Restore
 -- 2. Divergent Branch Unwind/Restore Preserves Shared Ancestor Guards
 -- 3. Non-Destructive Pre-CAS Validation for One-Shot Continuations

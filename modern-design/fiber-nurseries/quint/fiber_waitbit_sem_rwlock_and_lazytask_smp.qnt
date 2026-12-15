@@ -1,4 +1,4 @@
-// Stage M29 (Phase C82): Single-Word Waiter-Bit-in-State fiber-semaphore &
+// Single-Word Waiter-Bit-in-State fiber-semaphore &
 // Writer-Fair fiber-rwlock, plus Lazy Broadcast done-ch + Single-Waiter fiber-task.
 //
 // Verifies:

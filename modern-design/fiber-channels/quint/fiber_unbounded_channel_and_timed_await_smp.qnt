@@ -1,4 +1,4 @@
-// Stage M37 (Phase C90) — Lock-Free Unbounded MPSC/MPMC Channel (fiber-unbounded-channel)
+// Lock-Free Unbounded MPSC/MPMC Channel (fiber-unbounded-channel)
 // & Direct Zero-Channel Timed fiber-await-timeout / fiber-promise-await-timeout
 module fiber_unbounded_channel_and_timed_await_smp {
   // ---- A. Lock-Free Unbounded Channel (in-flight close linearizability + Dekker wake) ----

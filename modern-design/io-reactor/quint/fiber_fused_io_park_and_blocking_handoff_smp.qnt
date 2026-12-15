@@ -1,4 +1,4 @@
-// Program P23 / Stage M71 / Phase C124 — Formal Specification
+// Formal Specification
 // Models:
 //   (1) Single-C-block fused edge-triggered I/O park (`%io-park-edge-and-pop-c!`)
 //       + single-C-block fast event dispatch (`%io-dispatch-fast-c!`) under

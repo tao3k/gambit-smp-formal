@@ -1,4 +1,4 @@
-// Program P22 / Stage M70 / Phase C123 — Formal Specification
+// Formal Specification
 // Models:
 //   (1) Lock-free single-select-waiter `sel-rxf` slot (`rx-waiters[2]`) across
 //       2 bounded channels with 4-state atomic entry lifecycle

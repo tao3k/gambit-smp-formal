@@ -1,5 +1,5 @@
 /*
- * Program P2 / Stage M50 (Phase C103): CBMC PSO Harness for:
+ * CBMC PSO Harness :
  *   1. Native One-Shot Async I/O Reactor (io.scm): arm-vs-event-vs-close race
  *   2. Lazy Bounded OS Blocking Offload Pool (blocking.scm): PSO task handoff & shutdown drain
  *

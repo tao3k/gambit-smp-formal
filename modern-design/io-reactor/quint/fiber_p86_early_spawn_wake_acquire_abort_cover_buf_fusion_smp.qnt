@@ -1,4 +1,4 @@
-// Program P86 (Stage M134 / Phase C187):
+//
 // 1-to-1 Quint model of:
 //  (A) fiber_io_reactor_acquire_or_poll 2-round pre-sleep poll + early-abort
 //      shard re-coverage (io/c-driver.scm:613-624),

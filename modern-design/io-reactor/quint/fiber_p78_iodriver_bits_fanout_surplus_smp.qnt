@@ -1,4 +1,4 @@
-// Program P78 (Stage M126 / Phase C179)
+//
 // 1-to-1 Quint SMP specification of:
 //  1) Per-Worker `io_driver_bits` Bitmask Conservation across shard lease
 //     acquire (`mark_sleeping`), blocking exit (`clear_sleeping`), and abort

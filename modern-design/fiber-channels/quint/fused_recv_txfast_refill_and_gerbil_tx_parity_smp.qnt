@@ -1,4 +1,4 @@
-// Stage M13 (Phase C66): Fused Direct-Handoff tx-fast Refill in fiber-recv! &
+// Fused Direct-Handoff tx-fast Refill in fiber-recv! &
 // Complete Gerbil :std/control Transactional Prompt / Mark / Barrier Unwinding Parity.
 
 module fused_recv_txfast_refill_and_gerbil_tx_parity_smp {

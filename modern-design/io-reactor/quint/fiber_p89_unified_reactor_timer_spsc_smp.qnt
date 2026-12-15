@@ -1,4 +1,4 @@
-// Program P89 (Stage M137 / Phase C190) — Scaled-Up Coupled Verification Model
+// Scaled-Up Coupled Verification Model
 // Unified 4-Pillar Redesign:
 //   1) Exact per-shard waiters_count + SEQ_CST parker/driver Dekker handoff
 //      (covers nev==1, timeout/EINTR, abort, and idle-shard zero-wake gating)
@@ -205,7 +205,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
     }
   }
 
-  // 3. Complete ensure_shard_covered (P89 collision-free wCoverShard CAS + retry loop):
+  // 3. Complete ensure_shard_covered (collision-free wCoverShard CAS + retry loop):
   //    - If shard now locked or waiters==0: signal tgt (never strand high32), clear cover_waking=0.
   //    - Else try CAS(wCoverShard[tgt], 0 -> s+1):
   //        * If tgt still in waking AND wCoverShard[tgt]==0: bind wCoverShard[tgt]=s+1,
@@ -344,7 +344,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
     }
   }
 
-  // 5b. P89 UNIFIED driverFinishDispatch:
+  // 5b. UNIFIED driverFinishDispatch:
   //     NO fragile nev==1 / active_p >= half_p bypass!
   //     Checks EVERY shard s: if shWaitersCount[s] > 0 && !shDrvLocked[s] && shCoverWaking[s] == 0,
   //     wakes a distinct free parked worker via wCoverShard[tgt] = s + 1!
@@ -408,7 +408,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
       if (abortInbox or abortTimer) {
         // Abort driver: release driver_locked=0 AND immediately hand off coverage if waiters_count > 0!
         // On abortTimer, if no shard actually has a due timer, atomically trigger immediate republish
-        // (matching io/reactor.scm:936 %timer-poll-all-due! + P89 retry republish!).
+        // (matching io/reactor.scm:936 %timer-poll-all-due! + retry republish!).
         val anyActuallyDue = WORKERS.exists(i => twNextDl.get(i) > 0 and twNextDl.get(i) <= nowTick)
         val activeDls = WORKERS.map(i => twNextDl.get(i)).filter(d => d > 0)
         val freshMin = if (activeDls.size() == 0) 0 else minSet(activeDls)
@@ -497,7 +497,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
   }
 
   // 5d. Blocking driver in DRV_SLEEP wakes (FD event, EVFILT_USER wake, OR timeout/EINTR!)
-  //     P89 FIX: when n == 0 (for ANY reason, including timeout/EINTR!), if shWaitersCount[s] > 0,
+  //     FIX: when n == 0 (for ANY reason, including timeout/EINTR!), if shWaitersCount[s] > 0,
   //     ALWAYS calls ensure_shard_covered(s)!
   action driverWakeFromSleep(w: int, isTimeout: bool): bool = {
     val s = wShard.get(w)
@@ -534,7 +534,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
           fdHasWaiter' = fdHasWaiter, fdGen' = fdGen,
           wPhase' = wPhase.set(w, "RUN"),
           wShard' = wShard.set(w, -1),
-          // P89: ALWAYS cover shard if waiters_count > 0, even on timeout/EINTR!
+          // ALWAYS cover shard if waiters_count > 0, even on timeout/EINTR!
           if (needCov) {
             all {
               wCoverShard' = wCoverShard.set(tgt, s + 1),
@@ -673,7 +673,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
     }
   }
 
-  // 7. Cross-worker inbox push + P89 high32-aware targeted wake (fixes BUG-5!)
+  // 7. Cross-worker inbox push + high32-aware targeted wake (fixes BUG-5!)
   action routeToInbox(src: int, dst: int): bool = all {
     wPhase.get(src) == "RUN",
     src != dst,
@@ -689,7 +689,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
         shWakePending' = shWakePending,
       }
     } else if (pWaking.contains(dst)) {
-      // P89 BUG-5 FIX: dst is in high32 waking (e.g. preempted COVER_CLAIM) -> signal immediately!
+      // BUG-5 FIX: dst is in high32 waking (e.g. preempted COVER_CLAIM) -> signal immediately!
       all {
         pParked' = pParked, pWaking' = pWaking,
         ulockSignal' = ulockSignal.set(dst, true),
@@ -747,7 +747,7 @@ module fiber_p89_unified_reactor_timer_spsc_smp {
     bugLostTimerDl' = bugLostTimerDl,
   }
 
-  // 8. P89 Livelock-Free Timer Subsystem (FIBER_TIMER_SCAN_BIT + bounded retry):
+  // 8. Livelock-Free Timer Subsystem (FIBER_TIMER_SCAN_BIT + bounded retry):
   //    8a. scheduleTimer: read-only fast-skip when (timerMinDl > 0 && dl >= timerMinDl && !timerScanBit)!
   action scheduleTimer(w: int, delta: int): bool = {
     val dl = nowTick + delta

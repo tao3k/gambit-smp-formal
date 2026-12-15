@@ -1,6 +1,6 @@
 // -*- mode: quint -*-
 // File: "fiber_p42_ratelimit_spinbar_ttas_smp.qnt"
-// Formal SMP state-machine model for Program P42 (Stage M90 / Phase C143):
+// Formal SMP state-machine model :
 //   1. Generation-aware SMP spin barrier (zero-capture arrival + bail-to-park
 //      gen re-check + exact participant conservation + timed-wait refund).
 //   2. Unboxed token-bucket rate limiter (bounded [0, burst] token conservation).

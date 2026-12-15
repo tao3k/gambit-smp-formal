@@ -1,4 +1,4 @@
-// Phase C9 Formal Model: Inline Chase-Lev Deque + Global-Queue Pending Hint +
+// Formal Model: Inline Chase-Lev Deque + Global-Queue Pending Hint +
 // Lazy #f Thread Control-State Isolation + Sticky Victim Work-Stealing Cursor (SMP)
 
 module inline_dq_global_hint_and_lazy_tc_smp {

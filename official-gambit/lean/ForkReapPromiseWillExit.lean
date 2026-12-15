@@ -216,13 +216,11 @@ theorem foreign_ptr_mut_borrow_prevents_uaf (rc : Nat) (hRc : 1 ≤ rc) :
     got = true ∧ s2.freed = false ∧ 1 ≤ s2.refcount ∧
     (rc = 1 → s3.freed = true ∧ s3.refcount = 0) := by
   refine ⟨rfl, ?_, ?_, ?_⟩
-  · simp [borrowDeviceLocked, releaseForeignLocked]
-    omega
-  · simp [borrowDeviceLocked, releaseForeignLocked]
-    omega
+  · simp [releaseForeignLocked]; omega
+  · simp [releaseForeignLocked]; omega
   · intro h1
     subst h1
-    simp [borrowDeviceLocked, releaseForeignLocked, readerReleaseBorrowed]
+    simp [releaseForeignLocked, readerReleaseBorrowed]
 
 /-- Constructive refutation: an unprotected `LOAD_ACQUIRE` without synchronized
     `device_add_ref` lets concurrent `___release_foreign` free the device (`freed = true`)

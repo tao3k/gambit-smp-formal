@@ -1,4 +1,4 @@
-// Stage M15 (Phase C68):
+//
 // 1. Gerbil :std/control Scope-Matched Zero-Allocation tail: Perform Elision
 //    (exact ##with-exception-handler identity vs intervening catch/dynamic-wind fallback)
 // 2. Gambit (gambit fiber) Blocking Batched Vyukov Channel Primitives

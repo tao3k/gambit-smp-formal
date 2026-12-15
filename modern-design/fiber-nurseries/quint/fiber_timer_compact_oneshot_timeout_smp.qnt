@@ -1,4 +1,4 @@
-// Stage M34 (Phase C87) — Amortized Lock-Free Timer Wheel Compaction,
+// Amortized Lock-Free Timer Wheel Compaction,
 // Dekker Lock-Free Timed fiber-oneshot-recv-timeout!, & fiber-timeout / fiber-promise Parity
 module fiber_timer_compact_oneshot_timeout_smp {
   // ---- A. Timer Wheel Compaction Model ----

@@ -1,5 +1,5 @@
 /-
-  Program P98 (Stage M146 / Phase C199):
+
   Unbounded Mathematical Model & Formal Refinement Proof for
   Cross-Carrier Active Stack Floor Reclaim, Expanded Circular Wrap-Around
   (32 frames / 384 words), and Full-Suffix Section Transfer.
@@ -246,7 +246,7 @@ inductive BlueStep (P : Params) : State → State → Prop where
       (hwrap_z  : newWrapLow = 0 → ∀ t ∈ s.spans.erase sp, t.hi + P.frameAlign ≤ s.floor) :
       BlueStep P s { s with spans := s.spans.erase sp, rawWrapLow := newWrapLow }
 
-  /-- P98 Step A: Cross-carrier floor reclaim at entry to `___stack_limit()`.
+  /-- Step A: Cross-carrier floor reclaim at entry to `___stack_limit`.
       Lowers `floor := 0` when all spans below `floor` have been drained by
       remote steals (`spans = []` or `minLo spans ≥ floor ∧ brk < minLo spans`). -/
   | reclaimFloor (s : State)
@@ -258,7 +258,7 @@ inductive BlueStep (P : Params) : State → State → Prop where
             floor      := 0
             rawWrapLow := if s.spans = [] then 0 else minLo s.spans }
 
-  /-- P98 Step B: Expanded single-section circular stack wrap-around
+  /-- Step B: Expanded single-section circular stack wrap-around
       (up to `wrapMaxWords = 384`, 32 frames) moving active `[fp, brk)`
       to `[topBreak - wwords, topBreak)`. -/
   | wrapAround (s : State)
@@ -277,7 +277,7 @@ inductive BlueStep (P : Params) : State → State → Prop where
              brk        := P.topBreak
              rawWrapLow := 0 })
 
-  /-- P98 Step C: Clean full-suffix transfer onto a fresh recycled/new stack
+  /-- Step C: Clean full-suffix transfer onto a fresh recycled/new stack
       section (`transferred_all = 1`, `firstBreak0 = true`, `spans = []`). -/
   | switchTransferAll (s : State)
       (hww_le : s.brk - s.fp ≤ P.wrapMaxWords) :

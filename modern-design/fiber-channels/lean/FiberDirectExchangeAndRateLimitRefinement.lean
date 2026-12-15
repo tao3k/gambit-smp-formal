@@ -1,5 +1,5 @@
 /-
-  Stage M26 (Phase C79): Algebraic Refinement Proof for
+Algebraic Refinement Proof for
   Fused Direct Send-Recv Exchange, SPSC Frozen-Producer Inline Refill +
   Inline Wait-Bit Clear Dekker Safety, and Lazy Token-Bucket Rate Limiter.
 

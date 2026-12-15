@@ -1,5 +1,5 @@
 // Transactional Native Continuation-Barrier Frame (SMP)
-// Models Phase C60: replacing dynamic-wind in call-with-continuation-barrier
+// Models: replacing dynamic-wind in call-with-continuation-barrier
 // with a native transactional barrier frame (zero dynamic-wind churn, zero
 // duplicate barrier push on composable/resume/generator replay, zero before-thunk
 // barrier bypass, and transactional inner dynamic-wind unwinding on exceptions).

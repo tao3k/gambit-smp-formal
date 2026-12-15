@@ -1,5 +1,5 @@
 /-
-  Phase C22: SATB Stack-Watermark One-Shot Rewind + Fused Zero-Hop Direct Switch
+SATB Stack-Watermark One-Shot Rewind + Fused Zero-Hop Direct Switch
   Formal Refinement & Soundness Proofs (Zero `sorry`).
 
   Proves 4 core theorems:

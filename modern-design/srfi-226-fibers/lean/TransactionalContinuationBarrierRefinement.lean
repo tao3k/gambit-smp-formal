@@ -1,5 +1,5 @@
 /-
-  Lean 4 Refinement Proof for Phase C60:
+Lean 4 Refinement Proof :
   Transactional Native Continuation-Barrier Frame
   (Zero-Leak Barrier Linearity, Zero-Bypass Before-Thunk Isolation &
    Transactional Exception Unwinding)

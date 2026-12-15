@@ -1,5 +1,5 @@
 /*
- * CBMC weak-memory (PSO) verification harness for Commit 8's persistent
+ * CBMC weak-memory (PSO) verification harness for the persistent
  * per-processor evented I/O reactor (kqueue / epoll):
  *   1. Lock-free dev_gen custody across open -> regular-file always_ready ->
  *      close -> FD-number reuse by a blocking pipe/socket.

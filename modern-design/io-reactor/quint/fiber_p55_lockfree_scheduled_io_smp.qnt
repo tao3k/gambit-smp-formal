@@ -1,4 +1,4 @@
-// Program P55 (Stage M103 / Phase C156):
+//
 // Lock-Free Single-Waiter ScheduledIo Atomic Park/Dispatch, `kevent.udata` Direct
 // Slab Pointer, and Single-Atomic-RMW `bump_and_clear` (`(cur + 2) & ~1`).
 //

@@ -1,4 +1,4 @@
-// Program P105 (Stage M153 / Phase C206): Unbounded-State Quint Model
+// Unbounded-State Quint Model
 // Register-Only Zero-OFD Leaf Park for UDP Sockets, Buffered Writer Flush,
 // and Fused Stream Copy (Dekker Edge-Park, Zero-Byte UDP != EOF, Partial-Write
 // Conservation, Immutable Peer-Cache Coherence, and Acyclic Rank Descent).

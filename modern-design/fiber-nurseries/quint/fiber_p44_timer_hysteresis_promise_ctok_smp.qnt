@@ -1,6 +1,6 @@
 // -*- mode: quint -*-
 // File: "fiber_p44_timer_hysteresis_promise_ctok_smp.qnt"
-// Formal SMP state-machine model for Program P44 (Stage M92 / Phase C145):
+// Formal SMP state-machine model :
 //   1. Timer-wheel 5ms grace-window hysteresis (wdl: -1=AWAKE, 0=IDLE, >0=SLEEP_DL)
 //      + embedded atomic timer-node state (0=ACTIVE, 1=CLAIMED): zero lost timers.
 //   2. 5-state waiter-bit fiber-promise (0=PENDING, 1=WAITERS, 2=WRITING, 3=OK, 4=ERR).

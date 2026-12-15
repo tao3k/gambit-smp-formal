@@ -1,5 +1,5 @@
 /*
- * Phase C55 CBMC (--mm pso) Verification Harness:
+ * CBMC (--mm pso) Verification Harness:
  * 1. Future Single-Execution Re-Entry Guard & Non-Local-Escape Isolation (`parallel/future.scm`):
  *    - Raw call/cc, call/1cc, or abort escape -> dynamic-wind after sets FUT_ABORTED (never wedged)
  *    - Outer suspending perform (`rewind_escape == SUSPENDING`) -> stays resumable, completes once

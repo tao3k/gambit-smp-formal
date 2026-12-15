@@ -1,5 +1,5 @@
 /-
-  Stage M41 (Phase C94): Lean 4 Refinement Proofs for:
+Lean 4 Refinement Proofs :
     (A) Blocking & Timed Batched Unbounded Receive (`fiber-unbounded-recv-batch!`,
         `fiber-unbounded-recv-batch-timeout!`),
     (B) Bounded Worker Pool Admission Control (`fiber-pool-try-submit!`,

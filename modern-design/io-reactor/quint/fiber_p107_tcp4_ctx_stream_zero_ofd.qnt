@@ -2,7 +2,7 @@
 //
 // fiber_p107_tcp4_ctx_stream_zero_ofd.qnt
 //
-// Unbounded-state Quint specification of Program P107 (Stage M155 / Phase C208):
+// Unbounded-state Quint specification :
 //   - State-packed 15-slot TCP4 select descriptor (`t4ctx`) pre-publish safety,
 //     anti-ABA monotonic round IDs, lock-free in-place `slot[8]` rollback,
 //     co-resident `slot[6]` direct-waiter preservation, Dekker lost-wakeup

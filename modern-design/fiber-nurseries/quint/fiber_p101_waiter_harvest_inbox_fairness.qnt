@@ -1,4 +1,4 @@
-// Program P101 (Stage M149 / Phase C202):
+//
 // Unbounded-State Quint Model for Single-Visit Waiter-First Non-Blocking Harvest,
 // Relaxed-Atomic Inbox-Aware LIFO-Streak Fairness, and High-Fanout Elastic Spawn Widening.
 //
@@ -361,7 +361,7 @@ module fiber_p101_waiter_harvest_inbox_fairness {
     isBulk' = isBulk, activeP' = activeP,
   }
 
-  // Red M2: Pre-P101 `%sched-switch-next!` without `!hasInbox` guard starves inbox > 8 ticks
+  // Red M2: Unguarded `%sched-switch-next!` without `!hasInbox` guard starves inbox > 8 ticks
   action redM2NoInboxGuardStarve: bool = all {
     lifoPresent' = true,
     dqLen' = 0,

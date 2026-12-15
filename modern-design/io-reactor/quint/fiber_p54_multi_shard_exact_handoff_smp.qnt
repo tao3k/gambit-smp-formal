@@ -1,4 +1,4 @@
-// Program P54 (Stage M102 / Phase C155):
+//
 // Multi-Shard Exact Uncovered Count, Unified Non-Suppressing `wake_sleepers_n(surplus + uncov)`,
 // Simultaneous Multi-Shard Cold-Start Arm Liveness, and 4-Shard Scaling (SMP Quint Model).
 //

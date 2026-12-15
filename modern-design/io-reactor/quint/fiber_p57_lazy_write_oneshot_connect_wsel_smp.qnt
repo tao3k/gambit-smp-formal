@@ -1,4 +1,4 @@
-// Quint SMP model for Program P57 (Stage M105 / Phase C158):
+// Quint SMP model :
 //   1. Single-syscall EINPROGRESS connect arming (EVFILT_READ|EV_CLEAR +
 //      EVFILT_WRITE|EV_ONESHOT) with armed=1 (read-only persistent), Dekker
 //      w_gen non-stranding, zero spurious EVFILT_WRITE after connect, and lazy

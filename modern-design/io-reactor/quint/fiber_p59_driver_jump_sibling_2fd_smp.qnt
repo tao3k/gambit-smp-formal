@@ -1,6 +1,6 @@
-// Quint Formal Model: Program P59 (Stage M107 / Phase C160)
+// Quint Formal Model:
 //
-// Verifies the coupled concurrency protocols of Program P59 (1-to-1 with runtime):
+// Verifies the coupled concurrency protocols of (1-to-1 with runtime):
 //   1. Zero-EVFILT_USER friendly-fire sleeper-only wakeup + direct zero-hop %fiber-k
 //      driver jump (`scheduler.scm`, `io/park.scm`):
 //      - Active I/O switching wakes parked OS sleepers ONLY (`w > 0`), never evicting

@@ -16,7 +16,7 @@
 //   4. invSinglePassNoncompI4: Single-pass call/1cc fast path validates prompt
 //      presence & barrier BEFORE atomic CAS(LIVE -> CONSUMED), never burning a
 //      live one-shot cell on error.
-// Note: In the final P33 runtime landing, SRFI-226 prompt and underflow returns
+// Note: In the final runtime landing, SRFI-226 prompt and underflow returns
 // always take the non-destructive ##continuation-return branch (modeled by
 // promptReturnFallback) to avoid the lib/_mem raw_live_spans 1->0->1 32 KiB
 // memset thrash, while %mc-return1 restricts %mc-try-reclaim-return! to (not h).

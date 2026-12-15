@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P9 / Stage M57 / Phase C110 Formal Model:
+// Formal Model:
 //   1. Atomic Reference-Counted Admission (rtAdmit: closed bit 0 + inFlight<<1)
 //      protecting concurrent external fiber-runtime-spawn / fiber-runtime-block-on
 //      against concurrent fiber-runtime-shutdown! (zero spawn-after-drain, zero orphaned tasks).

@@ -1,6 +1,6 @@
 // -*- mode: Bluespec; -*-
 //
-// 1-to-1 Quint SMP model for Program P69:
+// 1-to-1 Quint SMP model :
 //   1) Active + parked home-P-core affinity routing (cap=2 active, cap=8 parked)
 //      with home-first cur_lifo swap and end-of-batch SEQ_CST Dekker wake
 //   2) Zero-hop inline affinity inbox switch in %io-park-edge-and-pop-c!

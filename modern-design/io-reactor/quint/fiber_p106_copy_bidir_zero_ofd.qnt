@@ -1,4 +1,4 @@
-// Program P106 (Stage M154 / Phase C207): Unbounded-State Quint Model
+// Unbounded-State Quint Model
 // Zero-OFD State-Packed Fused Copy / Bidirectional Copy and Linearizable
 // Reusable 2-FD Park Descriptor (Pre-Publish Linearizability, 4-State Claim
 // Exclusivity, Zero-Zombie Slot Reset, Anti-ABA Fresh Entry, Dual-Direction
@@ -208,7 +208,7 @@ module fiber_p106_copy_bidir_zero_ofd {
     prematureEofBug' = prematureEofBug, abaUnregBug' = abaUnregBug,
   }
 
-  // ---- Reusable 2-FD Park Protocol (P106 Blue Protocol) ----
+  // Reusable 2-FD Park Protocol (Blue Protocol) ----
 
   // Step 1: Fiber hits 2-FD EAGAIN, snapshots gens, populates reusable w2info,
   // captures continuation, and Core A pre-publishes info[8]=entry, info[9]=#t
@@ -351,7 +351,7 @@ module fiber_p106_copy_bidir_zero_ofd {
 
   // ---- Red-Team Fault-Injection Actions (NOT included in Blue `step`) ----
 
-  // Red 1: Pre-P106 bug — commit est=1 while infoEntry is still 0
+  // Red 1: Publish-order bug — commit est=1 while infoEntry is still 0
   action redPostPublishRace = all {
     fiberState == 0,
     val eid = parkEpoch + 1

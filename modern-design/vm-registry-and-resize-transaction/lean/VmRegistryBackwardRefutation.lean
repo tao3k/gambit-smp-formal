@@ -2,14 +2,14 @@ import LeanPoo.Verification.BackwardSearch
 
 /-!
   Kernel-Verified Backward Refutation & Adversarial Corner Synthesis for the
-  Commit 9 (B2) Transactional VM Registry & Resize Lifecycle
+(B2) Transactional VM Registry & Resize Lifecycle
   (`lib/_setup/vm-registry.inc`, `lib/_setup/global-state-and-vm.inc`,
    `lib/_setup/interrupts-and-sync.inc`, `lib/_setup/pstate-vmstate-setup.inc`).
 
   Uses `LeanPoo.Verification.BackwardSearch` (`0 sorryAx`, `0 native_decide`)
   across two orthogonal kernel-verified `BackwardSystem`s:
   1. **Per-VM `member_gate` Dekker Interrupt & Shrink Exclusion System** (`MemberGateState`):
-     - Safe protocol (Commit 9): direct backward BFS from all `uafBug || lostIntrBug`
+Safe protocol: direct backward BFS from all `uafBug || lostIntrBug`
        targets returns `.exhausted` (0 counterexamples).
      - `mutantDropMemberGateClose`: constructively refuted via
        `backwardSearch_refutes_invariant` with shortest concrete `AttackTrace`.
@@ -20,7 +20,7 @@ import LeanPoo.Verification.BackwardSearch
        `pending_interrupts`, and is flushed cleanly upon reopen (`uafBug = false`,
        `lostIntrBug = false`, `intrDelivered = true`).
   2. **Transactional Grow Rollback & Parked Child Launch System** (`GrowTxState`):
-     - Safe protocol (Commit 9): direct backward BFS from all `illegalRunBug || leakedSlotBug`
+Safe protocol: direct backward BFS from all `illegalRunBug || leakedSlotBug`
        targets returns `.exhausted` (0 counterexamples).
      - `mutantDropLaunchPark`: constructively refuted via
        `backwardSearch_refutes_invariant` with shortest concrete `AttackTrace`.

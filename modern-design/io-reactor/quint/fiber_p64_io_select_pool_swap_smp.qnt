@@ -1,4 +1,4 @@
-// Program P64 (Stage M112 / Phase C165):
+//
 // 1-to-1 Quint specification for:
 //   (A) Deferred fk_pool pop + single-barrier FIBER_FK_SWAP_POOL_AND_TRY_ONESHOT_RETURN
 //       across both %io-park-edge-and-pop-c! and %io-park-edge-c-sched! (io/reactor.scm, io/park.scm)

@@ -1,4 +1,4 @@
-// Quint SMP model for Program P56 (Stage M104 / Phase C157):
+// Quint SMP model :
 //   1. Inline park-then-harvest-then-direct-switch on sched-k (%io-park-edge-c-sched!)
 //      with slow_n > 0 direct-jump suppression (returns 10 + slow_n) and
 //      try_oneshot_return decline rollback to ctx.lifo.

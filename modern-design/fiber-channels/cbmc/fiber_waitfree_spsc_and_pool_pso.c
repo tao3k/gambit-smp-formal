@@ -1,5 +1,5 @@
 /*
- * Stage M27 (Phase C80) CBMC --mm pso Verification Harness
+ * CBMC --mm pso Verification Harness
  * Scalar-global PSO model (zero pointers/arrays in concurrent paths).
  *
  * Verifies:

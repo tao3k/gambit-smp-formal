@@ -8,6 +8,11 @@ Enforces structural formal-verification hygiene across `gambit-smp-formal`:
       (`neg_*` mutant module, inline `stepNeg*`/`negativeStep`, or loaded `*_ext.qnt`).
   Q3. Cross-layer seam refutation module (`CrossLayerSeamRefutation.lean`) exists
       and stays free of synthetic `*_bug : Bool` tautology flags.
+  Q4. Declarative JSON-POO Quint suite policy (`policies/quint-suite.json`) exists
+      and zero legacy `--load` or `*_poo_ext.qnt` artifacts remain.
+  Q5. Zero AI-session / roadmap progress-tracking labels (`Phase C<N>`,
+      `Stage M<N>`, `Program P<N>`, `Wave <N>`, `Slice <N>`, `Commit <N>`,
+      etc.) in comments, docstrings, or documentation prose.
 """
 
 from __future__ import annotations
@@ -16,6 +21,11 @@ import glob
 import os
 import re
 import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import audit_progress_noise  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -121,6 +131,19 @@ def main() -> int:
             jtxt = open(jf, encoding="utf-8").read()
             if re.search(r"quint-runner\.sh\s+--load\b", jtxt):
                 errors.append(f"[Q4] Legacy '--load' CLI invocation forbidden in {os.path.relpath(jf, ROOT)}; use '--policy policies/quint-suite.json'")
+
+    # Q5: Zero AI session / roadmap progress-tracking noise in comments and prose
+    noise_hits = audit_progress_noise.scan_repo()
+    if noise_hits:
+        by_file = len({rel for rel, _, _, _, _ in noise_hits})
+        for rel, lineno, rule, tok, excerpt in noise_hits[:25]:
+            errors.append(
+                f"[Q5] AI progress-tracking label '{tok}' ({rule}) in {rel}:{lineno}: {excerpt}"
+            )
+        if len(noise_hits) > 25:
+            errors.append(
+                f"[Q5] ... plus {len(noise_hits) - 25} more AI progress-tracking labels across {by_file} files (run scripts/audit_progress_noise.py)"
+            )
 
     if errors:
         for e in errors:

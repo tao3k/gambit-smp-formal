@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Formal SMP Protocol Model for Phase C25:
+// Formal SMP Protocol Model :
 //   (srfi 226) Zero-Closure Lock-Free Closure-Code One-Shot Continuations,
 //   Prompt/Prefix Freeze-on-Capture, and SATB-Safe `%mc-return1` Reclaim.
 //

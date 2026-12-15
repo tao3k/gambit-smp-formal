@@ -1,4 +1,4 @@
--- Stage M18 (Phase C71): Lean 4 Refinement Proof for Structured
+-- Lean 4 Refinement Proof for Structured
 -- fiber-async / fiber-await & Lock-Free Counting fiber-semaphore.
 
 namespace FiberAsyncAndSemaphore

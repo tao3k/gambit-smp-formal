@@ -1,4 +1,4 @@
-/* CBMC --mm pso Weak-Memory Contract Harness for Slice 1:
+/* CBMC --mm pso Weak-Memory Contract Harness :
  *   Unified FrameSpec / PointId Authority (OFD Fixup Publication + Cohort Pinning)
  *
  * Mirrors:

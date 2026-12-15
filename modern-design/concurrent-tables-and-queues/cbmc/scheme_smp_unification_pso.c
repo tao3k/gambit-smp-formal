@@ -1,5 +1,5 @@
 /*
- * CBMC weak-memory (--mm pso) verification for Commit 7 Scheme SMP Unification:
+ * CBMC weak-memory (--mm pso) verification for Scheme SMP Unification:
  *   1. GCHT cursor pin (bits 9+, unit 512) vs in-situ rehash exclusive lock (bit 8, 256)
  *      in lib/_system/tables-core-c.scm + lib/_mem/hash-tables.inc.
  *   2. 3-stage ##thread-end-locked! (cont=#t -> abandon owned btqs -> end-condvar=#f)

@@ -1,4 +1,4 @@
-// Stage M40 (Phase C93) — Quint Formal Model
+// Quint Formal Model
 // Models:
 //   1. Lock-free 9-state cancel-safe fiber-oneshot in fiber-select:
 //      os_st: 0=EMPTY, 2=SENT, 6=CLOSED, 9=SELECT_WAITING

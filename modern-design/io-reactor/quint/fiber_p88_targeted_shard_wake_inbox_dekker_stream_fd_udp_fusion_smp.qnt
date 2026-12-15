@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P88 (Stage M136 / Phase C189):
+//
 // 1-to-1 Quint SMP concurrency & codec verification model for:
 //   1. Exact-shard targeted I/O driver wake via io_driver_wid_arr and
 //      fiber_parker_wake_io_drivers_for_mask (atomics.scm, io/c-driver.scm,

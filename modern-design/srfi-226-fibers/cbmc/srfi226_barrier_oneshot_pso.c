@@ -1,4 +1,4 @@
-/* Phase C51 CBMC --mm pso Verification Harness:
+/* CBMC --mm pso Verification Harness:
  * 1. Exact LCA Diff (%mc-diff-list) in %commit-noncomp-and-return!
  * 2. Non-Destructive Pre-CAS Validation for One-Shot Continuations
  * 3. Linearizable At-Most-Once SMP Consumption with Immutable Barrier Slot

@@ -1,4 +1,4 @@
-// Phase C15 Formal Model (Quint):
+// Formal Model (Quint):
 // 1. root-done guarded quiescence with detached fibers (no premature shutdown)
 // 2. Fused park-recv + LIFO %fiber-k direct switch + global-pending 32-tick bypass
 // 3. Tick-bounded nursery flush across fiber-yield (no nursery deadlock)

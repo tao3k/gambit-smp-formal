@@ -1,4 +1,4 @@
-// Phase C59: Transactional Continuation-Mark Cleanup (`srfi/226/marks.scm`) &
+// Transactional Continuation-Mark Cleanup (`srfi/226/marks.scm`) &
 // Empty-MC Guard-Frame Installation for Unprompted `call/1cc` Escapes
 // (`effect/capability.scm`, `fiber/spawn.scm`, `fiber/nursery.scm`,
 //  `parallel/combinators.scm`).

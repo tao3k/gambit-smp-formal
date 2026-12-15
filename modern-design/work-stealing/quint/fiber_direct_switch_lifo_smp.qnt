@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Phase C5 Formal Adversarial SMP Model:
+// Formal Adversarial SMP Model:
 //   1. WasmFX / OCaml-5 Direct-Switch Fiber Runtime with Reusable Per-Worker
 //      sched-k Trampoline & Zero-Capture Resume
 //   2. Per-Fiber Isolated %tc-state (Effect/SRFI-226 Isolation Across Steals)

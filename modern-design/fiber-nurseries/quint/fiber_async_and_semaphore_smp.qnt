@@ -1,4 +1,4 @@
-// Stage M18 (Phase C71): Structured fiber-async / fiber-await + Lock-Free
+// Structured fiber-async / fiber-await + Lock-Free
 // Counting fiber-semaphore (Dekker Release-Waiter Handshake & Permit Conservation)
 
 module fiber_async_and_semaphore_smp {

@@ -1,4 +1,4 @@
-// 1-to-1 Quint Model for Program P74 (Stage M122 / Phase C175):
+// 1-to-1 Quint Model :
 //   Elastic Demand-Driven I/O Concurrency Soft-Cap & Backlog Hysteresis:
 //     1) fiber_io_dispatch_batch_inline (io/reactor.scm):
 //        - Computes half_p = (pc + 1) / 2 and active_p = pc - popcount(low32(p_bits))

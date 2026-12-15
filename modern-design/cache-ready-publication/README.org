@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_cache_ready_publication= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 4 theorems) · Quint (3 specs)
+- *Verified Footprint*: Lean 4 (2 modules, 7 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/global-storage.inc=, =lib/_mem/symbols.inc=
 - *Tracked Entry Symbols*: =symbol=, =global=
 
@@ -20,6 +20,8 @@
 ** State Space & Algebraic Structures
 
 - *=CacheEntryState=* (=CacheReadyPublicationLaws.lean=): =(phase : PubPhase, epoch : Nat, pins : Nat, reclaimed : Bool)=
+- *=SectionGeometry=* (=WorkerOwnedCacheRefinement.lean=): =(id : Nat, base : Nat, size : Nat)=
+- *=WorkerCache=* (=WorkerOwnedCacheRefinement.lean=): =(vmId : Nat, cachedSection : Option SectionGeometry, cachedOffset : Nat, cachedEpoch : Nat)=
 - *=PubPhase=* (=CacheReadyPublicationLaws.lean=): =unallocated / constructing / initialized / published / rolledBack / retired=
 - *=PubAct=* (=CacheReadyPublicationLaws.lean=): =publish / pin / unpin / retire / reclaim=
 - *Multi-Actor Quint State* (=cache_ready_publication_interleaving.qnt=): =(pub_phase, entry_initialized, entry_visible, entry_freed, read_uninitialized, read_after_free, r1_pinned, r2_pinned, active_pins)=
@@ -27,6 +29,7 @@
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *=CacheReadyPublicationLaws.lean=* (4 theorems): =publication_and_prepublish_rollback_sound=, =diagnostic_pin_blocks_reclaim_unbounded=, =cache_publication_trace_sound=, =dual_cache_shard_product_sound=.
+- *=WorkerOwnedCacheRefinement.lean=* (3 theorems): =worker_cache_sound=, =worker_cache_preserves_validity=, =worker_indexed_noninterference=.
 
 * Formal Verification Inventory
 
@@ -35,6 +38,7 @@
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/CacheReadyPublicationLaws.lean][=CacheReadyPublicationLaws.lean=]] | =CacheEntryState=, =PubPhase=, =PubAct= | *4*: =publication_and_prepublish_rollback_sound=, =diagnostic_pin_blocks_reclaim_unbounded=, =cache_publication_trace_sound=, =dual_cache_shard_product_sound= |
+| [[file:lean/WorkerOwnedCacheRefinement.lean][=WorkerOwnedCacheRefinement.lean=]] | =SectionGeometry=, =WorkerCache= | *3*: =worker_cache_sound=, =worker_cache_preserves_validity=, =worker_indexed_noninterference= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 

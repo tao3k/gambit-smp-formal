@@ -1,6 +1,6 @@
 // -*- mode: Bluespec; -*-
 //
-// 1-to-1 Quint SMP model for Program P72 (Stage M120 / Phase C173):
+// 1-to-1 Quint SMP model :
 //   1) Single-Lease Zero-Churn Cooperative I/O Driver:
 //      - fiber_io_poll_one_shard_nowait skips kevent(0) whenever driver_locked != 0
 //      - fiber_io_reactor_acquire_or_poll executes at most 1 non-blocking kevent(0)

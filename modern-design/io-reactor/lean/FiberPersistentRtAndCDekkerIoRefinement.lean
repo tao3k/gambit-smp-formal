@@ -1,5 +1,5 @@
 /-
-  Lean 4 Machine-Checked Refinement Proof for Program P8 / Stage M56 / Phase C109:
+Lean 4 Machine-Checked Refinement Proof :
     1. Lock-free C-side per-fd readiness epoch (`cGen`) + `hasWaiter` 2-variable Dekker
        filter (zero-lock absorption of spurious edges when no waiters are parked, while
        guaranteeing zero lost wakeups for single and dual concurrent waiters).

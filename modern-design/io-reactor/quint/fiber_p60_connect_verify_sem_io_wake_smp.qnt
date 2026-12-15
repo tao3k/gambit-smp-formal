@@ -1,6 +1,6 @@
-// Quint Formal Model: Program P60 (Stage M108 / Phase C161)
+// Quint Formal Model:
 //
-// Verifies the three coupled concurrency protocols of Program P60 1-to-1 with the runtime:
+// Verifies the three coupled concurrency protocols of 1-to-1 with the runtime:
 //   1. Recycled-FD non-blocking TCP connect verification (`io/ffi-fd.scm`, `io/tcp.scm`):
 //      - `%io-c-fd-connect-status` checks `getsockopt(SO_ERROR)` AND `getpeername()`.
 //      - A delayed `EVFILT_WRITE` from a previously closed FD reusing the same FD slot

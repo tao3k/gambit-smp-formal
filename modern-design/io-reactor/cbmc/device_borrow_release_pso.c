@@ -1,4 +1,4 @@
-/* CBMC Weak-Memory PSO proof for Commit 6:
+/* CBMC Weak-Memory PSO proof :
  *   1. Striped foreign_ptr_mut release vs lock-free atomic device refcount borrow
  *   2. SIGCHLD pending + orphan-PID Dekker recheck (zero lost child notifications)
  *

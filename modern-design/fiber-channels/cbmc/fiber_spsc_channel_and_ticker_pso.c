@@ -1,5 +1,5 @@
 /*
- * Stage M25 (Phase C78): CBMC --mm pso Bounded Concurrency Proof for
+ * CBMC --mm pso Bounded Concurrency Proof for
  * Zero-seq[] Cached-Index SPSC Channel, Relaxed-Scan Acquire-Fence MPMC Recv,
  * and Bounded Non-Accumulating Fiber Ticker.
  *

@@ -1,4 +1,4 @@
-// Phase C12 Formal Model:
+// Formal Model:
 //   1. Fused C23 %ch-park-recv-c! & %ch-park-send-c! Dekker seq_cst protocol (CAP=1)
 //   2. Empty-Deque LIFO-Streak Bypass preserving strict sibling anti-starvation
 //   3. Direct %dq-pop! switch in %sched-switch-next! (zero wasted sched-k grafts)

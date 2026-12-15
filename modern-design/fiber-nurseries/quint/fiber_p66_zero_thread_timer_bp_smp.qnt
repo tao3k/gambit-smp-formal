@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Program P66 (Stage M114 / Phase C167) 1-to-1 SMP Concurrency Model:
+// 1-to-1 SMP Concurrency Model:
 //   1. Zero-Thread Driver-Integrated Timers (zero %timer-loop threads when OS
 //      parker is present; %tw-update-next-dl! returns tightened?; smart sub-2ms
 //      parker wake; Dekker handshake between timer schedule and Carrier 0

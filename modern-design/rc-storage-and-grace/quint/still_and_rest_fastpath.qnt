@@ -1,5 +1,5 @@
 module still_and_rest_fastpath {
-  // Adversarial Quint V2 (Micro-step, Non-Atomic, Mutation-Killing) Model for Wave A (Layer):
+  // Adversarial Quint V2 (Micro-step, Non-Atomic, Mutation-Killing) Model for (Layer):
   //   Challenges every engineering seam of Generational ___STILL & Lock-Free Rest Fast-Span:
   //     1. Non-pointer ___STILL (f64vector/u8vector/string) never dirties card/still scan
   //     2. External FFI refcount > 0 young still survives Minor GC and scans outgoing young edges

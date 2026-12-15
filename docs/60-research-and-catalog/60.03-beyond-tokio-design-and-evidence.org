@@ -76,8 +76,8 @@ flowchart TD
     M5["M5: Unified 5-State Waiter Kernel & Inline Shiftless Atomics"]
 
     P1["srfi-226-fibers & concurrent-major (Lean + Quint + CBMC PSO + BackwardSearch)"]
-    P2["io-reactor & fiber-channels (P104-P108 Lean + Quint + CBMC PSO + BackwardSearch)"]
-    P3["fiber-nurseries & concurrent-major (P99 + SATB Watermark Lean/Quint/CBMC)"]
+    P2["io-reactor & fiber-channels (Zero-OFD Leaf I/O & Broadcast Lean + Quint + CBMC PSO + BackwardSearch)"]
+    P3["fiber-nurseries & concurrent-major (tc-Cache Switch + SATB Watermark Lean/Quint/CBMC)"]
     P4["work-stealing & heterogeneous-parker-and-affinity (Lean + Quint + CBMC + BackwardSearch)"]
     P5["fiber-nurseries & fiber-channels (WaiterKernel + Inline Sem Lean/Quint/CBMC)"]
 
@@ -247,13 +247,13 @@ and sync/blocking/cancellation (3). Interleaved =N=3= trials (=w=12=) across
 the finalized architecture checkpoints show consistent geometric-mean leads
 over Rust Tokio even under active host background load (=8.5--14.0=):
 
-| Milestone Checkpoint | H2H Geomean (Gambit / Rust) | Workload Wins (of 18) | Notable Verified Wins vs. Rust Tokio 1.54.1 |
+| Architecture Checkpoint | H2H Geomean (Gambit / Rust) | Workload Wins (of 18) | Notable Verified Wins vs. Rust Tokio 1.54.1 |
 |---|---|---|---|
-| Bulk-Stream Coop + High-Fanout Widening (=P100=) | *=1.1850x= (+18.5%)* | 9 / 18 | =ht_abort_cancel_sleep 6.65x=, =ht_spawn_blocking_4k 4.45x=, =ht_generator_stream 2.40x=, =ht_sem_fast 1.91x=, =ht_fiber_fanout_100k 1.37x=, =ht_select_4ch_fanin 1.34x=, =ht_async_tcp_select_mux 1.10x=, =ht_async_tcp_echo 1.06x= |
-| Waiter-First Harvest + Inbox LIFO Fairness (=P101=) | *=1.4992x= (+49.9%)* | *12 / 18* | =ht_abort_cancel_sleep 9.07x=, =ht_spawn_blocking_4k 4.40x=, =ht_select_4ch_fanin 2.53x=, =ht_async_dns_resolve 2.12x=, =ht_generator_stream 2.08x=, =ht_fiber_fanout_100k 1.86x=, =ht_async_udp_echo 1.62x=, =ht_effect_pingpong 1.43x=, =ht_async_bidir_copy 1.34x=, =ht_async_pipe_pingpong 1.22x=, =ht_async_tcp_echo 1.19x=, =ht_async_tcp_select_mux 1.03x= |
-| High-Fanout C1 Parity + Inline Semaphore (=P102=) | *=1.1704x= (+17.0%)* | *12 / 18* | Flipped =ht_async_unix_echo 1.203x= (=p50 75 vs 135.2us=) & =ht_async_ipv6_tcp_echo 1.002x= (=p99 610 vs 676.5us=) alongside =ht_abort_cancel_sleep 4.92x=, =ht_spawn_blocking_4k 4.08x=, =ht_select_4ch_fanin 1.76x=, =ht_generator_stream 1.74x=, =ht_fiber_fanout_100k 1.41x=, =ht_effect_pingpong 1.15x= |
-| Zero-OFD State-Packed Copy/Bidir (=P106=) | *=1.3423x= (+34.2%)* | 11 / 18 | =ht_abort_cancel_sleep 11.52x=, =ht_spawn_blocking_4k 4.17x=, =ht_generator_stream 2.59x=, =ht_async_tcp_fanout_128 1.71x=, =ht_fiber_fanout_100k 1.69x=, =ht_select_4ch_fanin 1.45x=, =ht_async_udp_echo 1.38x=, =ht_async_dns_resolve 1.37x=, =ht_async_unix_echo 1.09x=, =ht_async_tcp_select_mux 1.08x=, =ht_async_tcp_echo 1.08x= |
-| Zero-OFD 4-Channel Select & Broadcast (=P108=) | *=1.13x= (+13%)* (load ~13) | 9 / 18 | =ht_select_4ch_fanin 1.55x= (=39.81M vs 25.60M ops/s=, =p99 40 vs 50us=), =ht_abort_cancel_sleep 6.35x=, =ht_spawn_blocking_4k 3.57x=, =ht_fiber_fanout_100k 1.32x=, =ht_generator_stream 1.22x=, =ht_async_unix_echo 1.07x=, =ht_async_tcp_echo 1.05x=, =ht_async_dns_resolve 1.05x=, =ht_async_tcp_select_mux 1.04x= (=p99 1,620 vs 4,696us=) |
+| Bulk-Stream Coop + High-Fanout Widening | *=1.1850x= (+18.5%)* | 9 / 18 | =ht_abort_cancel_sleep 6.65x=, =ht_spawn_blocking_4k 4.45x=, =ht_generator_stream 2.40x=, =ht_sem_fast 1.91x=, =ht_fiber_fanout_100k 1.37x=, =ht_select_4ch_fanin 1.34x=, =ht_async_tcp_select_mux 1.10x=, =ht_async_tcp_echo 1.06x= |
+| Waiter-First Harvest + Inbox LIFO Fairness | *=1.4992x= (+49.9%)* | *12 / 18* | =ht_abort_cancel_sleep 9.07x=, =ht_spawn_blocking_4k 4.40x=, =ht_select_4ch_fanin 2.53x=, =ht_async_dns_resolve 2.12x=, =ht_generator_stream 2.08x=, =ht_fiber_fanout_100k 1.86x=, =ht_async_udp_echo 1.62x=, =ht_effect_pingpong 1.43x=, =ht_async_bidir_copy 1.34x=, =ht_async_pipe_pingpong 1.22x=, =ht_async_tcp_echo 1.19x=, =ht_async_tcp_select_mux 1.03x= |
+| High-Fanout C1 Parity + Inline Semaphore | *=1.1704x= (+17.0%)* | *12 / 18* | Flipped =ht_async_unix_echo 1.203x= (=p50 75 vs 135.2us=) & =ht_async_ipv6_tcp_echo 1.002x= (=p99 610 vs 676.5us=) alongside =ht_abort_cancel_sleep 4.92x=, =ht_spawn_blocking_4k 4.08x=, =ht_select_4ch_fanin 1.76x=, =ht_generator_stream 1.74x=, =ht_fiber_fanout_100k 1.41x=, =ht_effect_pingpong 1.15x= |
+| Zero-OFD State-Packed Copy/Bidir | *=1.3423x= (+34.2%)* | 11 / 18 | =ht_abort_cancel_sleep 11.52x=, =ht_spawn_blocking_4k 4.17x=, =ht_generator_stream 2.59x=, =ht_async_tcp_fanout_128 1.71x=, =ht_fiber_fanout_100k 1.69x=, =ht_select_4ch_fanin 1.45x=, =ht_async_udp_echo 1.38x=, =ht_async_dns_resolve 1.37x=, =ht_async_unix_echo 1.09x=, =ht_async_tcp_select_mux 1.08x=, =ht_async_tcp_echo 1.08x= |
+| Zero-OFD 4-Channel Select & Broadcast | *=1.13x= (+13%)* (load ~13) | 9 / 18 | =ht_select_4ch_fanin 1.55x= (=39.81M vs 25.60M ops/s=, =p99 40 vs 50us=), =ht_abort_cancel_sleep 6.35x=, =ht_spawn_blocking_4k 3.57x=, =ht_fiber_fanout_100k 1.32x=, =ht_generator_stream 1.22x=, =ht_async_unix_echo 1.07x=, =ht_async_tcp_echo 1.05x=, =ht_async_dns_resolve 1.05x=, =ht_async_tcp_select_mux 1.04x= (=p99 1,620 vs 4,696us=) |
 
 ** Coordinated-Omission-Free Open-Loop =Q_SLO= Tail Latency (32 TCP Connections)
 

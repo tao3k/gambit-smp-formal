@@ -3,7 +3,7 @@
 // Open-Empty Acquire Linearizability, and Core-Local LIFO Refill Wakeup (P6)
 // ============================================================================
 //
-// Verifies the three cohesive concurrent protocols introduced in Program P6:
+// Verifies the three cohesive concurrent protocols introduced :
 //   1. Edge-triggered persistent reactor (EV_CLEAR / EPOLLET) with per-fd
 //      monotonic readiness epoch (r_gen), armed bit, EV_ONESHOT downgrade
 //      interop, and close draining -> zero lost wakeups, zero park-after-close.

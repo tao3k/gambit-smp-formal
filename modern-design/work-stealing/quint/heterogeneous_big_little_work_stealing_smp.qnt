@@ -1,4 +1,4 @@
-// Phase C19 Formal Model (Quint):
+// Formal Model (Quint):
 // Go/Tokio-Style Bounded Searching-Worker Throttling (`numSearching <= max(1, W/2)`)
 // + Work-Conserving Permit Release on Steal-Success & Idle-Exit.
 // Eliminates W-way steal CAS thundering herds while guaranteeing strict liveness.

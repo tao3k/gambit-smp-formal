@@ -1,6 +1,6 @@
 // -*- mode: Bluespec; -*-
 //
-// 1-to-1 Quint SMP model for Program P71 (Stage M119 / Phase C172):
+// 1-to-1 Quint SMP model :
 //   1) In-flight-wake-gated uncovered-shard coverage wake (io/c-driver.scm + io/park.scm):
 //      wakes 1 sleeper iff driver_locked == 0 AND no wake is already in flight
 //      ((p_bits >> 32) == 0) AND parked sleepers exist — eliminating both uncovered-shard

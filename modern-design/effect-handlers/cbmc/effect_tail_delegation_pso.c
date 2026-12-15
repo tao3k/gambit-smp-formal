@@ -1,4 +1,4 @@
-/* Phase C52 CBMC --mm pso Verification Harness:
+/* CBMC --mm pso Verification Harness:
  * 1. Tail-Resumptive Deep-Handler Delegation & Dynamic Scope Isolation
  * 2. Cross-Extent Prefix Splicing After Outer Suspend / Resume Under Extra Handler
  * 3. Exception Unwind & Continuable-Return Handler Stack Coherency

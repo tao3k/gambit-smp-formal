@@ -1,4 +1,4 @@
-// Quint Protocol Model (Program P18):
+// Quint Protocol Model:
 //   1. VM-Processor-Yielding Green `fiber-runtime-join!` & `fiber-runtime-shutdown!`
 //      (Dekker join-waiters + Gambit condvar releasing OS VM processor at P >= 1,
 //       zero stolen VM processors, zero lost completion wakeups, zero UAF)

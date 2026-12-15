@@ -1,4 +1,4 @@
-// Phase C10 Formal Model: Single-C-Block Bounded-Retry Vyukov MPMC Ring
+// Formal Model: Single-C-Block Bounded-Retry Vyukov MPMC Ring
 // (Universal 2*pos / 2*pos+1 Encoding for CAP >= 1) + STW GC Safepoint Admission
 // + SATB Write-Barrier Shading on Push and Pop Clear
 

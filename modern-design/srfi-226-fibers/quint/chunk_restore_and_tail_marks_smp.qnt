@@ -1,5 +1,5 @@
 // -*- mode: quint -*-
-// Phase C4-B Formal Adversarial SMP Model:
+// Formal Adversarial SMP Model:
 //   1. Chez PLDI '90 Bounded Multi-Frame Chunk Restore (underflow_limit)
 //      coupled with ZGC Stack Watermark x SATB Shading
 //   2. Racket CS ICFP '20 Tail-Call-Preserving Continuation Marks

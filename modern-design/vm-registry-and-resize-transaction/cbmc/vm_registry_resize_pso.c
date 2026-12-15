@@ -1,5 +1,5 @@
 /*
- * CBMC weak-memory (PSO) verification for Gambit SMP Commit 9 (B2):
+ * CBMC weak-memory (PSO) verification for Gambit SMP (B2):
  *   1. Global lock-free vm_registry_gate + Dekker vm_pending_interrupts flush
  *   2. Per-VM lock-free member_gate + Dekker pending_interrupts + shrink safety
  *   3. Transactional grow rollback & parked child launch gate

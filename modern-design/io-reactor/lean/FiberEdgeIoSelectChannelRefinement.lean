@@ -1,6 +1,6 @@
 /-!
   Lean 4 Machine-Checked Refinement & Invariant Proof:
-  Program P6 — Persistent Edge-Triggered Async I/O Readiness Epochs,
+Persistent Edge-Triggered Async I/O Readiness Epochs,
   Linearizable Open-Empty Channel Poll, and Core-Local LIFO Refill Wakeup
 -/
 

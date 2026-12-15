@@ -1,5 +1,5 @@
 /*
- * Direct-Include CBMC PSO Model #85 (Wave 91 / Root Cause 69):
+ * Direct-Include CBMC PSO Model:
  * Verifies the exact production C23 inline helpers in
  * `vendor/gambit/lib/_conc/gc_mem.h` via `#include "satb_bloom_model.h"`
  * under Relaxed PSO (`cbmc --mm pso --unwind 10`) with concurrent STW

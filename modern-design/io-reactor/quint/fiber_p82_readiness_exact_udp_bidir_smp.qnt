@@ -1,5 +1,5 @@
 // ============================================================================
-// Program P82 (Stage M130 / Phase C183): Unified Zero-EAGAIN Readiness &
+// Unified Zero-EAGAIN Readiness &
 // Byte-Credit Protocol Across `read-exact`, `write-all`, `copy`, UDP Recv,
 // and Armed-Gated Full-Duplex Bidir Stall-Unblock Re-Check
 // ============================================================================

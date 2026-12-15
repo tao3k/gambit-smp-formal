@@ -39,6 +39,9 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "fiber_channels_dekker_cbmc.c": [
         "--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "16",
     ],
+    "fiber_fanout_batch_wake_and_adaptive_steal_pso.c": [
+        "--mm", "pso", "--unwind", "16",
+    ],
     "fiber_p98_stack_wrap_reclaim_pso.c": [
         "--mm", "pso", "--object-bits", "12", "--unwind", "36", "--unwinding-assertions",
     ],
@@ -85,7 +88,7 @@ DEFAULT_FLAGS = ["--mm", "pso", "--unwind", "8"]
 
 # Named boolean mutant macros (each invoked as -D<MACRO>=1)
 NAMED_MUTANT_RE = re.compile(
-    r"^\s*#\s*if(?:def|ndef)?\b[^\n]*\b("
+    r"^\s*#\s*(?:el)?if(?:def|ndef)?\b[^\n]*\b("
     r"MUTANT_[A-Z0-9_]+|INJECT_BUG_[A-Z0-9_]+|RED_M\d+"
     r")\b",
     re.MULTILINE,

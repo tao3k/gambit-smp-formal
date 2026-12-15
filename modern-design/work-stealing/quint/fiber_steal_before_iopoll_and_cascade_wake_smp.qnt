@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P27 / Stage M75 / Phase C128
+//
 // Formal SMP Model: Steal-Before-IoPoll Dispatch Ordering + Amortized
 // Cascade-Bounded I/O Batch Wakeup (ceil(surplus / 4)) + Single-Shot
 // All-Shard Nowait (idle-spins == 0) with All-Shard Blocking Coverage.

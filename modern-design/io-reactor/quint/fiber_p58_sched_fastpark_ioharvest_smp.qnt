@@ -1,5 +1,5 @@
 // -*- mode: Bluespec; -*-
-// Program P58 (Stage M106 / Phase C159):
+//
 // Formal SMP model for the two composed sched-k fast-path pillars:
 //   Pillar 1: Lock-free rx-fast Dekker channel recv park on sched-k with exact
 //             3-way ABA-free exchange cancel (self-reclaim vs ABA peer wake vs

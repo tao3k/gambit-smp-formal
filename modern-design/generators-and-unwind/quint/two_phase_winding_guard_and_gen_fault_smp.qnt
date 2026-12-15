@@ -1,4 +1,4 @@
-// Phase C57: Two-Phase Split Winding Guard (`%mc-graft-with-winding-guard!`)
+// Two-Phase Split Winding Guard (`%mc-graft-with-winding-guard!`)
 // & Fault-Safe Generator State Machine (`srfi/226/unwind.scm`, `srfi/226/cont.scm`,
 // `effect/resume.scm`, `effect/generator.scm`).
 //

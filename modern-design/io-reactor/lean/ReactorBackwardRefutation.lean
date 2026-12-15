@@ -2,13 +2,13 @@ import LeanPoo.Verification.BackwardSearch
 
 /-!
   Kernel-Verified Backward Refutation & Adversarial Corner Synthesis for the
-  Commit 8 Persistent Evented I/O Reactor (`lib/_os_io/select-reactor.inc`,
+Persistent Evented I/O Reactor (`lib/_os_io/select-reactor.inc`,
   `lib/_os_io/generic-devices.inc`, `lib/_os_io/device-groups.inc`).
 
   Uses `LeanPoo.Verification.BackwardSearch` (`0 sorryAx`, `0 native_decide`)
   across two orthogonal kernel-verified `BackwardSystem`s:
   1. **FD-Generation Custody & `always_ready` System** (`FdCustodyState`):
-     - Safe protocol (Commit 8): direct backward BFS from all `staleReadyBug`
+Safe protocol: direct backward BFS from all `staleReadyBug`
        targets returns `.exhausted` (0 counterexamples).
      - `mutantDropGenCheck`: constructively refuted via
        `backwardSearch_refutes_invariant` with shortest concrete `AttackTrace`
@@ -19,7 +19,7 @@ import LeanPoo.Verification.BackwardSearch
        reaching post-EOF regular-file close -> blocking-pipe FD reuse with clean
        `alwaysReady = false`.
   2. **Post-`fork()` Reactor `owner_pid` Reset System** (`ForkReactorState`):
-     - Safe protocol (Commit 8): exhaustive backward BFS via
+Safe protocol: exhaustive backward BFS via
        `BackwardSystem.ofForwardStep` returns `.exhausted` (0 counterexamples).
      - `mutantDropForkPidReset`: constructively refuted via
        `backwardSearch_refutes_invariant` with shortest concrete `AttackTrace`
