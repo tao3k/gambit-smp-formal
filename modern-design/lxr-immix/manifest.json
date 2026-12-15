@@ -8,7 +8,9 @@
     "modern-design/lxr-immix/lean/RelocationSlots.lean",
     "modern-design/lxr-immix/quint/big_oldgen_chez_immix.qnt",
     "modern-design/lxr-immix/quint/lxr_chez_parallel_oldgen.qnt",
-    "modern-design/lxr-immix/quint/immix_evac_and_slab_lifecycle_ext.qnt"
+    "modern-design/lxr-immix/quint/immix_evac_and_slab_lifecycle_ext.qnt",
+    "modern-design/lxr-immix/lean/ImmixEvacBackwardRefutation.lean",
+    "modern-design/lxr-immix/lean/RawF64ScrubRefinement.lean"
   ],
   "scan_files": [
     "lib/_mem/capacity-resize.inc"

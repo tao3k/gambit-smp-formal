@@ -5,7 +5,8 @@
     "modern-design/srfi-230/quint/srfi230_and_chase_lev_contracts.qnt",
     "modern-design/srfi-230/cbmc/srfi230_and_chase_lev_cbmc.c",
     "modern-design/srfi-230/cbmc/srfi230_atomic_pair_cas_order_pso.c",
-    "modern-design/srfi-230/quint/srfi230_atomic_pair_cas_and_order_smp.qnt"
+    "modern-design/srfi-230/quint/srfi230_atomic_pair_cas_and_order_smp.qnt",
+    "modern-design/srfi-230/quint/srfi230_and_chase_lev_deque.qnt"
   ],
   "scan_files": [
     "lib/srfi/230/230.scm",

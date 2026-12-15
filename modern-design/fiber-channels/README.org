@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_channels_and_select= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (23 modules, 146 theorems) · Quint (38 specs) · CBMC PSO (11 harnesses, 86 asserts, 41 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (25 modules, 154 theorems) · Quint (38 specs) · CBMC PSO (11 harnesses, 86 asserts, 41 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
 - *Tracked Entry Symbols*: =channel=
 
@@ -37,7 +37,7 @@ flowchart LR
 - *=WatchState=* (=FiberChannelsAndSyncPrimitives.lean=): =(ver : Nat, closed : Bool, seen : Nat, gotEof : Bool)=
 - *=BroadcastState=* (=FiberChannelsAndSyncPrimitives.lean=): =(cap : Nat, tail : Nat, closed : Bool, next : Nat, delivered : Nat, lagged : Nat, … (+1))=
 - *=RwState=* (=FiberChannelsAndSyncPrimitives.lean=): =(readers : Nat, writer : Bool, readWaiters : Nat, writeWaiters : Nat)=
-- (+24 additional Lean state structures across local modules)
+- (+28 additional Lean state structures across local modules)
 - *=DekkerOrder=* (=CarrierTcCacheAndFusedRecvRefinement.lean=): =recvStoreFirst / sendStoreFirst=
 - *=ChanAction=* (=ChannelRelaxedHintRefinement.lean=): =takeItem / parkWaiter=
 - *=ChanAct=* (=FiberChannelBackwardRefutation.lean=): =pushRingSafe / popRingSafe / armRxFastSafe / wakeRxFastExchangeSafe / armSelectSafe / claimSelectSafe / resetSelectFreshSafe / badSlowRecvBypassRing / … (+2)=
@@ -48,7 +48,7 @@ flowchart LR
 - *=ScOrder=* (=FiberChannelsAndSyncPrimitives.lean=): =senderFirst / recvFirst=
 - *=UnbufQueue=* (=FiberChannelsAndSyncPrimitives.lean=): =empty / hasSender=
 - *=NurseryState=* (=FiberChannelsAndSyncPrimitives.lean=): =live / cancelled / closed=
-- (+18 additional Lean inductive action/relation algebras)
+- (+20 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=bounded_c_vyukov_and_safepoint_yield_smp.qnt=): =(rTail, rHead, seq0, buf0, prodRetries, consRetries, nextSendId, nextRecvExpected, totalReceived, gcRequested) (+4 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -60,7 +60,7 @@ flowchart LR
 - *=FiberChannelCloseAndCrossSchedWakeRefinement.lean=* (4 theorems): =wake_always_targets_owning_scheduler=, =external_os_thread_never_uses_local_lifo=, =dekker_close_zero_lost_wakeups=, =closed_channel_drains_then_eof=.
 - *=FiberChannelsAndSyncPrimitives.lean=* (15 theorems): =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, =parker_dekker_seq_cst_no_missed_work=, =watch_send_preserves_wf=, (+9 more).
 - *=FiberDirectExchangeAndRateLimitRefinement.lean=* (5 theorems): =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, =rate_limiter_token_bounds=.
-- (+16 additional Lean modules proving 102 theorems; see table below.)
+- (+18 additional Lean modules proving 110 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -88,9 +88,11 @@ flowchart LR
 | [[file:lean/FiberWatchSendIfModifiedAndJoinSetBatchRefinement.lean][=FiberWatchSendIfModifiedAndJoinSetBatchRefinement.lean=]] | =WatchCell=, =JsQueue=, =JsItem=, =DrainOutcome= | *6*: =watch_send_if_modified_unchanged_zero_wakes=, =watch_send_if_modified_changed_bumps_once=, =watch_send_replace_returns_old_and_publishes_new=, =js_spawn_batch_preserves_conservation=, (+2 more) |
 | [[file:lean/FiberWatchWaitforBroadcastBatchAndOnceTimeoutRefinement.lean][=FiberWatchWaitforBroadcastBatchAndOnceTimeoutRefinement.lean=]] | =WatchState=, =WatchRx=, =BroadcastState=, =BroadcastSub=, (+4 more) | *9*: =watch_waitfor_fast_match_no_lock=, =watch_waitfor_eof_only_when_closed_and_unmatched=, =watch_waitfor_zero_timeout_never_blocks=, =broadcast_batch_conservation=, (+5 more) |
 | [[file:lean/FusedRecvTxFastRefillAndGerbilTxParityRefinement.lean][=FusedRecvTxFastRefillAndGerbilTxParityRefinement.lean=]] | =ChannelState=, =GerbilTxState=, =WakePayload= | *5*: =fused_recv_txfast_refill_preserves_exact_message_conservation=, =fused_recv_txfast_race_falls_back_to_retry_without_loss_or_duplication=, =fused_recv_txfast_closed_channel_wakes_sender_with_retry=, =gerbil_transactional_prompt_mark_barrier_live_during_inner_after=, (+1 more) |
+| [[file:lean/FusedTopLevelSendRecvRefinement.lean][=FusedTopLevelSendRecvRefinement.lean=]] | =SendFastResult= | *4*: =send_fast_status_injective=, =recv_fast_sentinel_isolated=, =direct_handoff_fallback_preserves_fifo=, =fused_recv_wakes_parked_sender= |
 | [[file:lean/GerbilTailElisionAndBlockingBatchChannelRefinement.lean][=GerbilTailElisionAndBlockingBatchChannelRefinement.lean=]] | =ScopeState=, =BlockingBatchState= | *5*: =direct_eh_binding_enables_elision=, =intervening_eh_or_dw_disables_elision=, =blocking_send_batch_step_preserves_wf_and_progresses=, =blocking_recv_batch_nonempty_and_conserving=, (+1 more) |
 | [[file:lean/LockFreeRxFastSlotRefinement.lean][=LockFreeRxFastSlotRefinement.lean=]] | =CasWinner= | *4*: =cancel_vs_claim_exclusive=, =dekker_rx_fast_no_lost_wakeup=, =linearizable_empty_ring_no_bypass=, =sender_park_rx_fast_no_mutual_deadlock= |
 | [[file:lean/VyukovBatchChannelRefinement.lean][=VyukovBatchChannelRefinement.lean=]] | =RingState= | *5*: =batch_send_reserve_preserves_invariants=, =batch_send_commit_preserves_invariants=, =batch_recv_pop_preserves_invariants=, =batch_indices_distinct_within_cap=, (+1 more) |
+| [[file:lean/VyukovMpmcChannelRefinement.lean][=VyukovMpmcChannelRefinement.lean=]] | =VyukovRing=, =DekkerState=, =FkNode=, =NurseryAbortState=, (+1 more) | *4*: =vyukov_tail_eq_head_implies_all_prior_claimed=, =vyukov_dekker_no_lost_wakeup=, =fk_pool_recycle_disjoint_and_clean=, =nursery_abort_graft_runs_after_before_done= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 

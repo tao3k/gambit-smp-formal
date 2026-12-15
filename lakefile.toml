@@ -174,6 +174,7 @@ roots = [
   "NurseryBarrierBackwardRefutation",
   "NurseryPreReservedCreditsRefinement",
   "WriteGroupPlanRefinement",
+  "SmpRestNurseryRefinement",
 ]
 
 [[lean_lib]]
@@ -196,12 +197,13 @@ roots = [
   "ImmixEvacuationAndSlab",
   "RelocationSlots",
   "ImmixEvacBackwardRefutation",
+  "RawF64ScrubRefinement",
 ]
 
 [[lean_lib]]
 name = "DynamicDomains"
 srcDir = "modern-design/dynamic-domains/lean"
-roots = ["DynamicVmDomainsAndPacing"]
+roots = ["DynamicVmDomainsAndPacing", "SmpSpawnAndRestFastpathRefinement"]
 
 [[lean_lib]]
 name = "IoReactor"
@@ -220,6 +222,9 @@ roots = [
   "FiberIoBufAndBidirCopyRefinement",
   "FiberIoHalfcloseAndUdpCacheRefinement",
   "FiberIoProcessWaitidAndIpv6CacheRefinement",
+  "EventedIoReactorRefinement",
+  "SmpIoSelectCloseRefinement",
+  "SmpProcessReapRefinement",
 ]
 
 [[lean_lib]]
@@ -279,6 +284,8 @@ roots = [
   "GerbilTailElisionAndBlockingBatchChannelRefinement",
   "LockFreeRxFastSlotRefinement",
   "VyukovBatchChannelRefinement",
+  "FusedTopLevelSendRecvRefinement",
+  "VyukovMpmcChannelRefinement",
 ]
 
 [[lean_lib]]
@@ -293,6 +300,8 @@ roots = [
   "FiberCascadeWakeupAndCarrierTlsRefinement",
   "FiberDirectSwitchLifoRefinement",
   "FusedYieldSpawnRecycleRefinement",
+  "FusedParkDirectDqRefinement",
+  "InlineDqLazyTcRefinement",
 ]
 
 [[lean_lib]]
@@ -405,12 +414,12 @@ roots = [
 [[lean_lib]]
 name = "OldGenPartitionAndReclaimLaws"
 srcDir = "modern-design/ffi-roots-and-oldgen-reclaim/lean"
-roots = ["OldGenPartitionAndReclaimLaws"]
+roots = ["OldGenPartitionAndReclaimLaws", "GcFfiRootRefinement", "GcFromspaceReclaimRefinement"]
 
 [[lean_lib]]
 name = "SnapshotAndCapabilityLaws"
 srcDir = "modern-design/multishot-replay-and-capabilities/lean"
-roots = ["SnapshotAndCapabilityLaws"]
+roots = ["SnapshotAndCapabilityLaws", "MultishotReplaySnapshotImmutabilityRefinement"]
 
 [[lean_lib]]
 name = "AsymmetricHandshakeLaws"
@@ -473,7 +482,7 @@ roots = ["CallbackProducerCarryLaws"]
 [[lean_lib]]
 name = "WillCutAndDrainLaws"
 srcDir = "modern-design/will-cut-and-drain/lean"
-roots = ["WillCutAndDrainLaws"]
+roots = ["WillCutAndDrainLaws", "SmpMigrationAndWillsRefinement"]
 
 [[lean_lib]]
 name = "VmRegistryResizeLaws"
@@ -481,6 +490,8 @@ srcDir = "modern-design/vm-registry-and-resize-transaction/lean"
 roots = [
   "VmRegistryResizeLaws",
   "VmRegistryBackwardRefutation",
+  "VmLifecycleClosureRefinement",
+  "VmRegistryRefinement",
 ]
 
 [[lean_lib]]
@@ -521,6 +532,7 @@ roots = [
   "TwoPhaseWindingGuardAndGenFaultRefinement",
   "UnwindGuardReturnSafetyCapPopAndForkJoinRefinement",
   "WindingGuardRoutingAndRewindLevelRefinement",
+  "SingleGateRestoreDenvRefinement",
 ]
 
 [[lean_lib]]
@@ -594,6 +606,7 @@ srcDir = "modern-design/host-admission-and-platform-leases/lean"
 roots = [
   "HostAdmissionPlatformLeasesLaws",
   "CompiledHostRefinement",
+  "CfgHostPartitionRefinement",
 ]
 
 [[lean_lib]]
@@ -611,4 +624,4 @@ roots = ["PooAdversarialMixins", "CrossLayerSeamRefutation"]
 [[lean_lib]]
 name = "ConcurrencySubstrateLaws"
 srcDir = "modern-design/concurrency-substrate/lean"
-roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation"]
+roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilSmpRuntimeRefinement", "TicketLockBackoffRefinement"]

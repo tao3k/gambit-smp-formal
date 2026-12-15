@@ -16,7 +16,10 @@
     "modern-design/generators-and-unwind/quint/transactional_exc_unwind_lifo_smp.qnt",
     "modern-design/generators-and-unwind/quint/two_phase_winding_guard_and_gen_fault_smp.qnt",
     "modern-design/generators-and-unwind/quint/unwind_guard_return_safety_cap_pop_and_fork_join_smp.qnt",
-    "modern-design/generators-and-unwind/quint/winding_guard_routing_and_rewind_level_smp.qnt"
+    "modern-design/generators-and-unwind/quint/winding_guard_routing_and_rewind_level_smp.qnt",
+    "modern-design/generators-and-unwind/lean/GeneratorNonlocalEscapeUnwindHooksRefinement.lean",
+    "modern-design/generators-and-unwind/lean/GeneratorSlowpathUnwindAndMultivalRefinement.lean",
+    "modern-design/generators-and-unwind/lean/GeneratorUnwindBackwardRefutation.lean"
   ],
   "scan_files": [
     "lib/gambit/effect/generator.scm",

@@ -154,6 +154,17 @@
     "modern-design/generational-nursery/quint/native_return_domains.qnt",
     "modern-design/generational-nursery/quint/native_scope_writers.qnt",
     "modern-design/generational-nursery/quint/pending_start_composition.qnt",
-    "modern-design/generational-nursery/quint/gc_fromspace_reclaim_ext.qnt"
+    "modern-design/generational-nursery/quint/gc_fromspace_reclaim_ext.qnt",
+    "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
+    "modern-design/generational-nursery/lean/NurseryBarrierBackwardRefutation.lean",
+    "modern-design/generational-nursery/lean/NurseryPreReservedCreditsRefinement.lean",
+    "modern-design/generational-nursery/lean/SmpRestNurseryRefinement.lean",
+    "modern-design/generational-nursery/lean/WriteGroupPlanRefinement.lean",
+    "modern-design/generational-nursery/quint/gc_fromspace_reclaim.qnt",
+    "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt",
+    "modern-design/generational-nursery/quint/per_domain_rest_slab_and_io_check.qnt",
+    "modern-design/generational-nursery/quint/smp_rest_nursery_refill.qnt",
+    "modern-design/generational-nursery/quint/smp_spawn_and_rest_fastpath.qnt",
+    "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
   ]
 }

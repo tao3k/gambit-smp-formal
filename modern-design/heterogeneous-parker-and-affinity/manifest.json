@@ -21,7 +21,17 @@
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p91_cluster_io_poller_ecore_guard.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p92_elastic_cluster_io_wakeup.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p93_dual_regime_ecore_offload.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/quint/fused_park_and_direct_dq_switch_smp.qnt"
+    "modern-design/heterogeneous-parker-and-affinity/quint/fused_park_and_direct_dq_switch_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/lean/HeteroStragglerParkerTxfastRefinement.lean",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing_ext.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/unified_b3_parker_bitmap.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p77_affinity_timer_inline_scan_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p79_preblock_repoll_inbox_fairness_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p90_wake_cascade_deep_idle_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_p93_dual_regime_ecore_offload_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_parker_inflight_wake_coalescing_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/hetero_straggler_parker_txfast_pso.c"
   ],
   "scan_files": [
     "lib/os_thread.c",

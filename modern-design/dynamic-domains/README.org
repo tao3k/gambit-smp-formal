@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =dynamic_vm_domains= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 19 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 20 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (2 modules, 37 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 20 asserts, 1 negative mutant toggle)
 - *Production Sources*: =lib/_setup/vm-registry.inc=
 - *Tracked Entry Symbols*: =vm_compute_processor_capacity=
 
@@ -19,11 +19,18 @@
 
 ** State Space & Algebraic Structures
 
-- *Quint State Tuple* (=dynamic_vm_domains_contracts.qnt=): =(vm_state : str, slot_capacity : int, participants : int, live_allocs : int, snapshot_heap_live : bool, snapshot_shard_cap : int, oom_leak_bug : bool, snapshot_oob_bug : bool)=
+- *=ObsState=* (=SmpSpawnAndRestFastpathRefinement.lean=): =(envSet : Bool, probed : Bool, mapped : Bool, envLocks : Nat)=
+- *=DisarmState=* (=SmpSpawnAndRestFastpathRefinement.lean=): =(armed : Bool, globalWrites : Nat)=
+- *=SpawnMode=* (=SmpSpawnAndRestFastpathRefinement.lean=): =directPosixSpawn / legacyFork=
+- *=OnceState=* (=SmpSpawnAndRestFastpathRefinement.lean=): =uninit / initializing / ready=
+- *=ResizeOutcome=* (=SmpSpawnAndRestFastpathRefinement.lean=): =longjmpThrow / returnErr / nullDerefCrash / ok=
+- *=ProbeErr=* (=SmpSpawnAndRestFastpathRefinement.lean=): =ok / enoent / eacces / fatal=
+- *Multi-Actor Quint State* (=dynamic_vm_domains_contracts.qnt=): =(vm_state, slot_capacity, participants, live_allocs, snapshot_heap_live, snapshot_shard_cap, oom_leak_bug, snapshot_oob_bug, compile_wall_64_clamp_bug, sync_op_state) (+20 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *=DynamicVmDomainsAndPacing.lean=* (19 theorems): =align16_ge=, =align16_mod_zero=, =slice_disjoint_and_monotone=, =oom_rollback_zero_leak=, =snapshot_capacity_covers_all_participants=, =clampRange_bounds=, (+13 more).
+- *=SmpSpawnAndRestFastpathRefinement.lean=* (18 theorems): =direct_posix_spawn_never_corrupts_os_once=, =legacy_fork_corrupts_during_initializing=, =cached_mapped_equiv_uncached_after_one=, =cached_rest_idempotent_after_probe=, =cached_iter_env_locks_at_most_one=, =uncached_unset_locks_grow_linearly=, (+12 more).
 
 * Formal Verification Inventory
 
@@ -32,6 +39,7 @@
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/DynamicVmDomainsAndPacing.lean][=DynamicVmDomainsAndPacing.lean=]] | — | *19*: =align16_ge=, =align16_mod_zero=, =slice_disjoint_and_monotone=, =oom_rollback_zero_leak=, (+15 more) |
+| [[file:lean/SmpSpawnAndRestFastpathRefinement.lean][=SmpSpawnAndRestFastpathRefinement.lean=]] | =ObsState=, =DisarmState=, =SpawnMode=, =OnceState=, (+2 more) | *18*: =direct_posix_spawn_never_corrupts_os_once=, =legacy_fork_corrupts_during_initializing=, =cached_mapped_equiv_uncached_after_one=, =cached_rest_idempotent_after_probe=, (+14 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 

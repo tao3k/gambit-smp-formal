@@ -9,7 +9,11 @@
     "modern-design/concurrency-substrate/quint/family6_spinlock_and_fastpath.qnt",
     "modern-design/concurrency-substrate/quint/smp_dev_composition.qnt",
     "modern-design/concurrency-substrate/quint/ticketlock_convoy_backoff.qnt",
-    "modern-design/concurrency-substrate/quint/advantage_architecture_ext.qnt"
+    "modern-design/concurrency-substrate/quint/advantage_architecture_ext.qnt",
+    "modern-design/concurrency-substrate/lean/ConcSubstrateBackwardRefutation.lean",
+    "modern-design/concurrency-substrate/lean/GerbilSmpRuntimeRefinement.lean",
+    "modern-design/concurrency-substrate/lean/TicketLockBackoffRefinement.lean",
+    "modern-design/concurrency-substrate/cbmc/conc_futex_parker_pso.c"
   ],
   "scan_files": [
     "lib/_conc/prologue.h",

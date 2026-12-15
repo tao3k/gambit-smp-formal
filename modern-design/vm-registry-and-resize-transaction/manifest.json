@@ -10,7 +10,10 @@
     "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt",
     "modern-design/vm-registry-and-resize-transaction/quint/registry_slot_issuance.qnt",
     "modern-design/vm-registry-and-resize-transaction/quint/resize_sources.qnt",
-    "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction_ext.qnt"
+    "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction_ext.qnt",
+    "modern-design/vm-registry-and-resize-transaction/lean/VmLifecycleClosureRefinement.lean",
+    "modern-design/vm-registry-and-resize-transaction/lean/VmRegistryRefinement.lean",
+    "modern-design/vm-registry-and-resize-transaction/quint/multivm_signal_and_drain.qnt"
   ],
   "scan_files": [
     "lib/_setup/vm-registry.inc",

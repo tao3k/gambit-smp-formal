@@ -8,7 +8,8 @@
     "modern-design/dynamic-domains/quint/nested_domain_root_retirement.qnt",
     "modern-design/dynamic-domains/quint/shard_retirement_cut.qnt",
     "modern-design/dynamic-domains/quint/stress_gsi_reader_cut.qnt",
-    "modern-design/dynamic-domains/quint/stress_gsi_resume_cut.qnt"
+    "modern-design/dynamic-domains/quint/stress_gsi_resume_cut.qnt",
+    "modern-design/dynamic-domains/lean/SmpSpawnAndRestFastpathRefinement.lean"
   ],
   "scan_files": [
     "lib/_setup/vm-registry.inc"

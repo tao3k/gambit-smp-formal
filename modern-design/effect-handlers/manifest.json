@@ -23,7 +23,17 @@
     "modern-design/effect-handlers/quint/kernel_handler_dispatch.qnt",
     "modern-design/effect-handlers/quint/scope_matched_tail_elision_and_fiber_ctx_smp.qnt",
     "modern-design/effect-handlers/quint/tail_cap_scope_isolation_and_channel_tail_wake_smp.qnt",
-    "modern-design/effect-handlers/quint/tail_handler_continuable_cap_scope_and_raw_restore_smp.qnt"
+    "modern-design/effect-handlers/quint/tail_handler_continuable_cap_scope_and_raw_restore_smp.qnt",
+    "modern-design/effect-handlers/lean/EffectEcAndGenZeroLeakRefinement.lean",
+    "modern-design/effect-handlers/lean/EffectHandlerBackwardRefutation.lean",
+    "modern-design/effect-handlers/lean/EffectReturnClauseScopeAndMultivalRefinement.lean",
+    "modern-design/effect-handlers/lean/EffectTailHandlerDelegationAndScopeIsolationRefinement.lean",
+    "modern-design/effect-handlers/lean/EffectUnwindAndMultishotFreezeRefinement.lean",
+    "modern-design/effect-handlers/lean/ParallelEffectsAndDynamicThreadsRefinement.lean",
+    "modern-design/effect-handlers/lean/ScopeMatchedTailElisionAndFiberCtxRefinement.lean",
+    "modern-design/effect-handlers/lean/TailCapScopeIsolationAndChannelTailWakeRefinement.lean",
+    "modern-design/effect-handlers/lean/TailHandlerContinuableCapScopeAndRawRestoreRefinement.lean",
+    "modern-design/effect-handlers/cbmc/effect_direct_scoped_handler_and_tail_resume_pso.c"
   ],
   "scan_files": [
     "lib/gambit/effect/handler.scm",

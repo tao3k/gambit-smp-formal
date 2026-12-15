@@ -7,7 +7,8 @@
     "modern-design/multishot-replay-and-capabilities/cbmc/modal_capability_region_lifo_pso.c",
     "modern-design/multishot-replay-and-capabilities/quint/map_multishot_composition.qnt",
     "modern-design/multishot-replay-and-capabilities/quint/modal_capability_region_and_lifo_resume_smp.qnt",
-    "modern-design/multishot-replay-and-capabilities/quint/multishot_replay_downstream_consumer_smp.qnt"
+    "modern-design/multishot-replay-and-capabilities/quint/multishot_replay_downstream_consumer_smp.qnt",
+    "modern-design/multishot-replay-and-capabilities/lean/MultishotReplaySnapshotImmutabilityRefinement.lean"
   ],
   "scan_files": [
     "lib/gambit/effect/capability.scm",

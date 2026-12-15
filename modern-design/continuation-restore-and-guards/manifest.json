@@ -22,7 +22,12 @@
     "modern-design/continuation-restore-and-guards/quint/smp_resume_publication_tfib.qnt",
     "modern-design/continuation-restore-and-guards/quint/smp_resume_section_interval.qnt",
     "modern-design/continuation-restore-and-guards/quint/smp_tfib_cost_recurrence.qnt",
-    "modern-design/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt"
+    "modern-design/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt",
+    "modern-design/continuation-restore-and-guards/lean/SingleGateRestoreDenvRefinement.lean",
+    "modern-design/continuation-restore-and-guards/lean/TransactionalExcUnwindLifoRefinement.lean",
+    "modern-design/continuation-restore-and-guards/lean/TwoPhaseWindingGuardAndGenFaultRefinement.lean",
+    "modern-design/continuation-restore-and-guards/lean/UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean",
+    "modern-design/continuation-restore-and-guards/lean/WindingGuardRoutingAndRewindLevelRefinement.lean"
   ],
   "scan_files": [
     "lib/_mem/continuation-roots.inc",

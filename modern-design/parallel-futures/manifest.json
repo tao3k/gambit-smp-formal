@@ -7,7 +7,13 @@
     "modern-design/parallel-futures/cbmc/future_barrier_pool_dekker_pso.c",
     "modern-design/parallel-futures/cbmc/parallel_future_cycle_unwind_pso.c",
     "modern-design/parallel-futures/cbmc/parallel_future_satb_shutdown_pso.c",
-    "modern-design/parallel-futures/quint/parallel_future_satb_pool_ext.qnt"
+    "modern-design/parallel-futures/quint/parallel_future_satb_pool_ext.qnt",
+    "modern-design/parallel-futures/lean/FutureBarrierEscapeIsolationAndPoolDekkerRefinement.lean",
+    "modern-design/parallel-futures/lean/ParallelFutureCycleUnwindAndDequeClearRefinement.lean",
+    "modern-design/parallel-futures/lean/ParallelFutureSatbAndPoolShutdownRefinement.lean",
+    "modern-design/parallel-futures/quint/parallel_effects_and_dynamic_threads.qnt",
+    "modern-design/parallel-futures/quint/parallel_future_cycle_unwind_and_deque_clear.qnt",
+    "modern-design/parallel-futures/quint/parallel_futures_contracts.qnt"
   ],
   "scan_files": [
     "lib/gambit/parallel/future.scm",

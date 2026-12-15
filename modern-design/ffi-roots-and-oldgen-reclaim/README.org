@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (8 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (3 modules, 47 theorems) · Quint (8 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
 - *Tracked Entry Symbols*: =rc_head=, =still=
 
@@ -30,11 +30,20 @@ sequenceDiagram
 
 ** State Space & Algebraic Structures
 
+- *=FfiSlot=* (=GcFfiRootRefinement.lean=): =(slotId : Nat, inRootBundle : Bool, slotEpoch : Nat, aliveByOther : Bool)=
+- *=DemandOverflowState=* (=GcFfiRootRefinement.lean=): =(groupDemandActive : Bool, exceptionRaised : Bool)=
+- *=SfunBorrowState=* (=GcFfiRootRefinement.lean=): =(baseBorrows : Nat, activeBorrows : Nat, cFrameLive : Bool)=
+- *=SpillRetryState=* (=GcFfiRootRefinement.lean=): =(f64Val : Nat, carrierBits : Nat, carrierIsRaw : Bool)=
+- *=OwnerDrainState=* (=GcFfiRootRefinement.lean=): =(vmLive : Bool, rcOpen : Bool, joinedRound : Bool, draining : Bool, uncertain : Bool, hasFreeHeap : Bool, … (+1))=
+- *=ReclaimGate=* (=GcFromspaceReclaimRefinement.lean=): =(draining : Bool, allDrained : Bool, sourcePins : Nat, customAlloc : Bool, nbSections : Nat, policy : ReclaimPolicy, … (+5))=
+- *=ReclaimPolicy=* (=GcFromspaceReclaimRefinement.lean=): =disabled / adaptive / explicit=
 - *=ReclaimPolicyKey=* (=OldGenPartitionAndReclaimLaws.lean=): =pageAlign=
 - *Multi-Actor Quint State* (=ffi_drain_and_scrub_interleaving.qnt=): =(phase, gc_active, w1_borrowed, w2_borrowed, w1_raw_f64, w2_raw_f64)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *=GcFfiRootRefinement.lean=* (20 theorems): =worker_assignment_in_bounds=, =worker_partition_sum_append=, =w_less_than_r_conserves_all_domains=, =pinned_slot_repaired_to_new_epoch=, =slot_oracle_detects_omitted_root_even_if_object_survives=, =primary_p0_counted_yields_full_smp_workers=, (+14 more).
+- *=GcFromspaceReclaimRefinement.lean=* (17 theorems): =roundDown_le=, =le_roundUp=, =roundUp_lt_add=, =hi_lt_roundDown_add=, =interior_round_in_bounds=, =reclaim_aligned_and_multiple=, (+11 more).
 - *=OldGenPartitionAndReclaimLaws.lean=* (10 theorems): =chez_owner_routing_disjoint=, =multi_hole_immix_disjoint=, =parallel_init_mark_partition_complete=, =roundDown_le=, =le_roundUp=, =reclaim_interior_bounds_and_disjoint_from_header=, (+4 more).
 
 * Formal Verification Inventory
@@ -43,6 +52,8 @@ sequenceDiagram
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/GcFfiRootRefinement.lean][=GcFfiRootRefinement.lean=]] | =FfiSlot=, =DemandOverflowState=, =SfunBorrowState=, =SpillRetryState=, (+1 more) | *20*: =worker_assignment_in_bounds=, =worker_partition_sum_append=, =w_less_than_r_conserves_all_domains=, =pinned_slot_repaired_to_new_epoch=, (+16 more) |
+| [[file:lean/GcFromspaceReclaimRefinement.lean][=GcFromspaceReclaimRefinement.lean=]] | =ReclaimGate=, =ReclaimPolicy= | *17*: =roundDown_le=, =le_roundUp=, =roundUp_lt_add=, =hi_lt_roundDown_add=, (+13 more) |
 | [[file:lean/OldGenPartitionAndReclaimLaws.lean][=OldGenPartitionAndReclaimLaws.lean=]] | =ReclaimPolicyKey= | *10*: =chez_owner_routing_disjoint=, =multi_hole_immix_disjoint=, =parallel_init_mark_partition_complete=, =roundDown_le=, (+6 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

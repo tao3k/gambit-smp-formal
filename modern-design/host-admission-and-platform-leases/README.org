@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_host_admission_and_platform_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 10 theorems) · Quint (7 specs)
+- *Verified Footprint*: Lean 4 (3 modules, 31 theorems) · Quint (7 specs)
 - *Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
 - *Tracked Entry Symbols*: =process=, =setup=
 
@@ -19,17 +19,21 @@
 
 ** State Space & Algebraic Structures
 
+- *=LocalEdge=* (=CfgHostPartitionRefinement.lean=): =(src : Nat, dst : Nat)=
+- *=JumpTarget=* (=CfgHostPartitionRefinement.lean=): =(hostId : Nat, labelAddr : Nat)=
 - *=HostCursor=* (=CompiledHostRefinement.lean=): =(epoch : Nat, cursorEpoch : Nat, heapRoom : Nat, stackRoom : Nat, demandActive : Bool, demandHeap : Nat, … (+1))=
 - *=FrameDescriptor=* (=CompiledHostRefinement.lean=): =(frameSize : Nat, linkSlot : Nat, gcMap : List Nat, rawSlots : List Nat, entryFp : Nat, retryFp : Nat)=
 - *=RuntimeObsState=* (=CompiledHostRefinement.lean=): =(hp : Nat, fp : Nat, obsActive : Bool, obsEventLog : Nat, commitCalls : Nat, gate2Events : Nat)=
 - *=GstateTable=* (=CompiledHostRefinement.lean=): =(obsActiveRef : Bool, storeHook : RuntimeObsState → RuntimeObsState, commitHook : RuntimeObsState → Nat → RuntimeObsState, gate2Hook : RuntimeObsState → RuntimeObsState)=
 - *=HostLeaseState=* (=HostAdmissionPlatformLeasesLaws.lean=): =(gcEpoch : Nat, cursorEpoch : Nat, activeLeases : Nat, allocFamily : Nat, freeFamily : Nat, freeApplied : Bool, … (+2))=
+- *=FixupResult=* (=CfgHostPartitionRefinement.lean=): =ok / errIncompat=
 - *=BlockOp=* (=CompiledHostRefinement.lean=): =enterDemand / writeHeap / adjStack / safepointGc / reloadHeap / commitDemand=
 - *=HostLeaseAct=* (=HostAdmissionPlatformLeasesLaws.lean=): =triggerGc / reloadCursor / compiledWrite / acquireLease / releaseLease / applyMatchedFree / retireProvider=
 - *Multi-Actor Quint State* (=host_admission_platform_leases_interleaving.qnt=): =(active_leases, alloc_family, free_family, free_applied, retired, gc_epoch, cursor_epoch, stale_write_bug)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *=CfgHostPartitionRefinement.lean=* (21 theorems): =component_coarsening_preserves_local_edges=, =setup_fixup_succeeds_for_valid_slot=, =setup_fixup_rejects_corrupt=, =assignSlots_bounds=, =compiler_emitted_slots_in_bounds=, =attaching_nonval_preserves_host_nonempty=, (+15 more).
 - *=CompiledHostRefinement.lean=* (8 theorems): =stepBlockOp_preserves_sound=, =write_requires_dominating_demand=, =post_safepoint_write_refused_without_reload=, =valid_descriptor_excludes_link_and_raw=, =valid_descriptor_preserves_retry_fp=, =label_guard_threshold_obs_equiv=, (+2 more).
 - *=HostAdmissionPlatformLeasesLaws.lean=* (2 theorems): =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound=.
 
@@ -39,6 +43,7 @@
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/CfgHostPartitionRefinement.lean][=CfgHostPartitionRefinement.lean=]] | =LocalEdge=, =JumpTarget=, =FixupResult= | *21*: =component_coarsening_preserves_local_edges=, =setup_fixup_succeeds_for_valid_slot=, =setup_fixup_rejects_corrupt=, =assignSlots_bounds=, (+17 more) |
 | [[file:lean/CompiledHostRefinement.lean][=CompiledHostRefinement.lean=]] | =HostCursor=, =FrameDescriptor=, =RuntimeObsState=, =GstateTable=, (+1 more) | *8*: =stepBlockOp_preserves_sound=, =write_requires_dominating_demand=, =post_safepoint_write_refused_without_reload=, =valid_descriptor_excludes_link_and_raw=, (+4 more) |
 | [[file:lean/HostAdmissionPlatformLeasesLaws.lean][=HostAdmissionPlatformLeasesLaws.lean=]] | =HostLeaseState=, =HostLeaseAct= | *2*: =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound= |
 

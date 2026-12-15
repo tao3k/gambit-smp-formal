@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_concurrency_substrate= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 12 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 28 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 6 asserts, 2 negative mutant toggles)
 - *Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
 - *Tracked Entry Symbols*: =___conc_futex_mutex_lock=, =___conc_work_park_prepare=
 
@@ -32,6 +32,8 @@ flowchart LR
 - *=LeafLockContract=* (=ConcurrencySubstrateLaws.lean=): =(tier : SyncTier, callsGcSafepoint : Bool, allocatesScheme : Bool)=
 - *=ChildProcess=* (=ConcurrencySubstrateLaws.lean=): =(exited : Bool, registered : Bool, reaped : Bool)=
 - *=BlockingPromiseConfig=* (=ConcurrencySubstrateLaws.lean=): =(resolvedFastPathAcquiresLock : Bool, userThunkRunsUnderLock : Bool, metadataWaitUsesBlockingLock : Bool, absorptionAllocatesFreshTok : Bool, maxForwardingDepth : Nat)=
+- *=OptOverlay=* (=GerbilSmpRuntimeRefinement.lean=): =(ownerTid : Nat, ssxiEmitted : Bool, published : Bool, localEntries : List (Nat × Nat))=
+- *=LockState=* (=TicketLockBackoffRefinement.lean=): =(currentTicket : Nat, holderTicket : Option Nat, holderPreempted : Bool, waiterTicket : Nat, waiterSpins : Nat, waiterAcquired : Bool)=
 - *=C4Act=* (=ConcSubstrateBackwardRefutation.lean=): =parkPrepare / notifyEpochAndWake / parkCommitSleep / parkWakeAndUnregister / mtxLockAcquire / mtxContendSleep / mtxUnlockWake / badDropDekkerSeqCst / … (+1)=
 - *=SyncTier=* (=ConcurrencySubstrateLaws.lean=): =tier0AsyncSignalForkSafe / tier1CLeafLock / tier2SchemeBlocking=
 - *Multi-Actor Quint State* (=concurrency_substrate_interleaving.qnt=): =(slot_gen, slot_live, slot_borrows, slot_reclaimed, stale_gen, uaf_observed, aba_observed, lo_holds_mutex, hi_waiting, hi_runnable) (+5 more)=
@@ -40,6 +42,8 @@ flowchart LR
 
 - *Kernel-Checked BackwardSearch Refutations* (=ConcSubstrateBackwardRefutation.lean=): =c4_hardened_no_bad_state=, =c4_drop_dekker_refuted=, =c4_drop_contended_wake_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=ConcurrencySubstrateLaws.lean=* (9 theorems): =borrowHandle_preserves_wf_and_no_uaf=, =releaseHandle_preserves_wf=, =stale_handle_fails_after_release_and_realloc=, =disjoint_slot_borrows_commute=, =rank_ordered_chain_strict_lt=, =tier1_rank_order_acyclic=, (+3 more).
+- *=GerbilSmpRuntimeRefinement.lean=* (11 theorems): =cas_acquire_succeeds_only_from_unlocked=, =cas_acquire_mutual_exclusion=, =cas_acquire_contended_never_observes_none=, =cas_unlock_non_owner_preserves_lock=, =cas_unlock_owner_idempotent=, =shadow_class_single_winner_canonical=, (+5 more).
+- *=TicketLockBackoffRefinement.lean=* (5 theorems): =waiterStep_preserves_mutualExclusion=, =bounded_spin_yield_unblocks_preempted_holder=, =computeStillExtra_le_rem=, =still_budget_conserves_heap=, =still_budget_tail_floor_prevents_thrashing=.
 
 * Formal Verification Inventory
 
@@ -49,6 +53,8 @@ flowchart LR
 |---|---|---|
 | [[file:lean/ConcSubstrateBackwardRefutation.lean][=ConcSubstrateBackwardRefutation.lean=]] | =C4State=, =C4Act= | *3*: =c4_hardened_no_bad_state=, =c4_drop_dekker_refuted=, =c4_drop_contended_wake_refuted= =[BackwardSearch]= |
 | [[file:lean/ConcurrencySubstrateLaws.lean][=ConcurrencySubstrateLaws.lean=]] | =Handle=, =HandleSlot=, =LeafLockContract=, =ChildProcess=, (+2 more) | *9*: =borrowHandle_preserves_wf_and_no_uaf=, =releaseHandle_preserves_wf=, =stale_handle_fails_after_release_and_realloc=, =disjoint_slot_borrows_commute=, (+5 more) |
+| [[file:lean/GerbilSmpRuntimeRefinement.lean][=GerbilSmpRuntimeRefinement.lean=]] | =OptOverlay= | *11*: =cas_acquire_succeeds_only_from_unlocked=, =cas_acquire_mutual_exclusion=, =cas_acquire_contended_never_observes_none=, =cas_unlock_non_owner_preserves_lock=, (+7 more) |
+| [[file:lean/TicketLockBackoffRefinement.lean][=TicketLockBackoffRefinement.lean=]] | =LockState= | *5*: =waiterStep_preserves_mutualExclusion=, =bounded_spin_yield_unblocks_preempted_holder=, =computeStillExtra_le_rem=, =still_budget_conserves_heap=, (+1 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 

@@ -77,7 +77,11 @@ verify-formal-quality:
 verify-coverage official_src="" modern_src="":
     @echo "=== [GATE] Code-to-Model Entry-Point Completeness & Bypass Self-Test ==="
     {{PYTHON}} scripts/audit_entry_points.py --self-test --manifest official-gambit/manifests {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
-    "{{LAKE}}" exe gambit-manifest-verify --formal-root . --manifests-dir modern-design --min-domains 54 --schema-only
+    @if [ -x .lake/build/bin/gambit-manifest-verify ]; then \
+      .lake/build/bin/gambit-manifest-verify --formal-root . --manifests-dir modern-design --min-domains 54 --schema-only; \
+    else \
+      "{{LAKE}}" exe gambit-manifest-verify --formal-root . --manifests-dir modern-design --min-domains 54 --schema-only; \
+    fi
     {{PYTHON}} scripts/audit_smp_static_invariants.py --self-test {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
 
 # Run source-bound verbatim C CBMC verification, static invariant gates & live entry-point scan

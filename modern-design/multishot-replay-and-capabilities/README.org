@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_multishot_replay_and_capabilities= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 7 theorems) · Quint (4 specs) · CBMC PSO (2 harnesses, 17 asserts, 8 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 11 theorems) · Quint (4 specs) · CBMC PSO (2 harnesses, 17 asserts, 8 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/capability.scm=, =lib/gambit/effect/resume.scm=, =lib/srfi/226/cont.scm=
 - *Tracked Entry Symbols*: =capability=, =replay=
 
@@ -19,12 +19,16 @@
 
 ** State Space & Algebraic Structures
 
+- *=BufSlot=* (=MultishotReplaySnapshotImmutabilityRefinement.lean=): =(writer : Nat, readers : List Nat)=
 - *=SnapshotBuf=* (=SnapshotAndCapabilityLaws.lean=): =(epoch : Nat, readers : Nat, frozen : Bool)=
+- *=ContState=* (=MultishotReplaySnapshotImmutabilityRefinement.lean=): =oneShotLive / oneShotConsumed / multishotCow=
+- *=McHandlerMode=* (=MultishotReplaySnapshotImmutabilityRefinement.lean=): =rewindable / immutableShared / abortProc=
 - *=HandlerMode=* (=SnapshotAndCapabilityLaws.lean=): =mutableInPlace / frozenSnapshot=
 - *Multi-Actor Quint State* (=modal_capability_region_and_lifo_resume_smp.qnt=): =(capLive, capOwnerTc, capSuspended, capExited, crossOwnerLeak, useAfterExitLeak, handlerStackCorrupted, lifoViolated, wfRanCount, dwRanCount)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *=MultishotReplaySnapshotImmutabilityRefinement.lean=* (4 theorems): =resolution_a_quiescent_inplace_no_rw_race=, =resolution_b_cow_fork_preserves_active_readers=, =linear_oneshot_exclusivity=, =frozen_mc_prefix_excludes_inplace_rewind=.
 - *=SnapshotAndCapabilityLaws.lean=* (7 theorems): =cow_fork_preserves_active_readers=, =frozen_prefix_excludes_inplace_rewind=, =frozen_prefix_append_closed=, =capability_nesting_transitive=, =region_exit_strict_dominance=, =multishot_linear_pipeline_assoc=, (+1 more).
 
 * Formal Verification Inventory
@@ -33,6 +37,7 @@
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/MultishotReplaySnapshotImmutabilityRefinement.lean][=MultishotReplaySnapshotImmutabilityRefinement.lean=]] | =BufSlot=, =ContState=, =McHandlerMode= | *4*: =resolution_a_quiescent_inplace_no_rw_race=, =resolution_b_cow_fork_preserves_active_readers=, =linear_oneshot_exclusivity=, =frozen_mc_prefix_excludes_inplace_rewind= |
 | [[file:lean/SnapshotAndCapabilityLaws.lean][=SnapshotAndCapabilityLaws.lean=]] | =SnapshotBuf=, =HandlerMode= | *7*: =cow_fork_preserves_active_readers=, =frozen_prefix_excludes_inplace_rewind=, =frozen_prefix_append_closed=, =capability_nesting_transitive=, (+3 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

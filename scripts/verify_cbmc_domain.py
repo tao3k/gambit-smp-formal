@@ -42,6 +42,7 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "fiber_fanout_batch_wake_and_adaptive_steal_pso.c": [
         "--mm", "pso", "--unwind", "16",
     ],
+    "fiber_p89_unified_reactor_timer_spsc_pso.c": ["--mm", "pso", "--unwind", "20"],
     "fiber_p98_stack_wrap_reclaim_pso.c": [
         "--mm", "pso", "--object-bits", "12", "--unwind", "36", "--unwinding-assertions",
     ],
@@ -99,14 +100,20 @@ NUMERIC_RED_RE = re.compile(r"\bRED_MUTANT\s*==\s*(\d+)\b")
 NUMERIC_MUT_RE = re.compile(r"\bMUTANT\s*==\s*(\d+)\b")
 
 
-def discover_mutants(cfile: Path, base_flags: List[str]) -> List[Tuple[str, List[str]]]:
-    txt = cfile.read_text(encoding="utf-8", errors="ignore")
+# Multi-suite entry-point selector blocks (`#ifdef TEST_*` each defining `main`)
+TEST_SUITE_RE = re.compile(r"^\s*#\s*ifdef\s+(TEST_[A-Z0-9_]+)\b", re.MULTILINE)
+
+
+def discover_mutants_in_text(
+    txt: str, cfile_name: str, base_flags: List[str], include_extra: bool = True
+) -> List[Tuple[str, List[str]]]:
     muts: List[Tuple[str, List[str]]] = []
     seen = set()
 
-    for label, full_flags in EXTRA_MUTANTS.get(cfile.name, []):
-        seen.add(label)
-        muts.append((label, full_flags))
+    if include_extra:
+        for label, full_flags in EXTRA_MUTANTS.get(cfile_name, []):
+            seen.add(label)
+            muts.append((label, full_flags))
 
     for m in sorted(set(NAMED_MUTANT_RE.findall(txt))):
         if m not in seen:
@@ -128,6 +135,33 @@ def discover_mutants(cfile: Path, base_flags: List[str]) -> List[Tuple[str, List
     return muts
 
 
+def discover_jobs(cfile: Path, base_flags: List[str], mode: str) -> List[Tuple[Path, str, List[str]]]:
+    txt = cfile.read_text(encoding="utf-8", errors="ignore")
+    suite_matches = list(TEST_SUITE_RE.finditer(txt))
+    jobs: List[Tuple[Path, str, List[str]]] = []
+
+    if suite_matches:
+        for idx, m in enumerate(suite_matches):
+            suite_name = m.group(1)
+            start = m.start()
+            end = suite_matches[idx + 1].start() if idx + 1 < len(suite_matches) else len(txt)
+            section = txt[start:end]
+            sflags = base_flags + [f"-D{suite_name}=1"]
+            if mode in ("pos", "all"):
+                jobs.append((cfile, f"POS:{suite_name}", sflags))
+            if mode in ("mutants", "all"):
+                for label, mflags in discover_mutants_in_text(section, cfile.name, sflags, include_extra=False):
+                    jobs.append((cfile, f"NEG:{suite_name}:{label}", mflags))
+        return jobs
+
+    if mode in ("pos", "all"):
+        jobs.append((cfile, "POS", base_flags))
+    if mode in ("mutants", "all"):
+        for label, mflags in discover_mutants_in_text(txt, cfile.name, base_flags, include_extra=True):
+            jobs.append((cfile, f"NEG:{label}", mflags))
+    return jobs
+
+
 def run_job(cbmc_bin: str, cfile: Path, kind: str, flags: List[str], timeout_s: int):
     cmd = [cbmc_bin] + flags + [str(cfile)]
     try:
@@ -135,7 +169,7 @@ def run_job(cbmc_bin: str, cfile: Path, kind: str, flags: List[str], timeout_s: 
     except subprocess.TimeoutExpired:
         return (cfile.name, kind, False, -1, f"TIMEOUT after {timeout_s}s")
 
-    if kind == "POS":
+    if kind.startswith("POS"):
         ok = proc.returncode == 0
     else:
         # Strict CBMC property failure code is 10; reject 0 (escaped) and 6 (parse error)
@@ -167,11 +201,7 @@ def main() -> int:
     jobs = []
     for cfile in cfiles:
         flags = FILE_FLAGS.get(cfile.name, DEFAULT_FLAGS)
-        if args.mode in ("pos", "all"):
-            jobs.append((cfile, "POS", flags))
-        if args.mode in ("mutants", "all"):
-            for label, mflags in discover_mutants(cfile, flags):
-                jobs.append((cfile, f"NEG:{label}", mflags))
+        jobs.extend(discover_jobs(cfile, flags, args.mode))
 
     if not jobs:
         print(f"[CBMC-DOMAIN-PASS] domain={args.domain_dir.name} mode={args.mode} jobs=0")
@@ -185,8 +215,8 @@ def main() -> int:
         results = [f.result() for f in futs]
 
     failures = [r for r in results if not r[2]]
-    pos_count = sum(1 for r in results if r[1] == "POS")
-    neg_count = sum(1 for r in results if r[1] != "POS")
+    pos_count = sum(1 for r in results if r[1].startswith("POS"))
+    neg_count = sum(1 for r in results if not r[1].startswith("POS"))
 
     for name, kind, ok, rc, tail in failures:
         print(f"FAIL [{kind}] {name} (rc={rc}): {tail}", file=sys.stderr)

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_will_cut_and_drain= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 7 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 11 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 7 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/wills-and-weak-tables.inc=, =lib/_mem/object-scanning.inc=, =lib/_kernel/gc-and-vm-c.scm=, =lib/_nonstd/define-type-construct.scm=
 - *Tracked Entry Symbols*: =##gc-pop-executable-will!=, =##will-claim-action!=, =##final-will-registry-take-all!=
 
@@ -27,12 +27,18 @@ stateDiagram-v2
 
 ** State Space & Algebraic Structures
 
+- *=MigrationState=* (=SmpMigrationAndWillsRefinement.lean=): =(cFrameOwner : Nat, curProc : Nat, loc : ThreadLoc, pinnedProc : Option Nat, r1Val : Nat, savedRetVal : Option Nat, … (+4))=
+- *=WillState=* (=SmpMigrationAndWillsRefinement.lean=): =(inFinalizeThreads : Bool, willMtxHeld : Bool, selfDeadlocked : Bool, willsDone : Nat)=
 - *=WillCutDrainState=* (=WillCutAndDrainLaws.lean=): =(strongReachable : Bool, cutClassified : Bool, cutAliveResult : Bool, workerDecision : Nat → Option Bool, pendingWills : Nat, drainedWills : Nat)=
+- *=ThreadLoc=* (=SmpMigrationAndWillsRefinement.lean=): =running / queued=
+- *=MigrationStep=* (=SmpMigrationAndWillsRefinement.lean=): =beginPinnedMigrate / peerWorkSteal / ownerDequeueAndReturn=
+- *=WillStep=* (=SmpMigrationAndWillsRefinement.lean=): =gcInterruptEnterWill / finishWillAndUnlock=
 - *=WillCutAct=* (=WillCutAndDrainLaws.lean=): =markStrong / classifyCut / recordWorkerDecision / drainOneWill=
 - *Multi-Actor Quint State* (=will_cut_drain_interleaving.qnt=): =(strong_marked, weak_marked, cut_classified, cut_alive, worker_a_decided, worker_a_alive, worker_b_decided, worker_b_alive, drained)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *=SmpMigrationAndWillsRefinement.lean=* (8 theorems): =initMigration_safe=, =evalMigration_expectedRet=, =evalMigration_preserves=, =evalMigrationTrace_expectedRet=, =pinned_migration_always_safe=, =evalWill_preserves=, (+2 more).
 - *=WillCutAndDrainLaws.lean=* (3 theorems): =managed_will_cut_unanimous_across_workers=, =will_drain_step_conserves_total=, =will_cut_registry_patch_preserves=.
 
 * Formal Verification Inventory
@@ -41,6 +47,7 @@ stateDiagram-v2
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/SmpMigrationAndWillsRefinement.lean][=SmpMigrationAndWillsRefinement.lean=]] | =MigrationState=, =WillState=, =ThreadLoc=, =MigrationStep=, (+1 more) | *8*: =initMigration_safe=, =evalMigration_expectedRet=, =evalMigration_preserves=, =evalMigrationTrace_expectedRet=, (+4 more) |
 | [[file:lean/WillCutAndDrainLaws.lean][=WillCutAndDrainLaws.lean=]] | =WillCutDrainState=, =WillCutAct= | *3*: =managed_will_cut_unanimous_across_workers=, =will_drain_step_conserves_total=, =will_cut_registry_patch_preserves= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

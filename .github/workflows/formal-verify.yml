@@ -38,21 +38,34 @@ jobs:
           just verify-lean-official
           just verify-lean-modern-design
           just verify-quint-emit
+          lake build gambit-manifest-verify
 
-      - name: Upload standalone gambit-quint-emit runner binary
+      - name: Upload standalone Lean verification runner binaries
         uses: actions/upload-artifact@v4
         with:
-          name: gambit-quint-emit
-          path: .lake/build/bin/gambit-quint-emit
+          name: gambit-lean-runners
+          path: |
+            .lake/build/bin/gambit-quint-emit
+            .lake/build/bin/gambit-manifest-verify
           retention-days: 1
 
   coverage-gate:
     name: "Formal Quality, Docs, Coverage Manifest & Bypass Self-Test"
+    needs: [lean4-unbounded]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
+
+      - name: Download standalone Lean verification runner binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-lean-runners
+          path: .lake/build/bin
+
+      - name: Mark gambit-manifest-verify executable
+        run: chmod +x .lake/build/bin/gambit-manifest-verify
 
       - name: Run formal quality (Q1-Q5), docs, and bidirectional coverage gates
         run: |
@@ -88,10 +101,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
 
-      - name: Download standalone gambit-quint-emit runner binary
+      - name: Download standalone Lean verification runner binaries
         uses: actions/download-artifact@v4
         with:
-          name: gambit-quint-emit
+          name: gambit-lean-runners
           path: .lake/build/bin
 
       - name: Mark gambit-quint-emit executable
@@ -101,7 +114,7 @@ jobs:
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -127,19 +140,19 @@ jobs:
           just -f official-gambit/justfile verify-quint-apalache
           just -f official-gambit/justfile verify-quint-mutants
 
-  quint-modern-verify:
-    name: "Quint Modern Design (TLC + Apalache)"
+  quint-modern-loaded:
+    name: "Quint Modern Design (JSON-POO Rust Policy)"
     needs: [lean4-unbounded]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
 
-      - name: Download standalone gambit-quint-emit runner binary
+      - name: Download standalone Lean verification runner binaries
         uses: actions/download-artifact@v4
         with:
-          name: gambit-quint-emit
+          name: gambit-lean-runners
           path: .lake/build/bin
 
       - name: Mark gambit-quint-emit executable
@@ -149,7 +162,49 @@ jobs:
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Cache Quint evaluator distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v2
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
+      - name: Verify modern-design Quint via declarative JSON-POO policy (0 JVM)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
+        run: |
+          just -f modern-design/justfile verify-quint-loaded
+
+  quint-modern-tlc:
+    name: "Quint Modern Design (TLC)"
+    needs: [lean4-unbounded]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Download standalone Lean verification runner binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-lean-runners
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -167,12 +222,56 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Verify modern-design Quint (Loader + TLC + Apalache)
+      - name: Verify modern-design Quint with TLC
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          just -f modern-design/justfile verify-quint-loaded
           just -f modern-design/justfile verify-quint-tlc-only
+
+  quint-modern-apalache:
+    name: "Quint Modern Design (Apalache BMC)"
+    needs: [lean4-unbounded]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Download standalone Lean verification runner binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-lean-runners
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v2
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
+      - name: Verify modern-design Quint with Apalache BMC
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
           just -f modern-design/justfile verify-quint-apalache-only
 
   quint-modern-mutants:
@@ -184,10 +283,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
 
-      - name: Download standalone gambit-quint-emit runner binary
+      - name: Download standalone Lean verification runner binaries
         uses: actions/download-artifact@v4
         with:
-          name: gambit-quint-emit
+          name: gambit-lean-runners
           path: .lake/build/bin
 
       - name: Mark gambit-quint-emit executable
@@ -197,7 +296,7 @@ jobs:
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -215,7 +314,7 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Run all 181 modern-design POO-QNT mutants
+      - name: Run all modern-design POO-QNT mutants
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

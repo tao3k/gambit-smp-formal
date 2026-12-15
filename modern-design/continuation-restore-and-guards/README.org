@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_continuation_restore_and_guards= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (6 modules, 28 theorems) · Quint (19 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (7 modules, 32 theorems) · Quint (19 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
 - *Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/srfi/226/unwind.scm=
 - *Tracked Entry Symbols*: =continuation=, =unwind=
 
@@ -30,6 +30,7 @@ flowchart LR
 - *=RestoreState=* (=ContinuationRestoreGuardsLaws.lean=): =(frozen : Bool, oversize : Bool, allocFailed : Bool, slot0Ready : Bool, slot1Ready : Bool, r0 : Nat, … (+5))=
 - *=Image=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat)=
 - *=View=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat, sharedHeap : Nat → Nat)=
+- *=DenvThreadState=* (=SingleGateRestoreDenvRefinement.lean=): =(curDenv : Nat, cacheDenvTag : Nat, h_consistent : cacheDenvTag = curDenv)=
 - *=ScopeState=* (=TransactionalExcUnwindLifoRefinement.lean=): =(promptLive : Bool, marksLive : Bool, tailLive : Bool, capLive : Bool)=
 - *=McFrame=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =(kind : McFrameKind, hasEscapeK : Bool, hasHook : Bool)=
 - *=CapGuardState=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =(guardOnMc : Bool, capLive : Bool)=
@@ -47,10 +48,11 @@ flowchart LR
 
 - *=ContinuationRestoreGuardsLaws.lean=* (2 theorems): =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound=.
 - *=ContinuationSegments.lean=* (6 theorems): =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, =preparationPreservesSharedHeapIdentity=, =sameVersionAloneDoesNotCertifySlots=.
+- *=SingleGateRestoreDenvRefinement.lean=* (4 theorems): =same_denv_skip_preserves_cache_consistency=, =single_gate_merged_fudge_headroom=, =single_gate_no_abba_wait=, =fused_direct_handoff_fifo=.
 - *=TransactionalExcUnwindLifoRefinement.lean=* (5 theorems): =escaping_eh_with_inner_dw_keeps_scope_live_during_after=, =escaping_eh_strict_lifo_dw_before_finally=, =after_abort_to_enclosing_prompt_succeeds=, =continuable_eh_never_unwinds_inner_dw=, =escaping_cleanup_wrapper_preserves_escaping_predicate=.
 - *=TwoPhaseWindingGuardAndGenFaultRefinement.lean=* (5 theorems): =phase1_caller_after_raise_leaks_zero_mc_frames=, =phase1_caller_after_raise_transitions_gen_to_done=, =phase1_suspending_effect_preserves_gen_running=, =phase2_target_before_raise_routes_to_resumer_and_cleans_gen=, =two_phase_lca_no_before_skips_gframe=.
 - *=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=* (5 theorems): =mc_return_never_derefs_null_escape_k=, =tail_cap_escape_leaves_zero_stale_guard=, =tail_cap_continuable_return_restores_guard_and_liveness=, =fork_join_continuable_preserves_left_and_joins_right_once=, =fork_join_escape_or_abort_joins_right_once_and_pops_guard=.
-- *=WindingGuardRoutingAndRewindLevelRefinement.lean=* (5 theorems): =dw_has_before_false_when_sub_zero=, =dw_has_before_true_when_target_deeper=, =noncomp_winding_guard_routes_to_resumer=, =rewind_level_inner_after_sees_suspending=, =rewind_level_outer_guard_immune_to_stale_after_raise=.
+- (+1 additional Lean modules proving 5 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -60,6 +62,7 @@ flowchart LR
 |---|---|---|
 | [[file:lean/ContinuationRestoreGuardsLaws.lean][=ContinuationRestoreGuardsLaws.lean=]] | =RestoreState=, =RestoreOutcome=, =RestoreAct= | *2*: =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound= |
 | [[file:lean/ContinuationSegments.lean][=ContinuationSegments.lean=]] | =Image=, =View=, =ImageHistory= | *6*: =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, (+2 more) |
+| [[file:lean/SingleGateRestoreDenvRefinement.lean][=SingleGateRestoreDenvRefinement.lean=]] | =DenvThreadState= | *4*: =same_denv_skip_preserves_cache_consistency=, =single_gate_merged_fudge_headroom=, =single_gate_no_abba_wait=, =fused_direct_handoff_fifo= |
 | [[file:lean/TransactionalExcUnwindLifoRefinement.lean][=TransactionalExcUnwindLifoRefinement.lean=]] | =ScopeState=, =CleanupEvent= | *5*: =escaping_eh_with_inner_dw_keeps_scope_live_during_after=, =escaping_eh_strict_lifo_dw_before_finally=, =after_abort_to_enclosing_prompt_succeeds=, =continuable_eh_never_unwinds_inner_dw=, (+1 more) |
 | [[file:lean/TwoPhaseWindingGuardAndGenFaultRefinement.lean][=TwoPhaseWindingGuardAndGenFaultRefinement.lean=]] | =GenState=, =ExcTarget= | *5*: =phase1_caller_after_raise_leaks_zero_mc_frames=, =phase1_caller_after_raise_transitions_gen_to_done=, =phase1_suspending_effect_preserves_gen_running=, =phase2_target_before_raise_routes_to_resumer_and_cleans_gen=, (+1 more) |
 | [[file:lean/UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean][=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=]] | =McFrame=, =CapGuardState=, =ForkJoinGuard=, =McFrameKind= | *5*: =mc_return_never_derefs_null_escape_k=, =tail_cap_escape_leaves_zero_stale_guard=, =tail_cap_continuable_return_restores_guard_and_liveness=, =fork_join_continuable_preserves_left_and_joins_right_once=, (+1 more) |

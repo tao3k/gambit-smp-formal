@@ -11,7 +11,15 @@
     "modern-design/concurrent-major/lean/ConcurrentMajorBackwardRefutation.lean",
     "modern-design/concurrent-major/cbmc/dual_bloom_satb_young_scan_card_pso.c",
     "modern-design/concurrent-major/cbmc/single_source_mature_bloom_satb_pso.c",
-    "modern-design/concurrent-major/quint/satb_watermark_fused_switch_ext.qnt"
+    "modern-design/concurrent-major/quint/satb_watermark_fused_switch_ext.qnt",
+    "modern-design/concurrent-major/lean/LongTermUnifiedRefinement.lean",
+    "modern-design/concurrent-major/lean/MajorRemarkChezQuiescenceRefinement.lean",
+    "modern-design/concurrent-major/lean/QuiescenceRootGuardFusedSwitchRefinement.lean",
+    "modern-design/concurrent-major/lean/SatbWatermarkFusedSwitchRefinement.lean",
+    "modern-design/concurrent-major/lean/ShardedQuiescenceRefinement.lean",
+    "modern-design/concurrent-major/cbmc/major_remark_chez_quiescence_pso.c",
+    "modern-design/concurrent-major/cbmc/satb_watermark_fused_switch_pso.c",
+    "modern-design/concurrent-major/cbmc/slice2_satb_major_pso.c"
   ],
   "scan_files": [
     "lib/_mem/concurrent-major.inc"

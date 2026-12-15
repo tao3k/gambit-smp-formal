@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_vm_registry_and_resize_transaction= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 26 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 14 asserts, 5 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 36 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 14 asserts, 5 negative mutant toggles)
 - *Production Sources*: =lib/_setup/vm-registry.inc=, =lib/_setup/global-state-and-vm.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/pstate-vmstate-setup.inc=, =lib/_setup/program-setup.inc=, =lib/_mem/object-scanning.inc=
 - *Tracked Entry Symbols*: =vm_registry_interrupt=, =vm_members_raise_interrupt=, =vm_members_close=, =vm_members_open=, =rollback_resize=, =___vm_resize_pstate=, =___setup_vmstate=, =___cleanup_vmstate=
 
@@ -33,26 +33,32 @@ stateDiagram-v2
 
 ** State Space & Algebraic Structures
 
+- *=VmRecord=* (=VmLifecycleClosureRefinement.lean=): =(generation : Nat, custody : VmCustody, retainedDebt : Nat, gcEpoch : Nat)=
+- *=TwoVmSystem=* (=VmLifecycleClosureRefinement.lean=): =(vmA : VmRecord, vmB : VmRecord)=
 - *=MemberGatePolicy=* (=VmRegistryBackwardRefutation.lean=): =(closeGateOnShrink : Bool, flushOnReopen : Bool)=
 - *=MemberGateState=* (=VmRegistryBackwardRefutation.lean=): =(gateClosed : Bool, readerActive : Bool, slotAlive : Bool, intrRaised : Bool, intrPending : Bool, intrDelivered : Bool, … (+3))=
 - *=GrowTxPolicy=* (=VmRegistryBackwardRefutation.lean=): =(parkChildBeforeCommit : Bool, cleanupOnRollback : Bool)=
 - *=GrowTxState=* (=VmRegistryBackwardRefutation.lean=): =(phase : GrowPhase, pstateInit : Bool, threadCreated : Bool, threadExited : Bool, launchState : LaunchState, enteredRunLoop : Bool, … (+2))=
 - *=MultiVmRegPolicy=* (=VmRegistryBackwardRefutation.lean=): =(drainRegistryReaders : Bool)=
 - *=MultiVmRegState=* (=VmRegistryBackwardRefutation.lean=): =(vm1Linked : Bool, vm1Alive : Bool, regWriterClosed : Bool, readerActive : Bool, signalPending : Bool, vm0Signaled : Bool, … (+1))=
+- *=RegistrySlot=* (=VmRegistryRefinement.lean=): =(incarnation : Nat, phase : SlotPhase, borrowers : Nat)=
 - *=VmResizeTxState=* (=VmRegistryResizeLaws.lean=): =(capacity : Nat, assigned : Nat, pending : Nat, resume : Nat, created : Nat, joined : Nat, … (+1))=
-- *=ProcessorShrinkActivity=* (=VmRegistryResizeLaws.lean=): =(hasCurrentThread : Bool, btqNonEmpty : Bool, toqNonEmpty : Bool, condvarWaiting : Bool, intrPending : Bool)=
-- *=IdleDeqState=* (=VmRegistryResizeLaws.lean=): =(linkedCount : Nat, idleCount : Nat)=
+- (+2 additional Lean state structures across local modules)
+- *=VmCustody=* (=VmLifecycleClosureRefinement.lean=): =healthy / unknownJoinQuarantined / reclaimed=
 - *=MemberGateAction=* (=VmRegistryBackwardRefutation.lean=): =readerBegin / readerDeliver / readerEnd / raiseWhenClosed / shrinkCloseGate / shrinkRetireSlot / shrinkReopenGate / observeQuiescent=
 - *=LaunchState=* (=VmRegistryBackwardRefutation.lean=): =parked / run / abort=
 - *=GrowPhase=* (=VmRegistryBackwardRefutation.lean=): =idle / preparing / aborted / committed=
 - *=GrowTxAction=* (=VmRegistryBackwardRefutation.lean=): =beginGrow / initPstate / createChildThread / childTryEnterRun / childExitOnAbort / failAndRollback / joinAndCleanup / commitAndRelease=
 - *=MultiVmRegAction=* (=VmRegistryBackwardRefutation.lean=): =readerBegin / readerDeliverEnd / signalParkClosed / vm1CloseRegistry / vm1UnlinkDestroyReopen=
+- *=SlotPhase=* (=VmRegistryRefinement.lean=): =empty / active / draining=
 - *=VmResizeAct=* (=VmRegistryResizeLaws.lean=): =reservePair / assignFromPending / createWorker / joinWorker / refundPending=
 - *Multi-Actor Quint State* (=multivm_signal_and_drain.qnt=): =(vmPhase, vmInRegistry, regWriterClosed, regReaders, regPendingSignal, signalReaderActive, signalDeliveredTo, drainYields, uafDestroyedVmFault, lostSignalForLiveVm0Fault)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=VmRegistryBackwardRefutation.lean=): =memberGatePredecessors_sound=, =memberGateBadStates_violate_safe=, =safe_member_gate_backward_exhausted=, =safe_member_gate_not_budget_exceeded=, =mutant_drop_member_gate_close_refuted=, =mutant_drop_dekker_flush_refuted=, =legal_shrink_dekker_corner_reachable=, =growTxPredecessors_sound=, (+11 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=VmLifecycleClosureRefinement.lean=* (4 theorems): =unknownJoin_blocks_reclaim=, =unknownJoin_retains_positive_debt=, =healthy_vmB_collects_despite_vmA_unknownJoin=, =stale_generation_reclaim_refused=.
+- *=VmRegistryRefinement.lean=* (6 theorems): =reclaim_refused_with_live_borrowers=, =reclaim_strictly_advances_incarnation=, =activate_strictly_advances_incarnation=, =stale_token_rejected_after_reclaim_and_reuse=, =tryBorrow_preserves_valid=, =reclaim_preserves_valid=.
 - *=VmRegistryResizeLaws.lean=* (7 theorems): =consume_pair_preserves_covered=, =free_headroom_covers_resume_budget=, =stack_subdivision_covers_fudge=, =unknown_outcome_forbids_refund=, =vm_resize_tx_authorized_trace_sound=, =retireable_implies_no_live_threads=, (+1 more).
 
 * Formal Verification Inventory
@@ -61,7 +67,9 @@ stateDiagram-v2
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/VmLifecycleClosureRefinement.lean][=VmLifecycleClosureRefinement.lean=]] | =VmRecord=, =TwoVmSystem=, =VmCustody= | *4*: =unknownJoin_blocks_reclaim=, =unknownJoin_retains_positive_debt=, =healthy_vmB_collects_despite_vmA_unknownJoin=, =stale_generation_reclaim_refused= |
 | [[file:lean/VmRegistryBackwardRefutation.lean][=VmRegistryBackwardRefutation.lean=]] | =MemberGatePolicy=, =MemberGateState=, =GrowTxPolicy=, =GrowTxState=, (+7 more) | *19*: =memberGatePredecessors_sound=, =memberGateBadStates_violate_safe=, =safe_member_gate_backward_exhausted=, =safe_member_gate_not_budget_exceeded=, (+15 more) =[BackwardSearch]= |
+| [[file:lean/VmRegistryRefinement.lean][=VmRegistryRefinement.lean=]] | =RegistrySlot=, =SlotPhase= | *6*: =reclaim_refused_with_live_borrowers=, =reclaim_strictly_advances_incarnation=, =activate_strictly_advances_incarnation=, =stale_token_rejected_after_reclaim_and_reuse=, (+2 more) |
 | [[file:lean/VmRegistryResizeLaws.lean][=VmRegistryResizeLaws.lean=]] | =VmResizeTxState=, =ProcessorShrinkActivity=, =IdleDeqState=, =VmResizeAct= | *7*: =consume_pair_preserves_covered=, =free_headroom_covers_resume_budget=, =stack_subdivision_covers_fudge=, =unknown_outcome_forbids_refund=, (+3 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
