@@ -67,6 +67,17 @@
       ]
     },
     {
+      "name": "p1b-no-raw-dup2-in-io-and-files",
+      "domain": "b1-reactor",
+      "extends": "c-runtime",
+      "roots": ["lib/_os_io", "lib/_os_files", "lib/_os_setup"],
+      "kind": "forbidPattern",
+      "pattern": " dup2 (",
+      "allowlist": [
+        "lib/_os_setup/posix-fd-and-stats.inc"
+      ]
+    },
+    {
       "domain": "port-io",
       "extends": "scm-runtime",
       "roots": ["lib/_io"],
