@@ -16,7 +16,14 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only concurrent_tables_and_queues_contracts --root ../..
 
 verify-mutants:
+    @just verify-cbmc-mutants
     ../../scripts/quint-runner.sh --verify --mutants --only concurrent_tables_and_queues_contracts --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/concurrent-tables-and-queues/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/concurrent-tables-and-queues/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

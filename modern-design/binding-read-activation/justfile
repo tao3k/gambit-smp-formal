@@ -19,4 +19,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only binding_activation_interleaving --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/binding-read-activation/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/binding-read-activation/quint --root ../..

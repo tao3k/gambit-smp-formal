@@ -18,4 +18,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only frame_activation_commit_interleaving --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/frame-activation-and-commit/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/frame-activation-and-commit/quint --root ../..

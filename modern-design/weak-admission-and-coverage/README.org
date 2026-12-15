@@ -22,7 +22,7 @@
 |---|---|---|
 | *Lean 4* | =WeakAdmissionCoverageLaws.lean=, =WeakTableOverflowAndSerialLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =weak_admission_coverage_interleaving.qnt=, =weak_table_overflow_and_serial.qnt=, =weak_table_overflow_and_serial_poo_ext.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+| *CBMC PSO* | =weak_table_multichunk_clear_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 
@@ -36,5 +36,7 @@
 #+begin_src bash
 just modern-design weak-admission-and-coverage verify
 just modern-design weak-admission-and-coverage verify-quint-loaded
+just modern-design weak-admission-and-coverage verify-cbmc
+just modern-design weak-admission-and-coverage verify-cbmc-mutants
 just modern-design weak-admission-and-coverage verify-mutants
 #+end_src

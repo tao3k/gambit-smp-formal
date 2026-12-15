@@ -27,28 +27,10 @@ verify-quint-apalache:
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only effect_handlers_contracts --root ../..
 
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
 verify-cbmc:
-    @echo "=== [POS] CBMC & PSO (modern-design/effect-handlers): 6 harnesses ==="
-    "{{CBMC}}" --unwind 7 cbmc/effect_handlers_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_inline_macros_direct_tail_guard_and_cap_fast_pso.c
-    "{{CBMC}}" --mm pso --unwind 16 cbmc/effect_tail_handler_dynamic_pop_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_return_clause_scope_multival_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/effect_tail_delegation_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/composable_effect_resume_dynwind_barrier_pso.c
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
 
 verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc MUTANT_DESTRUCTIVE_RECLAIM_ON_EFFECT_HANDLER -DMUTANT_DESTRUCTIVE_RECLAIM_ON_EFFECT_HANDLER --unwind 7 cbmc/effect_handlers_cbmc.c; \
-    check_cbmc MUTANT_TAIL_RESUME_SKIP_DENV_LOCAL_CHECK -DMUTANT_TAIL_RESUME_SKIP_DENV_LOCAL_CHECK --unwind 7 cbmc/effect_handlers_cbmc.c; \
-    check_cbmc MUTANT_TAIL_RESUME_SKIP_BREAK_CHECK -DMUTANT_TAIL_RESUME_SKIP_BREAK_CHECK --unwind 7 cbmc/effect_handlers_cbmc.c; \
-    check_cbmc MUTANT_TAIL_HANDLER_SKIP_DENV_RESTORE -DMUTANT_TAIL_HANDLER_SKIP_DENV_RESTORE --unwind 7 cbmc/effect_handlers_cbmc.c; \
-    check_cbmc MUTANT_TAIL_HANDLER_SKIP_CONTINUABLE_RESTORE -DMUTANT_TAIL_HANDLER_SKIP_CONTINUABLE_RESTORE --unwind 7 cbmc/effect_handlers_cbmc.c; \
-    check_cbmc MUTANT_SCOPED_HANDLER_OVERWRITE_CACHE -DMUTANT_SCOPED_HANDLER_OVERWRITE_CACHE --unwind 7 cbmc/effect_handlers_cbmc.c
-
-verify-mutants: verify-quint-mutants verify-cbmc-mutants
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

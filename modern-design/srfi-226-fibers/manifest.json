@@ -39,7 +39,8 @@
     "modern-design/srfi-226-fibers/quint/srfi226_p97_shadow_mark_stack.qnt",
     "modern-design/srfi-226-fibers/quint/srfi226_raw_call1cc_transactional_restore_smp.qnt",
     "modern-design/srfi-226-fibers/quint/srfi226_transactional_wind_and_oneshot_clear_smp.qnt",
-    "modern-design/srfi-226-fibers/quint/transactional_continuation_barrier_smp.qnt"
+    "modern-design/srfi-226-fibers/quint/transactional_continuation_barrier_smp.qnt",
+    "modern-design/srfi-226-fibers/lean/Srfi226BackwardRefutation.lean"
   ],
   "scan_files": [
     "lib/srfi/226/cont.scm",

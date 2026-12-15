@@ -12,10 +12,6 @@ default: verify
 
 verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (heterogeneous-parker-and-affinity): fiber_parker_inflight_wake_coalescing_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_parker_inflight_wake_coalescing_pso.c
-
 verify-lean:
     "{{LAKE}}" --dir ../.. build HeterogeneousSchedulingLaws
 
@@ -29,4 +25,11 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only dekker_parker_interleaving --root ../..
 
 verify-mutants:
+    @just verify-cbmc-mutants
     ../../scripts/quint-runner.sh --verify --mutants --only dekker_parker_interleaving --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

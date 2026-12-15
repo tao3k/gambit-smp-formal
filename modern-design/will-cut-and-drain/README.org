@@ -22,7 +22,7 @@
 |---|---|---|
 | *Lean 4* | =WillCutAndDrainLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =smp_migration_and_wills_refinement.qnt=, =will_cut_drain_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+| *CBMC PSO* | =will_cut_and_drain_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 
@@ -36,5 +36,7 @@
 #+begin_src bash
 just modern-design will-cut-and-drain verify
 just modern-design will-cut-and-drain verify-quint-loaded
+just modern-design will-cut-and-drain verify-cbmc
+just modern-design will-cut-and-drain verify-cbmc-mutants
 just modern-design will-cut-and-drain verify-mutants
 #+end_src

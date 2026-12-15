@@ -6,10 +6,6 @@ CBMC := env("CBMC", "cbmc")
 verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[GC-PACING-REFC-PASS] Packed generation barrier, pacing, phantom RSS & RefC verification succeeded."
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (gc-pacing-and-refc): amp4_refc_and_pacing_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/amp4_refc_and_pacing_pso.c
-
 verify-lean out_dir:
     @echo "--- Lean 4 (modern-design/gc-pacing-and-refc): GcPacingRefcAndPackedLocks ---"
     @mkdir -p "{{out_dir}}"
@@ -28,6 +24,13 @@ verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only gc_pacing_and_refc_contracts --root ../..
 
 verify-mutants: verify-quint-mutants
+    @just verify-cbmc-mutants
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/gc-pacing-and-refc/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/gc-pacing-and-refc/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

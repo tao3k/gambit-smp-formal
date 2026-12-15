@@ -7,7 +7,10 @@
     "modern-design/concurrent-major/cbmc/concurrent_major_satb_cbmc.c",
     "modern-design/concurrent-major/quint/major_remark_chez_quiescence_smp.qnt",
     "modern-design/concurrent-major/quint/quiescence_root_guard_and_fused_park_switch_smp.qnt",
-    "modern-design/concurrent-major/quint/satb_watermark_fused_direct_switch_smp.qnt"
+    "modern-design/concurrent-major/quint/satb_watermark_fused_direct_switch_smp.qnt",
+    "modern-design/concurrent-major/lean/ConcurrentMajorBackwardRefutation.lean",
+    "modern-design/concurrent-major/cbmc/dual_bloom_satb_young_scan_card_pso.c",
+    "modern-design/concurrent-major/cbmc/single_source_mature_bloom_satb_pso.c"
   ],
   "scan_files": [
     "lib/_mem/concurrent-major.inc"

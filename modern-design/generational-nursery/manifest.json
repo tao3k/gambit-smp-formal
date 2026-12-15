@@ -7,7 +7,8 @@
         "modern-design/generational-nursery/quint/gc_fromspace_reclaim.qnt",
         "modern-design/generational-nursery/quint/per_domain_rest_slab_and_io_check.qnt",
         "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
-        "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
+        "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c",
+        "modern-design/generational-nursery/lean/NurseryBarrierBackwardRefutation.lean"
       ],
       "scan_files": [
         "lib/_mem/local-nursery.inc"

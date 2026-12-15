@@ -25,23 +25,13 @@ verify-quint-tlc:
 verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only generational_nursery_contracts --root ../..
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Symbolic & PSO (generational-nursery): generational_nursery_cbmc + per_domain_rest_slab_and_io_check_pso ==="
-    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/generational_nursery_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 6 cbmc/per_domain_rest_slab_and_io_check_pso.c
-
-verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc MUTANT_NO_VISITED_ABORT -DMUTANT_NO_VISITED_ABORT --bounds-check --unwind 20 cbmc/generational_nursery_cbmc.c; \
-    check_cbmc MUTANT_REMSET_CAP_OVERFLOW -DMUTANT_REMSET_CAP_OVERFLOW --signed-overflow-check --unwind 20 cbmc/generational_nursery_cbmc.c
-
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only generational_nursery_contracts --root ../..
 
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

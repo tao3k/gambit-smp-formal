@@ -20,9 +20,9 @@
 
 | Engine | Local Artifacts | Responsibility |
 |---|---|---|
-| *Lean 4* | =ConcurrentMajorSatbAndHandshake.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Lean 4* | =ConcurrentMajorBackwardRefutation.lean=, =ConcurrentMajorSatbAndHandshake.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =concurrent_major_satb_contracts.qnt=, =concurrent_major_satb_cycle.qnt=, =major_remark_chez_quiescence_smp.qnt=, =quiescence_root_guard_and_fused_park_switch_smp.qnt=, =satb_watermark_fused_direct_switch_smp.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =concurrent_major_satb_cbmc.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+| *CBMC PSO* | =concurrent_major_satb_cbmc.c=, =dual_bloom_satb_young_scan_card_pso.c=, =single_source_mature_bloom_satb_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 

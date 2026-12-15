@@ -3,7 +3,8 @@
   "formal_artifacts": [
     "modern-design/ffi-roots-and-oldgen-reclaim/lean/OldGenPartitionAndReclaimLaws.lean",
     "modern-design/ffi-roots-and-oldgen-reclaim/quint/ffi_drain_and_scrub_interleaving.qnt",
-    "modern-design/ffi-roots-and-oldgen-reclaim/quint/gc_ffi_worker_domain_slot_oracle.qnt"
+    "modern-design/ffi-roots-and-oldgen-reclaim/quint/gc_ffi_worker_domain_slot_oracle.qnt",
+    "modern-design/ffi-roots-and-oldgen-reclaim/cbmc/direct_binding_and_ffi_park_pso.c"
   ],
   "scan_files": [
     "lib/_mem/rc-roots.inc",

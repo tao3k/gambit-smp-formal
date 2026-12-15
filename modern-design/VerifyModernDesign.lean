@@ -130,6 +130,11 @@ import FiberP104RegisterOnlyLeafParkProof
 import FiberP105UdpBufLeafParkProof
 import FiberP106CopyBidirZeroOfdProof
 import FiberP107Tcp4CtxStreamZeroOfdProof
+-- Next-phase BackwardSearch adversarial refutation & attack-trace synthesis
+import NurseryBarrierBackwardRefutation
+import ConcurrentMajorBackwardRefutation
+import Srfi226BackwardRefutation
+import WaiterKernelBackwardRefutation
 
 -- Common SMP protocols
 #print axioms Gambit.SmpFoundation.ticketlock_mutual_exclusion_and_fifo
@@ -692,3 +697,20 @@ import FiberP107Tcp4CtxStreamZeroOfdProof
 #print axioms FiberP106CopyBidirZeroOfd.copy_byte_conservation_step
 #print axioms FiberP107.t4ctx_prepublish_safety
 #print axioms FiberP107.t4ctx_anti_aba_monotonic
+-- Next-phase BackwardSearch adversarial refutations (0 sorryAx, 0 native_decide)
+#print axioms Gambit.ModernDesign.NurseryBarrierBackwardRefutation.nursery_hardened_no_bad_state
+#print axioms Gambit.ModernDesign.NurseryBarrierBackwardRefutation.nursery_skip_barrier_refuted
+#print axioms Gambit.ModernDesign.NurseryBarrierBackwardRefutation.nursery_ignore_ffi_pin_refuted
+#print axioms Gambit.ModernDesign.NurseryBarrierBackwardRefutation.nursery_unpromoted_share_refuted
+#print axioms Gambit.ModernDesign.ConcurrentMajorBackwardRefutation.major_hardened_no_bad_state
+#print axioms Gambit.ModernDesign.ConcurrentMajorBackwardRefutation.major_skip_satb_refuted
+#print axioms Gambit.ModernDesign.ConcurrentMajorBackwardRefutation.major_sweep_before_remark_refuted
+#print axioms Gambit.ModernDesign.ConcurrentMajorBackwardRefutation.major_remark_skip_drain_refuted
+#print axioms Gambit.ModernDesign.Srfi226BackwardRefutation.srfi226_hardened_no_bad_state
+#print axioms Gambit.ModernDesign.Srfi226BackwardRefutation.srfi226_double_resume_refuted
+#print axioms Gambit.ModernDesign.Srfi226BackwardRefutation.srfi226_cas_before_barrier_refuted
+#print axioms Gambit.ModernDesign.Srfi226BackwardRefutation.srfi226_reclaim_during_satb_refuted
+#print axioms Gambit.ModernDesign.WaiterKernelBackwardRefutation.waiter_hardened_no_bad_state
+#print axioms Gambit.ModernDesign.WaiterKernelBackwardRefutation.waiter_timeout_clobber_refuted
+#print axioms Gambit.ModernDesign.WaiterKernelBackwardRefutation.waiter_double_wake_refuted
+#print axioms Gambit.ModernDesign.WaiterKernelBackwardRefutation.waiter_wake_before_publish_refuted

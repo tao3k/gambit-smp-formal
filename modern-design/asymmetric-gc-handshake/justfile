@@ -7,18 +7,6 @@ default: verify
 
 verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (asymmetric-gc-handshake): slice2_interrupt_idle_dekker_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/slice2_interrupt_idle_dekker_pso.c
-    @echo "=== [POS] CBMC Weak-Memory PSO (asymmetric-gc-handshake): sync_futex_tree_dekker_pso ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/sync_futex_tree_dekker_pso.c
-    @echo "=== [NEG] CBMC Mutant Kill (MUTANT_DROP_DEKKER_FENCE) ==="
-    ! "{{CBMC}}" --mm pso --unwind 8 -DMUTANT_DROP_DEKKER_FENCE cbmc/sync_futex_tree_dekker_pso.c >/dev/null 2>&1
-    @echo "=== [NEG] CBMC Mutant Kill (MUTANT_SKIP_WAITER_COUNT) ==="
-    ! "{{CBMC}}" --mm pso --unwind 8 -DMUTANT_SKIP_WAITER_COUNT cbmc/sync_futex_tree_dekker_pso.c >/dev/null 2>&1
-    @echo "=== [NEG] CBMC Mutant Kill (MUTANT_PLAIN_GCHT_CLEAR) ==="
-    ! "{{CBMC}}" --mm pso --unwind 8 -DMUTANT_PLAIN_GCHT_CLEAR cbmc/sync_futex_tree_dekker_pso.c >/dev/null 2>&1
-
 verify-lean:
     "{{LAKE}}" --dir ../.. build AsymmetricHandshakeLaws
 
@@ -29,7 +17,14 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only asymmetric_handshake_interleaving --root ../..
 
 verify-mutants:
+    @just verify-cbmc-mutants
     ../../scripts/quint-runner.sh --verify --mutants --only asymmetric_handshake_interleaving --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/asymmetric-gc-handshake/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/asymmetric-gc-handshake/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

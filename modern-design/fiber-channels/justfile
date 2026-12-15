@@ -17,30 +17,10 @@ verify-lean out_dir:
 verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
+verify-mutants: verify-cbmc-mutants
+
 verify-cbmc:
-    @echo "=== [POS] CBMC & PSO (modern-design/fiber-channels): 8 harnesses ==="
-    "{{CBMC}}" --bounds-check --pointer-check --signed-overflow-check --unwind 16 cbmc/fiber_channels_dekker_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_spsc_channel_and_ticker_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_unbounded_channel_and_timed_await_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitfree_spsc_and_pool_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_waitfree_watch_broadcast_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_direct_exchange_and_ratelimit_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p108_ch4_broadcast_zero_ofd_pso.c
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
 
 verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc "fiber_channels MUTANT=1 (recycle mature fk)" -DMUTANT=1 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
-    check_cbmc "fiber_channels MUTANT=2 (skip stale mature flush)" -DMUTANT=2 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
-    check_cbmc "fiber_channels MUTANT=3 (skip SATB flush barrier)" -DMUTANT=3 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
-    check_cbmc "fiber_channels MUTANT=4 (skip dirty-card raw_k clear)" -DMUTANT=4 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
-    check_cbmc "fiber_channels MUTANT=5 (skip declined raw_k restore)" -DMUTANT=5 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c; \
-    check_cbmc "fiber_channels MUTANT=6 (skip LIFO nonempty wake)" -DMUTANT=6 --unwind 16 cbmc/fiber_channels_dekker_cbmc.c
-
-verify-mutants: verify-cbmc-mutants
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

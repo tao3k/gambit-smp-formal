@@ -51,7 +51,7 @@ verify-common:
 verify-official:
     @just official-gambit verify
 
-# Run Modern Design formal verification gate (common + 52 modular domains)
+# Run Modern Design formal verification gate (common + 53 modular domains)
 verify-modern-design:
     @just modern-design verify
 
@@ -64,7 +64,7 @@ verify-docs:
 verify-coverage official_src="" modern_src="":
     @echo "=== [GATE] Code-to-Model Entry-Point Completeness & Bypass Self-Test ==="
     {{PYTHON}} scripts/audit_entry_points.py --self-test --manifest official-gambit/manifests {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
-    {{PYTHON}} scripts/audit_entry_points.py --manifest modern-design {{ if modern_src != "" { "--gambit-src " + modern_src } else { "" } }}
+    "{{LAKE}}" exe gambit-manifest-verify --formal-root . --manifests-dir modern-design --min-domains 54 --schema-only
     {{PYTHON}} scripts/audit_smp_static_invariants.py --self-test {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
 
 # Run source-bound verbatim C CBMC verification, static invariant gates & live entry-point scan

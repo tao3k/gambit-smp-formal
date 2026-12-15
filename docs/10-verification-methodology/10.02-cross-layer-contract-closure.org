@@ -64,6 +64,25 @@ flowchart TD
    externally"=, ="TODO: verify"=, ="FIXME: verify"=) anywhere in
    =modern-design/**/*.{qnt,c}= fails closed.
 
+* Kernel-Verified BackwardSearch Attack Synthesis (9 Domains)
+
+In addition to forward invariants, =LeanPoo.Verification.BackwardSearch= proves
+exhaustiveness (=.exhausted=) on hardened protocols and synthesizes shortest
+concrete JSON =AttackTrace= counterexamples (=.refuted=) on real bug mutants in
+the Lean 4 kernel (=by decide=, zero =sorryAx=, zero =native_decide=):
+
+| Domain | Lean Module | Synthesized Mutant Counterexamples |
+|---|---|---|
+| =concurrency-substrate= | =ConcSubstrateBackwardRefutation.lean= | Lock-rank inversion, stale handle generation reuse, futex lost wake |
+| =asymmetric-gc-handshake= | =SyncBarrierBackwardRefutation.lean= | Missing Dekker barrier fence, straggler stall |
+| =io-reactor= | =ReactorBackwardRefutation.lean= | Stale FD generation reuse, NULL foreign device borrow dereference |
+| =vm-registry-and-resize-transaction= | =VmRegistryBackwardRefutation.lean= | Grow rollback leak, shrink drop of live still/RC/will lists |
+| =heterogeneous-parker-and-affinity= | =B3BackwardRefutation.lean= | Skipped epoch check, forgotten =idle_count= decrement, pinned steal, premature mask clear |
+| =generational-nursery= | =NurseryBarrierBackwardRefutation.lean= | Skipped mature-to-young write barrier, minor GC ignoring FFI pin, unpromoted cross-core share |
+| =concurrent-major= | =ConcurrentMajorBackwardRefutation.lean= | Overwrite skipping SATB enqueue, Immix sweep before remark, remark skipping SATB drain |
+| =srfi-226-fibers= | =Srfi226BackwardRefutation.lean= | Non-atomic one-shot double resume, CAS before continuation-barrier check, in-place reclaim during SATB |
+| =fiber-nurseries= | =WaiterKernelBackwardRefutation.lean= | Timeout clobbering woken state, non-atomic double wake, wake before value publication |
+
 * Mandatory Four-Gate Admission Standard for New Domains
 
 Before any next-phase runtime feature (GC, SRFI-226, fibers, async I/O) moves

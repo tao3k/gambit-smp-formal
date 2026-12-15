@@ -169,12 +169,16 @@ roots = [
   "GenerationalNurseryAndBarrier",
   "GuardPublication",
   "NativeScopeGate",
+  "NurseryBarrierBackwardRefutation",
 ]
 
 [[lean_lib]]
 name = "ConcurrentMajor"
 srcDir = "modern-design/concurrent-major/lean"
-roots = ["ConcurrentMajorSatbAndHandshake"]
+roots = [
+  "ConcurrentMajorSatbAndHandshake",
+  "ConcurrentMajorBackwardRefutation",
+]
 
 [[lean_lib]]
 name = "LxrImmix"
@@ -222,6 +226,7 @@ roots = [
   "Srfi226BarrierFullExtentAndOneshotPrecheckRefinement",
   "TransactionalContinuationBarrierRefinement",
   "Srfi226P97ShadowMarkStackProof",
+  "Srfi226BackwardRefutation",
 ]
 
 [[lean_lib]]
@@ -278,6 +283,7 @@ roots = [
   "FiberP101WaiterHarvestInboxFairnessProof",
   "FiberP102FanoutC1ParityInlineSemProof",
   "FiberP103HighFanoutInboxWakeProof",
+  "WaiterKernelBackwardRefutation",
 ]
 
 [[lean_lib]]

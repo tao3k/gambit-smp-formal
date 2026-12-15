@@ -4,7 +4,8 @@
     "modern-design/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean",
     "modern-design/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt",
     "modern-design/continuation-restore-and-guards/lean/ContinuationSegments.lean",
-    "modern-design/continuation-restore-and-guards/quint/continuation_segments.qnt"
+    "modern-design/continuation-restore-and-guards/quint/continuation_segments.qnt",
+    "modern-design/continuation-restore-and-guards/cbmc/chunk_restore_tail_marks_pso.c"
   ],
   "scan_files": [
     "lib/_mem/continuation-roots.inc",

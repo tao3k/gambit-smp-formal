@@ -50,7 +50,8 @@
     "modern-design/fiber-nurseries/quint/fiber_sharded_timer_and_timed_sem_smp.qnt",
     "modern-design/fiber-nurseries/quint/fiber_unified_waiter_kernel_smp.qnt",
     "modern-design/fiber-nurseries/quint/fiber_waitbit_once_and_fast_select_smp.qnt",
-    "modern-design/fiber-nurseries/quint/fiber_waitbit_sem_rwlock_and_lazytask_smp.qnt"
+    "modern-design/fiber-nurseries/quint/fiber_waitbit_sem_rwlock_and_lazytask_smp.qnt",
+    "modern-design/fiber-nurseries/lean/WaiterKernelBackwardRefutation.lean"
   ],
   "scan_files": [
     "lib/gambit/fiber/nursery.scm",

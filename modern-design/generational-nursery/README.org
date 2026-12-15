@@ -15,9 +15,9 @@
 
 | Engine | Local Artifacts | Responsibility |
 |---|---|---|
-| *Lean 4* | =GenerationalNurseryAndBarrier.lean=, =GuardPublication.lean=, =NativeScopeGate.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
-| *Quint* | =gc_fromspace_reclaim.qnt=, =generational_nursery_contracts.qnt=, =native_scope_gate.qnt=, =per_domain_rest_slab_and_io_check.qnt=, =rc_freeze_publication.qnt=, =shared_heap_cut.qnt=, =smp_rest_nursery_refill.qnt=, =smp_spawn_and_rest_fastpath.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =generational_nursery_cbmc.c=, =per_domain_rest_slab_and_io_check_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+| *Lean 4* | =GenerationalNurseryAndBarrier.lean=, =GuardPublication.lean=, =NativeScopeGate.lean=, =NurseryBarrierBackwardRefutation.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =gc_fromspace_reclaim.qnt=, =generational_nursery_contracts.qnt=, =native_scope_gate.qnt=, =per_domain_rest_slab_and_io_check.qnt=, =rc_freeze_publication.qnt=, =shared_heap_cut.qnt= (+2 more) | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =generational_nursery_cbmc.c=, =per_domain_rest_slab_and_io_check_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 

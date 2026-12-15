@@ -490,7 +490,7 @@ def load_manifest(path: Path) -> Dict:
     if path.is_file():
         files = [path]
     elif path.is_dir():
-        direct = sorted(p for p in path.glob("*.json") if p.is_file())
+        direct = sorted(p for p in path.glob("*.json") if p.is_file() and not p.name.startswith("_"))
         nested = sorted(p for p in path.glob("*/manifest.json") if p.is_file())
         files = direct + nested
         if not files:

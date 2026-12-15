@@ -6,12 +6,6 @@ CBMC := env("CBMC", "cbmc")
 verify: verify-lean verify-quint-loaded verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
     @echo "[PARALLEL-FUTURES-PASS] Parallel futures & pool shutdown domain verified."
 
-verify-cbmc:
-    @echo "=== [POS] CBMC PSO (modern-design/parallel-futures): 3 harnesses ==="
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/future_barrier_pool_dekker_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/parallel_future_cycle_unwind_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/parallel_future_satb_shutdown_pso.c
-
 verify-lean:
     @echo "--- Lean 4 (modern-design/parallel-futures): ParallelFuturesAndPoolShutdown ---"
     "{{LAKE}}" --dir ../.. build ParallelFutures
@@ -29,3 +23,10 @@ verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only parallel_futures_contracts --root ../..
 
 verify-mutants: verify-quint-mutants
+    @just verify-cbmc-mutants
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

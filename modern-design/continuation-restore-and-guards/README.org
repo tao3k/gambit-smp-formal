@@ -22,7 +22,7 @@
 |---|---|---|
 | *Lean 4* | =ContinuationRestoreGuardsLaws.lean=, =ContinuationSegments.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =continuation_restore_guards_interleaving.qnt=, =continuation_segments.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+| *CBMC PSO* | =chunk_restore_tail_marks_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 
@@ -37,5 +37,7 @@
 just modern-design continuation-restore-and-guards verify
 just modern-design continuation-restore-and-guards verify-lean
 just modern-design continuation-restore-and-guards verify-quint-loaded
+just modern-design continuation-restore-and-guards verify-cbmc
+just modern-design continuation-restore-and-guards verify-cbmc-mutants
 just modern-design continuation-restore-and-guards verify-mutants
 #+end_src

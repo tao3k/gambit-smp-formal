@@ -22,7 +22,7 @@
 |---|---|---|
 | *Lean 4* | =ConcurrentQueuesAndWeakTables.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =concurrent_tables_and_queues_contracts.qnt=, =multicore_memory_challenge.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | =scheme_smp_unification_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+| *CBMC PSO* | =concurrent_lfq_wsdeque_table_pso.c=, =scheme_smp_unification_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 
@@ -37,5 +37,7 @@
 just modern-design concurrent-tables-and-queues verify
 just modern-design concurrent-tables-and-queues verify-lean
 just modern-design concurrent-tables-and-queues verify-quint-loaded
+just modern-design concurrent-tables-and-queues verify-cbmc
+just modern-design concurrent-tables-and-queues verify-cbmc-mutants
 just modern-design concurrent-tables-and-queues verify-mutants
 #+end_src

@@ -18,4 +18,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only rc_storage_grace_interleaving --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/rc-storage-and-grace/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/rc-storage-and-grace/quint --root ../..

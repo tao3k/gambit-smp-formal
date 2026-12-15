@@ -18,29 +18,17 @@ verify-lean out_dir="":
       "{{LEAN}}" lean/FiberWaiterAndOneshotContinuations.lean; \
     fi
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Symbolic & PSO (srfi-226-fibers): 16 harnesses ==="
-    "{{CBMC}}" --bounds-check --signed-overflow-check cbmc/srfi226_oneshot_reclaim_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_redblue_shadow_stack_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/call_in_continuation_resume_throw_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/denv_rebase_oneshot_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/mc_prefix_rebase_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_barrier_oneshot_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_marks_dynamic_unwind_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_noncomp_barrier_graft_carrier_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_raw_call1cc_restore_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_transactional_wind_oneshot_clear_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/transactional_continuation_barrier_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_direct_prompt_return_call_in_fast_and_inline_frame_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_direct_scoped_marks_barriers_and_fast_first_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_scoped_prompt_denv_and_inplace_rewind_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c
-    "{{CBMC}}" --mm pso --object-bits 12 --unwind 20 cbmc/srfi226_p97_shadow_mark_stack_pso.c
-
 verify-mutants:
+    @just verify-cbmc-mutants
     @for m in 1 2 3 4 5 6; do \
       echo "=== [NEG] CBMC mutant: srfi226 MUTANT=$m ==="; \
       if "{{CBMC}}" "-DMUTANT=$m" cbmc/srfi226_oneshot_reclaim_cbmc.c >/dev/null 2>&1; then \
         echo "FAIL: srfi226 MUTANT=$m escaped!"; exit 1; \
       else echo "PASS [NEG-CAUGHT]: srfi226 MUTANT=$m"; fi; \
     done
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

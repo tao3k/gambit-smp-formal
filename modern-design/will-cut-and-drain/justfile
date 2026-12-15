@@ -12,4 +12,11 @@ verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only will_cut_drain_interleaving --root ../..
 
 verify-mutants:
+    @just verify-cbmc-mutants
     ../../scripts/quint-runner.sh --verify --mutants --only will_cut_drain_interleaving --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

@@ -12,4 +12,4 @@ verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only runtime_tls_image_interleaving --root ../..
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/runtime-tls-and-image-enrollment/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/runtime-tls-and-image-enrollment/quint --root ../..

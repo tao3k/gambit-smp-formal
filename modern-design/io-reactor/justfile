@@ -24,34 +24,13 @@ verify-quint-tlc:
 verify-quint-apalache:
     ../../scripts/quint-runner.sh --verify --apalache --only evented_io_reactor_park_contracts --root ../..
 
-verify-cbmc:
-    @echo "=== [POS] CBMC Weak-Memory PSO (io-reactor): 11 harnesses ==="
-    "{{CBMC}}" --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=1 --bounds-check --signed-overflow-check --unsigned-overflow-check --unwind 20 cbmc/evented_io_reactor_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_sharded_io_reactor_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/device_borrow_release_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_async_io_reactor_and_blocking_pool_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_coop_inband_io_reactor_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_edge_io_select_channel_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_persistent_rt_and_c_dekker_io_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p104_register_only_leaf_park_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p105_udp_buf_leaf_park_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p106_copy_bidir_zero_ofd_pso.c
-    "{{CBMC}}" --mm pso --unwind 8 cbmc/fiber_p107_tcp4_ctx_stream_zero_ofd_pso.c
-
 verify-quint-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only evented_io_reactor_park_contracts --root ../..
 
-verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc USE_FD_GEN_CHECK=0 --mm pso -DUSE_FD_GEN_CHECK=0 -DUSE_FULL_SYNC_ABORT=1 --unwind 20 cbmc/evented_io_reactor_cbmc.c; \
-    check_cbmc USE_FULL_SYNC_ABORT=0 --mm pso -DUSE_FD_GEN_CHECK=1 -DUSE_FULL_SYNC_ABORT=0 --unwind 20 cbmc/evented_io_reactor_cbmc.c; \
-    check_cbmc MUTANT_RAW_FOREIGN_PTR_DEREF --mm pso -DMUTANT_RAW_FOREIGN_PTR_DEREF --unwind 8 cbmc/device_borrow_release_pso.c; \
-    check_cbmc MUTANT_DROP_SIGCHLD_DEKKER_FENCE --mm pso -DMUTANT_DROP_SIGCHLD_DEKKER_FENCE --unwind 8 cbmc/device_borrow_release_pso.c
-
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

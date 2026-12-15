@@ -17,21 +17,10 @@ verify-lean out_dir:
 verify-lean-standalone:
     @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
 
+verify-mutants: verify-cbmc-mutants
+
 verify-cbmc:
-    @echo "=== [POS] CBMC PSO (modern-design/adaptive-heap-scaling): adaptive_heap_scaling_cbmc + modern_gc_amplification_pso ==="
-    "{{CBMC}}" --mm pso --unwind 18 cbmc/adaptive_heap_scaling_cbmc.c
-    "{{CBMC}}" --mm pso --unwind 6 cbmc/modern_gc_amplification_pso.c
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
 
 verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC PSO mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc MUTANT_UNLOCKED_MAILBOX_EMPTY_CHECK -DUSE_MUTEX_GUARD=0 --mm pso --unwind 18 cbmc/adaptive_heap_scaling_cbmc.c; \
-    check_cbmc MUTANT_SKIP_LOWER_BOUND -DMUTANT_SKIP_LOWER_BOUND=1 --mm pso --unwind 18 cbmc/adaptive_heap_scaling_cbmc.c; \
-    check_cbmc MUTANT_SKIP_THRASH_FIRE -DMUTANT_SKIP_THRASH_FIRE=1 --mm pso --unwind 18 cbmc/adaptive_heap_scaling_cbmc.c
-
-verify-mutants: verify-cbmc-mutants
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

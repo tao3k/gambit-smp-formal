@@ -38,4 +38,4 @@ verify-cbmc-mutants:
 verify-mutants: verify-quint-mutants verify-cbmc-mutants
 
 verify-quint-loaded:
-    cd ../.. && lake exe quint-emit --load --fast --scan modern-design/lxr-immix/quint --root .
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/lxr-immix/quint --root ../..

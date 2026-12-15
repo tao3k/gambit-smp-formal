@@ -22,7 +22,7 @@
 |---|---|---|
 | *Lean 4* | =OldGenPartitionAndReclaimLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
 | *Quint* | =ffi_drain_and_scrub_interleaving.qnt=, =gc_ffi_worker_domain_slot_oracle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
-| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+| *CBMC PSO* | =direct_binding_and_ffi_park_pso.c= | Relaxed weak-memory PSO store-buffer verification and negative mutant kills |
 
 * Code & Cross-Layer Binding
 
@@ -37,5 +37,7 @@
 just modern-design ffi-roots-and-oldgen-reclaim verify
 just modern-design ffi-roots-and-oldgen-reclaim verify-lean
 just modern-design ffi-roots-and-oldgen-reclaim verify-quint-loaded
+just modern-design ffi-roots-and-oldgen-reclaim verify-cbmc
+just modern-design ffi-roots-and-oldgen-reclaim verify-cbmc-mutants
 just modern-design ffi-roots-and-oldgen-reclaim verify-mutants
 #+end_src
