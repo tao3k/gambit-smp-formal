@@ -1,0 +1,32 @@
+{
+  "name": "b1-process-reap-custody",
+  "extends": "gambit-scheme-smp",
+  "domain": "io-reactor",
+  "main": "smp_process_reap_custody",
+  "scmTest": "09-io/smp_reactor_high_fd_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_os_io/process-spawn.inc",
+    "${self.gambitRoot}/lib/_os_io/process-streams.inc",
+    "${self.gambitRoot}/lib/_os_io/select-reactor.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-process-reap-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-orphan-queue-custody",
+      "predicate": "orphanQueue.size() > 0",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 500,
+      "maxSteps": 16,
+      "tier": "blocking"
+    }
+  ]
+}

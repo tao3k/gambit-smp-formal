@@ -3,6 +3,12 @@ import ManifestCodeSubject
 import LeanPoo.Verification.AdaptiveProfile
 import LeanPoo.Verification.AdversarialSearch
 import LeanPoo.Verification.ConformanceModel
+import LeanPoo.Verification.ManifestProto
+import ConcSubstrateBackwardRefutation
+import SyncBarrierBackwardRefutation
+import ReactorBackwardRefutation
+import VmRegistryBackwardRefutation
+import B3BackwardRefutation
 
 /-!
   Dedicated Modern-Design Real-Code Governance & Declarative Command-Adapter Bridge
@@ -261,5 +267,64 @@ theorem modern_deep_hunt_cache_isolated_from_balanced :
 #guard (resolveRefutationProfile modernAdaptiveProfiles "balanced").toOption == some RefutationProfile.balanced
 #guard (resolveRefutationProfile modernAdaptiveProfiles "aggressive").toOption == some RefutationProfile.aggressive
 #guard (resolveRefutationProfile modernAdaptiveProfiles "unknown-profile").isOk == false
+
+/-! ## 4. POO Prototype Manifest (`ManifestProto`), `--target` Fail-Closed, & Unified B1+B2+B3 BackwardSearch (`LeanPoo d505a01`) -/
+
+/-- Unknown `--target` names always fail closed under `LeanPoo.Verification.selectTargetsByNames`. -/
+theorem modern_target_filter_rejects_unknown
+    (entries : List RefuteSuiteEntry) (badTarget : String)
+    (hAbsent : (entries.map RefuteSuiteEntry.name).contains badTarget = false) :
+    (selectTargetsByNames RefuteSuiteEntry.name [badTarget] entries).isOk = false :=
+  selectTargetsByNames_rejects_unknown RefuteSuiteEntry.name [badTarget] entries badTarget
+    (by simp) hAbsent
+
+/-- Empty custom `step` action names in `adversarialGoals` fail closed. -/
+theorem modern_adversarial_goal_rejects_empty_step (g : AdversarialGoalSpec)
+    (hEmpty : g.step = some "") : g.valid = false :=
+  adversarialGoal_valid_rejects_empty_step g hEmpty
+
+/-- Unified C4 (Futex/Work-Parker) + C5 (Sync Barrier/GCHT) + B1 (I/O Reactor) +
+B2 (VM Registry/Resize) + B3 (Epoch Parker + Work-Stealing) kernel-proved
+`BackwardSearch` refutation theorem: all 22 probes (7 hardened exhaustive proofs +
+15 mutant counterexample syntheses) across every landed Route-2 concurrency layer,
+with 0 `sorryAx` and 0 `native_decide`. -/
+theorem modern_all_c4_to_b3_backward_refutations_verified :
+    (match Gambit.ModernDesign.ConcSubstrateBackwardRefutation.c4HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ConcSubstrateBackwardRefutation.c4DropDekkerResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.ConcSubstrateBackwardRefutation.c4DropContendedWakeResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.SyncBarrierBackwardRefutation.c5HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.SyncBarrierBackwardRefutation.c5SkipWaiterBitResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.SyncBarrierBackwardRefutation.c5PlainGchtClearResult with | .refuted _ => true | _ => false) = true ∧
+    (GambitModern.IoReactor.BackwardRefutation.reactorBackwardProbes "bundle:modern-c8-io-reactor-v1").all
+      (ProbeObservation.satisfied "bundle:modern-c8-io-reactor-v1") = true ∧
+    (GambitModern.VmRegistryResize.BackwardRefutation.vmRegistryBackwardProbes "bundle:modern-c9-vm-registry-v1").all
+      (ProbeObservation.satisfied "bundle:modern-c9-vm-registry-v1") = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3ShrinkDriftMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3MaskMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3PinnedStealMutantResult with | .refuted _ => true | _ => false) = true := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_,
+          GambitModern.IoReactor.BackwardRefutation.reactorBackwardProbes_all_satisfied,
+          GambitModern.VmRegistryResize.BackwardRefutation.vmRegistryBackwardProbes_all_satisfied,
+          ?_, ?_, ?_, ?_, ?_⟩
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+#guard (parseRefuteSuiteManifestProtoE (
+  "{\"targetTemplates\":{\"base\":{\"kind\":\"native-test\",\"implCmd\":\"/bin/sh\"}}," ++
+  "\"targets\":[{\"name\":\"t1\",\"extends\":\"base\",\"spec\":\"s.qnt\",\"sources\":[\"a.c\"],\"implArgs\":[\"-c\",\"true\"],\"adversarialGoals\":[{\"name\":\"g1\",\"predicate\":\"inv\",\"mode\":\"refute\",\"step\":\"step\"}]}]}")).isOk == true
+#guard (parseRefuteSuiteManifestProtoE (
+  "{\"targetTemplates\":{\"a\":{\"extends\":\"b\"},\"b\":{\"extends\":\"a\"}}," ++
+  "\"targets\":[{\"name\":\"t1\",\"extends\":\"a\",\"spec\":\"s.qnt\",\"sources\":[\"a.c\"],\"implCmd\":\"/bin/sh\",\"implArgs\":[]}]}")).isOk == false
 
 end Gambit.ModernDesign.CodeBoundGovernance

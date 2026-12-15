@@ -1,0 +1,32 @@
+{
+  "name": "b2-vm-registry",
+  "extends": "gambit-c-conc",
+  "domain": "vm-registry-and-resize-transaction",
+  "main": "vm_registry",
+  "concTest": "test_vm_registry_resize",
+  "sources": [
+    "${self.gambitRoot}/lib/_setup/vm-registry.inc",
+    "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc",
+    "${self.gambitRoot}/lib/_setup/program-setup.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-vm-registry-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-drained-primary",
+      "predicate": "s.drained",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    }
+  ]
+}

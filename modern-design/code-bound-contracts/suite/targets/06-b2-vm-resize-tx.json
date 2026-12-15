@@ -1,0 +1,42 @@
+{
+  "name": "b2-vm-resize-tx",
+  "extends": "gambit-scheme-smp",
+  "domain": "vm-registry-and-resize-transaction",
+  "main": "vm_resize_transaction",
+  "scmTest": "06-thread/smp_vm_resize_and_barrier.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_setup/vm-registry.inc",
+    "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc",
+    "${self.gambitRoot}/lib/_setup/pstate-vmstate-setup.inc",
+    "${self.gambitRoot}/lib/_mem/object-scanning.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-vm-resize-tx-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 18,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-abort-rollback-phase",
+      "predicate": "s.phase == \"abort\"",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 500,
+      "maxSteps": 18,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-retire-shrink-phase",
+      "predicate": "s.phase == \"retire\"",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 600,
+      "maxSteps": 20,
+      "tier": "blocking"
+    }
+  ]
+}

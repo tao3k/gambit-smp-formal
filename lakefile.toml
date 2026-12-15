@@ -17,7 +17,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "24a4f8dd9b807def96ed137f725c62287f236b5f"
+rev = "d505a01e7ea1888e9a24a8c5c34deb0ec5dd86f9"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -266,7 +266,7 @@ roots = ["SnapshotAndCapabilityLaws"]
 [[lean_lib]]
 name = "AsymmetricHandshakeLaws"
 srcDir = "modern-design/asymmetric-gc-handshake/lean"
-roots = ["AsymmetricHandshakeLaws"]
+roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation"]
 
 [[lean_lib]]
 name = "BindingActivationLaws"
@@ -449,4 +449,4 @@ roots = ["PooAdversarialMixins"]
 [[lean_lib]]
 name = "ConcurrencySubstrateLaws"
 srcDir = "modern-design/concurrency-substrate/lean"
-roots = ["ConcurrencySubstrateLaws"]
+roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation"]

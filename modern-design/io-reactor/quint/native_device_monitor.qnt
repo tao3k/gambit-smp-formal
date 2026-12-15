@@ -12,7 +12,7 @@ module native_device_monitor {
   action exit=all{s.owner==1,s.depth>0,
     s'=if(s.depth==1){...s,owner:0,depth:0}else{...s,depth:s.depth-1}}
   action spawn=all{s.owner==1,not(s.registered),s'={...s,allocated:true}}
-  action commit=all{s.owner==1,s.allocated,not(s.closed),
+  action commit=all{s.owner==1,s.allocated,not(s.closed),not(s.registered),not(s.cleaning),
     s'={...s,registered:true,linked:true}}
   action childExit=all{s.allocated,s'={...s,terminal:true}}
   action signal=s'={...s,pending:true}

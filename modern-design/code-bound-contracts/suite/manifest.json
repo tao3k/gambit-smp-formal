@@ -1,0 +1,62 @@
+{
+  "defaultProfile": "gambit-inner-loop",
+  "profiles": {
+    "gambit-inner-loop": {
+      "extends": "conservative",
+      "mutantsPerFile": 2,
+      "blockingMutantsPerFile": 2,
+      "traceScalePct": 50,
+      "goalSampleScalePct": 60,
+      "goalStepScalePct": 100,
+      "quintSimSamples": 600,
+      "quintMutantSamples": 150,
+      "includeExploratory": false,
+      "noisePolicy": "strict"
+    },
+    "gambit-deep-hunt": {
+      "extends": "aggressive",
+      "mutantsPerFile": 6,
+      "blockingMutantsPerFile": 3,
+      "traceScalePct": 150,
+      "goalSampleScalePct": 150,
+      "goalStepScalePct": 125,
+      "quintSimSamples": 4000,
+      "quintMutantSamples": 1000,
+      "includeExploratory": true,
+      "noisePolicy": "quarantine-exploratory"
+    }
+  },
+  "targetTemplates": {
+    "gambit-native-base": {
+      "kind": "native-test",
+      "formalRoot": "verification/gambit-smp-formal",
+      "gambitRoot": ".data/worktrees/gambit-modern-design",
+      "gambitBuild": ".cache/tasks/modern-design-c10-gcc-mtvm",
+      "spec": "${self.formalRoot}/modern-design/${self.domain}/quint/${self.main}.qnt",
+      "oracleFile": "${self.formalRoot}/modern-design/${self.domain}/manifest.json",
+      "maxSteps": 16
+    },
+    "gambit-c-conc": {
+      "extends": "gambit-native-base",
+      "overlay": {
+        "runInOverlay": true
+      },
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" \"${self.gambitRoot}/tests/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
+      ]
+    },
+    "gambit-scheme-smp": {
+      "extends": "gambit-native-base",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "GAMBOPT=p4 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+      ]
+    }
+  },
+  "includes": [
+    "./targets"
+  ]
+}

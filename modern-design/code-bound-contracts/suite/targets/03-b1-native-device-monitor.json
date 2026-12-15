@@ -1,0 +1,43 @@
+{
+  "name": "b1-native-device-monitor",
+  "extends": "gambit-c-conc",
+  "domain": "io-reactor",
+  "main": "native_device_monitor",
+  "concTest": "test_device_borrow_io",
+  "sources": [
+    "${self.gambitRoot}/lib/_os_io/select-reactor.inc",
+    "${self.gambitRoot}/lib/_os_io/generic-devices.inc",
+    "${self.gambitRoot}/lib/_os_io/device-groups.inc",
+    "${self.gambitRoot}/lib/_os_io/device-open-core.inc",
+    "${self.gambitRoot}/lib/_os_io/device-select-loop.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-device-monitor-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-reaper-owner",
+      "predicate": "s.owner == 2",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-cleanup-phase",
+      "predicate": "s.cleaning",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 16,
+      "tier": "blocking"
+    }
+  ]
+}

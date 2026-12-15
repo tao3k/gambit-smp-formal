@@ -1,0 +1,32 @@
+{
+  "name": "c5-sync-barrier",
+  "extends": "gambit-c-conc",
+  "domain": "asymmetric-gc-handshake",
+  "main": "asymmetric_handshake_interleaving",
+  "concTest": "test_sync_rc_gcht",
+  "sources": [
+    "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc",
+    "${self.gambitRoot}/lib/_setup/pstate-vmstate-setup.inc",
+    "${self.gambitRoot}/lib/_mem/hash-tables.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-handshake-and-fwd-linearizable",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 14,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-published-forwarding",
+      "predicate": "fwd_state == 2",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 14,
+      "tier": "blocking"
+    }
+  ]
+}

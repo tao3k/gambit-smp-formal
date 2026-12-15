@@ -1,0 +1,42 @@
+{
+  "name": "c4-conc-substrate",
+  "extends": "gambit-c-conc",
+  "domain": "concurrency-substrate",
+  "main": "concurrency_substrate_interleaving",
+  "concTest": "test_conc_substrate",
+  "sources": [
+    "${self.gambitRoot}/lib/conc_primitives.h",
+    "${self.gambitRoot}/lib/_conc/futex.h",
+    "${self.gambitRoot}/lib/_conc/os_futex.h",
+    "${self.gambitRoot}/lib/_conc/prologue.h"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-no-uaf-aba-priority-zombie",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 14,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-gen-realloc-borrow",
+      "predicate": "slot_gen > 1 and slot_borrows > 0",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 14,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-priority-contention",
+      "predicate": "lo_holds_mutex and hi_waiting",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 400,
+      "maxSteps": 14,
+      "tier": "blocking"
+    }
+  ]
+}
