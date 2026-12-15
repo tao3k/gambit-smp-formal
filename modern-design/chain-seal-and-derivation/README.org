@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_chain_seal_and_derivation= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/heap-sections.inc=, =lib/_mem/movable-sections.inc=
 - *Tracked Entry Symbols*: =msection=, =section=
 
@@ -21,7 +21,7 @@
 
 - *=ChainSealState=* (=ChainSealDerivationLaws.lean=): =(chainLen : Nat, reserved : Bool, copyInit : Bool, deferredCount : Nat, publishedDeferred : Nat, publishedPrefix : Nat, … (+4))=
 - *=ChainSealAct=* (=ChainSealDerivationLaws.lean=): =reserve / initCopy / deferChunk / publishDeferred / publishPrefix / certifySuffix / sealTerminal / failCapacity / … (+1)=
-- *Multi-Actor Quint State* (=chain_seal_derivation_interleaving.qnt=): =(reserved, copy_init, deferred, pub_deferred, pub_prefix, suffix_cert, terminal_sealed, cap_failed, root_retagged)=
+- *Multi-Actor Quint State* (=captured_chain_seal.qnt=): =(s, h)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/captured_chain_seal.qnt][=captured_chain_seal.qnt=]] | 2: =s=, =h= | =initEmpty=, =reserve=, =initializeCopy=, =resolvePrevious=, (+31 more) | =safe=, =invSafe= |
 | [[file:quint/chain_seal_derivation_interleaving.qnt][=chain_seal_derivation_interleaving.qnt=]] | 9: =reserved=, =copy_init=, =deferred=, (+6 more) | =do_reserve=, =do_init_copy=, =do_defer_chunk=, =do_publish_deferred=, (+6 more) | =inv_suffix_drained=, =inv_terminal_consistent=, =inv_retag_requires_terminal=, =inv_bounds= · neg:3 |
+| [[file:quint/derivation_receipt_environment.qnt][=derivation_receipt_environment.qnt=]] | 1: =s= | =beginDerive=, =endDerive=, =reserveChild=, =publish=, (+10 more) | =safe=, =invSafe= |
+| [[file:quint/detachment_certificate.qnt][=detachment_certificate.qnt=]] | 1: =s= | =closeEntry=, =drainCallbacks=, =dropSchemeRefs=, =retireReturns=, (+13 more) | =valid=, =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design chain-seal-and-derivation verify
+just modern-design chain-seal-and-derivation verify-quint-loaded
 just modern-design chain-seal-and-derivation verify-mutants
 #+end_src

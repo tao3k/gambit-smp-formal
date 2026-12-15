@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_frame_cursor_and_roots= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (11 specs)
 - *Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/_mem/object-scanning.inc=
 - *Tracked Entry Symbols*: =mark_array=, =continuation=
 
@@ -40,10 +40,21 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/frame_cursor_roots_interleaving.qnt][=frame_cursor_roots_interleaving.qnt=]] | 4: =cursor_pos=, =scanned_roots=, =frame_sealed=, (+1 more) | =push_word=, =seal_frame=, =scan_one_root=, =finish_scan=, (+1 more) | =inv_cursor_bounds=, =inv_scan_sealed=, =invAll= · neg:3 |
+| [[file:quint/frame_roots.qnt][=frame_roots.qnt=]] | 1: =s= | =check=, =negativeInit=, =negativeStep=, =runInit=, (+5 more) | =safe=, =runSafe=, =invSafe= |
+| [[file:quint/manifest_scan_cut.qnt][=manifest_scan_cut.qnt=]] | 1: =s= | =freeze=, =scan0=, =scan1=, =scan2=, (+12 more) | =safe=, =invSafe= |
+| [[file:quint/rest_argument_cursor.qnt][=rest_argument_cursor.qnt=]] | — | =ordinaryArgumentHeldTest=, =keyRestArgumentHeldTest=, =restKeyArgumentHeldTest=, =taggedCallArgumentsTest=, (+3 more) | =run:ordinaryArgumentHeldTest=, =run:keyRestArgumentHeldTest=, =run:restKeyArgumentHeldTest= |
+| [[file:quint/rest_half_capacity.qnt][=rest_half_capacity.qnt=]] | — | =fullBatchFitsEmptyHalfTest=, =oneWordShortOfBatchRefusedTest=, =argumentLimitBelowHalfTest=, =shortCapacityPredicateOnlyTest=, (+1 more) | =run:fullBatchFitsEmptyHalfTest=, =run:oneWordShortOfBatchRefusedTest=, =run:argumentLimitBelowHalfTest= |
+| [[file:quint/rest_observation_scope.qnt][=rest_observation_scope.qnt=]] | — | =anotherCommandCannotFillMissingPremiseTest=, =anotherOwnerCannotSupplyRootReloadTest=, =anotherAttemptCannotSupplyDeliveryTest=, =timeoutOrLossCannotCompleteCutTest=, (+1 more) | =a= |
+| [[file:quint/rest_slot_repair.qnt][=rest_slot_repair.qnt=]] | — | =heapSlotRewrittenTest=, =immediateSlotStableTest=, =cursorUnchangedOnRefusalTest=, =keywordCursorUnchangedTest=, (+1 more) | =run:heapSlotRewrittenTest=, =run:immediateSlotStableTest=, =run:cursorUnchangedOnRefusalTest= |
+| [[file:quint/root_enumeration.qnt][=root_enumeration.qnt=]] | 1: =s= | =addDynamic=, =removeDynamic=, =beginWriter=, =finishWriter=, (+23 more) | =roleSafe=, =safe=, =invSafe= |
+| [[file:quint/root_producer_closure.qnt][=root_producer_closure.qnt=]] | 1: =s= | =scanRoots=, =forward=, =initializeCopy=, =publish=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/root_store_projection.qnt][=root_store_projection.qnt=]] | 1: =s= | =beginWriter=, =finishWriter=, =closeAdmission=, =freeze=, (+21 more) | =closedWriters=, =rawValid=, =safe=, =invSafe= |
+| [[file:quint/thread_thunk_root.qnt][=thread_thunk_root.qnt=]] | 1: =s= | =registerStartup=, =launch=, =launchUnknown=, =start=, (+7 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design frame-cursor-and-roots verify
+just modern-design frame-cursor-and-roots verify-quint-loaded
 just modern-design frame-cursor-and-roots verify-mutants
 #+end_src

@@ -3,7 +3,12 @@
   "domain": "modern_concurrency_substrate",
   "formal_artifacts": [
     "modern-design/concurrency-substrate/lean/ConcurrencySubstrateLaws.lean",
-    "modern-design/concurrency-substrate/quint/concurrency_substrate_interleaving.qnt"
+    "modern-design/concurrency-substrate/quint/concurrency_substrate_interleaving.qnt",
+    "modern-design/concurrency-substrate/quint/advantage_architecture.qnt",
+    "modern-design/concurrency-substrate/quint/axis1_convergence_contracts.qnt",
+    "modern-design/concurrency-substrate/quint/family6_spinlock_and_fastpath.qnt",
+    "modern-design/concurrency-substrate/quint/smp_dev_composition.qnt",
+    "modern-design/concurrency-substrate/quint/ticketlock_convoy_backoff.qnt"
   ],
   "scan_files": [
     "lib/_conc/prologue.h",

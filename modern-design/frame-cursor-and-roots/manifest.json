@@ -2,7 +2,17 @@
   "domain": "modern_frame_cursor_and_roots",
   "formal_artifacts": [
     "modern-design/frame-cursor-and-roots/lean/FrameCursorRootsLaws.lean",
-    "modern-design/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt"
+    "modern-design/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt",
+    "modern-design/frame-cursor-and-roots/quint/frame_roots.qnt",
+    "modern-design/frame-cursor-and-roots/quint/manifest_scan_cut.qnt",
+    "modern-design/frame-cursor-and-roots/quint/rest_argument_cursor.qnt",
+    "modern-design/frame-cursor-and-roots/quint/rest_half_capacity.qnt",
+    "modern-design/frame-cursor-and-roots/quint/rest_observation_scope.qnt",
+    "modern-design/frame-cursor-and-roots/quint/rest_slot_repair.qnt",
+    "modern-design/frame-cursor-and-roots/quint/root_enumeration.qnt",
+    "modern-design/frame-cursor-and-roots/quint/root_producer_closure.qnt",
+    "modern-design/frame-cursor-and-roots/quint/root_store_projection.qnt",
+    "modern-design/frame-cursor-and-roots/quint/thread_thunk_root.qnt"
   ],
   "scan_files": [
     "lib/_mem/continuation-roots.inc",

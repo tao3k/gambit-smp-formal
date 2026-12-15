@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_callback_producer_and_carry= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_setup/c-call-handler.inc=, =lib/_c_intf/sfun-entry.inc=
 - *Tracked Entry Symbols*: =c_call=, =sfun=
 
@@ -41,11 +41,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/callback_carry_closure.qnt][=callback_carry_closure.qnt=]] | 1: =s= | =beginLegal=, =beginInternalCarry=, =advanceFifo=, =allocateCandidate=, (+11 more) | =safe=, =invSafe= |
+| [[file:quint/callback_producer.qnt][=callback_producer.qnt=]] | 1: =s= | =closeRoots=, =dispatchChild=, =landingFirst=, =landingSecond=, (+13 more) | =safe=, =invSafe= |
 | [[file:quint/callback_producer_carry_interleaving.qnt][=callback_producer_carry_interleaving.qnt=]] | 6: =roots_open=, =pending_children=, =sealed=, (+3 more) | =dispatch_child=, =child_landed=, =close_roots=, =seal_producer=, (+4 more) | =inv_seal_requires_quiescent_children=, =inv_publish_requires_seal=, =inv_retire_requires_release_settlement=, =invAll= · neg:3 |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design callback-producer-and-carry verify
+just modern-design callback-producer-and-carry verify-quint-loaded
 just modern-design callback-producer-and-carry verify-mutants
 #+end_src

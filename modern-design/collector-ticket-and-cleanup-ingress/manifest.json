@@ -2,7 +2,10 @@
   "domain": "modern_collector_ticket_and_cleanup_ingress",
   "formal_artifacts": [
     "modern-design/collector-ticket-and-cleanup-ingress/lean/CollectorTicketCleanupIngressLaws.lean",
-    "modern-design/collector-ticket-and-cleanup-ingress/quint/collector_ticket_cleanup_ingress_interleaving.qnt"
+    "modern-design/collector-ticket-and-cleanup-ingress/quint/collector_ticket_cleanup_ingress_interleaving.qnt",
+    "modern-design/collector-ticket-and-cleanup-ingress/quint/cleanup_ingress.qnt",
+    "modern-design/collector-ticket-and-cleanup-ingress/quint/collector_ticket_claim.qnt",
+    "modern-design/collector-ticket-and-cleanup-ingress/quint/ticket_capability_retirement.qnt"
   ],
   "scan_files": [
     "lib/_mem/collection-round.inc",

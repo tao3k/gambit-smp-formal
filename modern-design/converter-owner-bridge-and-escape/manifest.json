@@ -2,7 +2,10 @@
   "domain": "modern_converter_owner_bridge_and_escape",
   "formal_artifacts": [
     "modern-design/converter-owner-bridge-and-escape/lean/ConverterOwnerBridgeLaws.lean",
-    "modern-design/converter-owner-bridge-and-escape/quint/converter_owner_bridge_interleaving.qnt"
+    "modern-design/converter-owner-bridge-and-escape/quint/converter_owner_bridge_interleaving.qnt",
+    "modern-design/converter-owner-bridge-and-escape/quint/gerbil_consumer_closure.qnt",
+    "modern-design/converter-owner-bridge-and-escape/quint/sfun_converter_use_closure.qnt",
+    "modern-design/converter-owner-bridge-and-escape/quint/sfun_owner_use_closure.qnt"
   ],
   "scan_files": [
     "lib/_c_intf/c-to-scm-foreign.inc",

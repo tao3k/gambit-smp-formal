@@ -10,7 +10,7 @@ CBMC := env_var_or_default("CBMC", "cbmc")
 
 default: verify
 
-verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+verify: verify-lean verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants verify-quint-loaded
 
 verify-lean:
     "{{LAKE}}" --dir ../.. build SnapshotAndCapabilityLaws
@@ -30,3 +30,6 @@ verify-cbmc:
 
 verify-cbmc-mutants:
     python3 ../../scripts/verify_cbmc_domain.py . --mode mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/multishot-replay-and-capabilities/quint --root ../..

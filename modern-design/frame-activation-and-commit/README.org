@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_frame_activation_and_commit= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 5 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (12 specs) · CBMC PSO (1 harness, 5 asserts, 1 negative mutant toggle)
 - *Production Sources*: =lib/_conc/kernel_rest.h=, =lib/_setup/rest-fast-hosts.inc=
 - *Tracked Entry Symbols*: =rest=, =frame=
 
@@ -50,6 +50,16 @@ flowchart LR
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/frame_activation_commit_interleaving.qnt][=frame_activation_commit_interleaving.qnt=]] | 8: =runtime_gate=, =gc_active=, =copy_ops=, (+5 more) | =enter_runtime=, =leave_runtime=, =allocate_copy=, =commit_split=, (+6 more) | =inv_runtime_gc_excl=, =inv_single_grant=, =inv_no_local_after_commit=, =inv_single_copy= · neg:3 |
+| [[file:quint/frame_chunk_coverage.qnt][=frame_chunk_coverage.qnt=]] | 1: =s= | =initializeA=, =initializeB=, =registerA=, =registerB=, (+10 more) | =safe=, =invSafe= |
+| [[file:quint/frame_contract.qnt][=frame_contract.qnt=]] | 1: =p= | =choose=, =check=, =normalBoundary=, =outlineBoundary=, (+4 more) | =safe=, =invSafe= |
+| [[file:quint/frame_publish_seal.qnt][=frame_publish_seal.qnt=]] | 1: =s= | =initLegacy=, =rollInitial=, =copyA=, =readyEarly=, (+13 more) | =safe=, =invSafe= |
+| [[file:quint/frame_seal_root_scope.qnt][=frame_seal_root_scope.qnt=]] | 1: =s= | =own=, =mutateLive=, =seal=, =beginRequest=, (+16 more) | =safe=, =invSafe= |
+| [[file:quint/frame_seal_start_retire.qnt][=frame_seal_start_retire.qnt=]] | 1: =s= | =capture=, =resumeLive=, =resumeDenied=, =closeWriters=, (+20 more) | =safe=, =invSafe= |
+| [[file:quint/future_frame_activation.qnt][=future_frame_activation.qnt=]] | 1: =s= | =reserve=, =allocate=, =enter=, =resolve=, (+32 more) | =safe=, =invSafe= |
+| [[file:quint/future_frame_commit.qnt][=future_frame_commit.qnt=]] | 1: =s= | =reserveSplit=, =childDone=, =closeLocal=, =allocateRootedCopy=, (+17 more) | =safe=, =invSafe= |
+| [[file:quint/map_frame_abi.qnt][=map_frame_abi.qnt=]] | 1: =s= | =capture=, =collect=, =reload=, =resume=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/rest_frame_publication.qnt][=rest_frame_publication.qnt=]] | 1: =a= | =spillRawBeforeService=, =expandUnpublishedDemand=, =heapRequest=, =alreadyFits=, (+26 more) | =safe= |
+| [[file:quint/stack_interval_authority.qnt][=stack_interval_authority.qnt=]] | 2: =ownedInterval=, =view= | =start=, =preserveOwned=, =validShortage=, =validGrant=, (+10 more) | =intervalSafe=, =safe=, =invSafe= |
 | [[file:quint/unified_framespec_authority.qnt][=unified_framespec_authority.qnt=]] | 1: =s= | =safeBindAndPublishModule=, =safeCaptureToMature=, =safeScrubAndAdvancePoint=, =safeMatureFrameSet=, (+9 more) | =safe=, =inv= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_allocation_ticket_and_capture= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/object-allocation.inc=, =lib/_mem/local-nursery.inc=
 - *Tracked Entry Symbols*: =alloc_scmobj=, =local_nursery=
 
@@ -39,11 +39,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/allocation_capture_guard.qnt][=allocation_capture_guard.qnt=]] | 1: =s= | =issue=, =metadataReject=, =maskReject=, =cancelBeforeMask=, (+22 more) | =safe=, =invSafe= |
 | [[file:quint/allocation_ticket_capture_interleaving.qnt][=allocation_ticket_capture_interleaving.qnt=]] | 4: =ticket_state=, =committed_in_index=, =private_free_count=, (+1 more) | =issue_ticket=, =capture_return=, =outcome_becomes_unknown_committed=, =outcome_becomes_unknown_absent=, (+7 more) | =inv_no_commit_and_private_free=, =inv_at_most_once_terminal=, =invAll= · neg:3 |
+| [[file:quint/allocation_ticket_handoff.qnt][=allocation_ticket_handoff.qnt=]] | 1: =s= | =issue=, =metadataExhausted=, =invoke=, =cancelBeforeInvoke=, (+15 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design allocation-ticket-and-capture verify
+just modern-design allocation-ticket-and-capture verify-quint-loaded
 just modern-design allocation-ticket-and-capture verify-mutants
 #+end_src

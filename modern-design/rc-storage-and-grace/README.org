@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_rc_storage_and_grace= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 4 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 4 asserts, 1 negative mutant toggle)
 - *Production Sources*: =lib/_mem/aligned-and-rc-allocation.inc=, =lib/_mem/still-and-object-allocation.inc=, =lib/_c_intf/scm-to-c-integers.inc=, =lib/_c_intf/c-to-scm-wide-strings.inc=
 - *Tracked Entry Symbols*: =___release_rc_dec=, =___still_obj_refcount_inc=
 
@@ -39,7 +39,12 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/rc_reader_grace.qnt][=rc_reader_grace.qnt=]] | 1: =s= | =enterLookup=, =claimLookup=, =failClaim=, =completeClaim=, (+13 more) | =safe=, =invSafe= |
+| [[file:quint/rc_root_release.qnt][=rc_root_release.qnt=]] | 1: =s= | =acquireBorrow=, =exportAlias=, =closeSource=, =dropOwner=, (+12 more) | =safe=, =invSafe= |
 | [[file:quint/rc_storage_grace_interleaving.qnt][=rc_storage_grace_interleaving.qnt=]] | 8: =admission_closed=, =active_descendants=, =cohort_drained=, (+5 more) | =spawn_desc=, =finish_desc=, =close_admission=, =confirm_drain=, (+9 more) | =inv_drain_exact=, =inv_unlink_quiescent=, =inv_retire_clean=, =invAll= · neg:3 |
+| [[file:quint/rc_storage_lifecycle.qnt][=rc_storage_lifecycle.qnt=]] | 1: =s= | =begin=, =beginZero=, =beginTooLarge=, =ticketFailure=, (+33 more) | =safe=, =invSafe= |
+| [[file:quint/reti_ofd_retirement.qnt][=reti_ofd_retirement.qnt=]] | 1: =s= | =capturePin=, =scanEnter=, =nativeEnter=, =inspectEnter=, (+7 more) | =safe=, =invSafe= |
+| [[file:quint/saved_result_retirement.qnt][=saved_result_retirement.qnt=]] | 1: =s= | =saveA=, =installB=, =beginRestore=, =reenterPublishC=, (+18 more) | =safe=, =invSafe= |
 | [[file:quint/still_and_rest_fastpath.qnt][=still_and_rest_fastpath.qnt=]] | 1: =s= | =safeMutateMatureStillPtr=, =safeEnterMinorMark=, =safeCasClaimYoungStill=, =safeFinishMinorAndSweepYoungStill=, (+11 more) | =noNonPtrDirty=, =safe=, =inv= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)

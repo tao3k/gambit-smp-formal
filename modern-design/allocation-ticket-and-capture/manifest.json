@@ -2,7 +2,9 @@
   "domain": "modern_allocation_ticket_and_capture",
   "formal_artifacts": [
     "modern-design/allocation-ticket-and-capture/lean/AllocationTicketCaptureLaws.lean",
-    "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt"
+    "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt",
+    "modern-design/allocation-ticket-and-capture/quint/allocation_capture_guard.qnt",
+    "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_handoff.qnt"
   ],
   "scan_files": [
     "lib/_mem/object-allocation.inc",

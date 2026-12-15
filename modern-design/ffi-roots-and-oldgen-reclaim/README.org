@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (7 specs) · CBMC PSO (1 harness, 12 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
 - *Tracked Entry Symbols*: =rc_head=, =still=
 
@@ -50,7 +50,12 @@ sequenceDiagram
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/ffi_drain_and_scrub_interleaving.qnt][=ffi_drain_and_scrub_interleaving.qnt=]] | 6: =phase=, =gc_active=, =w1_borrowed=, (+3 more) | =controller_begin_drain=, =controller_finish_drain=, =gc_enter_safepoint=, =gc_exit_safepoint=, (+7 more) | =inv_drain_excludes_gc=, =inv_closed_zero_borrows=, =inv_no_raw_f64_in_gc=, =invAll= · neg:3 |
+| [[file:quint/ffi_publication_cut.qnt][=ffi_publication_cut.qnt=]] | 1: =s= | =prepare=, =publish=, =admit=, =observe=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/ffi_root_admission.qnt][=ffi_root_admission.qnt=]] | 1: =s= | =registerGuard=, =acquireScope=, =publishRoots=, =collect=, (+17 more) | =safe=, =invSafe= |
+| [[file:quint/gc_ffi_worker_domain.qnt][=gc_ffi_worker_domain.qnt=]] | 1: =s= | =publishWorkerCensus=, =armWriteGroupDemand=, =retireDemandOnOverflowAndRaise=, =enterFfiAndPin=, (+14 more) | =safe=, =invSafe= |
 | [[file:quint/gc_ffi_worker_domain_slot_oracle.qnt][=gc_ffi_worker_domain_slot_oracle.qnt=]] | 1: =s= | =mutatorComputeUnboxedF64=, =compilerScrubDirtyUnboxed=, =enterFfiAndPin=, =acquireLock=, (+11 more) | =uniqueClaimantPerDomain=, =inv=, =safe= · neg:2 |
+| [[file:quint/pin_roster_lifecycle.qnt][=pin_roster_lifecycle.qnt=]] | 1: =s= | =register=, =loadHandle=, =publishPin=, =beginAccess=, (+15 more) | =safe=, =invSafe= |
+| [[file:quint/source_pin_handoff.qnt][=source_pin_handoff.qnt=]] | 1: =s= | =pinOuter=, =pinNested=, =closeSource=, =rejectLatePin=, (+34 more) | =safe=, =invSafe= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 

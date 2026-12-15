@@ -4,7 +4,17 @@
     "modern-design/frame-activation-and-commit/lean/FrameActivationCommitLaws.lean",
     "modern-design/frame-activation-and-commit/quint/frame_activation_commit_interleaving.qnt",
     "modern-design/frame-activation-and-commit/quint/unified_framespec_authority.qnt",
-    "modern-design/frame-activation-and-commit/cbmc/slice1_framespec_authority_pso.c"
+    "modern-design/frame-activation-and-commit/cbmc/slice1_framespec_authority_pso.c",
+    "modern-design/frame-activation-and-commit/quint/frame_chunk_coverage.qnt",
+    "modern-design/frame-activation-and-commit/quint/frame_contract.qnt",
+    "modern-design/frame-activation-and-commit/quint/frame_publish_seal.qnt",
+    "modern-design/frame-activation-and-commit/quint/frame_seal_root_scope.qnt",
+    "modern-design/frame-activation-and-commit/quint/frame_seal_start_retire.qnt",
+    "modern-design/frame-activation-and-commit/quint/future_frame_activation.qnt",
+    "modern-design/frame-activation-and-commit/quint/future_frame_commit.qnt",
+    "modern-design/frame-activation-and-commit/quint/map_frame_abi.qnt",
+    "modern-design/frame-activation-and-commit/quint/rest_frame_publication.qnt",
+    "modern-design/frame-activation-and-commit/quint/stack_interval_authority.qnt"
   ],
   "scan_files": [
     "lib/_conc/kernel_rest.h",

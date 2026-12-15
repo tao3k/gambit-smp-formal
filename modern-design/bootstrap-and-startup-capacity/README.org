@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_bootstrap_and_startup_capacity= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/startup-reservation.inc=, =lib/_setup/program-setup.inc=
 - *Tracked Entry Symbols*: =startup=, =setup=
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/bootstrap_cohort.qnt][=bootstrap_cohort.qnt=]] | 1: =s= | =qualifyHost=, =canonicalize=, =emit=, =buildTarget=, (+9 more) | =safe=, =invSafe= |
 | [[file:quint/bootstrap_startup_capacity_interleaving.qnt][=bootstrap_startup_capacity_interleaving.qnt=]] | 9: =covered=, =self_built=, =active=, (+6 more) | =cover_class=, =promote_self_built=, =stutter=, =add_capacity=, (+3 more) | =inv_self_built_coverage=, =inv_grant_capacity=, =inv_grant_known=, =invAll= · neg:3 |
+| [[file:quint/context_startup_capacity.qnt][=context_startup_capacity.qnt=]] | 1: =s= | =request=, =grant=, =initializeContext=, =check=, (+6 more) | =safe=, =invSafe= |
+| [[file:quint/startup_custody.qnt][=startup_custody.qnt=]] | 1: =s= | =reserveNext=, =publish=, =enterNative=, =enterScheme=, (+20 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design bootstrap-and-startup-capacity verify
+just modern-design bootstrap-and-startup-capacity verify-quint-loaded
 just modern-design bootstrap-and-startup-capacity verify-mutants
 #+end_src

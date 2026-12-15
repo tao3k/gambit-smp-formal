@@ -2,7 +2,9 @@
   "domain": "modern_callback_producer_and_carry",
   "formal_artifacts": [
     "modern-design/callback-producer-and-carry/lean/CallbackProducerCarryLaws.lean",
-    "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
+    "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt",
+    "modern-design/callback-producer-and-carry/quint/callback_carry_closure.qnt",
+    "modern-design/callback-producer-and-carry/quint/callback_producer.qnt"
   ],
   "scan_files": [
     "lib/_setup/c-call-handler.inc",

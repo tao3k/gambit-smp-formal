@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_exit_domain_drain_and_emission= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_setup/vm-lifecycle.inc=, =lib/_os_thread/thread-lifecycle.inc=
 - *Tracked Entry Symbols*: =vmstate=, =thread=
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/emission_pipe_refinement.qnt][=emission_pipe_refinement.qnt=]] | 1: =s= | =first=, =selectDebug=, =selectCustom=, =prmRemainder=, (+22 more) | =safe=, =invSafe= |
+| [[file:quint/exit_domain_drain.qnt][=exit_domain_drain.qnt=]] | 1: =s= | =seedRegistrationA=, =chooseDuplicatePair=, =reserveExternalB=, =beginDrain=, (+32 more) | =safe=, =invSafe= |
 | [[file:quint/exit_domain_drain_interleaving.qnt][=exit_domain_drain_interleaving.qnt=]] | 9: =phase=, =lookup_pins=, =unknown_active=, (+6 more) | =acquire_lookup_pin=, =release_lookup_pin=, =resolve_unknown_callback=, =finish_callback_drain=, (+4 more) | =inv_exit_domain_drain=, =invAll= · neg:3 |
+| [[file:quint/pipe_domain.qnt][=pipe_domain.qnt=]] | 1: =s= | =lock=, =unlock=, =write=, =read=, (+7 more) | =conservation=, =bounded=, =uniqueOwner=, =closedWake= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design exit-domain-drain-and-emission verify
+just modern-design exit-domain-drain-and-emission verify-quint-loaded
 just modern-design exit-domain-drain-and-emission verify-mutants
 #+end_src

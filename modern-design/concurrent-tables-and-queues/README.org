@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_concurrent_tables_and_queues= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 7 theorems) · Quint (2 specs) · CBMC PSO (2 harnesses, 27 asserts, 9 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 7 theorems) · Quint (3 specs) · CBMC PSO (2 harnesses, 27 asserts, 9 negative mutant toggles)
 - *Production Sources*: =lib/_mem/hash-tables.inc=, =lib/_mem/wills-and-weak-tables.inc=, =lib/_mem/gc-roots-and-marking.inc=, =lib/_system/tables-core-c.scm=, =lib/_system/serial-and-serialize.scm=, =lib/_kernel/interrupts-and-dynamic-env.scm=, =lib/_thread/smp-thread-start-join.scm=, =lib/_thread/smp-mutex.scm=
 - *Tracked Entry Symbols*: =___GCHASHTABLE_FLAGS=, =___gc_hash_table_rehash=, =##gc-hash-table-cursor-pin!=, =##btq-abandon-owned!=, =##force-out-of-line=
 
@@ -26,7 +26,7 @@
 - *=DeqResult=* (=ConcurrentQueuesAndWeakTables.lean=): =empty / retry / item=
 - *=WeakTableEffect=* (=ConcurrentQueuesAndWeakTables.lean=): =insertWithinCap / growCapacity / sweepDeadEntry=
 - *=ConcurrentDsKey=* (=ConcurrentQueuesAndWeakTables.lean=): =weakTable / sizeCounter=
-- *Multi-Actor Quint State* (=concurrent_tables_and_queues_contracts.qnt=): =(wtLive, wtCap, wtLostLive, dqTop, dqBot, dqSlotCollision, qHead, qTail, qNextLinked, qSpunLivelock)=
+- *Multi-Actor Quint State* (=concurrent_lfq_wsdeque_table_smp.qnt=): =(seg0_h, seg0_t, seg0_next_linked, seg1_items, lfq_livelocked, ws_top, ws_bot, ws_slot0, ws_slot1, thief_saw_cleared) (+6 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
@@ -44,6 +44,7 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/concurrent_lfq_wsdeque_table_smp.qnt][=concurrent_lfq_wsdeque_table_smp.qnt=]] | 16: =seg0_h=, =seg0_t=, =seg0_next_linked=, (+13 more) | =lfqProducerClaimsOverflow=, =lfqConsumerTryDeqAtBoundary=, =lfqProducerLinksAndEnq=, =wsOwnerPop=, (+7 more) | =inv_no_lfq_livelock=, =inv_no_thief_cleared_read=, =inv_table_size_nonneg=, =inv_table_conservation= |
 | [[file:quint/concurrent_tables_and_queues_contracts.qnt][=concurrent_tables_and_queues_contracts.qnt=]] | 10: =wtLive=, =wtCap=, =wtLostLive=, (+7 more) | =wtInsert=, =stutter=, =dqOwnerPopAndThiefSteal=, =lfqAdvanceTail=, (+2 more) | =inv_wt_no_loss=, =inv_dq_no_collision=, =inv_lfq_no_livelock=, =invAll= · neg:3 |
 | [[file:quint/multicore_memory_challenge.qnt][=multicore_memory_challenge.qnt=]] | 1: =s= | =workerStartGsc=, =workerTrimBeforeCc1=, =workerSpawnCc1=, =workerFinish=, (+7 more) | =stdlibDriverBounded=, =safe=, =inv= |
 

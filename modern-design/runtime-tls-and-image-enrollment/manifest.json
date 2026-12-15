@@ -3,7 +3,17 @@
   "formal_artifacts": [
     "modern-design/runtime-tls-and-image-enrollment/lean/RuntimeTlsImageLaws.lean",
     "modern-design/runtime-tls-and-image-enrollment/quint/runtime_tls_image_interleaving.qnt",
-    "modern-design/runtime-tls-and-image-enrollment/quint/smp_runtime_and_compiler_contracts.qnt"
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_runtime_and_compiler_contracts.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/image_membership_enrollment.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/primitive_header_binding.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/runtime_ownership.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/runtime_roles.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/runtime_tls_ready.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_interpreter_fast_path_guard.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_interpreter_rte_alias.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_interpreter_source_order.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_interpreter_stepper_race.qnt",
+    "modern-design/runtime-tls-and-image-enrollment/quint/smp_interpreter_tail_deopt.qnt"
   ],
   "scan_files": [
     "lib/_os_thread/affinity-pstate.inc",

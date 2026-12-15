@@ -2,7 +2,12 @@
   "domain": "modern_dedicated_copy_and_default_leases",
   "formal_artifacts": [
     "modern-design/dedicated-copy-and-default-leases/lean/DedicatedCopyLeasesLaws.lean",
-    "modern-design/dedicated-copy-and-default-leases/quint/dedicated_copy_leases_interleaving.qnt"
+    "modern-design/dedicated-copy-and-default-leases/quint/dedicated_copy_leases_interleaving.qnt",
+    "modern-design/dedicated-copy-and-default-leases/quint/dedicated_copy_capacity.qnt",
+    "modern-design/dedicated-copy-and-default-leases/quint/default_section_leases.qnt",
+    "modern-design/dedicated-copy-and-default-leases/quint/grant_stability.qnt",
+    "modern-design/dedicated-copy-and-default-leases/quint/rest_section_grant.qnt",
+    "modern-design/dedicated-copy-and-default-leases/quint/rest_soft_grant.qnt"
   ],
   "scan_files": [
     "lib/_mem/copy-planning.inc",

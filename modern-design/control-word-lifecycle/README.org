@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_control_word_lifecycle= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/lifecycle.h=, =lib/_setup/vm-lifecycle.inc=
 - *Tracked Entry Symbols*: =___lifecycle_cas=, =vmstate=
 
@@ -27,6 +27,7 @@
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *=ControlWordLifecycleLaws.lean=* (5 theorems): =control_word_encoding_injective=, =control_word_release_acquire_handoff=, =stale_cas_commit_rejected=, =control_word_guard_mixin_trace_sound=, =control_word_authorized_trace_sound=.
+- *Temporal Liveness Properties (Quint)*: =completion=.
 
 * Formal Verification Inventory
 
@@ -41,10 +42,14 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/control_word_lifecycle_interleaving.qnt][=control_word_lifecycle_interleaving.qnt=]] | 10: =epoch=, =committed=, =active_workers=, (+7 more) | =w1_snapshot=, =bump_epoch_concurrently=, =w1_cas_commit=, =w2_activate=, (+3 more) | =inv_no_stale_commit=, =inv_no_precommit_activation=, =inv_no_active_reclaim=, =invAll= · neg:3 |
+| [[file:quint/force_maintenance.qnt][=force_maintenance.qnt=]] | 1: =s= | =closeExternal=, =reserve=, =enter=, =derive=, (+6 more) | =safe=, =invSafe= |
+| [[file:quint/future_control_word.qnt][=future_control_word.qnt=]] | 1: =s= | =allocate=, =enter=, =resolve=, =initialize=, (+44 more) | =safe=, =invSafe= |
+| [[file:quint/priority_propagation.qnt][=priority_propagation.qnt=]] | 1: =s= | =initSplit=, =initPlanned=, =initCyclic=, =initClosure=, (+6 more) | =safe=, =temporal:completion= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design control-word-lifecycle verify
+just modern-design control-word-lifecycle verify-quint-loaded
 just modern-design control-word-lifecycle verify-mutants
 #+end_src

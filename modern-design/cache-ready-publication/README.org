@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_cache_ready_publication= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 4 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 4 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/global-storage.inc=, =lib/_mem/symbols.inc=
 - *Tracked Entry Symbols*: =symbol=, =global=
 
@@ -40,11 +40,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/cache_ready_publication.qnt][=cache_ready_publication.qnt=]] | 1: =s= | =reserveConstruction=, =allocateCandidate=, =allocationRejected=, =initializeOwner=, (+29 more) | =safe=, =invSafe= |
 | [[file:quint/cache_ready_publication_interleaving.qnt][=cache_ready_publication_interleaving.qnt=]] | 9: =pub_phase=, =entry_initialized=, =entry_visible=, (+6 more) | =pub_initialize=, =pub_publish=, =pub_rollback=, =pub_retire=, (+5 more) | =inv_no_uninit_read=, =inv_no_uaf=, =inv_pin_count=, =invAll= · neg:3 |
+| [[file:quint/thread_cache_tail.qnt][=thread_cache_tail.qnt=]] | 1: =s= | =enterChild=, =childCleanupKnown=, =beginChildRestore=, =knownChildRestore=, (+21 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design cache-ready-publication verify
+just modern-design cache-ready-publication verify-quint-loaded
 just modern-design cache-ready-publication verify-mutants
 #+end_src

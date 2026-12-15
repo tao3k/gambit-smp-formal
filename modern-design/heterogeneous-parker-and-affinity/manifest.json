@@ -8,7 +8,20 @@
     "modern-design/heterogeneous-parker-and-affinity/quint/epoch_parker_affinity_arch.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/hetero_straggler_parker_txfast_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/cbmc/b3_epoch_parker_worksteal_pso.c"
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/b3_epoch_parker_worksteal_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p67_hetero_dual_tier_parker_steal_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p68_affinity_inbox_directed_parker_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p69_active_affinity_inline_inbox_sem_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p70_pcore_protected_affinity_ecore_yield_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p71_spin_aware_dispatch_4shard_coverage_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p73_prereattach_lease_4tier_spill_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p77_affinity_timer_inline_scan_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p79_preblock_repoll_inbox_fairness_smp.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p90_wake_cascade_bulk_spread_deep_idle.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p91_cluster_io_poller_ecore_guard.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p92_elastic_cluster_io_wakeup.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_p93_dual_regime_ecore_offload.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/fused_park_and_direct_dq_switch_smp.qnt"
   ],
   "scan_files": [
     "lib/os_thread.c",

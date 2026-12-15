@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_dedicated_copy_and_default_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (6 specs)
 - *Production Sources*: =lib/_mem/copy-planning.inc=, =lib/_mem/section-claim.inc=
 - *Tracked Entry Symbols*: =copy=, =claim=
 
@@ -41,11 +41,17 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/dedicated_copy_capacity.qnt][=dedicated_copy_capacity.qnt=]] | 1: =s= | =freeze=, =sharedUnsuitable=, =growFull=, =growPartial=, (+12 more) | =safe=, =invSafe= |
 | [[file:quint/dedicated_copy_leases_interleaving.qnt][=dedicated_copy_leases_interleaving.qnt=]] | 8: =lease_owner=, =dedicated_bytes=, =free_bytes=, (+5 more) | =w1_check=, =w1_claim=, =w1_release=, =w2_check=, (+6 more) | =inv_exclusive_owner=, =inv_capacity_conserved=, =inv_retire_drained=, =invAll= · neg:3 |
+| [[file:quint/default_section_leases.qnt][=default_section_leases.qnt=]] | 1: =s= | =fresh4worker0=, =fresh4worker1=, =fresh5worker0=, =fresh5worker1=, (+9 more) | =safe=, =invSafe= |
+| [[file:quint/grant_stability.qnt][=grant_stability.qnt=]] | — | =leafWholeGroupTest=, =splitStoresAreNotOneGroupTest=, =qualifiedImageIsStableTest=, =observedLeafIsUnstableTest=, (+7 more) | =run:leafWholeGroupTest=, =run:splitStoresAreNotOneGroupTest=, =run:qualifiedImageIsStableTest= |
+| [[file:quint/rest_section_grant.qnt][=rest_section_grant.qnt=]] | 2: =ledger=, =claim= | =start=, =takeOldSnapshot=, =otherCommits=, =rejectWithOldRollback=, (+12 more) | =safe=, =invSafe= |
+| [[file:quint/rest_soft_grant.qnt][=rest_soft_grant.qnt=]] | — | =exactSoftFitTest=, =oneWordShortIsNotFastTest=, =slackStillFitsTest=, =imageRoomNinePassesFastPairOnlyTest=, (+11 more) | =physical=, =installedView= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design dedicated-copy-and-default-leases verify
+just modern-design dedicated-copy-and-default-leases verify-quint-loaded
 just modern-design dedicated-copy-and-default-leases verify-mutants
 #+end_src

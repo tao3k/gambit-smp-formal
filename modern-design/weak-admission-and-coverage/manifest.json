@@ -6,7 +6,9 @@
     "modern-design/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt",
     "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial.qnt",
     "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial_poo_ext.qnt",
-    "modern-design/weak-admission-and-coverage/cbmc/weak_table_multichunk_clear_pso.c"
+    "modern-design/weak-admission-and-coverage/cbmc/weak_table_multichunk_clear_pso.c",
+    "modern-design/weak-admission-and-coverage/quint/weak_done_coverage.qnt",
+    "modern-design/weak-admission-and-coverage/quint/weak_producer_admission.qnt"
   ],
   "scan_files": [
     "lib/_mem/weak-tables.inc",

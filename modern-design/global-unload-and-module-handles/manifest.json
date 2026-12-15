@@ -2,7 +2,11 @@
   "domain": "modern_global_unload_and_module_handles",
   "formal_artifacts": [
     "modern-design/global-unload-and-module-handles/lean/GlobalUnloadModuleHandleLaws.lean",
-    "modern-design/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt"
+    "modern-design/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt",
+    "modern-design/global-unload-and-module-handles/quint/frozen_bundle_admission.qnt",
+    "modern-design/global-unload-and-module-handles/quint/global_module_unload.qnt",
+    "modern-design/global-unload-and-module-handles/quint/module_fixup.qnt",
+    "modern-design/global-unload-and-module-handles/quint/module_spec_handle.qnt"
   ],
   "scan_files": [
     "lib/_os_dyn/module-lifecycle.inc",

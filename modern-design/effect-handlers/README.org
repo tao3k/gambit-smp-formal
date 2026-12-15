@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_effect_handlers= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 modules, 27 theorems) · Quint (8 specs) · CBMC PSO (6 harnesses, 80 asserts, 28 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (3 modules, 27 theorems) · Quint (15 specs) · CBMC PSO (6 harnesses, 80 asserts, 28 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/handler.scm=, =lib/gambit/effect/resume.scm=, =lib/gambit/effect/capability.scm=
 - *Tracked Entry Symbols*: =handler=, =resume=
 
@@ -41,7 +41,7 @@ flowchart LR
 - *=EcState=* (=EffectHandlersAndDynwindBarriers.lean=): =live / consumed / multishot=
 - *=ReplayOutcome=* (=EffectHandlersAndDynwindBarriers.lean=): =enteredTarget / afterAborted=
 - *=FrameKind=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =prompt / unwindGuard=
-- *Multi-Actor Quint State* (=effect_direct_scoped_handler_and_tail_resume.qnt=): =(threadDenv, localParamVer, cacheParamVer, rawLiveSpans, inHandlerClause, inExactTailPos, deepActive, deepSavedDenv, deepNonDestructive, ecLive) (+11 more)=
+- *Multi-Actor Quint State* (=composable_and_effect_resume_dynwind_barrier_smp.qnt=): =(phase, st_mc, st_marks, st_barriers, st_handlers, caller_barrier, same_dynwind, is_multishot, cell_state, cell_slots) (+4 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
@@ -63,6 +63,7 @@ flowchart LR
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/composable_and_effect_resume_dynwind_barrier_smp.qnt][=composable_and_effect_resume_dynwind_barrier_smp.qnt=]] | 14: =phase=, =st_mc=, =st_marks=, (+11 more) | =enterBarrier=, =promoteMultishot=, =invokeFastSameDynwind=, =invokeWindingBegin=, (+6 more) | =inv_no_after_pollution=, =inv_no_barrier_bypass=, =inv_no_rollback_leak=, =inv_no_multishot_wipe= |
 | [[file:quint/effect_direct_scoped_handler_and_tail_resume.qnt][=effect_direct_scoped_handler_and_tail_resume.qnt=]] | 21: =threadDenv=, =localParamVer=, =cacheParamVer=, (+18 more) | =gcEvacuateActiveSection=, =enterScopedDeepHandler=, =performSuspend=, =resumeEffect=, (+7 more) | =invDenvRestoredExact=, =invParamCacheCoherent=, =invNoMemsetThrashOnEffect=, =invTailResumeSound= |
 | [[file:quint/effect_direct_scoped_handler_poo_ext.qnt][=effect_direct_scoped_handler_poo_ext.qnt=]] | inherits =effect_direct_scoped_handler_and_tail_resume_smp= | =buggy_exit_tail_handler_without_pop= | =run:deepPerformResumeAndTailExitTest=, =run:redTeamLeakedTailHandlerKilledTest= |
 | [[file:quint/effect_handlers_contracts.qnt][=effect_handlers_contracts.qnt=]] | 21: =thread_denv=, =local_param_ver=, =cache_param_ver=, (+18 more) | =gc_evacuate_active_section=, =enter_scoped_deep_handler=, =perform_suspend_exact_tail=, =perform_suspend_non_tail=, (+9 more) | =inv_denv_restored_exact=, =inv_param_cache_coherent=, =inv_no_memset_thrash_on_effect=, =inv_tail_resume_sound= · neg:3 |
@@ -71,6 +72,12 @@ flowchart LR
 | [[file:quint/effect_tail_handler_delegation_and_scope_isolation.qnt][=effect_tail_handler_delegation_and_scope_isolation.qnt=]] | 8: =stHandlers=, =phase=, =resumerActive=, (+5 more) | =enterTailHandler=, =delegateInsideTail=, =suspendToOuter=, =resumeUnderExtraHandler=, (+4 more) | =invNoSelfRecursion=, =invNoScopeHijack=, =invNoResumerLost=, =invCatcherSeesOuter= |
 | [[file:quint/effect_tail_handler_dynamic_pop_smp.qnt][=effect_tail_handler_dynamic_pop_smp.qnt=]] | 7: =st_handlers=, =st_barriers=, =phase=, (+4 more) | =resumeUnder=, =pushInnerFrame=, =exitTailNormal=, =exitTailException=, (+2 more) | =inv_resumer_preserved=, =inv_no_zombie=, =inv_tail_popped_after_exit=, =inv_barrier_preserved= |
 | [[file:quint/effect_unwind_and_multishot_freeze.qnt][=effect_unwind_and_multishot_freeze.qnt=]] | 21: =mc=, =activeCatcher=, =trampolineActive=, (+18 more) | =enterCatcher=, =exitCatcher=, =enterPrompt=, =pushMark=, (+9 more) | =boundary=, =InvNoStaleReturn=, =InvExactCatcherDelivery=, =InvNoGeneratorStuckRunning= |
+| [[file:quint/gerbil_std_control_c51_c52_parity_smp.qnt][=gerbil_std_control_c51_c52_parity_smp.qnt=]] | 7: =oscState=, =destroyedOnReject=, =validJumps=, (+4 more) | =buggyInvokeAcrossBarrier=, =buggyTailPerformOuterE1=, =fixedInvokeRejected=, =fixedInvokeValid=, (+4 more) | =invNoBurnOnReject=, =invOneShotAtMostOnce=, =invNoScopeHijack=, =invNoTailSelfLoop= |
+| [[file:quint/gerbil_tail_elision_and_blocking_batch_channel_smp.qnt][=gerbil_tail_elision_and_blocking_batch_channel_smp.qnt=]] | 16: =frameEh=, =frameDw=, =curEh=, (+13 more) | =enterInnerCatch=, =exitInnerCatch=, =enterInnerDw=, =exitInnerDw=, (+7 more) | =inv= |
+| [[file:quint/kernel_handler_dispatch.qnt][=kernel_handler_dispatch.qnt=]] | 1: =s= | =shifted=, =shiftedStale=, =original=, =publishLegacy=, (+2 more) | =safe= |
+| [[file:quint/scope_matched_tail_elision_and_fiber_ctx_smp.qnt][=scope_matched_tail_elision_and_fiber_ctx_smp.qnt=]] | 18: =phase=, =handlers=, =savedHandlers=, (+15 more) | =installTailHandler=, =enterInterveningCatcher=, =enterInterveningDynWind=, =performTail=, (+5 more) | =inv= |
+| [[file:quint/tail_cap_scope_isolation_and_channel_tail_wake_smp.qnt][=tail_cap_scope_isolation_and_channel_tail_wake_smp.qnt=]] | 21: =hStack=, =capLive=, =capOuterTop=, (+18 more) | =pushInnerHandler=, =resumeBodyInNewExtent=, =performCapEnter=, =capOuterSuspendAndResume=, (+6 more) | =invNoInnerHijack=, =invOuterAlwaysPresent=, =invExceptionCoherency=, =invChannelO1Stack= |
+| [[file:quint/tail_handler_continuable_cap_scope_and_raw_restore_smp.qnt][=tail_handler_continuable_cap_scope_and_raw_restore_smp.qnt=]] | 13: =thPhase=, =thFrameInstalled=, =thOuterSawInner=, (+10 more) | =thEnter=, =thRaiseToOuter=, =thContinuableReturn=, =thEscapingCatch=, (+8 more) | =invTailHandlerCleanStack=, =invCapLexicalSafety=, =invRawLcaCoherent=, =allInvs= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 

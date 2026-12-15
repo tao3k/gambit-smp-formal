@@ -2,7 +2,10 @@
   "domain": "modern_escrow_critical_tail_and_copy_custody",
   "formal_artifacts": [
     "modern-design/escrow-critical-tail-and-copy-custody/lean/EscrowCriticalTailCustodyLaws.lean",
-    "modern-design/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail_interleaving.qnt"
+    "modern-design/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail_interleaving.qnt",
+    "modern-design/escrow-critical-tail-and-copy-custody/quint/copy_custody.qnt",
+    "modern-design/escrow-critical-tail-and-copy-custody/quint/copy_producer_envelope.qnt",
+    "modern-design/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail.qnt"
   ],
   "scan_files": [
     "lib/_mem/copy-reservations.inc",

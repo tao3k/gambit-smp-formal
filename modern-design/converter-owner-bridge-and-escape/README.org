@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_converter_owner_bridge_and_escape= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_c_intf/c-to-scm-foreign.inc=, =lib/_c_intf/scm-to-c-foreign.inc=
 - *Tracked Entry Symbols*: =foreign=, =___release_foreign=
 
@@ -42,10 +42,14 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/converter_owner_bridge_interleaving.qnt][=converter_owner_bridge_interleaving.qnt=]] | 8: =active=, =borrowers=, =valid=, (+5 more) | =enter_active=, =exit_active=, =add_borrower=, =release_borrower=, (+4 more) | =inv_bridge_safepoint_lock=, =inv_bridge_ownership_transfer=, =inv_owner_close_invalidates=, =invAll= · neg:3 |
+| [[file:quint/gerbil_consumer_closure.qnt][=gerbil_consumer_closure.qnt=]] | 1: =s= | =buildStage=, =applyDriverSourceDelta=, =upgradeGambitProducer=, =admitGerbilFamily=, (+3 more) | =safe=, =invSafe= |
+| [[file:quint/sfun_converter_use_closure.qnt][=sfun_converter_use_closure.qnt=]] | 1: =s= | =reservePrivate=, =beginWrap=, =wrapSuccess=, =wrapFailureReturned=, (+28 more) | =safe=, =invSafe= |
+| [[file:quint/sfun_owner_use_closure.qnt][=sfun_owner_use_closure.qnt=]] | 1: =s= | =bodyCall=, =inputConversionFails=, =captureCurrent=, =callReturns=, (+27 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design converter-owner-bridge-and-escape verify
+just modern-design converter-owner-bridge-and-escape verify-quint-loaded
 just modern-design converter-owner-bridge-and-escape verify-mutants
 #+end_src

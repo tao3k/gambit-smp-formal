@@ -16,7 +16,14 @@
     "modern-design/effect-handlers/cbmc/effect_tail_handler_dynamic_pop_pso.c",
     "modern-design/effect-handlers/lean/EffectInlineMacrosDirectTailGuardCapFastProof.lean",
     "modern-design/effect-handlers/quint/effect_inline_macros_direct_tail_guard_and_cap_fast_smp.qnt",
-    "modern-design/effect-handlers/quint/effect_tail_handler_dynamic_pop_smp.qnt"
+    "modern-design/effect-handlers/quint/effect_tail_handler_dynamic_pop_smp.qnt",
+    "modern-design/effect-handlers/quint/composable_and_effect_resume_dynwind_barrier_smp.qnt",
+    "modern-design/effect-handlers/quint/gerbil_std_control_c51_c52_parity_smp.qnt",
+    "modern-design/effect-handlers/quint/gerbil_tail_elision_and_blocking_batch_channel_smp.qnt",
+    "modern-design/effect-handlers/quint/kernel_handler_dispatch.qnt",
+    "modern-design/effect-handlers/quint/scope_matched_tail_elision_and_fiber_ctx_smp.qnt",
+    "modern-design/effect-handlers/quint/tail_cap_scope_isolation_and_channel_tail_wake_smp.qnt",
+    "modern-design/effect-handlers/quint/tail_handler_continuable_cap_scope_and_raw_restore_smp.qnt"
   ],
   "scan_files": [
     "lib/gambit/effect/handler.scm",

@@ -2,7 +2,9 @@
   "domain": "modern_cache_ready_publication",
   "formal_artifacts": [
     "modern-design/cache-ready-publication/lean/CacheReadyPublicationLaws.lean",
-    "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
+    "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt",
+    "modern-design/cache-ready-publication/quint/cache_ready_publication.qnt",
+    "modern-design/cache-ready-publication/quint/thread_cache_tail.qnt"
   ],
   "scan_files": [
     "lib/_mem/global-storage.inc",

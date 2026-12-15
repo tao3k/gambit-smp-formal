@@ -2,7 +2,10 @@
   "domain": "modern_emission_view_and_node_storage",
   "formal_artifacts": [
     "modern-design/emission-view-and-node-storage/lean/EmissionViewStorageLaws.lean",
-    "modern-design/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt"
+    "modern-design/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt",
+    "modern-design/emission-view-and-node-storage/quint/emission_view_correspondence.qnt",
+    "modern-design/emission-view-and-node-storage/quint/node_storage_authority.qnt",
+    "modern-design/emission-view-and-node-storage/quint/storage_index_transactions.qnt"
   ],
   "scan_files": [
     "lib/_mem/root-origins.inc",

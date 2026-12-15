@@ -3,7 +3,9 @@
   "formal_artifacts": [
     "modern-design/binding-read-activation/lean/BindingActivationLaws.lean",
     "modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt",
-    "modern-design/binding-read-activation/quint/binding_read_activation_slot_oracle.qnt"
+    "modern-design/binding-read-activation/quint/binding_read_activation_slot_oracle.qnt",
+    "modern-design/binding-read-activation/quint/binding_read_activation.qnt",
+    "modern-design/binding-read-activation/quint/native_binding_plan_retirement.qnt"
   ],
   "scan_files": [
     "lib/_mem/binding-views.inc",

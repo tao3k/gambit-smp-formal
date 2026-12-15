@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_global_unload_and_module_handles= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (5 specs)
 - *Production Sources*: =lib/_os_dyn/module-lifecycle.inc=, =lib/_os_dyn/module-loader.inc=
 - *Tracked Entry Symbols*: =module=, =dl=
 
@@ -41,11 +41,16 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/frozen_bundle_admission.qnt][=frozen_bundle_admission.qnt=]] | 1: =s= | =stage=, =activate=, =activateUnknown=, =queryReceipt=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/global_module_unload.qnt][=global_module_unload.qnt=]] | 1: =s= | =borrow0=, =borrow1=, =observe=, =closeGlobal=, (+24 more) | =safe=, =invSafe= |
 | [[file:quint/global_unload_module_handle_interleaving.qnt][=global_unload_module_handle_interleaving.qnt=]] | 8: =active_handles=, =unload_requested=, =unloaded=, (+5 more) | =h1_begin=, =h1_acquire=, =h1_release=, =h2_begin=, (+5 more) | =inv_active_handles_nonneg=, =inv_unload_refcount_reclamation=, =inv_unloaded_no_holders_and_exact_count=, =invAll= · neg:3 |
+| [[file:quint/module_fixup.qnt][=module_fixup.qnt=]] | 1: =s= | =claim=, =reject=, =complete=, =refuseFixup=, (+2 more) | =safe=, =invSafe= |
+| [[file:quint/module_spec_handle.qnt][=module_spec_handle.qnt=]] | 1: =s= | =recordLeaf=, =recordEdges=, =declareOpaque=, =qualifyNative=, (+26 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design global-unload-and-module-handles verify
+just modern-design global-unload-and-module-handles verify-quint-loaded
 just modern-design global-unload-and-module-handles verify-mutants
 #+end_src

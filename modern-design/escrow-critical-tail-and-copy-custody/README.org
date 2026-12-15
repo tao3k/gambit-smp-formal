@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_escrow_critical_tail_and_copy_custody= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/copy-reservations.inc=, =lib/_mem/section-claim.inc=
 - *Tracked Entry Symbols*: =copy=, =claim=
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/copy_custody.qnt][=copy_custody.qnt=]] | 1: =s= | =freeze=, =plan=, =forward=, =initializeCopy=, (+42 more) | =safe=, =invSafe= |
+| [[file:quint/copy_producer_envelope.qnt][=copy_producer_envelope.qnt=]] | 1: =s= | =coverObjects=, =coverFrames=, =chooseCap=, =abiMismatch=, (+11 more) | =safe=, =invSafe= |
+| [[file:quint/escrow_critical_tail.qnt][=escrow_critical_tail.qnt=]] | 1: =s= | =disableCancel=, =exhaustPool=, =returnExternalSlot=, =claimSlot=, (+24 more) | =safe=, =invSafe= |
 | [[file:quint/escrow_critical_tail_interleaving.qnt][=escrow_critical_tail_interleaving.qnt=]] | 9: =escape_tokens=, =copy_reclaimed=, =reclaimed_with_escape=, (+6 more) | =mint_escape_token=, =settle_escape_token=, =reclaim_copy=, =stutter=, (+5 more) | =inv_escape_reclaim=, =inv_escrow_conservation=, =invAll= · neg:3 |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design escrow-critical-tail-and-copy-custody verify
+just modern-design escrow-critical-tail-and-copy-custody verify-quint-loaded
 just modern-design escrow-critical-tail-and-copy-custody verify-mutants
 #+end_src

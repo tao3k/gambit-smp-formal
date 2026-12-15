@@ -2,7 +2,15 @@
   "domain": "modern_dispatch_joint_and_custody",
   "formal_artifacts": [
     "modern-design/dispatch-joint-and-custody/lean/DispatchJointCustodyLaws.lean",
-    "modern-design/dispatch-joint-and-custody/quint/dispatch_joint_custody_interleaving.qnt"
+    "modern-design/dispatch-joint-and-custody/quint/dispatch_joint_custody_interleaving.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/carrier_slot_mapping.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/dispatch_joint_admission.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/ingress_carrier_transfer.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/ingress_nested_custody.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/object_scan_custody.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/persistent_carrier_coverage.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/putobjs_custody.qnt",
+    "modern-design/dispatch-joint-and-custody/quint/putobjs_move_graph.qnt"
   ],
   "scan_files": [
     "lib/_setup/sync-ops.inc",

@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-quint-tlc verify-quint-apalache verify-mutants verify-quint-loaded
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only chain_seal_derivation_interleaving --root ../..
@@ -10,3 +10,6 @@ verify-quint-apalache:
 
 verify-mutants:
     ../../scripts/quint-runner.sh --verify --mutants --only chain_seal_derivation_interleaving --root ../..
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/chain-seal-and-derivation/quint --root ../..

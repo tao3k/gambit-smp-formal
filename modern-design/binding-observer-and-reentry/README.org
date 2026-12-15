@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_binding_observer_and_reentry= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/binding-views.inc=, =lib/_mem/global-bindings.inc=
 - *Tracked Entry Symbols*: =binding=, =global=
 
@@ -39,11 +39,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/binding_observer_reentry.qnt][=binding_observer_reentry.qnt=]] | 1: =s= | =plainProfile=, =useOnlyProfile=, =rawProfile=, =seal=, (+25 more) | =safe=, =invSafe= |
 | [[file:quint/binding_observer_reentry_interleaving.qnt][=binding_observer_reentry_interleaving.qnt=]] | 6: =writers=, =demand=, =epoch=, (+3 more) | =register_demand=, =enter_writer=, =exit_writer=, =advance_epoch=, (+4 more) | =inv_writer_demand_bounds=, =inv_epoch_and_reentry=, =invAll= · neg:3 |
+| [[file:quint/snapshot_observer.qnt][=snapshot_observer.qnt=]] | 1: =s= | =load=, =publishPin=, =validatePin=, =enterRead=, (+15 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design binding-observer-and-reentry verify
+just modern-design binding-observer-and-reentry verify-quint-loaded
 just modern-design binding-observer-and-reentry verify-mutants
 #+end_src

@@ -2,7 +2,9 @@
   "domain": "modern_lazy_split_and_node_pool",
   "formal_artifacts": [
     "modern-design/lazy-split-and-node-pool/lean/LazySplitNodePoolLaws.lean",
-    "modern-design/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt"
+    "modern-design/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt",
+    "modern-design/lazy-split-and-node-pool/quint/chunk_node_pool.qnt",
+    "modern-design/lazy-split-and-node-pool/quint/lazy_future_split.qnt"
   ],
   "scan_files": [
     "lib/_mem/root-tasks.inc",

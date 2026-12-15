@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_catcher_settlement_and_escrow= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/copy-reservations.inc=, =lib/_mem/copy-planning.inc=
 - *Tracked Entry Symbols*: =copy=, =section=
 
@@ -39,11 +39,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/catcher_landing_marker_settlement.qnt][=catcher_landing_marker_settlement.qnt=]] | 1: =s= | =prepareFirst=, =prepareSecond=, =rollbackPartial=, =rollbackReady=, (+42 more) | =safe=, =invSafe= |
 | [[file:quint/catcher_settlement_escrow_interleaving.qnt][=catcher_settlement_escrow_interleaving.qnt=]] | 9: =admission_open=, =roots_retired=, =grace_acked=, (+6 more) | =close_root_admission=, =retire_roots=, =ack_descriptor_grace=, =retire_descriptor=, (+3 more) | =inv_escrow_grace=, =inv_release_order=, =invAll= · neg:3 |
+| [[file:quint/chunk_marker_transport.qnt][=chunk_marker_transport.qnt=]] | 1: =s= | =chooseAtomic=, =chooseSplit=, =expose=, =plainRead=, (+8 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design catcher-settlement-and-escrow verify
+just modern-design catcher-settlement-and-escrow verify-quint-loaded
 just modern-design catcher-settlement-and-escrow verify-mutants
 #+end_src

@@ -2,7 +2,10 @@
   "domain": "modern_sfun_admission_and_section_leases",
   "formal_artifacts": [
     "modern-design/sfun-admission-and-section-leases/lean/SfunAdmissionLeasesLaws.lean",
-    "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt"
+    "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt",
+    "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_refusal.qnt",
+    "modern-design/sfun-admission-and-section-leases/quint/tcl_checked_refusal.qnt",
+    "modern-design/sfun-admission-and-section-leases/quint/tcl_source_borrow.qnt"
   ],
   "scan_files": [
     "lib/_c_intf/sfun-entry.inc",

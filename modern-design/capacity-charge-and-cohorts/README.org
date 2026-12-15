@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_capacity_charge_and_cohorts= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 4 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 4 theorems) · Quint (8 specs)
 - *Production Sources*: =lib/_mem/capacity-resize.inc=, =lib/_mem/allocation-statistics.inc=
 - *Tracked Entry Symbols*: =resize_heap=, =capacity=
 
@@ -39,11 +39,19 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/capacity_collective.qnt][=capacity_collective.qnt=]] | 1: =s= | =publishReady=, =publishFailure=, =accept0=, =accept1=, (+17 more) | =safe=, =invSafe= |
+| [[file:quint/chunk_capacity_charge.qnt][=chunk_capacity_charge.qnt=]] | 1: =s= | =reserveOne=, =reserveNear=, =reserveOvershoot=, =publishForward=, (+10 more) | =safe=, =invSafe= |
 | [[file:quint/cohort_admission_interleaving.qnt][=cohort_admission_interleaving.qnt=]] | 9: =issued=, =active=, =p1_in_cohort=, (+6 more) | =p1_admit=, =p1_leave=, =p2_admit_batch=, =p2_leave=, (+3 more) | =inv_budget=, =inv_close_gate=, =inv_reclaim=, =invAll= · neg:3 |
+| [[file:quint/cohort_retirement.qnt][=cohort_retirement.qnt=]] | 1: =s= | =enterLookup=, =exitLookup=, =acquireExternal=, =returnExternal=, (+7 more) | =safe=, =invSafe= |
+| [[file:quint/release_cohort_admission.qnt][=release_cohort_admission.qnt=]] | 1: =s= | =recordFamilyPass=, =recordSameSourceVeto=, =runMatchedPairedCohort=, =admitWholeRelease=, (+4 more) | =safe=, =invSafe= |
+| [[file:quint/round_capacity.qnt][=round_capacity.qnt=]] | 2: =s=, =p= | =freeze=, =discover=, =closeCensus=, =completeCensus=, (+21 more) | =safe=, =invSafe= |
+| [[file:quint/size_family_guard_gc.qnt][=size_family_guard_gc.qnt=]] | 1: =s= | =reserveSfun=, =reserveCfun=, =beginConversion=, =completeBoxed=, (+25 more) | =safe=, =invSafe= |
+| [[file:quint/size_family_hold_balance.qnt][=size_family_hold_balance.qnt=]] | 1: =s= | =selectSizeMax=, =selectSignedMin=, =selectSignedMax=, =selectAboveFix=, (+18 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design capacity-charge-and-cohorts verify
+just modern-design capacity-charge-and-cohorts verify-quint-loaded
 just modern-design capacity-charge-and-cohorts verify-mutants
 #+end_src

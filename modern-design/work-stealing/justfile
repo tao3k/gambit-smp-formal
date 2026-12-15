@@ -3,7 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 CBMC := env("CBMC", "cbmc")
 LEAN := env("LEAN", "lean")
 
-verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants
+verify: verify-lean-standalone verify-quint verify-cbmc verify-mutants verify-quint-loaded
     @echo "[WORK-STEALING-PASS] Work-stealing pool, Chase-Lev PSO & radix directory verification succeeded."
 
 verify-quint:
@@ -24,3 +24,6 @@ verify-cbmc:
 
 verify-cbmc-mutants:
     python3 ../../scripts/verify_cbmc_domain.py . --mode mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/work-stealing/quint --root ../..

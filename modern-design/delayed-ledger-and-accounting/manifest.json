@@ -2,7 +2,9 @@
   "domain": "modern_delayed_ledger_and_accounting",
   "formal_artifacts": [
     "modern-design/delayed-ledger-and-accounting/lean/DelayedLedgerAccountingLaws.lean",
-    "modern-design/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt"
+    "modern-design/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt",
+    "modern-design/delayed-ledger-and-accounting/quint/delayed_chunk_ledger.qnt",
+    "modern-design/delayed-ledger-and-accounting/quint/smp_heap_limit_lock_release.qnt"
   ],
   "scan_files": [
     "lib/_mem/lxr-drc.inc",

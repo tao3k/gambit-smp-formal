@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_delayed_ledger_and_accounting= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/lxr-drc.inc=, =lib/_mem/allocation-statistics.inc=
 - *Tracked Entry Symbols*: =lxr=, =refc=
 
@@ -39,11 +39,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/delayed_chunk_ledger.qnt][=delayed_chunk_ledger.qnt=]] | 1: =s= | =drainStrong=, =freezeStrong=, =classifyA=, =classifyB=, (+16 more) | =safe=, =invSafe= |
 | [[file:quint/delayed_ledger_interleaving.qnt][=delayed_ledger_interleaving.qnt=]] | 11: =strong_frozen=, =weak_open=, =ledger_sealed=, (+8 more) | =freeze_strong=, =open_weak=, =accept_delayed=, =seal_ledger=, (+5 more) | =inv_delayed_ledger=, =invAll= · neg:3 |
+| [[file:quint/smp_heap_limit_lock_release.qnt][=smp_heap_limit_lock_release.qnt=]] | 1: =s= | =unlock=, =refuse=, =valid=, =continueValid= | =safe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design delayed-ledger-and-accounting verify
+just modern-design delayed-ledger-and-accounting verify-quint-loaded
 just modern-design delayed-ledger-and-accounting verify-mutants
 #+end_src

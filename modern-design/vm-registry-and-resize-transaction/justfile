@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-verify: verify-quint-tlc verify-quint-apalache verify-mutants
+verify: verify-quint-tlc verify-quint-apalache verify-mutants verify-quint-loaded
 
 verify-quint-tlc:
     ../../scripts/quint-runner.sh --verify --tlc --only vm_registry_resize_interleaving --root ../..
@@ -17,3 +17,6 @@ verify-cbmc:
 
 verify-cbmc-mutants:
     python3 ../../scripts/verify_cbmc_domain.py . --mode mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --load --fast --scan modern-design/vm-registry-and-resize-transaction/quint --root ../..

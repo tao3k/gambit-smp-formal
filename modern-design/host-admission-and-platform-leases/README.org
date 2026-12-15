@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_host_admission_and_platform_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (7 specs)
 - *Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
 - *Tracked Entry Symbols*: =process=, =setup=
 
@@ -39,7 +39,12 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/cfg_host_partition.qnt][=cfg_host_partition.qnt=]] | 1: =st= | =initConfigured=, =applySoundContiguousSplit=, =applySoundTwoHostSplit=, =runSetupFixup=, (+6 more) | =invLocalAndFallthroughClosed=, =invAllHostsNonEmpty=, =invBijectiveIndexedSlots=, =invCanonicalEntryAndFlagRefusal= |
+| [[file:quint/compiled_host_admission.qnt][=compiled_host_admission.qnt=]] | 1: =s= | =compileAndLinkO1=, =faultMissingDynamicGstateExport=, =loadO1IntoGsi=, =faultLoadStaleO1=, (+16 more) | =safe=, =invSafe= |
+| [[file:quint/darwin_force_binding.qnt][=darwin_force_binding.qnt=]] | 1: =s= | =closeExternal=, =rootCut=, =closeMaintenance=, =childReserve=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/darwin_target_lease.qnt][=darwin_target_lease.qnt=]] | 1: =s= | =publishPlain=, =publishAdmittedHooks=, =acquireOuter=, =closeOrdinary=, (+19 more) | =safe=, =invSafe= |
 | [[file:quint/host_admission_platform_leases_interleaving.qnt][=host_admission_platform_leases_interleaving.qnt=]] | 8: =active_leases=, =alloc_family=, =free_family=, (+5 more) | =acquire_lease=, =release_lease=, =apply_free=, =retire_provider=, (+4 more) | =inv_free_family=, =inv_retire_leases=, =inv_cursor_epoch=, =invAll= · neg:3 |
+| [[file:quint/numeric_host_admission.qnt][=numeric_host_admission.qnt=]] | 1: =s= | =publishRoots=, =collectOnShortage=, =reloadRepairedRoots=, =grant=, (+6 more) | =safe=, =invSafe= |
 | [[file:quint/smp_process_reap_custody.qnt][=smp_process_reap_custody.qnt=]] | 11: =procState=, =exitCode=, =capturedCode=, (+8 more) | =forkChild=, =execFailImmediateReap=, =childExitsBeforeRegister=, =safeSigchldHandler=, (+8 more) | =noLostStatusInv=, =noDoubleReapInv=, =exactCapturedStatusInv=, =signalSafeInv= |
 
 * Verification Commands

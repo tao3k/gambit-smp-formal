@@ -2,7 +2,9 @@
   "domain": "modern_nr_inflight_and_anchor_retirement",
   "formal_artifacts": [
     "modern-design/nr-inflight-and-anchor-retirement/lean/NrInflightAnchorLaws.lean",
-    "modern-design/nr-inflight-and-anchor-retirement/quint/nr_inflight_anchor_interleaving.qnt"
+    "modern-design/nr-inflight-and-anchor-retirement/quint/nr_inflight_anchor_interleaving.qnt",
+    "modern-design/nr-inflight-and-anchor-retirement/quint/nr_anchor_retirement.qnt",
+    "modern-design/nr-inflight-and-anchor-retirement/quint/nr_inflight_handoff.qnt"
   ],
   "scan_files": [
     "lib/_mem/rest-observation.inc",

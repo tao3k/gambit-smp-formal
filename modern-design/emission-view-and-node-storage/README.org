@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_emission_view_and_node_storage= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 1 theorem) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 1 theorem) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/root-origins.inc=, =lib/_mem/root-tasks.inc=
 - *Tracked Entry Symbols*: =root=, =task=
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/emission_view_correspondence.qnt][=emission_view_correspondence.qnt=]] | 1: =s= | =captureFront=, =captureLate=, =discoverChild=, =drainOne=, (+24 more) | =safe=, =invSafe= |
 | [[file:quint/emission_view_storage_interleaving.qnt][=emission_view_storage_interleaving.qnt=]] | 7: =readers=, =storage_reclaimed=, =reader_uaf_bug=, (+4 more) | =reader_enter=, =reader_exit=, =reclaim_storage=, =stutter=, (+4 more) | =inv_reclaim_drained=, =inv_emission_window=, =inv_transfer_frozen=, =invAll= · neg:3 |
+| [[file:quint/node_storage_authority.qnt][=node_storage_authority.qnt=]] | 1: =s= | =publishRawList=, =initializeOwner=, =attestDisjoint=, =bindNodeMap=, (+18 more) | =safe=, =invSafe= |
+| [[file:quint/storage_index_transactions.qnt][=storage_index_transactions.qnt=]] | 1: =s= | =chooseAdjacent=, =observeA=, =reserveA=, =prepareA=, (+28 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design emission-view-and-node-storage verify
+just modern-design emission-view-and-node-storage verify-quint-loaded
 just modern-design emission-view-and-node-storage verify-mutants
 #+end_src

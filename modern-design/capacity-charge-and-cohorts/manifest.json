@@ -2,7 +2,14 @@
   "domain": "modern_capacity_charge_and_cohorts",
   "formal_artifacts": [
     "modern-design/capacity-charge-and-cohorts/lean/CapacityChargeAndCohortLaws.lean",
-    "modern-design/capacity-charge-and-cohorts/quint/cohort_admission_interleaving.qnt"
+    "modern-design/capacity-charge-and-cohorts/quint/cohort_admission_interleaving.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/capacity_collective.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/chunk_capacity_charge.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/cohort_retirement.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/release_cohort_admission.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/round_capacity.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/size_family_guard_gc.qnt",
+    "modern-design/capacity-charge-and-cohorts/quint/size_family_hold_balance.qnt"
   ],
   "scan_files": [
     "lib/_mem/capacity-resize.inc",

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_atomic_owner_outcomes= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 5 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/lifecycle.h=, =lib/_conc/futex.h=
 - *Tracked Entry Symbols*: =___lifecycle_cas=, =___conc_futex_mutex_lock=
 
@@ -39,10 +39,14 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/atomic_owner_claim_interleaving.qnt][=atomic_owner_claim_interleaving.qnt=]] | 11: =activation_word=, =parent_holds_custody=, =claim_winner=, (+8 more) | =parent_activate=, =worker_weak_cas_spurious_fail=, =w1_claim=, =w2_claim=, (+2 more) | =inv_custody=, =inv_single_claim=, =inv_ownership_trait=, =inv_floor= · neg:3 |
+| [[file:quint/future_atomic_owner.qnt][=future_atomic_owner.qnt=]] | 1: =s= | =allocate=, =enter=, =resolve=, =initialize=, (+64 more) | =safe=, =invSafe= |
+| [[file:quint/hash_index_owner.qnt][=hash_index_owner.qnt=]] | 1: =s= | =freeze=, =relocate=, =repairStable=, =resume=, (+19 more) | =safe=, =invSafe= |
+| [[file:quint/source_owner_registry.qnt][=source_owner_registry.qnt=]] | 1: =s= | =reserveOwner=, =prepareRoot=, =publishOwner=, =abortPrivate=, (+36 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design atomic-owner-outcomes verify
+just modern-design atomic-owner-outcomes verify-quint-loaded
 just modern-design atomic-owner-outcomes verify-mutants
 #+end_src

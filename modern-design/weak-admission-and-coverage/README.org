@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_weak_admission_and_coverage= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 13 theorems) · Quint (3 specs) · CBMC PSO (1 harness, 5 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 13 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 5 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/weak-tables.inc=, =lib/_mem/hash-table-api.inc=
 - *Tracked Entry Symbols*: =weak=, =___GCHASHTABLE_FLAGS=
 
@@ -54,6 +54,8 @@ stateDiagram-v2
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/weak_admission_coverage_interleaving.qnt][=weak_admission_coverage_interleaving.qnt=]] | 10: =strong_frozen=, =weak_open=, =weak_finished=, (+7 more) | =freeze_strong=, =open_weak=, =admit_producer=, =settle_task=, (+3 more) | =inv_weak_admission=, =invAll= · neg:3 |
+| [[file:quint/weak_done_coverage.qnt][=weak_done_coverage.qnt=]] | 1: =s= | =configStrong=, =configWeakKey=, =configWeakVal=, =configWeakBoth=, (+15 more) | =safe=, =invSafe= |
+| [[file:quint/weak_producer_admission.qnt][=weak_producer_admission.qnt=]] | 1: =s= | =drainStrong=, =freezeStrong=, =classifyA=, =classifyB=, (+13 more) | =safe=, =invSafe= |
 | [[file:quint/weak_table_overflow_and_serial.qnt][=weak_table_overflow_and_serial.qnt=]] | 1: =st= | =gcStartMinorOverflow=, =gcScanNextTableInCard=, =gcFinishCard=, =gcInjectAdversarialDupEnqueue=, (+23 more) | =hitBoundary=, =inv_NoDuplicateWeakScan=, =inv_NoReachedChainCycleOrSever=, =inv_NoDuplicateCleanup= |
 | [[file:quint/weak_table_overflow_and_serial_poo_ext.qnt][=weak_table_overflow_and_serial_poo_ext.qnt=]] | inherits =weak_table_overflow_and_serial_smp= | =nominalOverflowGcAndSerialLifecycleTest=, =redTeamOverflowResetsCursorKilledTest=, =redTeamClippedVectorCursorKilledTest=, =redTeamSerialFalseOccupancyKilledTest=, (+3 more) | =run:nominalOverflowGcAndSerialLifecycleTest=, =run:redTeamOverflowResetsCursorKilledTest=, =run:redTeamClippedVectorCursorKilledTest= |
 

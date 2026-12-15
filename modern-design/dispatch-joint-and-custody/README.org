@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_dispatch_joint_and_custody= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (9 specs)
 - *Production Sources*: =lib/_setup/sync-ops.inc=, =lib/_setup/rest-fast-hosts.inc=
 - *Tracked Entry Symbols*: =sync_op=, =rest=
 
@@ -38,11 +38,20 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/carrier_slot_mapping.qnt][=carrier_slot_mapping.qnt=]] | 1: =s= | =registerAlias=, =registerCopy=, =beginLookup0=, =acceptBorrow0=, (+36 more) | =safe=, =invSafe= |
+| [[file:quint/dispatch_joint_admission.qnt][=dispatch_joint_admission.qnt=]] | 1: =s= | =enterNative=, =enterOther=, =leaveOther=, =selectHandle=, (+23 more) | =safe=, =invSafe= |
 | [[file:quint/dispatch_joint_custody_interleaving.qnt][=dispatch_joint_custody_interleaving.qnt=]] | 8: =live_scopes=, =writer_leases=, =frozen=, (+5 more) | =enter_scope=, =leave_scope=, =acquire_writer_lease=, =release_writer_lease=, (+4 more) | =inv_dispatch_custody=, =invAll= · neg:3 |
+| [[file:quint/ingress_carrier_transfer.qnt][=ingress_carrier_transfer.qnt=]] | 1: =s= | =beginCut=, =readSource=, =registerTarget=, =publishTarget=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/ingress_nested_custody.qnt][=ingress_nested_custody.qnt=]] | 1: =s= | =enterChild=, =leaveChild=, =leaveParent=, =unknownExit=, (+7 more) | =safe=, =invSafe= |
+| [[file:quint/object_scan_custody.qnt][=object_scan_custody.qnt=]] | 1: =s= | =forward=, =initializeCopy=, =publishReady=, =publishBatch=, (+19 more) | =safe=, =invSafe= |
+| [[file:quint/persistent_carrier_coverage.qnt][=persistent_carrier_coverage.qnt=]] | 1: =s= | =admitManagedWriters=, =reserveCarrier=, =initializeCarrier=, =publishCarrier=, (+27 more) | =safe=, =invSafe= |
+| [[file:quint/putobjs_custody.qnt][=putobjs_custody.qnt=]] | 1: =s= | =admitOwner=, =chooseEmpty=, =chooseNonempty=, =trimLocal=, (+24 more) | =safe=, =invSafe= |
+| [[file:quint/putobjs_move_graph.qnt][=putobjs_move_graph.qnt=]] | 1: =s= | =knownProducerUnlock=, =unknownReleased=, =unknownStillHeld=, =fixProducerLast=, (+24 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design dispatch-joint-and-custody verify
+just modern-design dispatch-joint-and-custody verify-quint-loaded
 just modern-design dispatch-joint-and-custody verify-mutants
 #+end_src

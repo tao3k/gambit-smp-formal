@@ -2,7 +2,10 @@
   "domain": "modern_atomic_owner_outcomes",
   "formal_artifacts": [
     "modern-design/atomic-owner-outcomes/lean/AtomicOwnerOutcomeLaws.lean",
-    "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
+    "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt",
+    "modern-design/atomic-owner-outcomes/quint/future_atomic_owner.qnt",
+    "modern-design/atomic-owner-outcomes/quint/hash_index_owner.qnt",
+    "modern-design/atomic-owner-outcomes/quint/source_owner_registry.qnt"
   ],
   "scan_files": [
     "lib/lifecycle.h",

@@ -2,7 +2,9 @@
   "domain": "modern_binding_observer_and_reentry",
   "formal_artifacts": [
     "modern-design/binding-observer-and-reentry/lean/BindingObserverReentryLaws.lean",
-    "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt"
+    "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt",
+    "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry.qnt",
+    "modern-design/binding-observer-and-reentry/quint/snapshot_observer.qnt"
   ],
   "scan_files": [
     "lib/_mem/binding-views.inc",

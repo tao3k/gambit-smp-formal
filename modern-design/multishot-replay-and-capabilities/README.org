@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_multishot_replay_and_capabilities= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 7 theorems) · Quint (1 spec) · CBMC PSO (2 harnesses, 17 asserts, 8 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (1 module, 7 theorems) · Quint (4 specs) · CBMC PSO (2 harnesses, 17 asserts, 8 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/capability.scm=, =lib/gambit/effect/resume.scm=, =lib/srfi/226/cont.scm=
 - *Tracked Entry Symbols*: =capability=, =replay=
 
@@ -21,7 +21,7 @@
 
 - *=SnapshotBuf=* (=SnapshotAndCapabilityLaws.lean=): =(epoch : Nat, readers : Nat, frozen : Bool)=
 - *=HandlerMode=* (=SnapshotAndCapabilityLaws.lean=): =mutableInPlace / frozenSnapshot=
-- *Multi-Actor Quint State* (=multishot_freeze_and_cap_interleaving.qnt=): =(cont_state, t1_resumed, t2_resumed, oneshot_wins, replay_count, inplace_writes, region_depth, active_cap_max)=
+- *Multi-Actor Quint State* (=modal_capability_region_and_lifo_resume_smp.qnt=): =(capLive, capOwnerTc, capSuspended, capExited, crossOwnerLeak, useAfterExitLeak, handlerStackCorrupted, lifoViolated, wfRanCount, dwRanCount)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
@@ -39,7 +39,10 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/map_multishot_composition.qnt][=map_multishot_composition.qnt=]] | 1: =s= | =capture=, =mutatePrivate=, =sharedWrite=, =rememberWrite=, (+26 more) | =safe=, =invSafe= |
+| [[file:quint/modal_capability_region_and_lifo_resume_smp.qnt][=modal_capability_region_and_lifo_resume_smp.qnt=]] | 10: =capLive=, =capOwnerTc=, =capSuspended=, (+7 more) | =enterCap=, =performCapSameOwner=, =performCapCrossOwnerAttempt=, =suspendCapRegion=, (+4 more) | =invNoCrossOwnerLeak=, =invNoUseAfterExit=, =invNoHandlerCorruption=, =invLiveRequiresValidOwner= |
 | [[file:quint/multishot_freeze_and_cap_interleaving.qnt][=multishot_freeze_and_cap_interleaving.qnt=]] | 8: =cont_state=, =t1_resumed=, =t2_resumed=, (+5 more) | =t1_cas_oneshot=, =t2_cas_oneshot=, =cas_freeze_promote=, =concurrent_replay=, (+6 more) | =inv_oneshot_mutex=, =inv_frozen_immutable=, =inv_capability_scoped=, =invAll= · neg:3 |
+| [[file:quint/multishot_replay_downstream_consumer_smp.qnt][=multishot_replay_downstream_consumer_smp.qnt=]] | 11: =taskState=, =contState=, =execCount=, (+8 more) | =startTask=, =completeTask=, =replayPureInPlace=, =replayPureWithCowFork=, (+4 more) | =invNoLinearEffectReplay=, =invNoReadWriteRace=, =invSnapshotImmutability=, =invExclusiveBufferOwnership= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -53,6 +56,7 @@
 #+begin_src bash
 just modern-design multishot-replay-and-capabilities verify
 just modern-design multishot-replay-and-capabilities verify-lean
+just modern-design multishot-replay-and-capabilities verify-quint-loaded
 just modern-design multishot-replay-and-capabilities verify-cbmc
 just modern-design multishot-replay-and-capabilities verify-cbmc-mutants
 just modern-design multishot-replay-and-capabilities verify-mutants

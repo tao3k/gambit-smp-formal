@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_srfi226_delimited_continuations= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (11 modules, 80 theorems) · Quint (25 specs) · CBMC PSO (18 harnesses, 222 asserts, 85 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (11 modules, 80 theorems) · Quint (29 specs) · CBMC PSO (18 harnesses, 222 asserts, 85 negative mutant toggles)
 - *Production Sources*: =lib/srfi/226/cont.scm=, =lib/srfi/226/marks.scm=, =lib/srfi/226/prompt.scm=, =lib/srfi/226/state.scm=, =lib/srfi/226/unwind.scm=
 - *Tracked Entry Symbols*: =call-with-continuation-prompt=
 
@@ -87,11 +87,15 @@ stateDiagram-v2
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/call_in_continuation_and_resume_throw_smp.qnt][=call_in_continuation_and_resume_throw_smp.qnt=]] | 10: =cellState=, =slotsLive=, =oneshotWinners=, (+7 more) | =callInContRejectPrecheck=, =oneshotThrowCaughtInside=, =oneshotThrowUncaught=, =invokeAlreadyConsumed=, (+2 more) | =invSingleOneshotWinner=, =invNoBurnOnReject=, =invSlotsClearedWhenConsumed=, =invSlotsPreservedWhenLiveOrMulti= |
+| [[file:quint/chunk_restore_and_tail_marks_smp.qnt][=chunk_restore_and_tail_marks_smp.qnt=]] | 11: =srcIdx=, =restoredCount=, =destFp=, (+8 more) | =toggleSatb=, =chunkRestore=, =tryRewindInPlace=, =pushMarkNonTail=, (+3 more) | =invChunkConservation=, =invSatbChunkShaded=, =invTailMarkBounded=, =allInvariants= |
 | [[file:quint/circular_stack_msection_wrap_smp.qnt][=circular_stack_msection_wrap_smp.qnt=]] | 11: =floor=, =stackBreak=, =rawLow=, (+8 more) | =publishSpan=, =consumeOneShot=, =wrapSingleSection=, =togglePin=, (+1 more) | =inv_no_overlap=, =inv_floor_protects_lower_spans=, =inv_active_below_wrap_low=, =inv_live_count_exact= |
 | [[file:quint/denv_relativize_and_rebase_smp.qnt][=denv_relativize_and_rebase_smp.qnt=]] | 7: =cellState=, =deltaRetained=, =savedDelta=, (+4 more) | =invokeInExtent=, =promote= | =invNoOuterLeak=, =invInnerPreserved=, =invNoCrossTalk=, =invDeltaClearedIffConsumed= |
+| [[file:quint/gerbil_fiber_bridge_smp.qnt][=gerbil_fiber_bridge_smp.qnt=]] | 12: =taskState=, =compState=, =gerbilWaiters=, (+9 more) | =gerbilWaitOnCompletion=, =taskFinish=, =bridgeTaskToCompletion=, =gerbilNurseryCancel=, (+3 more) | =dirAInv=, =dirBInv=, =cancelInv=, =allInv= |
+| [[file:quint/mark_transactional_and_empty_mc_guard_smp.qnt][=mark_transactional_and_empty_mc_guard_smp.qnt=]] | 13: =mode=, =tc_present=, =mc_len=, (+10 more) | =startMarkRaise=, =markDwAfterStep=, =markCommitCatcher=, =enterBareGuard=, (+3 more) | =invAfterSawLiveMark=, =invMarkPoppedInCatcher=, =invGuardCleanOnExit=, =invZeroAllocWhenTcFalse= |
 | [[file:quint/mc_prefix_relativize_and_rebase_smp.qnt][=mc_prefix_relativize_and_rebase_smp.qnt=]] | 17: =capMarks=, =capHandlers=, =relPfMarks=, (+14 more) | =replayInExtent1=, =replayInExtent2=, =queryInnerPromptMarks=, =innerPromptReturn=, (+1 more) | =invNoMarkLeakAcrossInnerPrompt=, =invResumerMarksPreserved=, =invResumerHandlersPreserved=, =invResumerBarrierNeverBypassed= |
 | [[file:quint/oneshot_fiber_stack_reclaim_smp.qnt][=oneshot_fiber_stack_reclaim_smp.qnt=]] | 6: =secs=, =activeSec=, =spans=, (+3 more) | =captureFreshOneShot=, =captureMultiShot=, =captureAliasedOneShot=, =consumeOneShot=, (+3 more) | =inv_no_uaf=, =inv_no_dangling_live_span=, =inv_satb_pinned_never_recycled=, =inv_raw_live_spans_exact= |
 | [[file:quint/sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt][=sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt=]] | 12: =spawned=, =completed=, =queuedTasks=, (+9 more) | =startTask=, =spawnChild=, =finishTask=, =beginScan=, (+4 more) | =invExactAccounting=, =invNoFalseTermination=, =invSatbSafeRewind=, =allInvariants= |
+| [[file:quint/single_gate_restore_denv_cache_and_fused_handoff_smp.qnt][=single_gate_restore_denv_cache_and_fused_handoff_smp.qnt=]] | 16: =c0HeldGate=, =c1HeldGate=, =gate0Owner=, (+13 more) | =c0_same_section_restore_begin=, =c0_same_section_restore_finish=, =c0_cross_section_acquire_s1=, =c0_cross_section_release_s1=, (+6 more) | =safeRoom=, =inv_no_gate_deadlock=, =inv_fudge_headroom=, =inv_denv_cache_exact= |
 | [[file:quint/srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt][=srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt=]] | 12: =curFrames=, =sharedGuardLive=, =branchAGuardLive=, (+9 more) | =noncompJump=, =jumpSameSharedOuter=, =jumpToBranchB=, =jumpToBranchA=, (+7 more) | =invExactFrameLiveness=, =invZeroSpuriousSharedUnwind=, =invZeroBarrierBypass=, =invZeroDestroyedOnReject= |
 | [[file:quint/srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt][=srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt=]] | 17: =cellState=, =cellKind=, =cellHasSubK=, (+14 more) | =promote=, =returnToOneShot=, =callInOneShot=, =directPromptReturnAndInlineFrame= | =InvNeverBurnOnReject=, =InvNeverClearPromoted=, =InvPromotedAlwaysHasSubK=, =InvDwTransactional= |
 | [[file:quint/srfi226_direct_prompt_return_poo_ext.qnt][=srfi226_direct_prompt_return_poo_ext.qnt=]] | inherits =srfi226_direct_prompt_return_call_in_fast_and_inline_frame= | =buggy_clear_promoted_subk=, =buggy_burn_cell_on_reject= | =run:directPromptReturnAndCallInLifecycleTest=, =run:redTeamClearPromotedSubKKilledTest=, =run:redTeamBurnOnRejectKilledTest= |
@@ -139,6 +143,7 @@ stateDiagram-v2
 
 #+begin_src bash
 just modern-design srfi-226-fibers verify
+just modern-design srfi-226-fibers verify-quint-loaded
 just modern-design srfi-226-fibers verify-quint
 just modern-design srfi-226-fibers verify-cbmc
 just modern-design srfi-226-fibers verify-cbmc-mutants

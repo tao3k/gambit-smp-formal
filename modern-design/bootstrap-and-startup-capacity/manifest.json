@@ -2,7 +2,10 @@
   "domain": "modern_bootstrap_and_startup_capacity",
   "formal_artifacts": [
     "modern-design/bootstrap-and-startup-capacity/lean/BootstrapStartupCapacityLaws.lean",
-    "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt"
+    "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt",
+    "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_cohort.qnt",
+    "modern-design/bootstrap-and-startup-capacity/quint/context_startup_capacity.qnt",
+    "modern-design/bootstrap-and-startup-capacity/quint/startup_custody.qnt"
   ],
   "scan_files": [
     "lib/_mem/startup-reservation.inc",

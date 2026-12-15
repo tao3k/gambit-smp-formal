@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_sfun_admission_and_section_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_c_intf/sfun-entry.inc=, =lib/_os_dyn/c-closures.inc=
 - *Tracked Entry Symbols*: =sfun=, =closure=
 
@@ -40,10 +40,14 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/sfun_admission_leases_interleaving.qnt][=sfun_admission_leases_interleaving.qnt=]] | 8: =active_leases=, =guard_reserved=, =handoff_acked=, (+5 more) | =acquire_lease=, =release_lease=, =reserve_and_ack=, =alloc_marker_and_run_body=, (+5 more) | =inv_delivered_clean=, =inv_guard_closed_clean=, =inv_section_retired_clean=, =invAll= · neg:3 |
+| [[file:quint/sfun_admission_refusal.qnt][=sfun_admission_refusal.qnt=]] | 1: =s= | =legacyInit=, =refuseBeforeEntry=, =exhaustPool=, =refuseNoRecord=, (+24 more) | =safe=, =invSafe= |
+| [[file:quint/tcl_checked_refusal.qnt][=tcl_checked_refusal.qnt=]] | 1: =s= | =beginEval=, =beginNested=, =recordOuterRefusal=, =recordChildRefusal=, (+13 more) | =safe=, =invSafe= |
+| [[file:quint/tcl_source_borrow.qnt][=tcl_source_borrow.qnt=]] | 1: =s= | =selectDispatch=, =acquireBorrow=, =refuseLateDispatch=, =refuseGcClosed=, (+25 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design sfun-admission-and-section-leases verify
+just modern-design sfun-admission-and-section-leases verify-quint-loaded
 just modern-design sfun-admission-and-section-leases verify-mutants
 #+end_src

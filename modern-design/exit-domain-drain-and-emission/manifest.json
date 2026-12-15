@@ -2,7 +2,10 @@
   "domain": "modern_exit_domain_drain_and_emission",
   "formal_artifacts": [
     "modern-design/exit-domain-drain-and-emission/lean/ExitDomainDrainAndEmissionLaws.lean",
-    "modern-design/exit-domain-drain-and-emission/quint/exit_domain_drain_interleaving.qnt"
+    "modern-design/exit-domain-drain-and-emission/quint/exit_domain_drain_interleaving.qnt",
+    "modern-design/exit-domain-drain-and-emission/quint/emission_pipe_refinement.qnt",
+    "modern-design/exit-domain-drain-and-emission/quint/exit_domain_drain.qnt",
+    "modern-design/exit-domain-drain-and-emission/quint/pipe_domain.qnt"
   ],
   "scan_files": [
     "lib/_setup/vm-lifecycle.inc",

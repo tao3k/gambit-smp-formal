@@ -3,7 +3,12 @@
   "formal_artifacts": [
     "modern-design/host-admission-and-platform-leases/lean/HostAdmissionPlatformLeasesLaws.lean",
     "modern-design/host-admission-and-platform-leases/quint/host_admission_platform_leases_interleaving.qnt",
-    "modern-design/host-admission-and-platform-leases/quint/smp_process_reap_custody.qnt"
+    "modern-design/host-admission-and-platform-leases/quint/smp_process_reap_custody.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/cfg_host_partition.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/compiled_host_admission.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/darwin_force_binding.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/darwin_target_lease.qnt",
+    "modern-design/host-admission-and-platform-leases/quint/numeric_host_admission.qnt"
   ],
   "scan_files": [
     "lib/_os_setup/sys-info-and-module-setup.inc",

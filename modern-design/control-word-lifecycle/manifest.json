@@ -2,7 +2,10 @@
   "domain": "modern_control_word_lifecycle",
   "formal_artifacts": [
     "modern-design/control-word-lifecycle/lean/ControlWordLifecycleLaws.lean",
-    "modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt"
+    "modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt",
+    "modern-design/control-word-lifecycle/quint/force_maintenance.qnt",
+    "modern-design/control-word-lifecycle/quint/future_control_word.qnt",
+    "modern-design/control-word-lifecycle/quint/priority_propagation.qnt"
   ],
   "scan_files": [
     "lib/lifecycle.h",

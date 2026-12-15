@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_runtime_tls_and_image_enrollment= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (2 specs)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (12 specs)
 - *Production Sources*: =lib/_os_thread/affinity-pstate.inc=, =lib/_os_thread/cpu-topology.inc=, =lib/_setup/module-setup.inc=
 - *Tracked Entry Symbols*: =pstate=, =topology=
 
@@ -21,7 +21,7 @@
 
 - *=RuntimeTlsState=* (=RuntimeTlsImageLaws.lean=): =(maxImages : Nat, runtimeReserved : Bool, locksInited : Bool, keysInited : Bool, runtimePublished : Bool, cachePublished : Bool, … (+5))=
 - *=RuntimeTlsAct=* (=RuntimeTlsImageLaws.lean=): =reserveRuntime / initLocks / initKeys / publishRuntime / publishCache / publishFast / enrollImage / unloadImage / … (+5)=
-- *Multi-Actor Quint State* (=runtime_tls_image_interleaving.qnt=): =(runtime_published, cache_published, fast_published, global_closing, late_tsd_pending, active_images, finalizer_done)=
+- *Multi-Actor Quint State* (=runtime_ownership.qnt=): =(s, b)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
@@ -39,7 +39,17 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/image_membership_enrollment.qnt][=image_membership_enrollment.qnt=]] | 1: =s= | =enumerateHelper=, =sealMembers=, =prepareOwned=, =exposeRaw=, (+23 more) | =safe=, =invSafe= |
+| [[file:quint/primitive_header_binding.qnt][=primitive_header_binding.qnt=]] | 1: =s= | =seedSupply=, =seedDemand=, =seedOtherDemand=, =writeHeader=, (+8 more) | =safe=, =invSafe= |
+| [[file:quint/runtime_ownership.qnt][=runtime_ownership.qnt=]] | 2: =s=, =b= | =mutate=, =park=, =capture=, =enterNative=, (+45 more) | =ownerExclusive=, =closedComplete=, =safe=, =invSafe= |
+| [[file:quint/runtime_roles.qnt][=runtime_roles.qnt=]] | 2: =s=, =d= | =freeze=, =close=, =scan=, =strong=, (+28 more) | =safe=, =invSafe=, =taskSafe= |
 | [[file:quint/runtime_tls_image_interleaving.qnt][=runtime_tls_image_interleaving.qnt=]] | 7: =runtime_published=, =cache_published=, =fast_published=, (+4 more) | =publish_runtime=, =publish_cache=, =publish_fast=, =enroll_image=, (+6 more) | =inv_fast_not_closing=, =inv_finalizer_drained=, =invAll= · neg:3 |
+| [[file:quint/runtime_tls_ready.qnt][=runtime_tls_ready.qnt=]] | 1: =s= | =reserveRuntime=, =initializeLocks=, =initializeTables=, =createGenericKey=, (+35 more) | =safe=, =invSafe= |
+| [[file:quint/smp_interpreter_fast_path_guard.qnt][=smp_interpreter_fast_path_guard.qnt=]] | — | =quietFastPathTest=, =escapeRefusesFastPathTest=, =captureRefusesFastPathTest=, =debugRefusesFastPathTest=, (+6 more) | =run:quietFastPathTest=, =run:escapeRefusesFastPathTest=, =run:captureRefusesFastPathTest= |
+| [[file:quint/smp_interpreter_rte_alias.qnt][=smp_interpreter_rte_alias.qnt=]] | 1: =s= | =escapeClosure=, =capture=, =newCall=, =reuseCall=, (+3 more) | =safe=, =invSafe= |
+| [[file:quint/smp_interpreter_source_order.qnt][=smp_interpreter_source_order.qnt=]] | — | =provedResultRetainsPollTest=, =provedResultWithoutPollRefusedTest=, =overflowWithoutResultChecksRefusedTest=, =noHookBuildsOneVectorTest=, (+22 more) | =run:provedResultRetainsPollTest=, =run:provedResultWithoutPollRefusedTest=, =run:overflowWithoutResultChecksRefusedTest= |
+| [[file:quint/smp_interpreter_stepper_race.qnt][=smp_interpreter_stepper_race.qnt=]] | 1: =s= | =earlyGuard=, =enableStepper=, =originalRead=, =staleRead=, (+3 more) | =stepperEquivalent= |
+| [[file:quint/smp_interpreter_tail_deopt.qnt][=smp_interpreter_tail_deopt.qnt=]] | 1: =s= | =beginMaterialization=, =failMaterialization=, =materialize=, =requestCapture=, (+10 more) | =safe=, =invSafe= |
 | [[file:quint/smp_runtime_and_compiler_contracts.qnt][=smp_runtime_and_compiler_contracts.qnt=]] | 1: =s= | =inlineLockAcquire=, =inlineLockInspectContended=, =inlineLockUnwindException=, =shadowBeginConstruct=, (+13 more) | =safe=, =inv= |
 
 * Verification Commands

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_vm_registry_and_resize_transaction= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 26 theorems) · Quint (4 specs) · CBMC PSO (1 harness, 14 asserts, 5 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 26 theorems) · Quint (6 specs) · CBMC PSO (1 harness, 14 asserts, 5 negative mutant toggles)
 - *Production Sources*: =lib/_setup/vm-registry.inc=, =lib/_setup/global-state-and-vm.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/pstate-vmstate-setup.inc=, =lib/_setup/program-setup.inc=, =lib/_mem/object-scanning.inc=
 - *Tracked Entry Symbols*: =vm_registry_interrupt=, =vm_members_raise_interrupt=, =vm_members_close=, =vm_members_open=, =rollback_resize=, =___vm_resize_pstate=, =___setup_vmstate=, =___cleanup_vmstate=
 
@@ -69,6 +69,8 @@ stateDiagram-v2
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/multivm_signal_and_drain.qnt][=multivm_signal_and_drain.qnt=]] | 10: =vmPhase=, =vmInRegistry=, =regWriterClosed=, (+7 more) | =signalBeginOpen=, =signalParkWhenClosed=, =signalDeliverAndEnd=, =vm1CloseRegistryGate=, (+3 more) | =inv_no_uaf_destroyed_vm=, =inv_destroyed_vm_unlinked=, =inv_pending_signal_flushed_when_open=, =invAll= |
+| [[file:quint/registry_slot_issuance.qnt][=registry_slot_issuance.qnt=]] | 1: =s= | =probeSubview=, =probeAdjacent=, =probeOverlap=, =probeUnownedExact=, (+34 more) | =safe=, =invSafe= |
+| [[file:quint/resize_sources.qnt][=resize_sources.qnt=]] | 1: =s= | =register=, =freeze=, =collect=, =thaw=, (+15 more) | =safe=, =invSafe= |
 | [[file:quint/vm_registry.qnt][=vm_registry.qnt=]] | 1: =s= | =borrow=, =returnReader=, =acquire=, =release=, (+17 more) | =safe= |
 | [[file:quint/vm_registry_resize_interleaving.qnt][=vm_registry_resize_interleaving.qnt=]] | 6: =phase=, =assigned=, =pending_new=, (+3 more) | =reserve_grow=, =create_one_worker=, =publish_resize=, =creation_failed_rollback=, (+4 more) | =inv_capacity_floor_respected=, =inv_publish_requires_all_created=, =inv_refund_requires_quiescence=, =invAll= · neg:3 |
 | [[file:quint/vm_resize_transaction.qnt][=vm_resize_transaction.qnt=]] | 1: =s= | =request=, =collect=, =reserve=, =allocationFailure=, (+28 more) | =safe= |
@@ -83,6 +85,7 @@ stateDiagram-v2
 
 #+begin_src bash
 just modern-design vm-registry-and-resize-transaction verify
+just modern-design vm-registry-and-resize-transaction verify-quint-loaded
 just modern-design vm-registry-and-resize-transaction verify-cbmc
 just modern-design vm-registry-and-resize-transaction verify-cbmc-mutants
 just modern-design vm-registry-and-resize-transaction verify-mutants

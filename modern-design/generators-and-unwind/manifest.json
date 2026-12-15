@@ -10,7 +10,13 @@
     "modern-design/generators-and-unwind/cbmc/generator_nonlocal_escape_unwind_pso.c",
     "modern-design/generators-and-unwind/cbmc/generator_slowpath_unwind_pso.c",
     "modern-design/generators-and-unwind/cbmc/two_phase_winding_gen_fault_pso.c",
-    "modern-design/generators-and-unwind/cbmc/winding_guard_rewind_level_pso.c"
+    "modern-design/generators-and-unwind/cbmc/winding_guard_rewind_level_pso.c",
+    "modern-design/generators-and-unwind/quint/generator_nonlocal_escape_unwind_hooks_smp.qnt",
+    "modern-design/generators-and-unwind/quint/generator_slowpath_unwind_and_multival_smp.qnt",
+    "modern-design/generators-and-unwind/quint/transactional_exc_unwind_lifo_smp.qnt",
+    "modern-design/generators-and-unwind/quint/two_phase_winding_guard_and_gen_fault_smp.qnt",
+    "modern-design/generators-and-unwind/quint/unwind_guard_return_safety_cap_pop_and_fork_join_smp.qnt",
+    "modern-design/generators-and-unwind/quint/winding_guard_routing_and_rewind_level_smp.qnt"
   ],
   "scan_files": [
     "lib/gambit/effect/generator.scm",

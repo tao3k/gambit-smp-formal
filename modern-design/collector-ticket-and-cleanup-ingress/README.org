@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_collector_ticket_and_cleanup_ingress= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/collection-round.inc=, =lib/_mem/memory-lifecycle.inc=
 - *Tracked Entry Symbols*: =garbage_collect=, =cleanup=
 
@@ -39,11 +39,15 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/cleanup_ingress.qnt][=cleanup_ingress.qnt=]] | 1: =s= | =reserveChild=, =enterChild=, =returnChild=, =cancelPermit=, (+10 more) | =safe=, =invSafe= |
+| [[file:quint/collector_ticket_claim.qnt][=collector_ticket_claim.qnt=]] | 1: =t= | =firstClaim=, =release=, =legacyAcquire=, =acquireRead=, (+1 more) | =run:missingAcquireCounterexampleTest=, =run:acquireReadsPublishedHeadTest=, =run:noAcquireBeforeReleaseTest= |
 | [[file:quint/collector_ticket_cleanup_ingress_interleaving.qnt][=collector_ticket_cleanup_ingress_interleaving.qnt=]] | 10: =layout=, =cert_layout=, =active=, (+7 more) | =drain_active=, =issue_cert=, =free_detached=, =stutter=, (+6 more) | =inv_free_certified=, =inv_child_outer=, =inv_retire_drained=, =inv_ticket_fifo= · neg:3 |
+| [[file:quint/ticket_capability_retirement.qnt][=ticket_capability_retirement.qnt=]] | 1: =s= | =reserve0=, =enter0=, =observeSuccess0=, =observeFailure0=, (+39 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design collector-ticket-and-cleanup-ingress verify
+just modern-design collector-ticket-and-cleanup-ingress verify-quint-loaded
 just modern-design collector-ticket-and-cleanup-ingress verify-mutants
 #+end_src

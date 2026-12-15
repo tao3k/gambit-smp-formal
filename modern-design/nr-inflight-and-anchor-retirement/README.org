@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_nr_inflight_and_anchor_retirement= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/rest-observation.inc=, =lib/rest-observation.h=
 - *Tracked Entry Symbols*: =rest=, =observation=
 
@@ -39,11 +39,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/nr_anchor_retirement.qnt][=nr_anchor_retirement.qnt=]] | 1: =s= | =produceErrorToken=, =completeNoToken=, =enqueueToken=, =claimPrivateToken=, (+18 more) | =safe=, =invSafe= |
 | [[file:quint/nr_inflight_anchor_interleaving.qnt][=nr_inflight_anchor_interleaving.qnt=]] | 7: =escrow_prepared=, =escrow_sealed=, =popped_nodes=, (+4 more) | =prepare_escrow=, =pop_node=, =begin_token=, =confirm_token=, (+4 more) | =inv_order=, =inv_retire_clean=, =invAll= · neg:3 |
+| [[file:quint/nr_inflight_handoff.qnt][=nr_inflight_handoff.qnt=]] | 1: =s= | =prepareEscrow=, =popNode=, =beginToken=, =applyTokenEffect=, (+27 more) | =safe=, =invSafe= |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design nr-inflight-and-anchor-retirement verify
+just modern-design nr-inflight-and-anchor-retirement verify-quint-loaded
 just modern-design nr-inflight-and-anchor-retirement verify-mutants
 #+end_src

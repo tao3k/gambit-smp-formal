@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_binding_read_activation= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 6 theorems) · Quint (2 specs)
+- *Verified Footprint*: Lean 4 (1 module, 6 theorems) · Quint (4 specs)
 - *Production Sources*: =lib/_mem/binding-views.inc=, =lib/_mem/global-bindings.inc=
 - *Tracked Entry Symbols*: =binding=, =global=
 
@@ -41,7 +41,9 @@
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/binding_activation_interleaving.qnt][=binding_activation_interleaving.qnt=]] | 7: =phase=, =fast_ready=, =canonical_val=, (+4 more) | =reader_enter=, =reader_exit=, =writer_invalidate_and_update=, =writer_republish_fast=, (+3 more) | =inv_no_stale_fast_read=, =inv_no_uaf_close=, =invAll= · neg:3 |
+| [[file:quint/binding_read_activation.qnt][=binding_read_activation.qnt=]] | 1: =s= | =fastPathRead=, =slowFallbackRead=, =freezeRootsForGc=, =gcRelocatePrimitive=, (+5 more) | =safe=, =invSafe= |
 | [[file:quint/binding_read_activation_slot_oracle.qnt][=binding_read_activation_slot_oracle.qnt=]] | 1: =s= | =writerAllocateAndStoreCell=, =writerPublishFlag=, =readerCheckView=, =readerLoadFlag=, (+12 more) | =closedRevokesView=, =safe=, =inv= · neg:2 |
+| [[file:quint/native_binding_plan_retirement.qnt][=native_binding_plan_retirement.qnt=]] | 1: =s= | =discover=, =resolve=, =closeWriters=, =admitElision=, (+18 more) | =safe=, =invSafe= |
 
 * Verification Commands
 

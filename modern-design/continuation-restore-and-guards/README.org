@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_continuation_restore_and_guards= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 8 theorems) · Quint (2 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 8 theorems) · Quint (18 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
 - *Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/srfi/226/unwind.scm=
 - *Tracked Entry Symbols*: =continuation=, =unwind=
 
@@ -54,7 +54,23 @@ flowchart LR
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/continuation_restore_guards_interleaving.qnt][=continuation_restore_guards_interleaving.qnt=]] | 11: =frozen=, =oversize=, =alloc_failed=, (+8 more) | =freeze_normal=, =freeze_oversize=, =prepare_slot0=, =prepare_slot1=, (+5 more) | =inv_no_frozen_mutation=, =inv_accepted_bounds=, =invAll= · neg:3 |
+| [[file:quint/continuation_restore_plan.qnt][=continuation_restore_plan.qnt=]] | 1: =s= | =freezeSmall=, =freezeLarge=, =freezeOversize=, =share0=, (+10 more) | =safe=, =invSafe= |
 | [[file:quint/continuation_segments.qnt][=continuation_segments.qnt=]] | 1: =s= | =installPrompt=, =mismatchTag=, =chooseEscapeOnly=, =captureFull=, (+31 more) | =safe= |
+| [[file:quint/formatter_legal_output.qnt][=formatter_legal_output.qnt=]] | 1: =s= | =prepare=, =enter=, =fill=, =timeout=, (+17 more) | =safe=, =invSafe= |
+| [[file:quint/formatter_restore_reentry.qnt][=formatter_restore_reentry.qnt=]] | 1: =s= | =beginScope=, =bodyReturns=, =restoreOwned=, =escapeOwned=, (+27 more) | =safe=, =invSafe= |
+| [[file:quint/frontier_continuation_smp.qnt][=frontier_continuation_smp.qnt=]] | 10: =contState=, =oneShotClaims=, =cowResumes=, (+7 more) | =startSatbMajor=, =finishSatbMajor=, =gcShadeContinuation=, =claimOneShot=, (+3 more) | =allInvariants= |
+| [[file:quint/guard_publication.qnt][=guard_publication.qnt=]] | 1: =g= | =raiseContextLimit=, =writeProcessorField=, =refreshTrip=, =allocateDescriptor=, (+3 more) | =cursorInside=, =admitted= |
+| [[file:quint/guard_thread_admission.qnt][=guard_thread_admission.qnt=]] | 1: =s= | =arrive=, =cancelBeforeRegistration=, =maskConfirmed=, =maskOutcomeUnknown=, (+27 more) | =safe=, =invSafe= |
+| [[file:quint/private_stack_section_reuse.qnt][=private_stack_section_reuse.qnt=]] | 1: =pool= | =p1TakesFresh=, =p1Releases=, =p1Reuses=, =p2TriesP1List=, (+1 more) | =run:sameProcessorReusesWithoutFreshTest=, =run:otherProcessorCannotTakePrivateSectionTest=, =run:secondProcessorOverflowsWhileFirstHoldsReusableTest= |
+| [[file:quint/restore_entry_guard.qnt][=restore_entry_guard.qnt=]] | 1: =s= | =reserveInitial0=, =publishRoot0=, =enterInitial0=, =internalGraft0=, (+31 more) | =safe=, =invSafe= |
+| [[file:quint/restore_entry_issuers.qnt][=restore_entry_issuers.qnt=]] | 1: =s= | =classifyFresh=, =classifyNavigation=, =classifyScheduler=, =classifyForeign=, (+21 more) | =safe=, =invSafe= |
+| [[file:quint/smp_resume_barrier_bridge.qnt][=smp_resume_barrier_bridge.qnt=]] | 1: =s= | =readerExit=, =arrive0=, =arrive1=, =barrierRelease=, (+6 more) | =safe=, =invSafe= |
+| [[file:quint/smp_resume_closure_extent.qnt][=smp_resume_closure_extent.qnt=]] | 3: =w=, =slot=, =c= | =install=, =acknowledge=, =repair=, =reserve=, (+17 more) | =safe= |
+| [[file:quint/smp_resume_fudge_bounds.qnt][=smp_resume_fudge_bounds.qnt=]] | — | =boundedFudgeTest=, =noNormalizationControlTest=, =pollThresholdIsNotPhysicalEndTest=, =shortReplacementControlTest=, (+2 more) | =region=, =hp=, =end=, =poll= |
+| [[file:quint/smp_resume_owner_handoff.qnt][=smp_resume_owner_handoff.qnt=]] | 1: =s= | =loseOwner=, =changeContext=, =changeCaller=, =handoff= | =safe= |
+| [[file:quint/smp_resume_publication_tfib.qnt][=smp_resume_publication_tfib.qnt=]] | — | =currentReloadAdmitsWriteTest=, =foreignInRangeControlTest=, =staleEpochInRangeControlTest=, =wrongSectionWithSameBoundsRefusedTest=, (+32 more) | =run:currentReloadAdmitsWriteTest=, =run:foreignInRangeControlTest=, =run:staleEpochInRangeControlTest= |
+| [[file:quint/smp_resume_section_interval.qnt][=smp_resume_section_interval.qnt=]] | — | =validIntervalTest=, =wrongHalfNegativeTest=, =invertedCursorNegativeTest=, =pastEndNegativeTest=, (+1 more) | =run:validIntervalTest=, =run:wrongHalfNegativeTest=, =run:invertedCursorNegativeTest= |
+| [[file:quint/smp_tfib_cost_recurrence.qnt][=smp_tfib_cost_recurrence.qnt=]] | 1: =s= | =advance= | =historicalP1CeilingMicros= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 

@@ -2,7 +2,10 @@
   "domain": "modern_chain_seal_and_derivation",
   "formal_artifacts": [
     "modern-design/chain-seal-and-derivation/lean/ChainSealDerivationLaws.lean",
-    "modern-design/chain-seal-and-derivation/quint/chain_seal_derivation_interleaving.qnt"
+    "modern-design/chain-seal-and-derivation/quint/chain_seal_derivation_interleaving.qnt",
+    "modern-design/chain-seal-and-derivation/quint/captured_chain_seal.qnt",
+    "modern-design/chain-seal-and-derivation/quint/derivation_receipt_environment.qnt",
+    "modern-design/chain-seal-and-derivation/quint/detachment_certificate.qnt"
   ],
   "scan_files": [
     "lib/_mem/heap-sections.inc",

@@ -4,7 +4,9 @@
     "modern-design/will-cut-and-drain/lean/WillCutAndDrainLaws.lean",
     "modern-design/will-cut-and-drain/quint/smp_migration_and_wills_refinement.qnt",
     "modern-design/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt",
-    "modern-design/will-cut-and-drain/cbmc/will_cut_and_drain_pso.c"
+    "modern-design/will-cut-and-drain/cbmc/will_cut_and_drain_pso.c",
+    "modern-design/will-cut-and-drain/quint/will_action_drain.qnt",
+    "modern-design/will-cut-and-drain/quint/will_classification_cut.qnt"
   ],
   "scan_files": [
     "lib/_mem/wills-and-weak-tables.inc",

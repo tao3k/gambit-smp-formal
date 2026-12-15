@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 30 theorems) · Quint (8 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 30 theorems) · Quint (14 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
 
 * Mathematical Model
 
@@ -56,7 +56,13 @@ stateDiagram-v2
 |---|---|---|---|
 | [[file:quint/gc_fromspace_reclaim.qnt][=gc_fromspace_reclaim.qnt=]] | 21: =phase=, =destHalf=, =allDrained=, (+18 more) | =configureGeometry=, =beginStwCollection=, =releaseSourcePin=, =finishDrain=, (+7 more) | =geometryAndDataIntactInv=, =interiorAlignmentInv=, =customAllocNeverReclaimedInv=, =policyAndThresholdRespectedInv= |
 | [[file:quint/generational_nursery_contracts.qnt][=generational_nursery_contracts.qnt=]] | 15: =m_edge_y1=, =m_dirty=, =y1_live_minor=, (+12 more) | =mature_store_young=, =run_minor_gc=, =escape_ly1_to_sibling=, =toggle_major_gc=, (+5 more) | =inv_no_dangling_mature_to_young=, =inv_no_escaped_uaf=, =inv_abort_preserves_transitive_live=, =inv_no_local_gc_during_major= · neg:4 |
+| [[file:quint/local_nursery_srfi230.qnt][=local_nursery_srfi230.qnt=]] | 6: =loc=, =edge=, =root=, (+3 more) | =allocLocal=, =srfi230Publish=, =srfi230Acquire=, =startLocalGC=, (+2 more) | =inv_no_cross_nursery=, =inv_shared_closed=, =inv_srfi230_acquire_valid=, =inv_no_dangling_roots= |
+| [[file:quint/native_entry_admission.qnt][=native_entry_admission.qnt=]] | 1: =s= | =pinSource=, =reserveCarrier=, =qualifyHost=, =publishCarrier=, (+28 more) | =safe=, =invSafe= |
+| [[file:quint/native_prefix_permission.qnt][=native_prefix_permission.qnt=]] | 1: =s= | =selectPlain=, =selectCollecting=, =selectReentrant=, =selectAbandoning=, (+23 more) | =safe=, =invSafe= |
+| [[file:quint/native_return_domains.qnt][=native_return_domains.qnt=]] | 1: =s= | =enterGuard=, =captureScheme=, =leaveActivation=, =resumeFirst=, (+18 more) | =safe=, =invSafe= |
 | [[file:quint/native_scope_gate.qnt][=native_scope_gate.qnt=]] | 1: =s= | =take=, =readAcquire=, =acquireCas=, =failedCas=, (+21 more) | =bound=, =safe= |
+| [[file:quint/native_scope_writers.qnt][=native_scope_writers.qnt=]] | 1: =s= | =issue=, =beginWrite=, =publishRelease=, =recordOutcome=, (+16 more) | =safe=, =invSafe= |
+| [[file:quint/pending_start_composition.qnt][=pending_start_composition.qnt=]] | 1: =s= | =registerA=, =registerB=, =launchA=, =launchBUnknown=, (+15 more) | =safe=, =invSafe= |
 | [[file:quint/per_domain_rest_slab_and_io_check.qnt][=per_domain_rest_slab_and_io_check.qnt=]] | 1: =s= | =safeDomainAdmitRest=, =safeDomainRetireRest=, =safeSelectEnter=, =safeSelectEnterPassCheck=, (+13 more) | =fdValid=, =closedNow=, =slabInvariantsOk=, =pollfdBounded= |
 | [[file:quint/rc_freeze_publication.qnt][=rc_freeze_publication.qnt=]] | 1: =s= | =prepare=, =publish=, =enter=, =nestedEnter=, (+26 more) | =safe= |
 | [[file:quint/shared_heap_cut.qnt][=shared_heap_cut.qnt=]] | 1: =cycle= | =prepare=, =publish=, =enter=, =close=, (+26 more) | =safe= |

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_lazy_split_and_node_pool= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (1 spec)
+- *Verified Footprint*: Lean 4 (1 module, 2 theorems) · Quint (3 specs)
 - *Production Sources*: =lib/_mem/root-tasks.inc=, =lib/_mem/section-claim.inc=
 - *Tracked Entry Symbols*: =root=, =task=
 
@@ -41,11 +41,14 @@
 
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
+| [[file:quint/chunk_node_pool.qnt][=chunk_node_pool.qnt=]] | 1: =s= | =admit=, =reject=, =reserve=, =derive=, (+14 more) | =safe=, =invSafe= |
+| [[file:quint/lazy_future_split.qnt][=lazy_future_split.qnt=]] | 1: =s= | =denyParallelProfile=, =claimSplit=, =failedProbe=, =allocateCopy=, (+24 more) | =safe=, =invSafe= |
 | [[file:quint/lazy_split_node_pool_interleaving.qnt][=lazy_split_node_pool_interleaving.qnt=]] | 11: =retired_roots=, =gc_scanning=, =desc_retired=, (+8 more) | =gc_toggle_scan=, =retire_root=, =retire_descriptor=, =release_node=, (+7 more) | =inv_retire_requires_drained_roots=, =inv_pool_teardown_clean=, =inv_commit_requires_ready=, =invAll= · neg:3 |
 
 * Verification Commands
 
 #+begin_src bash
 just modern-design lazy-split-and-node-pool verify
+just modern-design lazy-split-and-node-pool verify-quint-loaded
 just modern-design lazy-split-and-node-pool verify-mutants
 #+end_src

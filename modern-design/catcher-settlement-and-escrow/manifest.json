@@ -2,7 +2,9 @@
   "domain": "modern_catcher_settlement_and_escrow",
   "formal_artifacts": [
     "modern-design/catcher-settlement-and-escrow/lean/CatcherSettlementAndEscrowLaws.lean",
-    "modern-design/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt"
+    "modern-design/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt",
+    "modern-design/catcher-settlement-and-escrow/quint/catcher_landing_marker_settlement.qnt",
+    "modern-design/catcher-settlement-and-escrow/quint/chunk_marker_transport.qnt"
   ],
   "scan_files": [
     "lib/_mem/copy-reservations.inc",
