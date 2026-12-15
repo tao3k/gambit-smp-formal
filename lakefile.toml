@@ -17,7 +17,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "da60646d96e261748ef9257a937051ac26ea5958"
+rev = "322e0e97bf721fe87c48cbc7ee4a116cdfbdec39"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]

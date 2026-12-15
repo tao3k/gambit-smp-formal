@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import LeanPoo.Verification.JsonProtoIO
 import ManifestCodeSubject
 import CodeBoundGovernance
 import EmpiricalReceiptJson
@@ -99,7 +100,7 @@ private def discoverManifestFiles (formalRoot : System.FilePath) (relDir : Strin
   let entries ← baseDir.readDir
   let mut found : List (String × System.FilePath) := []
   for e in entries do
-    if e.fileName.startsWith "." then
+    if e.fileName.startsWith "." || e.fileName.startsWith "_" then
       continue
     if e.fileName.endsWith ".json" then
       found := (s!"{relDir}/{e.fileName}", e.path) :: found
@@ -117,19 +118,17 @@ private def parseJsonFile {α : Type} [Lean.FromJson α] (p : System.FilePath) :
   | .error e => return .error s!"JSON parse error in {p}: {e}"
   | .ok j    => return (fromJson? j)
 
-private def parseManifestFile (p : System.FilePath) : IO (Except String (List DomainManifest)) := do
-  if !(← p.pathExists) then
-    return .error s!"file not found: {p}"
-  let raw ← IO.FS.readFile p
-  match Json.parse raw with
-  | .error e => return .error s!"JSON parse error in {p}: {e}"
-  | .ok j    =>
-    match j.getObjValAs? (List DomainManifest) "domains" with
-    | .ok ms => return .ok ms
-    | .error _ =>
-      match fromJson? (α := DomainManifest) j with
-      | .ok m    => return .ok [m]
-      | .error e => return .error e
+private def parseManifestFile (formalRoot : System.FilePath) (relPath : String) :
+    IO (Except String (List DomainManifest)) := do
+  match ← LeanPoo.Verification.loadProtoJsonFileIO formalRoot relPath with
+  | .error err => return .error err
+  | .ok j =>
+      match j.getObjValAs? (List DomainManifest) "domains" with
+      | .ok ms => return .ok ms
+      | .error _ =>
+          match fromJson? (α := DomainManifest) j with
+          | .ok m    => return .ok [m]
+          | .error e => return .error e
 
 def main (args : List String) : IO UInt32 := do
   let opts := parseCliArgs args
@@ -145,8 +144,8 @@ def main (args : List String) : IO UInt32 := do
   -- Schema-only standalone mode (formal CI without external execution receipt)
   if opts.schemaOnly || opts.receiptPath.isNone then
     let mut count : Nat := 0
-    for (relPath, fullPath) in jsonFiles do
-      match ← parseManifestFile fullPath with
+    for (relPath, _fullPath) in jsonFiles do
+      match ← parseManifestFile opts.formalRoot relPath with
       | .error err =>
         IO.eprintln s!"FAIL [{relPath}]: {err}"
         return 1
@@ -199,11 +198,16 @@ def main (args : List String) : IO UInt32 := do
 
   for (oracleRel, fullPath) in jsonFiles do
     let raw ← IO.FS.readFile fullPath
-    let manifest ← match (Json.parse raw).bind (fromJson? (α := DomainManifest)) with
-      | .ok m    => pure m
+    let manifest ← match ← LeanPoo.Verification.loadProtoJsonFileIO opts.formalRoot oracleRel with
       | .error e =>
         IO.eprintln s!"FAIL [{oracleRel}]: {e}"
         return 1
+      | .ok j =>
+        match fromJson? (α := DomainManifest) j with
+        | .ok m    => pure m
+        | .error e =>
+          IO.eprintln s!"FAIL [{oracleRel}]: {e}"
+          return 1
 
     let mut digestPairs : List (String × String) := []
     for sf in manifest.scan_files do

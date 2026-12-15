@@ -1,4 +1,5 @@
 {
+  "extends": "../_base.manifest.json",
   "domain": "modern_asymmetric_gc_handshake",
   "formal_artifacts": [
     "modern-design/asymmetric-gc-handshake/lean/AsymmetricHandshakeLaws.lean",

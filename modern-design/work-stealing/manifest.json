@@ -1,4 +1,5 @@
 {
+  "extends": "../_base.manifest.json",
   "domain": "modern_work_stealing_core_btq",
   "formal_artifacts": [
     "modern-design/work-stealing/lean/ParallelWorkStealingAndDeque.lean",
@@ -18,7 +19,7 @@
   "symbol_patterns": [
     "##thread-schedule-with-acquired-processor-retry!",
     "##thread-priority-successor",
-    "runq_nonempty_mask_",
+    "runq_nonempty_bits_",
     "runq_bit_active_",
     "macro-processor-steal-cursor-advance!"
   ],

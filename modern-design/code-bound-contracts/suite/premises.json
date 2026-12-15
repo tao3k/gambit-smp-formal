@@ -25,9 +25,35 @@
         "want_dev->dev_gen"
       ],
       "$appendOnly": ["requiredTokens"]
+    },
+    "domain-code-binding": {
+      "extends": "blocking-base",
+      "suffixes": [".c", ".inc", ".h", ".h.in", ".scm"],
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "name": "p0-code-binding-${self.domain}",
+      "roots": {
+        "$import": "verification/gambit-smp-formal/modern-design/${self.domain}/manifest.json#scan_files"
+      },
+      "requiredTokens": {
+        "$import": "verification/gambit-smp-formal/modern-design/${self.domain}/manifest.json#symbol_patterns"
+      },
+      "$sealed": ["roots", "requiredTokens"]
     }
   },
   "premiseRules": [
+    {
+      "extends": "domain-code-binding",
+      "$variants": [
+        { "domain": "concurrency-substrate" },
+        { "domain": "asymmetric-gc-handshake" },
+        { "domain": "io-reactor" },
+        { "domain": "concurrent-tables-and-queues" },
+        { "domain": "vm-registry-and-resize-transaction" },
+        { "domain": "heterogeneous-parker-and-affinity" },
+        { "domain": "work-stealing" }
+      ]
+    },
     {
       "name": "p1-no-raw-close-in-io-and-files",
       "domain": "b1-reactor",

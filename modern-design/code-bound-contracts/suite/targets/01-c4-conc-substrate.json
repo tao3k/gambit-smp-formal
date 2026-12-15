@@ -8,12 +8,11 @@
   ],
   "main": "concurrency_substrate_interleaving",
   "concTest": "test_conc_substrate",
-  "sources": [
-    "${self.gambitRoot}/lib/conc_primitives.h",
-    "${self.gambitRoot}/lib/_conc/futex.h",
-    "${self.gambitRoot}/lib/_conc/os_futex.h",
-    "${self.gambitRoot}/lib/_conc/prologue.h"
-  ],
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
   "adversarialGoals": [
     {
       "name": "inv-no-uaf-aba-priority-zombie",

@@ -1,4 +1,5 @@
 {
+  "extends": "../_base.manifest.json",
   "domain": "modern_vm_registry_and_resize_transaction",
   "formal_artifacts": [
     "modern-design/vm-registry-and-resize-transaction/lean/VmRegistryResizeLaws.lean",

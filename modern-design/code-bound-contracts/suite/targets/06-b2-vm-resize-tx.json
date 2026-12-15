@@ -8,12 +8,11 @@
   ],
   "main": "vm_resize_transaction",
   "scmTest": "06-thread/smp_vm_resize_and_barrier.scm",
-  "sources": [
-    "${self.gambitRoot}/lib/_setup/vm-registry.inc",
-    "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc",
-    "${self.gambitRoot}/lib/_setup/pstate-vmstate-setup.inc",
-    "${self.gambitRoot}/lib/_mem/object-scanning.inc"
-  ],
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
   "adversarialGoals": [
     {
       "name": "inv-vm-resize-tx-safe",

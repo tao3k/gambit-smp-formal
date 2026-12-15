@@ -1,0 +1,26 @@
+{
+  "$required": [
+    "domain",
+    "formal_artifacts",
+    "scan_files",
+    "symbol_patterns",
+    "expected_sites",
+    "dimensions"
+  ],
+  "$appendOnly": [
+    "formal_artifacts",
+    "scan_files",
+    "symbol_patterns",
+    "expected_sites"
+  ],
+  "$each": {
+    "expected_sites": {
+      "$required": [
+        "file",
+        "scope",
+        "role",
+        "modeled_in"
+      ]
+    }
+  }
+}
