@@ -7,18 +7,19 @@
     "modern-design/rc-storage-and-grace/cbmc/wave_a_still_cas_claim_pso.c"
   ],
   "scan_files": [
-    "lib/rc.h",
-    "lib/_mem/rc-allocation.inc",
-    "lib/_mem/still-refcount.inc"
+    "lib/_mem/aligned-and-rc-allocation.inc",
+    "lib/_mem/still-and-object-allocation.inc",
+    "lib/_c_intf/scm-to-c-integers.inc",
+    "lib/_c_intf/c-to-scm-wide-strings.inc"
   ],
   "symbol_patterns": [
-    "rc",
-    "still"
+    "___release_rc_dec",
+    "___still_obj_refcount_inc"
   ],
   "expected_sites": [
     {
-      "file": "lib/rc.h",
-      "scope": "rc",
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___release_rc_dec",
       "role": "rc_storage_and_grace",
       "modeled_in": [
         "RcStorageGraceLaws",

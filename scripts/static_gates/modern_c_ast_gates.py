@@ -133,37 +133,38 @@ def check_m_law3_atomic_condvar_owner(root: pathlib.Path) -> list[str]:
 
 
 def check_m_law4_atomic_gcht_flags(root: pathlib.Path) -> list[str]:
-    """M-LAW4: Zero plain ___GCHASHTABLE_FLAGS reads in ___gc_hash_table_rehash (hash-table-api.inc)."""
+    """M-LAW4: Zero plain ___GCHASHTABLE_FLAGS reads in ___gc_hash_table_rehash."""
     errors: list[str] = []
-    target = root / "lib/_mem/hash-table-api.inc"
-    if not target.is_file():
-        return errors
-    cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
-    m = re.search(r"\b___gc_hash_table_rehash\b", cleaned)
-    if not m:
-        return errors
-    b_open = cleaned.find("{", m.end())
-    if b_open < 0:
-        return errors
-    depth = 0
-    end_pos = b_open
-    for pos in range(b_open, len(cleaned)):
-        if cleaned[pos] == "{":
-            depth += 1
-        elif cleaned[pos] == "}":
-            depth -= 1
-            if depth == 0:
-                end_pos = pos
-                break
-    fn_start = cleaned.count("\n", 0, b_open) + 1
-    fn_lines = cleaned[b_open:end_pos + 1].splitlines()
-    for rel_idx, ln in _strip_single_threaded_else(fn_lines):
-        prev = fn_lines[rel_idx - 2] if rel_idx >= 2 else ""
-        if "___GCHASHTABLE_FLAGS" in ln and not (_ATOMIC_LINE_RE.search(ln) or _ATOMIC_LINE_RE.search(prev)):
-            errors.append(
-                f"M-LAW4[unpaired-gcht-flags] lib/_mem/hash-table-api.inc:{fn_start + rel_idx - 1}: "
-                f"plain non-atomic ___GCHASHTABLE_FLAGS access in ___gc_hash_table_rehash: {ln.strip()}"
-            )
+    for rel_path in ("lib/_mem/hash-table-api.inc", "lib/_mem/hash-tables.inc"):
+        target = root / rel_path
+        if not target.is_file():
+            continue
+        cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
+        m = re.search(r"\b___gc_hash_table_rehash\b", cleaned)
+        if not m:
+            continue
+        b_open = cleaned.find("{", m.end())
+        if b_open < 0:
+            continue
+        depth = 0
+        end_pos = b_open
+        for pos in range(b_open, len(cleaned)):
+            if cleaned[pos] == "{":
+                depth += 1
+            elif cleaned[pos] == "}":
+                depth -= 1
+                if depth == 0:
+                    end_pos = pos
+                    break
+        fn_start = cleaned.count("\n", 0, b_open) + 1
+        fn_lines = cleaned[b_open:end_pos + 1].splitlines()
+        for rel_idx, ln in _strip_single_threaded_else(fn_lines):
+            prev = fn_lines[rel_idx - 2] if rel_idx >= 2 else ""
+            if "___GCHASHTABLE_FLAGS" in ln and not (_ATOMIC_LINE_RE.search(ln) or _ATOMIC_LINE_RE.search(prev)):
+                errors.append(
+                    f"M-LAW4[unpaired-gcht-flags] {rel_path}:{fn_start + rel_idx - 1}: "
+                    f"plain non-atomic ___GCHASHTABLE_FLAGS access in ___gc_hash_table_rehash: {ln.strip()}"
+                )
     return errors
 
 

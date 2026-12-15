@@ -5,17 +5,18 @@
     "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt"
   ],
   "scan_files": [
-    "lib/_setup/vm-registry.inc",
-    "lib/_setup/vm-resize.inc"
+    "lib/_setup/interrupts-and-sync.inc",
+    "lib/_setup/vm-resize-and-processors.inc",
+    "lib/_setup/pstate-vmstate-setup.inc"
   ],
   "symbol_patterns": [
-    "vm_resize",
-    "vm_registry"
+    "___vm_resize_pstate",
+    "___current_vm_resize"
   ],
   "expected_sites": [
     {
-      "file": "lib/_setup/vm-registry.inc",
-      "scope": "vm_resize",
+      "file": "lib/_setup/interrupts-and-sync.inc",
+      "scope": "___vm_resize_pstate",
       "role": "vm_registry_and_resize_transaction",
       "modeled_in": [
         "VmRegistryResizeLaws",

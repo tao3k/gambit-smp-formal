@@ -6,9 +6,9 @@
     "modern-design/concurrent-tables-and-queues/quint/multicore_memory_challenge.qnt"
   ],
   "scan_files": [
-    "lib/_mem/hash-table-api.inc",
-    "lib/_mem/weak-tables.inc",
-    "lib/_conc/concurrent_ds.h"
+    "lib/_mem/hash-tables.inc",
+    "lib/_mem/wills-and-weak-tables.inc",
+    "lib/_mem/gc-roots-and-marking.inc"
   ],
   "symbol_patterns": [
     "___GCHASHTABLE_FLAGS",
@@ -16,7 +16,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/hash-table-api.inc",
+      "file": "lib/_mem/hash-tables.inc",
       "scope": "___gc_hash_table_rehash",
       "role": "atomic_gcht_flags_rehash",
       "modeled_in": [
