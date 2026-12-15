@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_heterogeneous_parker_and_affinity= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 modules, 22 theorems) · Quint (6 specs) · CBMC PSO (2 harnesses, 26 asserts, 12 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 26 theorems) · Quint (6 specs) · CBMC PSO (3 harnesses, 36 asserts, 19 negative mutant toggles)
 - *Production Sources*: =lib/os_thread.c=, =lib/_os_thread/cpu-topology.inc=, =lib/_os_thread/affinity-pstate.inc=, =lib/_os_thread/thread-lifecycle.inc=, =lib/_os_thread/module-lifecycle.inc=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_setup/interrupts-and-sync.inc=
 - *Tracked Entry Symbols*: =##wait-idle-if-unchanged!=, =##vm-enqueue-epoch-sum=, =___get_cpu_info=, =___thread_affinity_set=, =unlink_retiring_processor_deq=
 
@@ -44,6 +44,7 @@ sequenceDiagram
 
 - *Kernel-Checked BackwardSearch Refutations* (=B3BackwardRefutation.lean=): =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, =b3_pinned_steal_mutant_refuted=, =unifiedB3Predecessors_sound=, =unified_b3_hardened_no_bad_state=, =unified_b3_drop_sync_notify_refuted=, (+1 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=EpochParkerAndAffinityArch.lean=* (6 theorems): =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, =mach_affinity_tag_nonzero=, =win32_mask_shift_no_ub=.
+- *=HeteroStragglerParkerTxfastRefinement.lean=* (4 theorems): =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion=.
 - *=HeterogeneousSchedulingLaws.lean=* (7 theorems): =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, =uniform_qos_no_stw_priority_inversion=, =steal_then_spill_resource_budget_exact=, (+1 more).
 
 * Formal Verification Inventory
@@ -54,6 +55,7 @@ sequenceDiagram
 |---|---|---|
 | [[file:lean/B3BackwardRefutation.lean][=B3BackwardRefutation.lean=]] | =B3State=, =UnifiedB3State=, =B3Act=, =UnifiedB3Act= | *9*: =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, (+5 more) =[BackwardSearch]= |
 | [[file:lean/EpochParkerAndAffinityArch.lean][=EpochParkerAndAffinityArch.lean=]] | — | *6*: =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, (+2 more) |
+| [[file:lean/HeteroStragglerParkerTxfastRefinement.lean][=HeteroStragglerParkerTxfastRefinement.lean=]] | — | *4*: =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion= |
 | [[file:lean/HeterogeneousSchedulingLaws.lean][=HeterogeneousSchedulingLaws.lean=]] | =SchedPolicyKey= | *7*: =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, (+3 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
@@ -73,6 +75,7 @@ sequenceDiagram
 |---|---|---|---|
 | [[file:cbmc/b3_epoch_parker_worksteal_pso.c][=b3_epoch_parker_worksteal_pso.c=]] | 2 threads, 4 PSO fences, 1 atomic blocks | 4 | =MUTANT_CLEAR_MASK_WHILE_NONEMPTY=, =MUTANT_DROP_ENQUEUE_TO_EPOCH_RELEASE=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SHRINK_FORGOT_IDLE_DEC=, =MUTANT_SKIP_EPOCH_RECHECK= |
 | [[file:cbmc/fiber_parker_inflight_wake_coalescing_pso.c][=fiber_parker_inflight_wake_coalescing_pso.c=]] | sequential/bounds | 22 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+2 more) |
+| [[file:cbmc/hetero_straggler_parker_txfast_pso.c][=hetero_straggler_parker_txfast_pso.c=]] | 3 threads, 2 PSO fences, 1 atomic blocks | 10 | =INJECT_BUG_CANCEL_CAS_ABA=, =INJECT_BUG_CASCADE_VICTIM_ONLY=, =INJECT_BUG_PARKER_NO_DEKKER_FENCE=, =INJECT_BUG_SLOW_RECV_BYPASSES_NONEMPTY_RING=, =INJECT_BUG_SPILL_DROPS_LIFO=, (+2 more) |
 
 * Verification Commands
 

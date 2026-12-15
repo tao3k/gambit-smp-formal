@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =concurrent_major_satb= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 13 theorems) · Quint (5 specs) · CBMC PSO (3 harnesses, 67 asserts, 18 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 21 theorems) · Quint (5 specs) · CBMC PSO (5 harnesses, 84 asserts, 25 negative mutant toggles)
 - *Production Sources*: =lib/_mem/concurrent-major.inc=
 - *Tracked Entry Symbols*: =major_sweep_nm=
 
@@ -37,16 +37,23 @@ stateDiagram-v2
 
 - *=MajorState=* (=ConcurrentMajorBackwardRefutation.lean=): =(cycleActive : Bool, edgeLive : Bool, objMarked : Bool, satbQueued : Bool, remarkDone : Bool, lineSwept : Bool, … (+1))=
 - *=HandshakeState=* (=ConcurrentMajorSatbAndHandshake.lean=): =(pState : Proc → ProcState, reqEpoch : Nat, ackEpoch : Proc → Nat, coordScanning : Proc → Bool)=
+- *=RemarkState=* (=MajorRemarkChezQuiescenceRefinement.lean=): =(working : Nat, inboxes : Nat, markStack : Nat, inflight : Nat)=
+- *=ContRoots=* (=SatbWatermarkFusedSwitchRefinement.lean=): =(alive : Bool, roots : List Nat)=
+- *=SwitchState=* (=SatbWatermarkFusedSwitchRefinement.lean=): =(fkInPool : Bool, fkRawK : Option Nat, spanAlive : Bool)=
+- *=CarrierRunq=* (=SatbWatermarkFusedSwitchRefinement.lean=): =(lifo : Option Nat, dq : List Nat)=
 - *=MajorAct=* (=ConcurrentMajorBackwardRefutation.lean=): =startMajorCycle / mutatorOverwriteSafe / drainSatbQueue / markFromRoot / remarkCutSafe / immixSweepSafe / badOverwriteSkipSatb / badSweepBeforeRemark / … (+1)=
 - *=ProcState=* (=ConcurrentMajorSatbAndHandshake.lean=): =running / safeFFI / inHandshake=
 - *=Color=* (=ConcurrentMajorSatbAndHandshake.lean=): =white / grey / black=
 - *=Reachable=* (=ConcurrentMajorSatbAndHandshake.lean=): =root / step=
+- *=Space=* (=SatbWatermarkFusedSwitchRefinement.lean=): =youngStack / matureMovable / matureStill=
 - *Multi-Actor Quint State* (=concurrent_major_satb_contracts.qnt=): =(phase, color, line_live, edge_a, edge_b, satb_buf, satb_overflow, local_mark_buf, mark_stack, idle_core_mark_count) (+19 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=ConcurrentMajorBackwardRefutation.lean=): =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, =major_remark_skip_drain_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=ConcurrentMajorSatbAndHandshake.lean=* (8 theorems): =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, =satb_preserves_reachability=, =drc_zero_unreachable_safe=, (+2 more).
+- *=MajorRemarkChezQuiescenceRefinement.lean=* (4 theorems): =inflight_conservation_route_remote=, =inflight_idle_drain_never_visits_zero=, =inflight_zero_implies_global_quiescence=, =inflight_zero_is_monotonic_latch=.
+- *=SatbWatermarkFusedSwitchRefinement.lean=* (4 theorems): =address_only_satb_drain_no_young_uaf=, =watermark_shading_preserves_satb_tricolor=, =fused_recycle_before_reclaim_no_dangling=, =fused_send_lifo_linearizability=.
 
 * Formal Verification Inventory
 
@@ -56,6 +63,8 @@ stateDiagram-v2
 |---|---|---|
 | [[file:lean/ConcurrentMajorBackwardRefutation.lean][=ConcurrentMajorBackwardRefutation.lean=]] | =MajorState=, =MajorAct= | *5*: =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, (+1 more) =[BackwardSearch]= |
 | [[file:lean/ConcurrentMajorSatbAndHandshake.lean][=ConcurrentMajorSatbAndHandshake.lean=]] | =HandshakeState=, =ProcState=, =Color=, =Reachable= | *8*: =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, (+4 more) |
+| [[file:lean/MajorRemarkChezQuiescenceRefinement.lean][=MajorRemarkChezQuiescenceRefinement.lean=]] | =RemarkState= | *4*: =inflight_conservation_route_remote=, =inflight_idle_drain_never_visits_zero=, =inflight_zero_implies_global_quiescence=, =inflight_zero_is_monotonic_latch= |
+| [[file:lean/SatbWatermarkFusedSwitchRefinement.lean][=SatbWatermarkFusedSwitchRefinement.lean=]] | =ContRoots=, =SwitchState=, =CarrierRunq=, =Space= | *4*: =address_only_satb_drain_no_young_uaf=, =watermark_shading_preserves_satb_tricolor=, =fused_recycle_before_reclaim_no_dangling=, =fused_send_lifo_linearizability= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -73,6 +82,8 @@ stateDiagram-v2
 |---|---|---|---|
 | [[file:cbmc/concurrent_major_satb_cbmc.c][=concurrent_major_satb_cbmc.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
 | [[file:cbmc/dual_bloom_satb_young_scan_card_pso.c][=dual_bloom_satb_young_scan_card_pso.c=]] | 2 threads, 2 PSO fences | 27 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/major_remark_chez_quiescence_pso.c][=major_remark_chez_quiescence_pso.c=]] | 3 threads, 2 PSO fences, 2 atomic blocks | 3 | =INJECT_BUG_NONATOMIC_IDLE_INBOX_DRAIN=, =INJECT_BUG_OMIT_MARK_STACK_FROM_INFLIGHT=, =INJECT_BUG_SPLIT_WORKING_REMOTE_READ= |
+| [[file:cbmc/satb_watermark_fused_switch_pso.c][=satb_watermark_fused_switch_pso.c=]] | 3 threads, 2 PSO fences, 9 atomic blocks | 14 | =INJECT_BUG_CLOBBER_OCCUPIED_LIFO=, =INJECT_BUG_DEREF_YOUNG_IN_SATB=, =INJECT_BUG_RECYCLE_FK_AFTER_RECLAIM=, =INJECT_BUG_SKIP_WATERMARK_SHADE= |
 | [[file:cbmc/single_source_mature_bloom_satb_pso.c][=single_source_mature_bloom_satb_pso.c=]] | 2 threads, 2 PSO fences | 35 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
 
 * Verification Commands

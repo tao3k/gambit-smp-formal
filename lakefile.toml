@@ -178,6 +178,8 @@ srcDir = "modern-design/concurrent-major/lean"
 roots = [
   "ConcurrentMajorSatbAndHandshake",
   "ConcurrentMajorBackwardRefutation",
+  "SatbWatermarkFusedSwitchRefinement",
+  "MajorRemarkChezQuiescenceRefinement",
 ]
 
 [[lean_lib]]
@@ -186,6 +188,7 @@ srcDir = "modern-design/lxr-immix/lean"
 roots = [
   "ImmixEvacuationAndSlab",
   "RelocationSlots",
+  "ImmixEvacBackwardRefutation",
 ]
 
 [[lean_lib]]
@@ -226,6 +229,8 @@ roots = [
   "Srfi226BarrierFullExtentAndOneshotPrecheckRefinement",
   "TransactionalContinuationBarrierRefinement",
   "Srfi226P97ShadowMarkStackProof",
+  "OneshotFiberStackReclaimRefinement",
+  "CircularStackWrapRefinement",
   "Srfi226BackwardRefutation",
 ]
 
@@ -241,12 +246,19 @@ roots = [
   "FiberWaitfreeWatchBroadcastRefinement",
   "FiberDirectExchangeAndRateLimitRefinement",
   "FiberP108Ch4BroadcastZeroOfdProof",
+  "FiberChannelBackwardRefutation",
 ]
 
 [[lean_lib]]
 name = "WorkStealing"
 srcDir = "modern-design/work-stealing/lean"
-roots = ["ParallelWorkStealingAndDeque", "CoreBtqWorkStealingArch"]
+roots = [
+  "ParallelWorkStealingAndDeque",
+  "CoreBtqWorkStealingArch",
+  "TokioBatchStealNurseryRefinement",
+  "HeterogeneousWorkStealingRefinement",
+  "WorkStealingBackwardRefutation",
+]
 
 [[lean_lib]]
 name = "GcPacingAndRefc"
@@ -259,6 +271,7 @@ srcDir = "modern-design/effect-handlers/lean"
 roots = [
   "EffectHandlersAndDynwindBarriers",
   "EffectInlineMacrosDirectTailGuardCapFastProof",
+  "EffectHandlerBackwardRefutation",
 ]
 
 [[lean_lib]]
@@ -294,7 +307,7 @@ roots = ["ParallelFuturesAndPoolShutdown"]
 [[lean_lib]]
 name = "GeneratorsAndUnwind"
 srcDir = "modern-design/generators-and-unwind/lean"
-roots = ["GeneratorsAndWindingGuards"]
+roots = ["GeneratorsAndWindingGuards", "GeneratorUnwindBackwardRefutation"]
 
 [[lean_lib]]
 name = "ConcurrentTablesAndQueues"
@@ -304,7 +317,12 @@ roots = ["ConcurrentQueuesAndWeakTables"]
 [[lean_lib]]
 name = "HeterogeneousSchedulingLaws"
 srcDir = "modern-design/heterogeneous-parker-and-affinity/lean"
-roots = ["HeterogeneousSchedulingLaws", "EpochParkerAndAffinityArch", "B3BackwardRefutation"]
+roots = [
+  "HeterogeneousSchedulingLaws",
+  "EpochParkerAndAffinityArch",
+  "HeteroStragglerParkerTxfastRefinement",
+  "B3BackwardRefutation",
+]
 
 [[lean_lib]]
 name = "OldGenPartitionAndReclaimLaws"

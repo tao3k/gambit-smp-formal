@@ -35,6 +35,7 @@ discharges without duplicating models across layers.
 | `50.01` | [`docs/50-official-gambit-track/50.01-common-traits-and-official-track.org`](docs/50-official-gambit-track/50.01-common-traits-and-official-track.org) | 6 GC-agnostic `RuntimeArchitectureTraits` (12/12 refinements) & `official-gambit/` track |
 | `60.01` | [`docs/60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org`](docs/60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org) | Primary paper ledger (adopted vs non-imports) & OCaml/Chez/OTP-28/Gambit runtime audit |
 | `60.02` | [`docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org`](docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org) | Complete index of all `modern-design/` domains and local `README.org` references |
+| `60.03` | [`docs/60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org`](docs/60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org) | Beyond Rust Tokio: architecture, 1:1 formal proof mapping & empirical 12-core evidence |
 
 ## Quick Commands
 

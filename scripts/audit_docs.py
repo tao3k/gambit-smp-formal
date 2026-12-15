@@ -29,6 +29,7 @@ REQUIRED_GLOBAL_DOCS = [
     "50-official-gambit-track/50.01-common-traits-and-official-track.org",
     "60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org",
     "60-research-and-catalog/60.02-modern-design-domain-catalog.org",
+    "60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org",
 ]
 
 FORBIDDEN_LOG_PATTERNS = [

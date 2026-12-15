@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_generators_and_unwind= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (1 module, 10 theorems) · Quint (4 specs) · CBMC PSO (5 harnesses, 58 asserts, 20 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (2 modules, 15 theorems) · Quint (4 specs) · CBMC PSO (5 harnesses, 58 asserts, 20 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/generator.scm=, =lib/gambit/effect/handler.scm=
 - *Tracked Entry Symbols*: =generator=, =yield=
 
@@ -28,8 +28,11 @@ stateDiagram-v2
 
 ** State Space & Algebraic Structures
 
+- *=GenState=* (=GeneratorUnwindBackwardRefutation.lean=): =(phase : GenPhase, innerGuardLive : Bool, outerGuardLive : Bool, reentrantBug : Bool, lifoReversed : Bool, guardLeaked : Bool)=
 - *=EcState=* (=GeneratorsAndWindingGuards.lean=): =(status : EcStatus, linearResumes : Nat, pframeFrozen : Bool)=
 - *=GenState=* (=GeneratorsAndWindingGuards.lean=): =(status : GenStatus, activeThreads : Nat, pframeId : Nat, pframeFrozen : Bool)=
+- *=GenPhase=* (=GeneratorUnwindBackwardRefutation.lean=): =suspended / running / done=
+- *=GenAct=* (=GeneratorUnwindBackwardRefutation.lean=): =resumeGenSafe / pushOuterGuardSafe / pushInnerGuardSafe / yieldGenSafe / unwindInnerThenOuterSafe / finishGenSafe / badReentrantResumeRunning / badReverseLifoUnwind / … (+1)=
 - *=EcStatus=* (=GeneratorsAndWindingGuards.lean=): =live / consumed / multishot=
 - *=EcEffect=* (=GeneratorsAndWindingGuards.lean=): =linearCasConsume / rejectConsumed / promoteMultishot=
 - *=GenStatus=* (=GeneratorsAndWindingGuards.lean=): =init / running / suspended / done=
@@ -39,6 +42,7 @@ stateDiagram-v2
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *Kernel-Checked BackwardSearch Refutations* (=GeneratorUnwindBackwardRefutation.lean=): =genPredecessors_sound=, =gen_hardened_no_bad_state=, =gen_reentrant_resume_refuted=, =gen_lifo_reverse_refuted=, =gen_guard_leak_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=GeneratorsAndWindingGuards.lean=* (10 theorems): =ec_authorized_trace_preserves_inv=, =generator_authorized_trace_preserves_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=, =unwind_stage_caller_after_raise_leaks_zero_frames=, =unwind_stage_fault_transitions_gen_to_done=, (+4 more).
 
 * Formal Verification Inventory
@@ -47,6 +51,7 @@ stateDiagram-v2
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/GeneratorUnwindBackwardRefutation.lean][=GeneratorUnwindBackwardRefutation.lean=]] | =GenState=, =GenPhase=, =GenAct= | *5*: =genPredecessors_sound=, =gen_hardened_no_bad_state=, =gen_reentrant_resume_refuted=, =gen_lifo_reverse_refuted=, (+1 more) =[BackwardSearch]= |
 | [[file:lean/GeneratorsAndWindingGuards.lean][=GeneratorsAndWindingGuards.lean=]] | =EcState=, =GenState=, =EcStatus=, =EcEffect=, (+3 more) | *10*: =ec_authorized_trace_preserves_inv=, =generator_authorized_trace_preserves_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=, (+6 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

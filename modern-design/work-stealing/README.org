@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_work_stealing_core_btq= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 14 theorems) · Quint (4 specs) · CBMC PSO (1 harness, 6 asserts, 5 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (5 modules, 27 theorems) · Quint (5 specs) · CBMC PSO (3 harnesses, 15 asserts, 13 negative mutant toggles)
 - *Production Sources*: =lib/_thread/smp-time-and-queues.scm=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_thread/smp-thread-execution.scm=, =include/_gambit/activity_log.h.in=, =include/_gambit/vm_state.h.in=, =include/_gambit/processor_state.h.in=
 - *Tracked Entry Symbols*: =##thread-schedule-with-acquired-processor-retry!=, =##thread-priority-successor=, =runq_nonempty_bits_=, =runq_bit_active_=, =macro-processor-steal-cursor-advance!=
 
@@ -31,13 +31,18 @@ flowchart LR
 - *=PoolState=* (=ParallelWorkStealingAndDeque.lean=): =(awake : Nat, sleeping : Nat, sleepers : Nat, work : Nat)=
 - *=FutureState=* (=ParallelWorkStealingAndDeque.lean=): =(status : FutureStatus, runs : Nat)=
 - *=ForkJoinOutcome=* (=ParallelWorkStealingAndDeque.lean=): =(rightJoined : Bool, leftThrew : Bool)=
+- *=DequeState=* (=WorkStealingBackwardRefutation.lean=): =(liveSlots : Nat, searchingCount : Nat, ownerContended : Bool, doubleConsume : Bool, liveOverwritten : Bool, permitLeaked : Bool)=
 - *=FutureStatus=* (=ParallelWorkStealingAndDeque.lean=): =pending / running / done=
+- *=WsAct=* (=WorkStealingBackwardRefutation.lean=): =ownerPushSafe / ownerPopSafe / thiefAcquireSearchSafe / thiefStealLastSafe / thiefReleaseSearchSafe / badOwnerPopNoCas / badOverwriteLiveSlot / badLeakSearchPermit=
 - *Multi-Actor Quint State* (=core_btq_worksteal_arch.qnt=): =(pinnedQ, unpinnedQ, bitActive, runqMask, lockHolder, pinnedStolenFault, deadlockFault, stolenCount)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *Kernel-Checked BackwardSearch Refutations* (=WorkStealingBackwardRefutation.lean=): =wsPredecessors_sound=, =ws_hardened_no_bad_state=, =ws_owner_pop_no_cas_refuted=, =ws_overwrite_slot_refuted=, =ws_leak_permit_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=CoreBtqWorkStealingArch.lean=* (10 theorems): =victim_id_never_self=, =add_mod_eq_cancel=, =victim_id_injective_on_pass=, =bitmap_word_bit_injective=, =bitmap_word_in_bounds=, =bitmap_bit_in_bounds=, (+4 more).
+- *=HeterogeneousWorkStealingRefinement.lean=* (4 theorems): =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =uniform_qos_no_stw_priority_inversion=.
 - *=ParallelWorkStealingAndDeque.lean=* (4 theorems): =push_wakes_if_sleeping=, =empty_inject_zero_mutex=, =future_claim_at_most_once=, =structured_forkjoin_always_joins_right=.
+- *=TokioBatchStealNurseryRefinement.lean=* (4 theorems): =tokio_queue_cas_disjoint_ranges=, =tokio_queue_no_overwrite_live_slot=, =batched_nursery_no_premature_zero=, =batched_nursery_flush_conserves_sum=.
 
 * Formal Verification Inventory
 
@@ -46,7 +51,10 @@ flowchart LR
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/CoreBtqWorkStealingArch.lean][=CoreBtqWorkStealingArch.lean=]] | — | *10*: =victim_id_never_self=, =add_mod_eq_cancel=, =victim_id_injective_on_pass=, =bitmap_word_bit_injective=, (+6 more) |
+| [[file:lean/HeterogeneousWorkStealingRefinement.lean][=HeterogeneousWorkStealingRefinement.lean=]] | — | *4*: =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =uniform_qos_no_stw_priority_inversion= |
 | [[file:lean/ParallelWorkStealingAndDeque.lean][=ParallelWorkStealingAndDeque.lean=]] | =PoolState=, =FutureState=, =ForkJoinOutcome=, =FutureStatus= | *4*: =push_wakes_if_sleeping=, =empty_inject_zero_mutex=, =future_claim_at_most_once=, =structured_forkjoin_always_joins_right= |
+| [[file:lean/TokioBatchStealNurseryRefinement.lean][=TokioBatchStealNurseryRefinement.lean=]] | — | *4*: =tokio_queue_cas_disjoint_ranges=, =tokio_queue_no_overwrite_live_slot=, =batched_nursery_no_premature_zero=, =batched_nursery_flush_conserves_sum= |
+| [[file:lean/WorkStealingBackwardRefutation.lean][=WorkStealingBackwardRefutation.lean=]] | =DequeState=, =WsAct= | *5*: =wsPredecessors_sound=, =ws_hardened_no_bad_state=, =ws_owner_pop_no_cas_refuted=, =ws_overwrite_slot_refuted=, (+1 more) =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -56,11 +64,14 @@ flowchart LR
 | [[file:quint/heterogeneous_big_little_work_stealing_smp.qnt][=heterogeneous_big_little_work_stealing_smp.qnt=]] | 8: =w0Tasks=, =w1Tasks=, =w2Tasks=, (+5 more) | =w0Spawn=, =w0Complete=, =w1EnterSearching=, =w1StealAndRelease=, (+5 more) | =inv_searching_exact=, =inv_task_conservation=, =inv_searching_only_when_empty=, =inv_all= |
 | [[file:quint/parallel_workstealing_forkjoin.qnt][=parallel_workstealing_forkjoin.qnt=]] | 11: =wState=, =deques=, =injectQ=, (+8 more) | =pushLocal=, =pushInject=, =stealAndCascade=, =popInjectAndCascade=, (+7 more) | =invNoAllAsleepWithWork=, =invSleepersCoversSleep=, =invZeroMutexOnEmptyInject=, =invStructuredExceptionQuiescence= |
 | [[file:quint/parallel_workstealing_forkjoin_poo_ext.qnt][=parallel_workstealing_forkjoin_poo_ext.qnt=]] | inherits =parallel_workstealing_forkjoin_smp= | =buggy_parent_unwind_while_right_running=, =buggy_double_claim_future= | =run:forkJoinQuiescenceAndFutureClaimTest=, =run:redTeamOrphanedChildKilledTest=, =run:redTeamDoubleRunFutureKilledTest= |
+| [[file:quint/tokio_batch_steal_and_batched_nursery_smp.qnt][=tokio_batch_steal_and_batched_nursery_smp.qnt=]] | 11: =qHead=, =qTail=, =spawned=, (+8 more) | =owner_push=, =owner_pop=, =thief_steal_batch=, =nursery_parent_exit=, (+4 more) | =inv_tokio_queue_conservation=, =inv_nursery_exact_accounting=, =inv_no_premature_wakeup=, =inv_all= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
+| [[file:cbmc/heterogeneous_big_little_steal_pso.c][=heterogeneous_big_little_steal_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 5 | =INJECT_BUG_QOS_PRIORITY_INVERSION_ON_STW_BARRIER=, =INJECT_BUG_SEARCH_CAP_ZERO_DEADLOCK=, =INJECT_BUG_SEARCH_LEAK_PERMIT_ON_STEAL=, =INJECT_BUG_SEARCH_NO_CAS_CAP= |
+| [[file:cbmc/tokio_batch_steal_nursery_pso.c][=tokio_batch_steal_nursery_pso.c=]] | 3 threads, 2 PSO fences, 3 atomic blocks | 4 | =INJECT_BUG_NURSERY_FORGET_IDLE_FLUSH=, =INJECT_BUG_NURSERY_OVERFLUSH=, =INJECT_BUG_OWNER_POP_WITHOUT_CAS=, =INJECT_BUG_PUSH_NO_RELEASE_TAIL= |
 | [[file:cbmc/work_stealing_chase_lev_cbmc.c][=work_stealing_chase_lev_cbmc.c=]] | 10 threads, 3 PSO fences, 1 atomic blocks | 6 | =MUTANT_CHASE_LEV_DROP_PUSH_RELEASE=, =MUTANT_CHASE_LEV_DROP_STEAL_FENCE=, =MUTANT_CHASE_LEV_DROP_TAKE_FENCE=, =MUTANT_LOCAL_PROMOTE_UNMARKED_SATB=, =MUTANT_RADIX_DROP_PUBLISH_FENCE= |
 
 * Verification Commands

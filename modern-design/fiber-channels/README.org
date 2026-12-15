@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_channels_and_select= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (8 modules, 66 theorems) · Quint (18 specs) · CBMC PSO (8 harnesses, 53 asserts, 28 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (9 modules, 71 theorems) · Quint (18 specs) · CBMC PSO (8 harnesses, 53 asserts, 28 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
 - *Tracked Entry Symbols*: =channel=
 
@@ -27,6 +27,7 @@ flowchart LR
 
 ** State Space & Algebraic Structures
 
+- *=ChanState=* (=FiberChannelBackwardRefutation.lean=): =(ringCount : Nat, rxFastArmed : Bool, selectArmed : Bool, selectClaimed : Bool, fifoBypassed : Bool, abaRecycle : Bool, … (+1))=
 - *=DualSched=* (=FiberChannelsAndSyncPrimitives.lean=): =(spawnedA : Nat, completedA : Nat, spawnedB : Nat, completedB : Nat)=
 - *=WatchState=* (=FiberChannelsAndSyncPrimitives.lean=): =(ver : Nat, closed : Bool, seen : Nat, gotEof : Bool)=
 - *=BroadcastState=* (=FiberChannelsAndSyncPrimitives.lean=): =(cap : Nat, tail : Nat, closed : Bool, next : Nat, delivered : Nat, lagged : Nat, … (+1))=
@@ -36,6 +37,7 @@ flowchart LR
 - *=FbcTimedEntry=* (=FiberP108Ch4BroadcastZeroOfdProof.lean=): =(est : TimedEst, hasFk : Bool, hasTnode : Bool, wakeCount : Nat)=
 - *=PoolState=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =(closed : Bool, pending : Nat, qLen : Nat, qCap : Nat, qClosed : Bool, submitted : Nat, … (+2))=
 - *=ScopeState=* (=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=): =(exited : Bool, parentCancelled : Bool, childAttached : Bool, childCancelled : Bool, timer : TimerSt)=
+- *=ChanAct=* (=FiberChannelBackwardRefutation.lean=): =pushRingSafe / popRingSafe / armRxFastSafe / wakeRxFastExchangeSafe / armSelectSafe / claimSelectSafe / resetSelectFreshSafe / badSlowRecvBypassRing / … (+2)=
 - *=SchedId=* (=FiberChannelsAndSyncPrimitives.lean=): =A / B=
 - *=ScOrder=* (=FiberChannelsAndSyncPrimitives.lean=): =senderFirst / recvFirst=
 - *=UnbufQueue=* (=FiberChannelsAndSyncPrimitives.lean=): =empty / hasSender=
@@ -49,6 +51,7 @@ flowchart LR
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *Kernel-Checked BackwardSearch Refutations* (=FiberChannelBackwardRefutation.lean=): =chanPredecessors_sound=, =chan_hardened_no_bad_state=, =chan_fifo_bypass_refuted=, =chan_cancel_aba_refuted=, =chan_select_dual_claim_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=FiberChannelsAndSyncPrimitives.lean=* (15 theorems): =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, =parker_dekker_seq_cst_no_missed_work=, =watch_send_preserves_wf=, (+9 more).
 - *=FiberDirectExchangeAndRateLimitRefinement.lean=* (5 theorems): =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, =rate_limiter_token_bounds=.
 - *=FiberP108Ch4BroadcastZeroOfdProof.lean=* (14 theorems): =meta_pack_roundtrip=, =meta_set_armed_preserves_immutable=, =meta_clear_armed_preserves_immutable=, =meta_fresh_clone_zeroes_armed_preserves_dmask_flags=, =anti_aba_round_isolation=, =pre_publish_linearizability_ch4=, (+8 more).
@@ -63,6 +66,7 @@ flowchart LR
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/FiberChannelBackwardRefutation.lean][=FiberChannelBackwardRefutation.lean=]] | =ChanState=, =ChanAct= | *5*: =chanPredecessors_sound=, =chan_hardened_no_bad_state=, =chan_fifo_bypass_refuted=, =chan_cancel_aba_refuted=, (+1 more) =[BackwardSearch]= |
 | [[file:lean/FiberChannelsAndSyncPrimitives.lean][=FiberChannelsAndSyncPrimitives.lean=]] | =DualSched=, =WatchState=, =BroadcastState=, =RwState=, (+5 more) | *15*: =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, (+11 more) |
 | [[file:lean/FiberDirectExchangeAndRateLimitRefinement.lean][=FiberDirectExchangeAndRateLimitRefinement.lean=]] | — | *5*: =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, (+1 more) |
 | [[file:lean/FiberP108Ch4BroadcastZeroOfdProof.lean][=FiberP108Ch4BroadcastZeroOfdProof.lean=]] | =FEntry=, =FbcTimedEntry=, =Ch4State=, =TimedEst= | *14*: =meta_pack_roundtrip=, =meta_set_armed_preserves_immutable=, =meta_clear_armed_preserves_immutable=, =meta_fresh_clone_zeroes_armed_preserves_dmask_flags=, (+10 more) |

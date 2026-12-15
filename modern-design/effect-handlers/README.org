@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_effect_handlers= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 22 theorems) · Quint (8 specs) · CBMC PSO (6 harnesses, 80 asserts, 28 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (3 modules, 27 theorems) · Quint (8 specs) · CBMC PSO (6 harnesses, 80 asserts, 28 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/handler.scm=, =lib/gambit/effect/resume.scm=, =lib/gambit/effect/capability.scm=
 - *Tracked Entry Symbols*: =handler=, =resume=
 
@@ -27,6 +27,7 @@ flowchart LR
 
 ** State Space & Algebraic Structures
 
+- *=EffState=* (=EffectHandlerBackwardRefutation.lean=): =(handlerInstalled : Bool, capActive : Bool, barrierActive : Bool, zombieCapInvoked : Bool, handlerLeaked : Bool, barrierBypassed : Bool)=
 - *=McFrame=* (=EffectHandlersAndDynwindBarriers.lean=): =(scopeId : Nat, isGen : Bool, savedMarks : Nat)=
 - *=CtrlState=* (=EffectHandlersAndDynwindBarriers.lean=): =(mc : Nat, marks : Nat, barriers : Nat, handlers : Nat)=
 - *=ComposedDelta=* (=EffectHandlersAndDynwindBarriers.lean=): =(prefixMc : Nat, capMarks : Nat, capHandlers : Nat)=
@@ -35,6 +36,7 @@ flowchart LR
 - *=ControlState=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(denv : Nat, mc : List McFrame, handlers : List Nat, capLive : Bool, capOwner : Nat)=
 - *=HandlerEntry=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(eff : Nat, kind : Nat)=
 - *=GenPframe=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(frozen : Bool, escapeK : Nat)=
+- *=EffAct=* (=EffectHandlerBackwardRefutation.lean=): =enterHandlerSafe / enterBarrierSafe / exitBarrierSafe / exitHandlerSafe / performTailSafe / badInvokeZombieCap / badExitWithoutPopHandler / badResumeAcrossBarrier=
 - *=GenState=* (=EffectHandlersAndDynwindBarriers.lean=): =init / running / suspended / done=
 - *=EcState=* (=EffectHandlersAndDynwindBarriers.lean=): =live / consumed / multishot=
 - *=ReplayOutcome=* (=EffectHandlersAndDynwindBarriers.lean=): =enteredTarget / afterAborted=
@@ -43,6 +45,7 @@ flowchart LR
 
 ** Transition Relations & Core Safety / Refinement Laws
 
+- *Kernel-Checked BackwardSearch Refutations* (=EffectHandlerBackwardRefutation.lean=): =effPredecessors_sound=, =eff_hardened_no_bad_state=, =eff_zombie_cap_refuted=, =eff_handler_leak_refuted=, =eff_barrier_bypass_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=EffectHandlersAndDynwindBarriers.lean=* (13 theorems): =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, =unwind_clears_inner_preserves_outer=, =unwind_terminates_traversed_generator=, (+7 more).
 - *=EffectInlineMacrosDirectTailGuardCapFastProof.lean=* (9 theorems): =eh_trampoline_fast_exact=, =direct_tail_guard_abi=, =direct_tail_handler_normal_roundtrip=, =direct_tail_cap_normal_roundtrip=, =continuable_cap_unwind_and_restore=, =transactional_dw_escape_sees_active=, (+3 more).
 
@@ -52,6 +55,7 @@ flowchart LR
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/EffectHandlerBackwardRefutation.lean][=EffectHandlerBackwardRefutation.lean=]] | =EffState=, =EffAct= | *5*: =effPredecessors_sound=, =eff_hardened_no_bad_state=, =eff_zombie_cap_refuted=, =eff_handler_leak_refuted=, (+1 more) =[BackwardSearch]= |
 | [[file:lean/EffectHandlersAndDynwindBarriers.lean][=EffectHandlersAndDynwindBarriers.lean=]] | =McFrame=, =CtrlState=, =ComposedDelta=, =GenState=, (+2 more) | *13*: =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, (+9 more) |
 | [[file:lean/EffectInlineMacrosDirectTailGuardCapFastProof.lean][=EffectInlineMacrosDirectTailGuardCapFastProof.lean=]] | =EhCache=, =McFrame=, =ControlState=, =HandlerEntry=, (+2 more) | *9*: =eh_trampoline_fast_exact=, =direct_tail_guard_abi=, =direct_tail_handler_normal_roundtrip=, =direct_tail_cap_normal_roundtrip=, (+5 more) |
 
