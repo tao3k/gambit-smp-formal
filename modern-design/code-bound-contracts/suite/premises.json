@@ -67,27 +67,29 @@
       ]
     },
     {
-      "name": "p2-no-post-unlock-port-wait-or-timeout-read",
       "domain": "port-io",
       "extends": "scm-runtime",
       "roots": ["lib/_io"],
-      "kind": "forbidSequenceAfter",
-      "trigger": "macro-port-mutex-unlock!",
-      "resetTrigger": "macro-port-mutex-lock!",
-      "$appendOnly": ["forbiddenTokens"],
-      "forbiddenTokens": [
-        "macro-port-rtimeout",
-        "macro-port-wtimeout",
-        "macro-port-rtimeout-thunk",
-        "macro-port-wtimeout-thunk",
-        "rdevice-condvar",
-        "wdevice-condvar",
-        "##wait-for-io!"
-      ],
-      "windowLines": 4
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        { "name": "p2a-no-direct-port-rtimeout-read",       "pattern": "(macro-port-rtimeout " },
+        { "name": "p2b-no-direct-port-wtimeout-read",       "pattern": "(macro-port-wtimeout " },
+        { "name": "p2c-no-direct-port-rtimeout-thunk-read", "pattern": "(macro-port-rtimeout-thunk " },
+        { "name": "p2d-no-direct-port-wtimeout-thunk-read", "pattern": "(macro-port-wtimeout-thunk " }
+      ]
     },
     {
-      "name": "p2b-canonical-port-wait-macros-defined",
+      "name": "p2e-closed-wait-for-io-allowlist",
+      "domain": "port-io",
+      "extends": "scm-runtime",
+      "roots": ["lib/_io"],
+      "kind": "forbidPattern",
+      "pattern": "##wait-for-io!",
+      "allowlist": ["lib/_io/tty-and-process-ports.scm"]
+    },
+    {
+      "name": "p2f-canonical-port-wait-macros-defined",
       "domain": "port-io",
       "extends": "scm-runtime",
       "roots": ["lib/_io#.scm"],
@@ -98,6 +100,10 @@
       "requiredTokens": [
         "macro-port-wait-for-read!",
         "macro-port-wait-for-write!",
+        "macro-port-lock-and-wait-for-read!",
+        "macro-port-lock-and-wait-for-write!",
+        "macro-port-condvar-wait-for-read!",
+        "macro-port-condvar-wait-for-write!",
         "macro-port-rtimeout",
         "macro-port-wtimeout",
         "macro-port-mutex-unlock!",
@@ -224,6 +230,154 @@
       "kind": "forbidPattern",
       "pattern": "attack_replay",
       "allowlist": []
+    },
+    {
+      "domain": "type-closure",
+      "extends": "c-runtime",
+      "roots": ["include", "lib"],
+      "kind": "forbidPattern",
+      "allowlist": ["include/_gambit/activity_log.h.in"],
+      "$variants": [
+        { "name": "p6a-opaque-atomic-box-no-dot-raw-escape",   "pattern": ".raw_" },
+        { "name": "p6b-opaque-atomic-box-no-arrow-raw-escape", "pattern": "->raw_" }
+      ]
+    },
+    {
+      "name": "p7a-smp-scheduler-lock-order-dag",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-btq-and-toq.scm",
+        "lib/_thread/smp-condvar-and-tgroup.scm",
+        "lib/_thread/smp-mutex.scm",
+        "lib/_thread/smp-thread-start-join.scm"
+      ],
+      "kind": "lockOrderDag",
+      "scopeResetTokens": ["(define-prim (", "(define ("],
+      "blockingTokens": ["##wait-for-io!"],
+      "locks": [
+        {
+          "name": "port-mutex",
+          "rank": 1,
+          "acquireTokens": ["macro-port-mutex-lock!"],
+          "releaseTokens": ["macro-port-mutex-unlock!"],
+          "noBlock": true
+        },
+        {
+          "name": "tgroup",
+          "rank": 2,
+          "acquireTokens": ["macro-lock-tgroup!"],
+          "releaseTokens": ["macro-unlock-tgroup!"],
+          "noBlock": true
+        },
+        {
+          "name": "btq-condvar-mutex",
+          "rank": 3,
+          "acquireTokens": ["macro-lock-btq!", "macro-lock-condvar!", "macro-lock-mutex!"],
+          "releaseTokens": ["macro-unlock-btq!", "macro-unlock-condvar!", "macro-unlock-mutex!"],
+          "noBlock": true
+        },
+        {
+          "name": "thread",
+          "rank": 4,
+          "acquireTokens": [
+            "macro-lock-thread!",
+            "macro-lock-current-thread!",
+            "##lock-2-threads!",
+            "##lock-3-threads!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-thread!",
+            "macro-unlock-current-thread!",
+            "##unlock-2-threads!",
+            "##unlock-3-threads!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "processor-toq",
+          "rank": 5,
+          "acquireTokens": ["macro-lock-processor!", "macro-lock-current-processor!", "macro-lock-toq!"],
+          "releaseTokens": [
+            "macro-unlock-processor!",
+            "macro-unlock-current-processor!",
+            "macro-unlock-toq!",
+            "##thread-schedule-with-acquired-processor!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "vm",
+          "rank": 6,
+          "acquireTokens": ["macro-lock-current-vm!"],
+          "releaseTokens": ["macro-unlock-current-vm!"],
+          "noBlock": true
+        }
+      ],
+      "$sealed": ["locks", "blockingTokens"]
+    },
+    {
+      "name": "p7b-smp-time-and-queues-lock-order-dag",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": ["lib/_thread/smp-time-and-queues.scm"],
+      "kind": "lockOrderDag",
+      "scopeResetTokens": ["(define-prim (", "(define ("],
+      "blockingTokens": ["##wait-for-io!"],
+      "locks": [
+        {
+          "name": "btq-condvar-mutex",
+          "rank": 3,
+          "acquireTokens": ["macro-lock-btq!", "macro-lock-condvar!", "macro-lock-mutex!"],
+          "releaseTokens": ["macro-unlock-btq!", "macro-unlock-condvar!", "macro-unlock-mutex!"],
+          "noBlock": true
+        },
+        {
+          "name": "processor-toq",
+          "rank": 5,
+          "acquireTokens": ["macro-lock-processor!", "macro-lock-current-processor!", "macro-lock-toq!"],
+          "releaseTokens": ["macro-unlock-processor!", "macro-unlock-current-processor!", "macro-unlock-toq!"],
+          "noBlock": true
+        },
+        {
+          "name": "vm",
+          "rank": 6,
+          "acquireTokens": ["macro-lock-current-vm!"],
+          "releaseTokens": ["macro-unlock-current-vm!"],
+          "noBlock": true
+        }
+      ],
+      "$sealed": ["locks", "blockingTokens"]
+    },
+    {
+      "name": "p7c-multi-thread-locks-total-address-ordered",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": ["lib/_thread/smp-time-and-queues.scm"],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##lock-2-threads!",
+      "endMarker": "(define-prim (##unlock-3-threads!",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": ["##object-before?", "ordered-locking", "##lock-3-threads!"]
+    },
+    {
+      "name": "p8-c-reactor-no-blocking-under-fd-lock",
+      "domain": "lock-order",
+      "extends": "c-runtime",
+      "roots": ["lib/_os_io", "lib/_os_files"],
+      "kind": "lockOrderDag",
+      "scopeResetTokens": ["___HIDDEN ", "void ___", "___SCMOBJ ___", "int ___"],
+      "blockingTokens": ["epoll_wait (", "poll (", "select (", ", delta_ts)"],
+      "locks": [
+        {
+          "name": "fd-op-lock",
+          "rank": 1,
+          "acquireTokens": ["___fd_op_lock ("],
+          "releaseTokens": ["___fd_op_unlock ("],
+          "noBlock": true
+        }
+      ],
+      "$sealed": ["locks", "blockingTokens"]
     }
   ]
 }
