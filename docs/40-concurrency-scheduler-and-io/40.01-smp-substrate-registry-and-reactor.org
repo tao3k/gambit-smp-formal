@@ -1,0 +1,111 @@
+#+TITLE: 40.01 — Direction A Substrate: Atomics, Dynamic VM Registry & Evented I/O Reactor
+#+OPTIONS: toc:2 num:nil
+
+* Why Upstream Gambit's Concurrency & I/O Substrate Hits Hard Ceilings
+
+Auditing upstream Gambit's C/Scheme SMP layer reveals four structural ceilings
+that cannot be patched away individually without a unified low-level substrate:
+
+1. *Unchecked Raw Atomics & Lock-Order Inversions*: Ad-hoc atomic operations
+   and coarse-grained mutexes across =lib/os_io.c=, =lib/os_tty.c=,
+   =lib/setup.c=, and =lib/_thread.scm= lack a static type boundary preventing
+   plain non-atomic loads/stores on shared words or leaf-lock inversions across
+   STW GC safepoints and async interrupt re-entry.
+2. *Static =[___MAX_PROCESSORS]= Ceilings & Unsafe VM Shrink*: Upstream embeds
+   static =[___MAX_PROCESSORS]= arrays across VM/memory/lifecycle/root headers
+   and 64-core runqueue bitmasks. Shrinking processor count in
+   =___vm_resize_pstate= risks dropping live =still_objs_=, =rc_head=, and
+   executable will lists if memory ownership is not transferred atomically
+   before teardown.
+3. *=select()= =O(N)= & =FD_SETSIZE=1024= Wall + FD-Recycle ABA*: =select()=
+   scans linear descriptor bitsets on every poll, breaks above FD 1024, and
+   races when one thread calls raw =close(fd)= while another thread is polling
+   or borrowing the corresponding =___device*= (leading to UAF or stale-FD
+   wakeups on recycled descriptors).
+4. *Nullable Foreign Device Borrows & Interrupt Re-Entry on Internal Mutexes*:
+   Borrowing a =___device*= from a Scheme foreign object can return =NULL= on
+   concurrent release or subtype mismatch; similarly, delivering an async
+   thread interrupt while a thread holds an internal Scheme mutex causes
+   self-deadlock unless =with-mutex= defers interrupt delivery (=intr-defer=).
+
+* Direction A Layered Architecture (Upstreamable Runtime Core)
+
+#+begin_src mermaid
+flowchart TB
+    subgraph C4["C4: Concurrency Substrate (lib/_conc/)"]
+        Atomics["Opaque ___conc_atomic_word (Explicit Order, No .raw Escape)"]
+        Handles["Generational Handle Table (Slot + Gen, Zero UAF)"]
+        Tiers["Strict Ranked Lock Tiers (Tier-1 Leaf Never Inverts STW GC)"]
+        Parker["Stateless Futex / ulock / WaitOnAddress Parker"]
+    end
+
+    subgraph B1["B1: Evented I/O Reactor & Custody (lib/_os_io/)"]
+        KQE["Persistent kqueue (Darwin/BSD) / epoll (Linux) / poll Fallback"]
+        FDGen["___fd_op_lock + ___fd_close_gen_load + want_dev->dev_gen Fence"]
+        Borrow["___device_borrow_from_foreign (Subtype Guard + Exhaustive NULL Checks)"]
+        Reap["Unified SIGCHLD Sweep (orphan_pids + Process Devices, Zero Zombies)"]
+    end
+
+    subgraph B2["B2: Dynamic VM Registry & Transactional Resize (lib/_setup/)"]
+        Reg["Lock-Free VM Registry & Multi-VM Signal/Drain Isolation"]
+        DynArr["Dynamic Per-Domain Tables (Zero Static [MAX_PROCESSORS] Arrays)"]
+        Shrink["Transactional ___vm_resize_pstate (Exact Rollback + Shrink Mem Transfer)"]
+    end
+
+    C4 --> B1
+    C4 --> B2
+    B1 --> B2
+#+end_src
+
+* Concrete Mechanisms & Machine-Checked Contracts
+
+** 1. Opaque Explicit-Order Atomics & Ranked Lock Tiers (=concurrency-substrate=)
+- Shared words are wrapped in an opaque struct (=___conc_atomic_word=) accessed
+  solely through explicit-order helpers (=load_acquire=, =store_release=,
+  =cas_acq_rel=, =fetch_add_relaxed=, etc.). Premises =p6a= and =p6b= reject
+  any direct =.raw= or =->raw= field escape across the entire C codebase.
+- Generational handles (=borrowHandle_preserves_wf_and_no_uaf=,
+  =stale_handle_fails_after_release_and_realloc=) prevent ABA use-after-free
+  across handle slot reuse.
+- Ranked lock tiers (=tier1_rank_order_acyclic=,
+  =tier1_leaf_lock_never_inverts_stw_gc=) and Scheme =intr-defer=
+  (=p10a=/=p10b=) guarantee deadlock freedom across C leaf locks, STW GC
+  barriers, and Scheme internal mutexes.
+
+** 2. Evented I/O Reactor (=kqueue=/=epoll=) & FD-Generation Custody (=io-reactor=)
+Grounded in Lemon (USENIX ATC '01) and Gammo et al. (OLS '04):
+- Replaces =O(N)= =select()= bitsets with persistent kernel interest sets
+  (=O(ready)= dispatch, =EVFILT_USER= / =eventfd= wakeups, zero =FD_SETSIZE=
+  ceiling).
+- *Two-stage close custody*: Raw =close()= and =dup2()= are mechanically
+  forbidden outside closed allowlists (=p1=, =p1b=). Device close acquires
+  =___fd_op_lock=, bumps the monotonic FD close generation
+  (=___fd_close_gen_load=), validates =want_dev->dev_gen=, and performs a
+  post-poll custody fence (=___SELECT_PASS_CHECK=) so a recycled OS descriptor
+  can never deliver a stale readiness event to a closed device
+  (=select_reactor_custody_pso.c=, =unified_reactor_fd_recycle.qnt=).
+- *Non-blocking lock discipline*: Blocking OS syscalls are forbidden while
+  holding =___fd_op_lock= (=p8=), and every =device_borrow_from_foreign= call
+  site across =lib/_os_io= and =lib/_os_tty= is mechanically verified to check
+  =NULL= before dereference (=p11=, =p9c=, =p10c=, =device_borrow_release_pso.c=).
+
+** 3. Dynamic Per-Domain Tables & Transactional VM Resize (=vm-registry-and-resize-transaction=, =dynamic-domains=)
+Grounded in primary-source audits of =vendor/ocaml= 5.5.1 (=domain.c=),
+=vendor/chez= 10 (=S_threads=), and =vendor/erlang-otp= 28 (=erl_process.c=):
+- Eliminates static =[___MAX_PROCESSORS]= arrays across =vm_state.h.in=,
+  =memory_state.h.in=, =lifecycle.h=, =root.h=, and =collector.h=, supporting
+  dynamic processor counts (>64 cores) and live resize (=4 -> 80 -> 4=).
+- =___vm_resize_pstate= executes as a transaction: allocation failures roll
+  back the exact initialized prefix and restore =target_processor_count_=;
+  processor shrink transfers all live =pstate= memory lists (=still_objs_=,
+  =rc_head=, wills) to a surviving processor before freeing the departing
+  =pstate= (=p9a=, =p9b=, =vm_registry_resize_pso.c=,
+  =VmRegistryBackwardRefutation.lean=).
+
+* Formal Verification Anchors
+
+- [[file:../../modern-design/concurrency-substrate/README.org][concurrency-substrate]] (=ConcurrencySubstrateLaws.lean=, =ConcSubstrateBackwardRefutation.lean=, =conc_futex_parker_pso.c=)
+- [[file:../../modern-design/io-reactor/README.org][io-reactor]] (=EventedIoReactorAndSplitRefcount.lean=, =ReactorBackwardRefutation.lean=, =device_borrow_release_pso.c=, =select_reactor_custody_pso.c=)
+- [[file:../../modern-design/vm-registry-and-resize-transaction/README.org][vm-registry-and-resize-transaction]] (=VmRegistryResizeLaws.lean=, =VmRegistryBackwardRefutation.lean=, =vm_registry_resize_pso.c=)
+- [[file:../../modern-design/dynamic-domains/README.org][dynamic-domains]] (=DynamicVmDomainsAndPacing.lean=, =dynamic_vm_domains_cbmc.c=)
+- [[file:../../modern-design/code-bound-contracts/README.org][code-bound-contracts]] (=premises.json= =p0=–=p12= + live C attack replay)

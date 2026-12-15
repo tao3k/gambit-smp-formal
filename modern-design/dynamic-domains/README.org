@@ -1,0 +1,42 @@
+#+TITLE: Dynamic Domains
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
+- *Domain ID*: =dynamic_vm_domains=
+- *In-Scope Contracts*: =dynamic_capacity_calc=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Eliminates compile-time 64-core ceiling; scales dynamically up to 65,536 processors with O(live) adaptive GC copy workers.
+- *Control & Error Flow*: Overflow-checked contiguous slot storage guarantees zero leaked blocks on mid-constructor OOM rollback.
+- *External Observers*: Exclusive sync_targets custody under RUNNING state prevents concurrent overwrite during interrupt delivery.
+- *Liveness & Bounded Progress*: Idle multi-core VMs size down to 1 copy worker while heavy heaps scale up to full active processor count.
+- *Platform, Atomics & Startup*: 16-byte and 64-byte cacheline alignment proved for arbitrary core counts and hardware topologies.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =DynamicVmDomainsAndPacing.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =dynamic_vm_domains_contracts.qnt=, =dynamic_vm_domains_lifecycle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =dynamic_vm_domains_cbmc.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_setup/vm-registry.inc=
+- *Tracked Entry Symbols*: =vm_compute_processor_capacity=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design dynamic-domains verify
+just modern-design dynamic-domains verify-lean
+just modern-design dynamic-domains verify-quint-loaded
+just modern-design dynamic-domains verify-cbmc
+just modern-design dynamic-domains verify-mutants
+#+end_src

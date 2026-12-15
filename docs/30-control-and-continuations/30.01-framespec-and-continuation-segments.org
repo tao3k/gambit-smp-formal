@@ -1,0 +1,118 @@
+#+TITLE: 30.01 — Unified FrameSpec Authority, Continuation Segments & Stack Watermarks
+#+OPTIONS: toc:2 num:nil
+
+* Why Control & Frame Layout Must Be Unified Before Concurrent GC
+
+In Gambit's GVM C backend, Scheme stack frames are both control records
+(captured lazily into heap frames on =call/cc= / thread switch, restored via
+break frames) and primary GC root containers (distinguishing =RETN= vs =RETI=
+return points, live slot bitmasks, and raw unboxed =F64= slots).
+
+Upstream Gambit duplicates frame-layout decoding across six C macro sites
+(=gsc/_t-c-2.scm=, =lib/_kernel.scm=, =lib/_io.scm=, =lib/mem.c=), restores
+heap-captured continuations one frame at a time via
+=___restore_stack_break_frame=, and pins 512 KiB =msection= halves per
+suspended continuation. Under concurrent SATB major GC and 100k+ fibers, this
+creates three hard engineering problems:
+
+1. *Root/Liveness Drift*: Six macro decoders risk disagreeing on live slot
+   masks, =cfs= vs physical frame size =F=, or raw unboxed =F64= slots during
+   concurrent marking.
+2. *Per-Frame Restore Contention*: Acquiring =copy_gate= and restoring one
+   frame per break trap turns deep continuation resumption into a serial C-trap
+   bottleneck.
+3. *STW Stack-Scanning Pauses*: Scanning 100k suspended fiber stacks inside a
+   stop-the-world pause destroys tail latency even when the major heap is
+   collected concurrently.
+
+* Unified =FrameSpec= / =PointId= Semantic Authority
+
+Grounded in Feeley & Miller (LFP '90) and Diwan, Moss & Hudson (PLDI '92), the
+compiler (=gsc/_front.scm=, =gsc/_t-c-2.scm=, =gsc/_t-c-3.scm=) emits one
+canonical =FrameSpec= + =PointId= table per module cohort:
+
+- Preserves distinct compiled frame size =cfs= vs physical frame size =F=,
+  distinct callback vs recursive-return live masks, and explicit
+  =UnresolvedOutline -> BoundOutline= setup transitions.
+- Runtime GC scanner (=lib/_mem/object-scanning.inc=), continuation
+  capture/restore (=lib/_kernel.scm=, =lib/_thread.scm=), and
+  debugger/serializer (=lib/_io.scm=) consume the identical decoder and
+  =i -> F + 1 - i= slot bijection (=slice1_framespec_authority_pso.c=,
+  =FrameActivationCommitLaws.lean=).
+- Explicitly scrubs unboxed raw =F64= slots and dead GVM argument registers
+  (=___R2..___R4=) before =___JUMPEXTPRM= so reclaimed stack continuations are
+  never spilled as stale roots on a subsequent =___POLL= / =___PUSH_REGS=.
+
+* Continuation Segments, Chez Chunk Restore & ZGC Stack Watermarks
+
+#+begin_src mermaid
+flowchart TB
+    subgraph Compiler["Single FrameSpec / PointId Authority"]
+        FS["Canonical FrameSpec Table (cfs, F, live masks, RETN/RETI)"]
+    end
+
+    subgraph StackOps["Bounded Segment & Stack-Wrap Runtime"]
+        Seg["ContinuationSegments: Monotonic Image(slots, version, denv) -> View"]
+        Chunk["Bounded Multi-Frame Chunk Restore (<=64 frames / 4 KiB per copy_gate)"]
+        Wrap["Circular MSection Stack Wrap & Floor Reclaim (copy_gate + source_pins==0)"]
+    end
+
+    subgraph GCInterop["Concurrent SATB Stack Cooperation"]
+        WM["Stack Watermark Return Barrier (folded into ___handler_break / stack_trip)"]
+        NoRewind["SATB-Active Rewind Guard (satb_active_ != 0 blocks destructive rewind)"]
+    end
+
+    FS --> Seg
+    FS --> Chunk
+    Seg --> Wrap
+    Chunk -->|"Shade all nframes if SATB active"| WM
+    Wrap -->|"Refuse in-place overwrite during SATB"| NoRewind
+#+end_src
+
+** 1. Monotonic =ContinuationSegments= Coherence (=ContinuationSegments.lean=)
+- Models continuation images (=Image = {slots, version, denv}=) and execution
+  views (=View = Image + sharedHeap=).
+- Proves unboundedly that every =replaceImage= strictly advances =version=
+  (=historyVersionMonotone=) and an unchanged version guarantees identical
+  slots and =denv= (=unchangedVersionPreservesImage=).
+- =continuation_segments.qnt= verifies multi-shot restore, ordered winding
+  hooks, GC/takeover during hooks, stale-ticket refusal, and expired-origin
+  refusal.
+
+** 2. Bounded Multi-Frame Chunk Restore (Hieb, Dybvig & Bruggeman PLDI '90)
+- Replaces per-frame =___restore_stack_break_frame= traps with bounded
+  contiguous chunk copies (up to 64 contiguous frames / <= 512 words / 4 KiB)
+  under *one* =copy_gate= acquisition and *one* =memcpy=.
+- Reserves =___MSECTION_FUDGE= above =dest_lo= so multi-frame chunking never
+  enters the stack guard/fudge zone.
+- Shades *all* =nframes= restored frames when =satb_active_ != 0= (missing
+  non-top frames is caught by CBMC mutant =INJECT_BUG_SHADE_ONLY_TOP_FRAME=).
+
+** 3. Circular MSection Stack Wrap & Active Floor Reclaim (=fiber_p98_stack_wrap_reclaim=)
+- Supports expanded circular stack wrap-around (up to 32 frames / 384 words)
+  and cross-carrier active stack floor reclamation (=raw_stack_reclaim_span_locked=)
+  under concurrent remote one-shot steals.
+- Enforces three critical guards verified by Lean 4 + CBMC PSO (565/565
+  assertions + 7 red mutants):
+  1. Floor reclaim checks =raw_low >= floor= (never =raw_high >= floor=).
+  2. Reclaim requires =source_pins == 0= under =copy_gate= and
+     =prev_stack_break < raw_low=.
+  3. Wrap verifies =top_break - wwords > prev_stack_break= to prevent silent
+     frame overlap.
+
+** 4. ZGC-Style Stack Watermark Return Barrier (JEP 376 + Feeley FPCA '93)
+- Folds concurrent stack-watermark checks directly into Gambit's existing
+  =___handler_break= / =stack_trip= polling mechanism so concurrent SATB major
+  GC scans suspended continuation frames lazily and incrementally without STW
+  pauses over 100k fibers.
+- =___try_rewind_prompt_span= and =___try_rewind_oneshot_span= strictly refuse
+  in-place reclamation while =satb_active_ != 0=, ensuring concurrent markers
+  never observe overwritten stack-allocated continuations.
+
+* Formal Verification Anchors
+
+- [[file:../../modern-design/frame-activation-and-commit/README.org][frame-activation-and-commit]] (=FrameActivationCommitLaws.lean=, =unified_framespec_authority.qnt=, =slice1_framespec_authority_pso.c=)
+- [[file:../../modern-design/continuation-restore-and-guards/README.org][continuation-restore-and-guards]] (=ContinuationRestoreGuardsLaws.lean=, =ContinuationSegments.lean=, =continuation_segments.qnt=)
+- [[file:../../modern-design/frame-cursor-and-roots/README.org][frame-cursor-and-roots]] (=FrameCursorRootsLaws.lean=)
+- [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] (=FiberP98StackWrapReclaimProof.lean=, =fiber_p98_stack_wrap_reclaim.qnt=, =fiber_p98_stack_wrap_reclaim_pso.c=)
+- [[file:../../modern-design/concurrent-major/README.org][concurrent-major]] (=satb_watermark_fused_direct_switch_smp.qnt=)

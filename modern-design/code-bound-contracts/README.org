@@ -1,0 +1,42 @@
+#+TITLE: Code-Bound Contracts, Refinement Premises & Live Attack Replay
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Cross-layer code-bound governance (global methodology: [[file:../../docs/10-verification-methodology/10.02-cross-layer-contract-closure.org][docs/10-verification-methodology/10.02-cross-layer-contract-closure.org]])
+- *In-Scope Contracts*: POO prototype suite manifest (=suite/manifest.json=), whole-codebase refinement premises (=suite/premises.json=, rules =p0=–=p12=), live C attack replay harnesses (=replay/=), C concurrency boundary harnesses (=conc/=), and Lean 4 governance/replay entrypoints (=lean/=).
+- *Non-Goals*: Domain-specific protocol proofs (owned by each sibling =modern-design/<domain>/= folder).
+
+* Architecture
+
+#+begin_src mermaid
+flowchart LR
+    Manifest["suite/manifest.json (POO Prototypes & Profiles)"]
+    Targets["suite/targets/*.json (12 Code-Bound Targets)"]
+    Premises["suite/premises.json (p0-p11 Rules + p12 DAG)"]
+    Replay["replay/*.c & conc/*.c (Native C Harnesses)"]
+    LeanGov["lean/ModernCodeBoundGovernance.lean & ModernAttackReplayMain.lean"]
+
+    Manifest --> Targets
+    Manifest --> Premises
+    Targets --> Replay
+    LeanGov --> Replay
+    Premises -->|"Fail-Closed Contract Closure"| Manifest
+#+end_src
+
+* Local Layout
+
+| Path | Responsibility |
+|---|---|
+| =suite/manifest.json= | Top-level POO suite definition, adaptive profiles (=gambit-inner-loop=, =gambit-deep-hunt=), and target templates |
+| =suite/premises.json= | Whole-codebase blocking premises (=p0=–=p11=) and 6-layer =assumeGuaranteeClosure= DAG + prose scanner (=p12=) |
+| =suite/targets/*.json= | Per-target code-bound verification, mutation, and attack-replay contracts |
+| =replay/*.c= & =conc/*.c= | Native C harnesses replaying Lean-synthesized =BackwardSearch= counterexamples and multi-VM concurrency boundaries |
+| =lean/*.lean= | =GambitModernCodeBound= governance module and =gambit-modern-replay= executable |
+
+* Verification
+
+#+begin_src bash
+lake build GambitModernCodeBound gambit-modern-replay
+leanpoo-verify --refute-suite modern-design/code-bound-contracts/suite/manifest.json
+#+end_src

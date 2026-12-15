@@ -1,0 +1,42 @@
+#+TITLE: Concurrent Major
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
+- *Domain ID*: =concurrent_major_satb=
+- *In-Scope Contracts*: =parallel_clear=, =parallel_sweep_prep=, =remark_boundary=, =root_seeding=, =snapshot_boundary=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Unbounded object graph reachability preservation under SATB barriers and parallel mark/sweep in Lean 4 + Quint.
+- *Control & Error Flow*: SATB buffer overflow falls back to complete remark drain without losing reachable snapshot edges.
+- *External Observers*: Weak tables/wills are cleared atomically at STW Remark before non-moving sweep prevents resurrection UAF.
+- *Liveness & Bounded Progress*: Work-stealing mark drain strictly decreases termination measure and never stalls on parked FFI cores.
+- *Platform, Atomics & Startup*: Verified under weak-memory PSO (cbmc --mm pso) with SATB read/write barriers and local mark buffer flushes.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =ConcurrentMajorSatbAndHandshake.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =concurrent_major_satb_contracts.qnt=, =concurrent_major_satb_cycle.qnt=, =major_remark_chez_quiescence_smp.qnt=, =quiescence_root_guard_and_fused_park_switch_smp.qnt=, =satb_watermark_fused_direct_switch_smp.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =concurrent_major_satb_cbmc.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_mem/concurrent-major.inc=
+- *Tracked Entry Symbols*: =major_sweep_nm=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design concurrent-major verify
+just modern-design concurrent-major verify-lean
+just modern-design concurrent-major verify-quint-loaded
+just modern-design concurrent-major verify-cbmc
+just modern-design concurrent-major verify-mutants
+#+end_src

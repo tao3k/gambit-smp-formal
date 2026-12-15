@@ -1,0 +1,42 @@
+#+TITLE: Asymmetric GC Handshake
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]])
+- *Domain ID*: =modern_asymmetric_gc_handshake=
+- *In-Scope Contracts*: =asymmetric_gc_handshake=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/asymmetric-gc-handshake/lean/AsymmetricHandshakeLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_setup/sync-ops.inc.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =AsymmetricHandshakeLaws.lean=, =SyncBarrierBackwardRefutation.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =asymmetric_gc_deep_protocols.qnt=, =asymmetric_handshake_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =slice2_interrupt_idle_dekker_pso.c=, =sync_futex_tree_dekker_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
+- *Tracked Entry Symbols*: =execute_sync_op=, =___raise_interrupt=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design asymmetric-gc-handshake verify
+just modern-design asymmetric-gc-handshake verify-lean
+just modern-design asymmetric-gc-handshake verify-quint-loaded
+just modern-design asymmetric-gc-handshake verify-cbmc
+just modern-design asymmetric-gc-handshake verify-mutants
+#+end_src

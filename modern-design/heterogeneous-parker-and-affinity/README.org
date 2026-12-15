@@ -1,0 +1,42 @@
+#+TITLE: Heterogeneous Parker & Affinity
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
+- *Domain ID*: =modern_heterogeneous_parker_and_affinity=
+- *In-Scope Contracts*: =b2_b3_shrink_idle_count_conservation=, =monotonic_epoch_dekker_parker=, =ub_free_portable_cpu_affinity=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Unbounded 26-bit modular epoch change detection and UB-free affinity bounds proved in EpochParkerAndAffinityArch.lean.
+- *Control & Error Flow*: Idempotent processor-deq unlink and exact idle-processor-count conservation across online B2 STW shrink.
+- *External Observers*: Cross-core producer/parker Dekker fence verified under CBMC --mm pso (5/5 mutants killed) and live LeanPoo 5137b62 AttackTrace JSON replay.
+- *Liveness & Bounded Progress*: Zero lost wakeups across high-fanout thread bursts and interleaved shrink/grow cycles.
+- *Platform, Atomics & Startup*: Race-free atomic one-time CPU topology publication and UB-free Mach/Linux/Win32 affinity mapping.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =B3BackwardRefutation.lean=, =EpochParkerAndAffinityArch.lean=, =HeterogeneousSchedulingLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =dekker_parker_interleaving.qnt=, =epoch_parker_affinity_arch.qnt=, =fiber_parker_inflight_wake_coalescing.qnt=, =fiber_parker_inflight_wake_coalescing_poo_ext.qnt=, =hetero_straggler_parker_txfast_smp.qnt=, =unified_b3_parker_bitmap.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =b3_epoch_parker_worksteal_pso.c=, =fiber_parker_inflight_wake_coalescing_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/os_thread.c=, =lib/_os_thread/cpu-topology.inc=, =lib/_os_thread/affinity-pstate.inc=, =lib/_os_thread/thread-lifecycle.inc=, =lib/_os_thread/module-lifecycle.inc=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_setup/interrupts-and-sync.inc=
+- *Tracked Entry Symbols*: =##wait-idle-if-unchanged!=, =##vm-enqueue-epoch-sum=, =___get_cpu_info=, =___thread_affinity_set=, =unlink_retiring_processor_deq=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design heterogeneous-parker-and-affinity verify
+just modern-design heterogeneous-parker-and-affinity verify-lean
+just modern-design heterogeneous-parker-and-affinity verify-quint-loaded
+just modern-design heterogeneous-parker-and-affinity verify-cbmc
+just modern-design heterogeneous-parker-and-affinity verify-mutants
+#+end_src

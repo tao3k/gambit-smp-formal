@@ -1,0 +1,39 @@
+#+TITLE: Chain Seal & Derivation
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
+- *Domain ID*: =modern_chain_seal_and_derivation=
+- *In-Scope Contracts*: =chain_seal_and_derivation=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/chain-seal-and-derivation/lean/ChainSealDerivationLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/heap-sections.inc.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =ChainSealDerivationLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =chain_seal_derivation_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_mem/heap-sections.inc=, =lib/_mem/movable-sections.inc=
+- *Tracked Entry Symbols*: =msection=, =section=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design chain-seal-and-derivation verify
+just modern-design chain-seal-and-derivation verify-mutants
+#+end_src

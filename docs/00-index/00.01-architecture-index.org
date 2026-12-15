@@ -1,0 +1,51 @@
+#+TITLE: 00.01 — Architecture & Johnny.Decimal Documentation Index
+#+OPTIONS: toc:2 num:nil
+
+* Purpose & Target Audience
+
+This documentation tree is the normative technical reference for
+=gambit-smp-formal=, written for Gambit runtime maintainers and compiler
+engineers. It explains *why* specific concurrency, memory-management,
+continuation, and I/O designs are required on multi-core SMP hardware, *which*
+published mechanisms are adopted versus explicitly rejected for Gambit's C/GVM
+ABI, and *how* every mechanism is discharged across Lean 4, Quint, CBMC PSO,
+and code-bound refinement premises.
+
+Domain-local invariants, artifact lists, and standalone verification commands
+live in each =modern-design/<domain>/README.org=.
+
+* Johnny.Decimal Structure
+
+#+begin_src mermaid
+flowchart TB
+    Root["docs/ (Johnny.Decimal Technical Reference)"]
+    A00["00-index (00.01 Architecture Index)"]
+    A10["10-verification-methodology (10.01 Four Engines, 10.02 Contract Closure)"]
+    A20["20-memory-and-gc (20.01 Why Not STW, 20.02 Nursery & Barriers, 20.03 SATB/Immix/Sizing)"]
+    A30["30-control-and-continuations (30.01 FrameSpec & Segments, 30.02 SRFI-226 & Effects)"]
+    A40["40-concurrency-scheduler-and-io (40.01 Substrate/Registry/Reactor, 40.02 Work-Stealing/Parker/Fibers)"]
+    A50["50-official-gambit-track (50.01 Common Traits & Official STW-GC Track)"]
+    A60["60-research-and-catalog (60.01 Paper Ledger & Non-Imports, 60.02 Domain Catalog)"]
+
+    Root --> A00 & A10 & A20 & A30 & A40 & A50 & A60
+    A60 -.->|"Primary Literature & Runtime Audits"| A20 & A30 & A40
+    A10 -.->|"Verification Obligations"| A20 & A30 & A40 & A50
+#+end_src
+
+* Master Catalog
+
+| JD ID | Document | Technical Scope |
+|---|---|---|
+| =00.01= | [[file:00.01-architecture-index.org][00.01-architecture-index.org]] | Johnny.Decimal index, audience, and structural rules |
+| =10.01= | [[file:../10-verification-methodology/10.01-zero-mirror-four-engines.org][10.01-zero-mirror-four-engines.org]] | Zero-Mirror 4-engine division (Lean 4 + LeanPoo, Quint Loader/TLC/Apalache, CBMC PSO, Premises) |
+| =10.02= | [[file:../10-verification-methodology/10.02-cross-layer-contract-closure.org][10.02-cross-layer-contract-closure.org]] | Whole-codebase premises (=p0=–=p11=), 6-layer =p12= Assume-Guarantee DAG, anti-gap gates, red-team non-vacuity |
+| =20.01= | [[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01-why-not-stw-copying.org]] | Why Gambit's sectioned-semispace STW copying GC hits an SMP wall; why read barriers (LVB/Brooks) and G1 dual barriers are rejected |
+| =20.02= | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02-generational-nursery-and-barriers.org]] | Per-core local nurseries, escape-on-publish, O(1) virtual arena radix, pre-store card+SATB write barrier, =NativeScopeGate= & FFI parking |
+| =20.03= | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03-concurrent-satb-immix-and-sizing.org]] | Non-moving Immix 128-word lines / 64-word cards, Yuasa SATB + 4-barrier parallel remark/sweep, =RelocationSlots=, MemBalancer =O(sqrt)= heap sizing |
+| =30.01= | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01-framespec-and-continuation-segments.org]] | Unified =FrameSpec=/=PointId= authority, =i -> F+1-i= slot bijection, =ContinuationSegments=, Chez 4 KiB chunk restore, ZGC watermark return barrier |
+| =30.02= | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02-srfi226-effects-and-generators.org]] | Atomic 3-state one-shot CAS, two-tier shadow mark stack, exact LCA diff & =denv=/mark rebase, Koka tail-resumptive elision, Lexa direct dispatch, generators |
+| =40.01= | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01-smp-substrate-registry-and-reactor.org]] | Direction A substrate: opaque C11 atomics, ranked lock tiers, dynamic per-domain VM tables, transactional resize, =kqueue=/=epoll= FD-gen custody |
+| =40.02= | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02-workstealing-parker-and-fibers.org]] | Mitzenmacher P2C, Chase-Lev C11 work-stealing, heterogeneous P+E Dekker epoch parker, unified 5-state waiter kernel, Vyukov channels, async fiber I/O, SRFI-230 |
+| =50.01= | [[file:../50-official-gambit-track/50.01-common-traits-and-official-track.org][50.01-common-traits-and-official-track.org]] | 6 GC-agnostic =RuntimeArchitectureTraits= (12/12 =ProtocolRefinement= matrix) and =official-gambit/= STW-GC contracts |
+| =60.01= | [[file:../60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org][60.01-literature-synthesis-and-non-imports.org]] | Primary academic paper ledger (Adopted Mechanisms vs Explicit Non-Imports) & primary-source audit (OCaml 5.5.1 vs Chez 10 vs Erlang OTP-28 vs Gambit) |
+| =60.02= | [[file:../60-research-and-catalog/60.02-modern-design-domain-catalog.org][60.02-modern-design-domain-catalog.org]] | Complete catalog of all =modern-design/= domains linking directly to each local =README.org= and =manifest.json= |

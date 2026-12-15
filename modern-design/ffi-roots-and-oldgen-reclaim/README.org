@@ -1,0 +1,41 @@
+#+TITLE: FFI Roots & Old-Gen Reclaim
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]])
+- *Domain ID*: =modern_ffi_roots_and_oldgen_reclaim=
+- *In-Scope Contracts*: =ffi_roots_and_oldgen_reclaim=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/ffi-roots-and-oldgen-reclaim/lean/OldGenPartitionAndReclaimLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_mem/rc-roots.inc.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =OldGenPartitionAndReclaimLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =ffi_drain_and_scrub_interleaving.qnt=, =gc_ffi_worker_domain_slot_oracle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_mem/rc-roots.inc=, =lib/_mem/still-sweep.inc=
+- *Tracked Entry Symbols*: =rc_head=, =still=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design ffi-roots-and-oldgen-reclaim verify
+just modern-design ffi-roots-and-oldgen-reclaim verify-lean
+just modern-design ffi-roots-and-oldgen-reclaim verify-quint-loaded
+just modern-design ffi-roots-and-oldgen-reclaim verify-mutants
+#+end_src

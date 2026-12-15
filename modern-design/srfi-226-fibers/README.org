@@ -1,0 +1,42 @@
+#+TITLE: SRFI 226 Fibers
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]])
+- *Domain ID*: =modern_srfi226_delimited_continuations=
+- *In-Scope Contracts*: =oneshot_continuation_reclaim=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Nested continuation prompts, sparse shadow mark stacks, and dynamic-wind chains.
+- *Control & Error Flow*: Abort, composable replay, and exception unwind preserve mark-stack dirty bits.
+- *External Observers*: Concurrent SATB GC scanning never observes torn one-shot continuation frames.
+- *Liveness & Bounded Progress*: Direct prompt return fast-path with O(1) sparse OSC clear.
+- *Platform, Atomics & Startup*: Verified under PSO weak memory by srfi226_oneshot_reclaim_cbmc.c.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =CallInContinuationAndResumeThrowRefinement.lean=, =DenvRelativizeAndRebaseRefinement.lean=, =FiberWaiterAndOneshotContinuations.lean=, =McPrefixRelativizeAndRebaseRefinement.lean=, =Srfi226BarrierFullExtentAndOneshotPrecheckRefinement.lean=, =Srfi226DirectPromptAndSparseClearLaws.lean=, =Srfi226P97ShadowMarkStackProof.lean=, =TransactionalContinuationBarrierRefinement.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =call_in_continuation_and_resume_throw_smp.qnt=, =circular_stack_msection_wrap_smp.qnt=, =denv_relativize_and_rebase_smp.qnt=, =mc_prefix_relativize_and_rebase_smp.qnt=, =oneshot_fiber_stack_reclaim_smp.qnt=, =sharded_quiescence_and_oneshot_fiber_rewind_smp.qnt=, =srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt=, =srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt=, =srfi226_direct_prompt_return_poo_ext.qnt=, =srfi226_direct_scoped_marks_barriers_and_fast_first.qnt=, =srfi226_direct_scoped_marks_poo_ext.qnt=, =srfi226_lockfree_oneshot_smp.qnt=, =srfi226_marks_dynamic_unwind_and_immediate_smp.qnt=, =srfi226_noncomp_barrier_and_graft_carrier_smp.qnt=, =srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt=, =srfi226_oneshot_inspect_poo_ext.qnt=, =srfi226_p97_shadow_mark_stack.qnt=, =srfi226_raw_call1cc_transactional_restore_smp.qnt=, =srfi226_scoped_prompt_denv_and_inplace_rewind.qnt=, =srfi226_scoped_prompt_poo_ext.qnt=, =srfi226_shadow_stack_audit.qnt=, =srfi226_transactional_wind_and_oneshot_clear_smp.qnt=, =srfi226_zero_clone_rebind_and_sparse_osc_clear.qnt=, =srfi226_zero_clone_rebind_poo_ext.qnt=, =transactional_continuation_barrier_smp.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =call_in_continuation_resume_throw_pso.c=, =denv_rebase_oneshot_pso.c=, =mc_prefix_rebase_pso.c=, =srfi226_barrier_oneshot_pso.c=, =srfi226_direct_prompt_return_call_in_fast_and_inline_frame_pso.c=, =srfi226_direct_scoped_marks_barriers_and_fast_first_pso.c=, =srfi226_marks_dynamic_unwind_pso.c=, =srfi226_noncomp_barrier_graft_carrier_pso.c=, =srfi226_oneshot_reclaim_cbmc.c=, =srfi226_p97_shadow_mark_stack_pso.c=, =srfi226_raw_call1cc_restore_pso.c=, =srfi226_redblue_shadow_stack_pso.c=, =srfi226_scoped_prompt_denv_and_inplace_rewind_pso.c=, =srfi226_transactional_wind_oneshot_clear_pso.c=, =srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c=, =transactional_continuation_barrier_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/srfi/226/cont.scm=, =lib/srfi/226/marks.scm=, =lib/srfi/226/prompt.scm=, =lib/srfi/226/state.scm=, =lib/srfi/226/unwind.scm=
+- *Tracked Entry Symbols*: =call-with-continuation-prompt=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design srfi-226-fibers verify
+just modern-design srfi-226-fibers verify-lean
+just modern-design srfi-226-fibers verify-quint
+just modern-design srfi-226-fibers verify-cbmc
+just modern-design srfi-226-fibers verify-mutants
+#+end_src

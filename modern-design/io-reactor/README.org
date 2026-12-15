@@ -1,0 +1,42 @@
+#+TITLE: I/O Reactor
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
+- *Domain ID*: =modern_io_reactor_and_typed_device_custody=
+- *In-Scope Contracts*: =atomic_btq_owner_and_sigchld=, =evented_kqueue_epoll_reactor_and_dev_gen_custody=, =typed_device_handle_borrow=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Split-refcount FD custody and multi-device select across arbitrary descriptor counts.
+- *Control & Error Flow*: Concurrent close/release while foreign borrowers or reactor waiters are parked.
+- *External Observers*: Concurrent thread-state / ##io-condvar? readers observing atomic BTQ owner bits.
+- *Liveness & Bounded Progress*: Zero lost-wakeup edge Dekker handoff between reactor park and I/O completion.
+- *Platform, Atomics & Startup*: C11 atomic stage/sigchld/owner pairing verified across SMP and single-threaded fallback.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =EventedIoReactorAndSplitRefcount.lean=, =FiberAsyncIoReactorAndBlockingPoolRefinement.lean=, =FiberCoopInbandIoReactorRefinement.lean=, =FiberEdgeIoSelectChannelRefinement.lean=, =FiberP104RegisterOnlyLeafParkProof.lean=, =FiberP105UdpBufLeafParkProof.lean=, =FiberP106CopyBidirZeroOfdProof.lean=, =FiberP107Tcp4CtxStreamZeroOfdProof.lean=, =FiberPersistentRtAndCDekkerIoRefinement.lean=, =ReactorBackwardRefutation.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =evented_io_reactor_park.qnt=, =evented_io_reactor_park_contracts.qnt=, =fiber_async_io_reactor_and_blocking_pool_smp.qnt=, =fiber_coop_inband_io_reactor_smp.qnt=, =fiber_edge_io_select_channel_smp.qnt=, =fiber_io_batch_wake_and_selfast.qnt=, =fiber_io_buf_and_bidir_copy.qnt=, =fiber_io_halfclose_and_udp_cache.qnt=, =fiber_io_process_waitid_and_ipv6_cache.qnt=, =fiber_io_select_edge_dekker.qnt=, =fiber_io_split_refcount.qnt=, =fiber_io_udp_unix_lifecycle.qnt=, =fiber_p104_register_only_leaf_park.qnt=, =fiber_p105_udp_buf_leaf_park.qnt=, =fiber_p106_copy_bidir_zero_ofd.qnt=, =fiber_p107_tcp4_ctx_stream_zero_ofd.qnt=, =fiber_persistent_rt_and_c_dekker_io_smp.qnt=, =native_device_monitor.qnt=, =port_timeout_and_readtable.qnt=, =smp_io_select_close_custody.qnt=, =smp_process_reap_custody.qnt=, =unified_reactor_fd_recycle.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =device_borrow_release_pso.c=, =evented_io_reactor_cbmc.c=, =fiber_async_io_reactor_and_blocking_pool_pso.c=, =fiber_coop_inband_io_reactor_pso.c=, =fiber_edge_io_select_channel_pso.c=, =fiber_p104_register_only_leaf_park_pso.c=, =fiber_p105_udp_buf_leaf_park_pso.c=, =fiber_p106_copy_bidir_zero_ofd_pso.c=, =fiber_p107_tcp4_ctx_stream_zero_ofd_pso.c=, =fiber_persistent_rt_and_c_dekker_io_pso.c=, =fiber_sharded_io_reactor_pso.c=, =select_reactor_custody_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =include/_gambit/memory_state.h.in=, =lib/_c_intf/scm-to-c-integers.inc=, =lib/_os_io/device-groups.inc=, =lib/_os_io/select-reactor.inc=, =lib/_os_io/generic-devices.inc=, =lib/_os_io/device-close-and-select.inc=, =lib/_os_io/device-open-core.inc=, =lib/_os_io/device-open-net-dir.inc=, =lib/_os_io/device-select-loop.inc=, =lib/_os_io/module-setup.inc=, =lib/_os_io/process-spawn.inc=, =lib/_os_tty/module-setup.inc=, =lib/os.h=, =lib/os_io.h=, =lib/os_tty.h=
+- *Tracked Entry Symbols*: =___device_borrow_from_foreign=, =___os_condvar_select=, =sigchld_pending=, =DEVICE_STAGE_LOAD=, =reactor_ensure_open=, =next_device_gen=, =___SELECT_FD_ISSET=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design io-reactor verify
+just modern-design io-reactor verify-lean
+just modern-design io-reactor verify-quint-loaded
+just modern-design io-reactor verify-cbmc
+just modern-design io-reactor verify-mutants
+#+end_src

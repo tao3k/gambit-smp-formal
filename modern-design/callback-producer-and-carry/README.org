@@ -1,0 +1,39 @@
+#+TITLE: Callback Producer & Carry
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
+- *Domain ID*: =modern_callback_producer_and_carry=
+- *In-Scope Contracts*: =callback_producer_and_carry=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/callback-producer-and-carry/lean/CallbackProducerCarryLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_setup/c-call-handler.inc.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =CallbackProducerCarryLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =callback_producer_carry_interleaving.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_setup/c-call-handler.inc=, =lib/_c_intf/sfun-entry.inc=
+- *Tracked Entry Symbols*: =c_call=, =sfun=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design callback-producer-and-carry verify
+just modern-design callback-producer-and-carry verify-mutants
+#+end_src

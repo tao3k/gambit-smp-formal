@@ -1,0 +1,92 @@
+#+TITLE: 60.02 — Modern Design Domain Catalog
+#+OPTIONS: toc:2 num:nil
+
+* Overview
+
+Complete index of every self-contained domain under =modern-design/=. Each
+domain owns its local =README.org=, =manifest.json=, =justfile=, and engine
+artifacts, linked back to its parent Johnny.Decimal architecture document.
+
+#+begin_src mermaid
+flowchart LR
+    Cat["60.02 Modern Design Domain Catalog"]
+    A20["20-memory-and-gc (17 domains)"]
+    A30["30-control-and-continuations (16 domains)"]
+    A40["40-concurrency-scheduler-and-io (20 domains)"]
+    CB["code-bound-contracts/ (p0-p12 Premises & Live Replay)"]
+
+    Cat --> A20 & A30 & A40
+    A20 & A30 & A40 --> CB
+#+end_src
+
+* 20 — Memory & GC
+
+| Domain | Local Scope | Architecture Doc | Manifest | Engines |
+|---|---|---|---|---|
+| =adaptive-heap-scaling= | [[file:../../modern-design/adaptive-heap-scaling/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/adaptive-heap-scaling/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =allocation-ticket-and-capture= | [[file:../../modern-design/allocation-ticket-and-capture/README.org][README.org]] | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]] | [[file:../../modern-design/allocation-ticket-and-capture/manifest.json][manifest.json]] | Lean / Quint / — |
+| =asymmetric-gc-handshake= | [[file:../../modern-design/asymmetric-gc-handshake/README.org][README.org]] | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]] | [[file:../../modern-design/asymmetric-gc-handshake/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =capacity-charge-and-cohorts= | [[file:../../modern-design/capacity-charge-and-cohorts/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/capacity-charge-and-cohorts/manifest.json][manifest.json]] | Lean / Quint / — |
+| =collector-ticket-and-cleanup-ingress= | [[file:../../modern-design/collector-ticket-and-cleanup-ingress/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/collector-ticket-and-cleanup-ingress/manifest.json][manifest.json]] | Lean / Quint / — |
+| =concurrent-major= | [[file:../../modern-design/concurrent-major/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/concurrent-major/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =dedicated-copy-and-default-leases= | [[file:../../modern-design/dedicated-copy-and-default-leases/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/dedicated-copy-and-default-leases/manifest.json][manifest.json]] | Lean / Quint / — |
+| =delayed-ledger-and-accounting= | [[file:../../modern-design/delayed-ledger-and-accounting/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/delayed-ledger-and-accounting/manifest.json][manifest.json]] | Lean / Quint / — |
+| =escrow-critical-tail-and-copy-custody= | [[file:../../modern-design/escrow-critical-tail-and-copy-custody/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/escrow-critical-tail-and-copy-custody/manifest.json][manifest.json]] | Lean / Quint / — |
+| =ffi-roots-and-oldgen-reclaim= | [[file:../../modern-design/ffi-roots-and-oldgen-reclaim/README.org][README.org]] | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]] | [[file:../../modern-design/ffi-roots-and-oldgen-reclaim/manifest.json][manifest.json]] | Lean / Quint / — |
+| =gc-pacing-and-refc= | [[file:../../modern-design/gc-pacing-and-refc/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/gc-pacing-and-refc/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =generational-nursery= | [[file:../../modern-design/generational-nursery/README.org][README.org]] | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]] | [[file:../../modern-design/generational-nursery/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =lazy-split-and-node-pool= | [[file:../../modern-design/lazy-split-and-node-pool/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/lazy-split-and-node-pool/manifest.json][manifest.json]] | Lean / Quint / — |
+| =lxr-immix= | [[file:../../modern-design/lxr-immix/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/lxr-immix/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =rc-storage-and-grace= | [[file:../../modern-design/rc-storage-and-grace/README.org][README.org]] | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02]] | [[file:../../modern-design/rc-storage-and-grace/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =weak-admission-and-coverage= | [[file:../../modern-design/weak-admission-and-coverage/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/weak-admission-and-coverage/manifest.json][manifest.json]] | Lean / Quint / — |
+| =will-cut-and-drain= | [[file:../../modern-design/will-cut-and-drain/README.org][README.org]] | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03]] | [[file:../../modern-design/will-cut-and-drain/manifest.json][manifest.json]] | Lean / Quint / — |
+
+* 30 — Control, Frames, SRFI-226 & Effects
+
+| Domain | Local Scope | Architecture Doc | Manifest | Engines |
+|---|---|---|---|---|
+| =binding-observer-and-reentry= | [[file:../../modern-design/binding-observer-and-reentry/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/binding-observer-and-reentry/manifest.json][manifest.json]] | Lean / Quint / — |
+| =binding-read-activation= | [[file:../../modern-design/binding-read-activation/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/binding-read-activation/manifest.json][manifest.json]] | Lean / Quint / — |
+| =callback-producer-and-carry= | [[file:../../modern-design/callback-producer-and-carry/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/callback-producer-and-carry/manifest.json][manifest.json]] | Lean / Quint / — |
+| =catcher-settlement-and-escrow= | [[file:../../modern-design/catcher-settlement-and-escrow/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/catcher-settlement-and-escrow/manifest.json][manifest.json]] | Lean / Quint / — |
+| =chain-seal-and-derivation= | [[file:../../modern-design/chain-seal-and-derivation/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/chain-seal-and-derivation/manifest.json][manifest.json]] | Lean / Quint / — |
+| =continuation-restore-and-guards= | [[file:../../modern-design/continuation-restore-and-guards/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/continuation-restore-and-guards/manifest.json][manifest.json]] | Lean / Quint / — |
+| =converter-owner-bridge-and-escape= | [[file:../../modern-design/converter-owner-bridge-and-escape/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/converter-owner-bridge-and-escape/manifest.json][manifest.json]] | Lean / Quint / — |
+| =dispatch-joint-and-custody= | [[file:../../modern-design/dispatch-joint-and-custody/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/dispatch-joint-and-custody/manifest.json][manifest.json]] | Lean / Quint / — |
+| =effect-handlers= | [[file:../../modern-design/effect-handlers/README.org][README.org]] | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02]] | [[file:../../modern-design/effect-handlers/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =frame-activation-and-commit= | [[file:../../modern-design/frame-activation-and-commit/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/frame-activation-and-commit/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =frame-cursor-and-roots= | [[file:../../modern-design/frame-cursor-and-roots/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/frame-cursor-and-roots/manifest.json][manifest.json]] | Lean / Quint / — |
+| =generators-and-unwind= | [[file:../../modern-design/generators-and-unwind/README.org][README.org]] | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02]] | [[file:../../modern-design/generators-and-unwind/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =global-unload-and-module-handles= | [[file:../../modern-design/global-unload-and-module-handles/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/global-unload-and-module-handles/manifest.json][manifest.json]] | Lean / Quint / — |
+| =multishot-replay-and-capabilities= | [[file:../../modern-design/multishot-replay-and-capabilities/README.org][README.org]] | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02]] | [[file:../../modern-design/multishot-replay-and-capabilities/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =sfun-admission-and-section-leases= | [[file:../../modern-design/sfun-admission-and-section-leases/README.org][README.org]] | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01]] | [[file:../../modern-design/sfun-admission-and-section-leases/manifest.json][manifest.json]] | Lean / Quint / — |
+| =srfi-226-fibers= | [[file:../../modern-design/srfi-226-fibers/README.org][README.org]] | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02]] | [[file:../../modern-design/srfi-226-fibers/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+
+* 40 — Concurrency, Scheduler, Fibers & I/O
+
+| Domain | Local Scope | Architecture Doc | Manifest | Engines |
+|---|---|---|---|---|
+| =atomic-owner-outcomes= | [[file:../../modern-design/atomic-owner-outcomes/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/atomic-owner-outcomes/manifest.json][manifest.json]] | Lean / Quint / — |
+| =bootstrap-and-startup-capacity= | [[file:../../modern-design/bootstrap-and-startup-capacity/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/bootstrap-and-startup-capacity/manifest.json][manifest.json]] | Lean / Quint / — |
+| =cache-ready-publication= | [[file:../../modern-design/cache-ready-publication/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/cache-ready-publication/manifest.json][manifest.json]] | Lean / Quint / — |
+| =concurrency-substrate= | [[file:../../modern-design/concurrency-substrate/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/concurrency-substrate/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =concurrent-tables-and-queues= | [[file:../../modern-design/concurrent-tables-and-queues/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/concurrent-tables-and-queues/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =control-word-lifecycle= | [[file:../../modern-design/control-word-lifecycle/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/control-word-lifecycle/manifest.json][manifest.json]] | Lean / Quint / — |
+| =dynamic-domains= | [[file:../../modern-design/dynamic-domains/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/dynamic-domains/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =emission-view-and-node-storage= | [[file:../../modern-design/emission-view-and-node-storage/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/emission-view-and-node-storage/manifest.json][manifest.json]] | Lean / Quint / — |
+| =exit-domain-drain-and-emission= | [[file:../../modern-design/exit-domain-drain-and-emission/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/exit-domain-drain-and-emission/manifest.json][manifest.json]] | Lean / Quint / — |
+| =fiber-channels= | [[file:../../modern-design/fiber-channels/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/fiber-channels/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =fiber-nurseries= | [[file:../../modern-design/fiber-nurseries/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/fiber-nurseries/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =heterogeneous-parker-and-affinity= | [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/heterogeneous-parker-and-affinity/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =host-admission-and-platform-leases= | [[file:../../modern-design/host-admission-and-platform-leases/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/host-admission-and-platform-leases/manifest.json][manifest.json]] | Lean / Quint / — |
+| =io-reactor= | [[file:../../modern-design/io-reactor/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/io-reactor/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =nr-inflight-and-anchor-retirement= | [[file:../../modern-design/nr-inflight-and-anchor-retirement/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/nr-inflight-and-anchor-retirement/manifest.json][manifest.json]] | Lean / Quint / — |
+| =parallel-futures= | [[file:../../modern-design/parallel-futures/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/parallel-futures/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =runtime-tls-and-image-enrollment= | [[file:../../modern-design/runtime-tls-and-image-enrollment/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/runtime-tls-and-image-enrollment/manifest.json][manifest.json]] | Lean / Quint / — |
+| =srfi-230= | [[file:../../modern-design/srfi-230/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/srfi-230/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =vm-registry-and-resize-transaction= | [[file:../../modern-design/vm-registry-and-resize-transaction/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01]] | [[file:../../modern-design/vm-registry-and-resize-transaction/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+| =work-stealing= | [[file:../../modern-design/work-stealing/README.org][README.org]] | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02]] | [[file:../../modern-design/work-stealing/manifest.json][manifest.json]] | Lean / Quint / CBMC |
+
+* Cross-Layer Governance
+
+- [[file:../../modern-design/code-bound-contracts/README.org][modern-design/code-bound-contracts/README.org]]: POO prototype suite manifest, =p0=–=p12= whole-codebase refinement premises, and live C attack replay harnesses.

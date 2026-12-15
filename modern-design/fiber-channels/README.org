@@ -1,0 +1,42 @@
+#+TITLE: Fiber Channels
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
+- *Domain ID*: =modern_fiber_channels_and_select=
+- *In-Scope Contracts*: =mpmc_ring_and_waiter_bit=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-channel 4-way select, Vyukov MPMC rings, and broadcast rings under high fanout.
+- *Control & Error Flow*: Channel close and cancellation wake every cross-scheduler waiter without leaks.
+- *External Observers*: No lost message, duplicate delivery, or missed close notification.
+- *Liveness & Bounded Progress*: Zero-OFD select fast-path with Dekker waiter-bit handoff.
+- *Platform, Atomics & Startup*: Weak-memory Dekker protocol verified by fiber_channels_dekker_cbmc.c.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =FiberChannelsAndSyncPrimitives.lean=, =FiberDirectExchangeAndRateLimitRefinement.lean=, =FiberP108Ch4BroadcastZeroOfdProof.lean=, =FiberSpscChannelAndTickerRefinement.lean=, =FiberUnboundedChannelAndTimedAwaitRefinement.lean=, =FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=, =FiberWaitfreeSpscAndPoolRefinement.lean=, =FiberWaitfreeWatchBroadcastRefinement.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =fiber_channel_close_and_cross_sched_wake.qnt=, =fiber_channel_dekker_cross_sched_and_nursery_close.qnt=, =fiber_channel_waiter_bit.qnt=, =fiber_channel_waiter_bit_poo_ext.qnt=, =fiber_direct_exchange_and_ratelimit_smp.qnt=, =fiber_p108_ch4_broadcast_zero_ofd.qnt=, =fiber_select_multichannel.qnt=, =fiber_select_task_promise_latch_joinset.qnt=, =fiber_select_watch_broadcast_cancel_token.qnt=, =fiber_spsc_channel_and_ticker_smp.qnt=, =fiber_unbounded_channel_and_timed_await_smp.qnt=, =fiber_unbounded_recv_batch_pool_timeout_cancel_scope_smp.qnt=, =fiber_waitfree_spsc_and_pool_smp.qnt=, =fiber_waitfree_watch_broadcast_smp.qnt=, =fiber_watch_and_broadcast.qnt=, =vyukov_batch_channel.qnt=, =vyukov_mpmc_channel_and_fk_pool.qnt=, =vyukov_mpmc_channel_poo_ext.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =fiber_channels_dekker_cbmc.c=, =fiber_direct_exchange_and_ratelimit_pso.c=, =fiber_p108_ch4_broadcast_zero_ofd_pso.c=, =fiber_spsc_channel_and_ticker_pso.c=, =fiber_unbounded_channel_and_timed_await_pso.c=, =fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c=, =fiber_waitfree_spsc_and_pool_pso.c=, =fiber_waitfree_watch_broadcast_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
+- *Tracked Entry Symbols*: =channel=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design fiber-channels verify
+just modern-design fiber-channels verify-lean
+just modern-design fiber-channels verify-quint
+just modern-design fiber-channels verify-cbmc
+just modern-design fiber-channels verify-mutants
+#+end_src

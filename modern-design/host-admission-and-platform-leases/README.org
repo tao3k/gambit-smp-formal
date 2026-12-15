@@ -1,0 +1,40 @@
+#+TITLE: Host Admission & Platform Leases
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
+- *Domain ID*: =modern_host_admission_and_platform_leases=
+- *In-Scope Contracts*: =host_admission_and_platform_leases=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/host-admission-and-platform-leases/lean/HostAdmissionPlatformLeasesLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_os_setup/sys-info-and-module-setup.inc.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =HostAdmissionPlatformLeasesLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =host_admission_platform_leases_interleaving.qnt=, =smp_process_reap_custody.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | (none) | Covered at Lean/Quint protocol level; add PSO harness before C fast-path landing |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
+- *Tracked Entry Symbols*: =process=, =setup=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design host-admission-and-platform-leases verify
+just modern-design host-admission-and-platform-leases verify-quint-loaded
+just modern-design host-admission-and-platform-leases verify-mutants
+#+end_src

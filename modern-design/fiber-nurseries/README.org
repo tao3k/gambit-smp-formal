@@ -1,0 +1,42 @@
+#+TITLE: Fiber Nurseries
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
+- *Domain ID*: =modern_fiber_nurseries=
+- *In-Scope Contracts*: =fiber_nurseries=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/fiber-nurseries/cbmc/fiber_timers_and_select_cbmc.c.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/gambit/fiber/nursery.scm.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =FiberAsyncAndSemaphoreRefinement.lean=, =FiberNurseriesAndUnwindGuards.lean=, =FiberP100BulkCoopHighFanoutProof.lean=, =FiberP101WaiterHarvestInboxFairnessProof.lean=, =FiberP102FanoutC1ParityInlineSemProof.lean=, =FiberP103HighFanoutInboxWakeProof.lean=, =FiberP98StackWrapReclaimProof.lean=, =FiberP99TcFastpathClusterWidenProof.lean=, =FiberRtAdmitSpawnShutdownRefinement.lean=, =FiberShardedTimerAndTimedSemRefinement.lean=, =FiberUnifiedWaiterKernelRefinement.lean=, =FiberWaitbitOnceAndFastSelectRefinement.lean=, =FiberWaitbitSemRwlockAndLazyTaskRefinement.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =fiber_async_and_semaphore_smp.qnt=, =fiber_barrier_timeout_and_notify_select.qnt=, =fiber_cancel_token_and_notify.qnt=, =fiber_condvar_and_promise.qnt=, =fiber_mutex_barrier_and_timeout_scope.qnt=, =fiber_nursery_cancel_and_guards.qnt=, =fiber_nursery_contracts.qnt=, =fiber_nursery_finally_unwind_and_close_aba.qnt=, =fiber_once_latch_and_bounded_map.qnt=, =fiber_oneshot_and_mutex_waitbit.qnt=, =fiber_p100_bulk_coop_high_fanout.qnt=, =fiber_p101_waiter_harvest_inbox_fairness.qnt=, =fiber_p102_fanout_c1_parity_inline_sem.qnt=, =fiber_p103_high_fanout_inbox_wake.qnt=, =fiber_p98_stack_wrap_reclaim.qnt=, =fiber_p99_tc_fastpath_cluster_widen.qnt=, =fiber_rt_admit_spawn_shutdown_smp.qnt=, =fiber_rwlock_and_race.qnt=, =fiber_semaphore_close_task_abort_and_locals.qnt=, =fiber_sharded_timer_and_timed_sem_smp.qnt=, =fiber_timer_and_cancel_channel.qnt=, =fiber_unified_waiter_kernel_smp.qnt=, =fiber_waitbit_once_and_fast_select_smp.qnt=, =fiber_waitbit_sem_rwlock_and_lazytask_smp.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =fiber_async_and_semaphore_pso.c=, =fiber_p100_bulk_coop_high_fanout_pso.c=, =fiber_p101_waiter_harvest_inbox_fairness_pso.c=, =fiber_p102_fanout_c1_parity_inline_sem_pso.c=, =fiber_p103_high_fanout_inbox_wake_pso.c=, =fiber_p98_stack_wrap_reclaim_pso.c=, =fiber_p99_tc_fastpath_cluster_widen_pso.c=, =fiber_rt_admit_spawn_shutdown_pso.c=, =fiber_sharded_timer_and_timed_sem_pso.c=, =fiber_timers_and_select_cbmc.c=, =fiber_unified_waiter_kernel_pso.c=, =fiber_waitbit_once_and_fast_select_pso.c=, =fiber_waitbit_sem_rwlock_and_lazytask_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/gambit/fiber/nursery.scm=, =lib/gambit/fiber/mutex.scm=, =lib/gambit/fiber/barrier.scm=, =lib/gambit/fiber/condvar.scm=
+- *Tracked Entry Symbols*: =nursery=, =mutex=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design fiber-nurseries verify
+just modern-design fiber-nurseries verify-lean
+just modern-design fiber-nurseries verify-quint-loaded
+just modern-design fiber-nurseries verify-cbmc
+just modern-design fiber-nurseries verify-mutants
+#+end_src

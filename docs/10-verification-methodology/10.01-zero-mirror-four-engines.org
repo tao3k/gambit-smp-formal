@@ -1,0 +1,108 @@
+#+TITLE: 10.01 — Zero-Mirror 4-Engine Verification Architecture
+#+OPTIONS: toc:2 num:nil
+
+* Why Single-Tool Verification Fails for Systems Runtimes
+
+A C/Scheme SMP runtime fails across four orthogonal classes of bugs that no
+single formal engine can discharge simultaneously without unsound abstraction
+or exponential state-space blowup:
+
+1. *Unbounded parameter bugs* (arbitrary processor count =P=, arbitrary heap
+   size =M=, arbitrary epoch/generation counters, arbitrary continuation depth):
+   bounded model checkers silently miss failures beyond their bound =k=.
+2. *Multi-actor interleaving & liveness bugs* (ABA races, Dekker lost wakeups,
+   lock-order cycles, livelock under continuous CAS contention): interactive
+   theorem provers make discovering unexpected counterexample traces slow.
+3. *Weak-memory & C integer/pointer UB bugs* (ARM64/POWER store-buffer
+   reordering under PSO, signed overflow in =isqrt=/offset arithmetic, missing
+   =memory_order_seq_cst= or =acquire=/=release= pairs): abstract state machines
+   do not model C11 memory visibility or exact 64-bit two's-complement layouts.
+4. *Model-to-code drift & cross-layer prose gaps*: a 100%-green formal model
+   proves nothing if a single C caller bypasses a NULL check, uses raw =close()=
+   instead of FD-generation custody, or relies on an unverified comment between
+   C and Scheme layers.
+
+* Zero-Mirror 4-Engine Division
+
+=gambit-smp-formal= enforces a strict *Zero-Mirror* separation: never translate
+the same state machine redundantly into two tools. Instead, assign each class
+of obligation to the engine that discharges it natively:
+
+#+begin_src mermaid
+flowchart LR
+    Src["Gambit C / Scheme Runtime"]
+
+    subgraph E1["Engine 1: Lean 4 + LeanPoo (Unbounded)"]
+        L1["Parametric Safety & Conservation (forall N, W, Epoch)"]
+        L2["ProtocolRefinement & C4Dispatch MOP"]
+        L3["BackwardSearch Counterexample Trace Synthesis"]
+    end
+
+    subgraph E2["Engine 2: Quint (Loader / TLC / Apalache)"]
+        Q1["Direct On-Disk .qnt via LeanPoo.Quint.Loader"]
+        Q2["Multi-Actor Interleavings & Liveness Exploration"]
+        Q3["POO-Derived OraclePreserving Red-Team Mutants"]
+    end
+
+    subgraph E3["Engine 3: CBMC (--mm pso)"]
+        C1["Bit-Exact C11/PSO Store-Buffer Reordering"]
+        C2["Signed Overflow, Bounds & Pointer-Safety UB"]
+        C3["Verbatim C Function Extraction from lib/*.c"]
+    end
+
+    subgraph E4["Engine 4: Code-Bound Premises & Live Replay"]
+        P1["Declarative Premises (p0-p11) & p12 Assume-Guarantee DAG"]
+        P2["Real C Attack Replay of Lean BackwardSearch Traces"]
+        P3["Full-File Source Mutation & Static Gates"]
+    end
+
+    E1 -->|"Algebraic Invariants + AttackTrace JSON"| E4
+    E2 -->|"Bounded Interleaving + Adversarial Traces"| E4
+    E3 -->|"C11 Memory Ordering + Bit Semantics"| E4
+    E4 -->|"Fail-Closed Mechanical Gate"| Src
+#+end_src
+
+* Concrete Engineering Rules per Engine
+
+** Engine 1 — Lean 4 + =LeanPoo=
+- *Kernel Purity*: Every proof library in =lakefile.toml= compiles with
+  =-DwarningAsError=true= and is audited by =#print axioms= in
+  =VerifyCommon.lean=, =VerifyAll.lean=, and =VerifyModernDesign.lean=. Zero
+  =sorryAx= and zero =Lean.ofReduceBool= (=native_decide=) are permitted.
+- *Proof Reuse via =LeanPoo=*: Shared runtime laws (exclusive ownership
+  transfer, monotonic 3-state publication, refcount reclamation, safepoint
+  disjointness, execution-context capability boundaries, owner-partitioned
+  isolation) are proved once in =common/lean/= and instantiated via
+  =ProtocolRefinement= homomorphisms across both =official-gambit/= and
+  =modern-design/=.
+- *No Quint Rewrites in Lean*: Existing =.qnt= specifications on disk are
+  loaded and verified directly via =LeanPoo.Quint.Loader= (with zero-rewrite
+  POO extensions using =QntSpec.inheritFromFile= when injecting adversarial
+  faults).
+
+** Engine 2 — Quint (Rust Evaluator + TLC + Apalache)
+- *Direct Loading + Content-Addressed Caching*: =scripts/quint-runner.sh=
+  invokes =gambit-quint-emit= (=LeanPoo.Quint.Runner= + =ConstructionCache= +
+  =ProcessGuard= POSIX process-group timeout and RSS supervision) so repeated
+  runs verify only changed specs/imports with bounded JVM/Apalache slots.
+- *Non-Vacuity via Mutants*: Projected POO-QNT specs derive red-team mutant
+  modules via =QntSpec.deriveMutant= carrying kernel-checked =OraclePreserving=
+  proofs (identical state schema and =invAll= oracle, no fragile =sed= scripts);
+  disk-loaded specs carry explicit =neg_*= modules or negative =run *Test=
+  counterexamples.
+
+** Engine 3 — CBMC (=--mm pso=)
+- *Target Memory Model*: Every lock-free atomic protocol is verified under
+  Partial Store Ordering (=--mm pso=), which captures store-store and
+  store-load reordering relevant to ARM64 (=ldar=/=stlr=/=dmb ish=) and x86-64
+  TSO.
+- *Mandatory Mutant Kills*: Every positive CBMC harness defines negative
+  compile-time mutant macros (e.g. dropping a =SEQ_CST= fence, relaxing an
+  acquire load, skipping a generation check) that MUST return =VERIFICATION
+  FAILED= (=rc=10=).
+- *Exact Arithmetic*: Integer square roots, card/line bitmask shifts, fixed-point
+  pacing, and section-limit guard bursts are checked with
+  =--bounds-check --signed-overflow-check --pointer-check=.
+
+** Engine 4 — Code-Bound Premises & Live Attack Replay
+- Detailed in [[file:10.02-cross-layer-contract-closure.org][10.02-cross-layer-contract-closure.org]].

@@ -1,0 +1,39 @@
+#+TITLE: VM Registry & Resize Transaction
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
+- *Domain ID*: =modern_vm_registry_and_resize_transaction=
+- *In-Scope Contracts*: =lock_free_vm_registry_gate_and_dekker_flush=, =per_vm_member_gate_shrink_exclusion=, =transactional_grow_rollback_and_parked_launch=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Unbounded capacity/refund invariants verified in VmRegistryResizeLaws.lean; multi-core grow/shrink + interrupt storm verified in smp_vm_lifecycle_resize_stress.scm.
+- *Control & Error Flow*: Rollback on thread_create/setup_pstate failure and reverse-stage abort_vm_setup verified in rollback_resize and test_vm_registry_resize.c.
+- *External Observers*: Lock-free vm_registry_gate and per-VM member_gate Dekker flushes verified under CBMC --mm pso and TSan/ASan+UBSan.
+- *Liveness & Bounded Progress*: Two-phase writer fence and Dekker pending-interrupt flush prevent reader starvation, signal deadlocks, and lost interrupts.
+- *Platform, Atomics & Startup*: Real modern-design sources bound via live FNV-64 digest in LeanPoo CodeBoundEntry and verified across GCC-16, G++-16 C++11, and Non-SMP.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =VmRegistryBackwardRefutation.lean=, =VmRegistryResizeLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =multivm_signal_and_drain.qnt=, =vm_registry.qnt=, =vm_registry_resize_interleaving.qnt=, =vm_resize_transaction.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =vm_registry_resize_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_setup/vm-registry.inc=, =lib/_setup/global-state-and-vm.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/pstate-vmstate-setup.inc=, =lib/_setup/program-setup.inc=, =lib/_mem/object-scanning.inc=
+- *Tracked Entry Symbols*: =vm_registry_interrupt=, =vm_members_raise_interrupt=, =vm_members_close=, =vm_members_open=, =rollback_resize=, =___vm_resize_pstate=, =___setup_vmstate=, =___cleanup_vmstate=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design vm-registry-and-resize-transaction verify
+just modern-design vm-registry-and-resize-transaction verify-mutants
+#+end_src

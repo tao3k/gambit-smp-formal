@@ -1,0 +1,120 @@
+#+TITLE: 20.01 — Why Stop-The-World Semispace Copying Hits an SMP Wall
+#+OPTIONS: toc:2 num:nil
+
+* Executive Engineering Question
+
+Upstream Gambit's collector is one of the cleanest, most portable copying
+collectors in the Scheme ecosystem. Any proposal to evolve it for 8–128 core
+SMP workloads must answer two sharp questions from first principles:
+
+1. *Why cannot upstream Gambit's parallel STW copying GC simply be tuned for
+   multicore SMP?*
+2. *Why does the target design combine per-core generational nurseries +
+   non-moving Immix mature space + concurrent Yuasa SATB marking—while
+   explicitly rejecting read-barrier collectors (ZGC/Shenandoah) and G1-style
+   dual write barriers?*
+
+* Source-Level Characterization of Upstream Gambit's Collector
+
+Auditing Gambit's C runtime (=lib/mem.c=, =include/gambit.h.in=, =gsc/=)
+establishes the exact baseline algorithm:
+
+- *Three storage classes, zero active generational aging*:
+  - =___PERM=: immortal objects referencing only permanent objects.
+  - =___STILL=: non-moving objects (size => ___MSECTION_BIGGEST = 255= words or
+    native API allocations via =___alloc_scmobj=), reclaimed via mark-and-sweep
+    and kept live by external =refcount > 0=.
+  - =___MOVABLE0=: small heap objects and Scheme stack frames allocated inside
+    dual-half =___MSECTION= blocks (=tospace_offset= / =fromspace_offset=).
+    =MOVABLE1= / =MOVABLE2= appear only in header declarations; =mark_array=
+    copies survivor headers unchanged without age-based promotion, and the C
+    simplifier's SSB write-barrier branch is disabled with =(if #f ...)=.
+- *Coordinated full-world STW rendezvous*:
+  - =garbage_collect= invokes =on_all_processors=; every participating Scheme
+    processor stops, synchronizes across sequential =BARRIER()= cuts (setup,
+    strong root scan, parallel CAS-forwarding =mark_array= with chunk-stealing,
+    weak/continuation/will phase, cleanup, resize), and resumes.
+  - Every collection traces *all* roots (globals, continuations, registers,
+    saved values, type caches, VM/symbol/RC tables) and evacuates the *entire*
+    live movable heap =L=.
+
+* Five Structural SMP Walls of Non-Generational STW Copying
+
+#+begin_src mermaid
+flowchart TD
+    STW["Upstream STW Full-Tracing Semispace Copying"]
+    W1["1. O(L) Pause Wall: Every minor fill stops all P cores to copy total live set L"]
+    W2["2. Serial BARRIER() & O(M+Y) Coordinator Scan: Pause scales with P and mature msections M"]
+    W3["3. 2x Semispace Reserve + Socket-L3 min_heap Inflation (up to 256+ MiB idle RSS)"]
+    W4["4. Non-Generational ___STILL Bloat: Leaf f64/u8/string arrays set STILL_DIRTY and skip minor sweep"]
+    W5["5. Synchronous FFI Rendezvous Stall: Blocking C calls stall all P cores or risk lost roots"]
+
+    STW --> W1 & W2 & W3 & W4 & W5
+    W1 & W2 --> S1["Fix: Per-core local nurseries O(Y) + Concurrent SATB Major GC"]
+    W3 --> S2["Fix: Non-moving Immix mature space + MemBalancer O(sqrt) & L2/RAM sizing"]
+    W4 --> S3["Fix: Pointer-only STILL_DIRTY + young_still_objs_ minor sweep"]
+    W5 --> S4["Fix: Asymmetric Dekker handshake + NativeScopeGate / rc_freeze_publication"]
+#+end_src
+
+1. *Amdahl's Law on =O(L)= Full-Heap Copies*:
+   With =P= cores allocating at aggregate rate =P * R=, nursery fills occur =P=
+   times more frequently. Because upstream copies the entire live set =L= on
+   every collection, GC pause duration scales as =Theta(L / P + P * T_barrier)=
+   while pause frequency scales as =Theta(P)=. Once =L= reaches hundreds of MiB
+   (e.g., compiling Gerbil's stdlib or hosting 100k fibers), all =P= cores
+   repeatedly stall copying long-lived data that never died.
+2. *Serial Coordinator & =BARRIER()= Amplification*:
+   Even when =mark_array= runs in parallel, =prepare_round= and =finalize_sections=
+   walk all =M + Y= msections serially across 15+ =BARRIER()= cuts. On 4–12
+   cores, coordinator serialization causes minor-pause latency to jump sharply
+   even when young live data =Y= is tiny.
+3. *=2x= Semispace Memory Tax & Multi-CCD L3 Inflation*:
+   Copying mature space requires keeping a full empty tospace half in reserve
+   (=2x= live heap). Worse, sizing idle =min_heap= from
+   =___cpu_cache_size(0,0)/2= inflates idle heaps to >250 MiB on 512+ MiB L3
+   server CPUs. Blackburn, Cheng & McKinley (SIGMETRICS '04) empirically refuted
+   socket-L3 nursery sizing; primary-source audits of OCaml 5.5.1 (=2 MiB=),
+   Chez 10 (=4 MiB=), and Erlang OTP-28 (=233= words) confirm *zero* socket-L3
+   queries.
+4. *Unnecessary =___STILL= Dirtying & Retention*:
+   Any object >255 words (=make-f64vector 256=, =u8vector=, =string=) becomes a
+   =___STILL= object. Unconditionally marking non-pointer payloads as
+   =___STILL_DIRTY= forces repeated mature scans, and deferring reclamation of
+   short-lived still objects until full major GC drives GC wall time above 70%
+   on numeric/buffer-heavy parallel workloads.
+5. *Blocking FFI & Asymmetric Core Availability*:
+   Requiring every OS thread to execute a synchronous =on_all_processors=
+   barrier couples GC latency to the slowest core (or a thread blocked in C
+   FFI / kernel I/O / E-core straggler). Without an explicit parked-root cut
+   (=NativeScopeGate= + =rc_freeze_publication=), either GC stalls waiting for
+   C calls to return, or C threads risk dangling references across relocation.
+
+* Design Space Elimination: Why We Reject Alternative Collector Families
+
+| Candidate Collector Family | Key Mechanism | Why Explicitly Rejected for Gambit SMP |
+|---|---|---|
+| *Concurrent Moving Collectors (ZGC LVB / Shenandoah Brooks)* | Load Value Barrier (LVB) or forwarding-pointer indirection on every object read | Gambit's GVM C backend compiles =___CAR=, =___CDR=, =___VECTORREF=, =___CLOSURE= to direct unbarriered C pointer loads across all =.c=/=.o1= modules. Injecting a read barrier breaks C ABI compatibility, bloats generated C code size, and taxes every Scheme read even outside GC. |
+| *G1-Style Dual Write Barrier (Card + SATB + Refinement)* | Heavy dual pre/post write barrier with concurrent refinement threads | Zhao et al. (VEE '20, /Deconstructing G1/) measured a *12.4%* baseline mutator throughput penalty from G1's dual barrier alone. Gambit must keep the mutator fast path minimal (one pre-store check with init-store elision and non-pointer zero-dirty). |
+| *Pure Reference Counting (RC Immix without Tracing)* | Eager RC increment/decrement on every pointer write | Breaks Scheme's fast functional allocation/mutation idiom and requires cycle collection; we adopt only LXR's lightweight 2-bit side-table deferred RC concepts where profitable alongside tracing. |
+| *OCaml 5 Multicore Verbatim* | Domain-local minor heap + concurrent SATB major + one-shot fibers + LDRF racy stores | OCaml 5 forbids multi-shot =call/cc= and relaxes C data-race freedom (LDRF). Gambit MUST preserve first-class multi-shot continuations (Feeley 2000) and strict C11/C23 DRF-0 (=TSan=-clean, Boehm 2011). |
+| *Chez Scheme 10 Verbatim* | Stop-the-world generational copying + serial =conts_to_promote= | Chez's STW thread rendezvous and serial continuation promotion do not eliminate multi-core STW major pauses or cross-core concurrent marking latency. |
+
+* Resulting Target Architecture (Best-of-Breed Synthesis)
+
+Gambit's next-generation collector preserves *100% unbarriered reads* (zero C
+ABI breakage on =___CAR=/=___VECTORREF=) while eliminating all five SMP walls:
+
+- *Young generation*: Per-core local movable nurseries (Marlow ISMM '11, DLG
+  POPL '93) + =young_still_objs_= minor sweep -> =O(Y)= minor GC work
+  ([[file:20.02-generational-nursery-and-barriers.org][20.02]]).
+- *Mature generation*: Non-moving Immix mark-region mature sections (128-word
+  lines / 64-word cards, multi-hole bump recycling) + concurrent Yuasa SATB
+  marking + 4-barrier parallel STW remark/sweep + opportunistic STW
+  defragmentation only at explicit STW cuts -> zero read barriers, no =2x=
+  semispace tax ([[file:20.03-concurrent-satb-immix-and-sizing.org][20.03]]).
+- *FFI & Heterogeneity*: Asymmetric Dekker handshake + =NativeScopeGate= +
+  =rc_freeze_publication= -> parked FFI/idle cores never stall collection
+  ([[file:20.02-generational-nursery-and-barriers.org][20.02]]).
+- *Heap Sizing*: Cauchy-Schwarz =O(sqrt)= MemBalancer (OOPSLA '22) +
+  per-core L2/RAM floor (ISMM '04 / SIGMETRICS '04) -> bounded RSS without L3
+  inflation ([[file:20.03-concurrent-satb-immix-and-sizing.org][20.03]]).

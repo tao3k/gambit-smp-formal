@@ -1,0 +1,41 @@
+#+TITLE: Frame Activation & Commit
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Control, Frames, SRFI-226 & Effects (global architecture: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]])
+- *Domain ID*: =modern_frame_activation_and_commit=
+- *In-Scope Contracts*: =frame_activation_and_commit=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Multi-actor / unbounded-state invariants verified in modern-design/frame-activation-and-commit/lean/FrameActivationCommitLaws.lean.
+- *Control & Error Flow*: Error, rollback, and unwind custody bound to lib/_conc/kernel_rest.h.
+- *External Observers*: Concurrent reader/observer visibility verified across SMP cores.
+- *Liveness & Bounded Progress*: Bounded progress and anti-livelock checks enforced via Quint/Lean.
+- *Platform, Atomics & Startup*: Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =FrameActivationCommitLaws.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =frame_activation_commit_interleaving.qnt=, =unified_framespec_authority.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =slice1_framespec_authority_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_conc/kernel_rest.h=, =lib/_setup/rest-fast-hosts.inc=
+- *Tracked Entry Symbols*: =rest=, =frame=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design frame-activation-and-commit verify
+just modern-design frame-activation-and-commit verify-quint-loaded
+just modern-design frame-activation-and-commit verify-cbmc
+just modern-design frame-activation-and-commit verify-mutants
+#+end_src

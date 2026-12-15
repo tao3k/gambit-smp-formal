@@ -1,0 +1,42 @@
+#+TITLE: LXR Immix
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]])
+- *Domain ID*: =immix_evacuation_and_slab=
+- *In-Scope Contracts*: =heap_resize_caller=, =sublinear_nursery_cap=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Sub-linear O(sqrt(M)) generational nursery headroom eliminates 1:1 mature-to-nursery bloat at large heap sizes.
+- *Control & Error Flow*: Selective evacuation excludes active promotion tails and performs full pinned-section scan to prevent dangling refs.
+- *External Observers*: Page-backed slab allocator protects free-bitmask and empty-chunk munmap under PSO weak memory.
+- *Liveness & Bounded Progress*: max_heap-capped major trigger starts concurrent sweep before hitting hard heap limits.
+- *Platform, Atomics & Startup*: Exact C integer isqrt and 2-bit container tagging verified without signed or shift overflow by CBMC.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =ImmixEvacuationAndSlab.lean=, =RelocationSlots.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =big_oldgen_chez_immix.qnt=, =immix_evac_and_slab_contracts.qnt=, =immix_evac_and_slab_lifecycle.qnt=, =lxr_chez_parallel_oldgen.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =immix_evac_and_slab_cbmc.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_mem/capacity-resize.inc=
+- *Tracked Entry Symbols*: =gc_gen_nursery_cap_sections=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design lxr-immix verify
+just modern-design lxr-immix verify-lean
+just modern-design lxr-immix verify-quint-loaded
+just modern-design lxr-immix verify-cbmc
+just modern-design lxr-immix verify-mutants
+#+end_src

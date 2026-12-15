@@ -1,0 +1,35 @@
+#+TITLE: Generational Nursery
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Memory & GC (global architecture: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]])
+- *Domain ID*: =generational-nursery=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- Domain safety, progress, and weak-memory invariants are discharged across the local Lean, Quint, and CBMC artifacts below.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =GenerationalNurseryAndBarrier.lean=, =GuardPublication.lean=, =NativeScopeGate.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =gc_fromspace_reclaim.qnt=, =generational_nursery_contracts.qnt=, =native_scope_gate.qnt=, =per_domain_rest_slab_and_io_check.qnt=, =rc_freeze_publication.qnt=, =shared_heap_cut.qnt=, =smp_rest_nursery_refill.qnt=, =smp_spawn_and_rest_fastpath.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =generational_nursery_cbmc.c=, =per_domain_rest_slab_and_io_check_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design generational-nursery verify
+just modern-design generational-nursery verify-lean
+just modern-design generational-nursery verify-quint-loaded
+just modern-design generational-nursery verify-cbmc
+just modern-design generational-nursery verify-mutants
+#+end_src

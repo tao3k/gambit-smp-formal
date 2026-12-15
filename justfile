@@ -16,8 +16,8 @@ mod modern-design
 default:
     @just --list --unsorted
 
-# Run all verification gates (official-gambit + modern-design + LeanPoo QNT emit + entry-point coverage)
-verify: verify-official verify-modern-design verify-quint-emit verify-coverage
+# Run all verification gates (official-gambit + modern-design + LeanPoo QNT emit + entry-point coverage + doc hygiene)
+verify: verify-official verify-modern-design verify-quint-emit verify-coverage verify-docs
     @echo "[ALL-PASS] Unified Gambit SMP formal verification gate succeeded."
 
 # Verify zero-drift between LeanPoo POO QNT prototypes and checked-in generated .qnt files
@@ -54,6 +54,11 @@ verify-official:
 # Run Modern Design formal verification gate (common + 52 modular domains)
 verify-modern-design:
     @just modern-design verify
+
+# Audit documentation structure, links, Mermaid architecture diagrams, and hygiene rules
+verify-docs:
+    @echo "=== [GATE] Documentation Structure, Links & Mermaid Hygiene Audit ==="
+    {{PYTHON}} scripts/audit_docs.py
 
 # Run bidirectional entry-point coverage gate & mechanical static invariant self-tests
 verify-coverage official_src="" modern_src="":

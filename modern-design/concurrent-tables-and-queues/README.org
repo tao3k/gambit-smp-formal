@@ -1,0 +1,41 @@
+#+TITLE: Concurrent Tables & Queues
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]])
+- *Domain ID*: =modern_concurrent_tables_and_queues=
+- *In-Scope Contracts*: =atomic_gcht_flags_rehash=, =blocking_promise_fresh_token_commit=, =gcht_cursor_pin_cas=, =three_stage_thread_exit_and_abandon=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Concurrent weak-table cursor pin/unpin interleaved with in-situ and resizing rehash.
+- *Control & Error Flow*: Concurrent GC key movement and weak-entry clearing preserve cursor safety.
+- *External Observers*: Lock-free readers never observe torn flags or unpinned slot permutations.
+- *Liveness & Bounded Progress*: Linear scan fallback when cursors are pinned prevents livelock.
+- *Platform, Atomics & Startup*: C11 acquire/release pairing across SMP and single-threaded fallback.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =ConcurrentQueuesAndWeakTables.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =concurrent_tables_and_queues_contracts.qnt=, =multicore_memory_challenge.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =scheme_smp_unification_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/_mem/hash-tables.inc=, =lib/_mem/wills-and-weak-tables.inc=, =lib/_mem/gc-roots-and-marking.inc=, =lib/_system/tables-core-c.scm=, =lib/_system/serial-and-serialize.scm=, =lib/_kernel/interrupts-and-dynamic-env.scm=, =lib/_thread/smp-thread-start-join.scm=, =lib/_thread/smp-mutex.scm=
+- *Tracked Entry Symbols*: =___GCHASHTABLE_FLAGS=, =___gc_hash_table_rehash=, =##gc-hash-table-cursor-pin!=, =##btq-abandon-owned!=, =##force-out-of-line=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design concurrent-tables-and-queues verify
+just modern-design concurrent-tables-and-queues verify-lean
+just modern-design concurrent-tables-and-queues verify-quint-loaded
+just modern-design concurrent-tables-and-queues verify-mutants
+#+end_src

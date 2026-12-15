@@ -1,0 +1,117 @@
+#+TITLE: 50.01 — Shared Common Layer & Official Gambit STW-GC Track
+#+OPTIONS: toc:2 num:nil
+
+* Dual-Track Architecture & Shared Proof Reuse
+
+=gambit-smp-formal= maintains two concrete runtime verification tracks on top of
+one GC-agnostic shared core (=common/=):
+
+- *=official-gambit/=*: Verifies upstream Gambit's existing STW-GC SMP runtime
+  (=smp-fixes= branch) without requiring generational/concurrent GC changes.
+- *=modern-design/=*: Verifies the next-generation low-contention substrate,
+  generational/concurrent GC, SRFI-226 continuations, and M:N fiber runtime.
+
+Both tracks share the exact same six orthogonal =LeanPoo= architecture traits
+via *12/12 machine-checked =ProtocolRefinement= simulation homomorphisms* and
+the 2-axis =C4Dispatch= MOP capability architecture.
+
+#+begin_src mermaid
+flowchart TB
+    subgraph Common["common/ (GC-Agnostic Shared Core)"]
+        T1["Trait 1: Exclusive Ownership Transfer"]
+        T2["Trait 2: Monotonic 3-State Publication"]
+        T3["Trait 3: Reference-Counted Reclamation"]
+        T4["Trait 4: Leaf-Lock vs GC Safepoint Disjointness"]
+        T5["Trait 5: Execution-Context Capability Boundaries"]
+        T6["Trait 6: Owner-Partitioned State Isolation"]
+        SMP["Core SMP: Ticketlock, vector-inc!, LockOrder, InterruptDelivery, RingAlgebra"]
+    end
+
+    subgraph Official["official-gambit/ (Upstream STW-GC Track)"]
+        O1["ForeignReleaseState"]
+        O2["OpensslInitState"]
+        O3["RcBlockState"]
+        O4["LeafMutexGcState"]
+        O5["ProcessReapState"]
+        O6["OsDbMutexState"]
+    end
+
+    subgraph Modern["modern-design/ (Next-Generation Track)"]
+        M1["OneShot CellState"]
+        M2["CacheEntryState"]
+        M3["SplitStream State"]
+        M4["CarryReleaseState"]
+        M5["Handshake Epoch State"]
+        M6["Handshake Scan Partition"]
+    end
+
+    T1 --> O1 & M1
+    T2 --> O2 & M2
+    T3 --> O3 & M3
+    T4 --> O4 & M4
+    T5 --> O5 & M5
+    T6 --> O6 & M6
+    SMP --> Official & Modern
+#+end_src
+
+* Six-Trait =ProtocolRefinement= Matrix (12/12 Kernel-Verified)
+
+| # | =GambitCommon= Trait | Official Gambit (=PooRuntimeRefinements.lean=) | Modern Design (=ModernSurfaceReuse.lean=) |
+|---|---|---|---|
+| 1 | =ownershipTransferProtocol= | =foreignReleaseRefinement= (=ForeignReleaseState=) | =oneshotCellRefinement= (=CellState=) |
+| 2 | =monotonicPublicationProtocol= | =opensslInitRefinement= (=OpensslInitState=) | =cacheEntryPublicationRefinement= (=CacheEntryState=) |
+| 3 | =refcountReclamationProtocol= | =rcBlockRefinement= (=RcBlockState=) | =splitStreamRefinement= (=SplitState=) |
+| 4 | =safepointLockProtocol= | =leafMutexSafepointRefinement= (=LeafMutexGcState=, =forall p=) | =carryReleaseSafepointRefinement= (=CarryReleaseState=) |
+| 5 | =executionContextProtocol= | =processReapContextRefinement= (=ProcessReapState=) | =concurrentMajorHandshakeEpochRefinement= (=HandshakeState Proc=) |
+| 6 | =ownerPartitionedProtocol= | =osDbOwnerPartitionRefinement= (=OsDbMutexState=, =OsDbFamily=) | =concurrentMajorScanPartitionRefinement= (=HandshakeState Proc=) |
+
+* =common/= Shared Modules
+
+- *Protocols & Algebra*: =SmpFoundation.lean= (ticketlock FIFO/mutual
+  exclusion, reversible unsigned FAA, multi-VM cell isolation, checked
+  =vector-inc!= fixnum tag preservation), =ThreadLockOrderAndScheduler.lean=
+  (strict rank deadlock freedom, single publication agreement, migration
+  affinity, promise-chain shared-root uniqueness, three-stage exit visibility),
+  =InterruptDelivery.lean= (unbounded detached queues, Dekker stack-trip,
+  procedural interrupt ack-before-drain), and =IntrusiveRingAlgebra.lean=
+  (circular doubly-linked =define-deq= self-resetting ring bijection).
+- *LeanPoo Object & MOP Layer*: =PooContracts.lean=, =PooObjectSystem.lean=,
+  =RuntimeCapabilityDispatch.lean= (=RuntimeContext x RuntimeOp= with CLOS
+  =:around=/:before=/:primary=/:after= method combination), and
+  =PooAdversarialMixins.lean= (strict-priority, ABA, sync-exception, and
+  weak-memory adversarial mixins).
+- *POO-QNT Emitter & AST Simulation Bridge*: =PooQuintTraits.lean=,
+  =PooQuintEvalBridge.lean=, =PooQuintTraitSimBridge.lean= (17 action-by-action
+  AST-to-Lean transition simulation proofs covering all 6/6 traits),
+  =PooQuintKernelWitnesses.lean=, and =QuintEmitMain.lean= (=gambit-quint-emit=).
+
+* =official-gambit/= Scope (Upstream =smp-fixes=)
+
+Covers the complete upstream Gambit STW-GC concurrency bug surface:
+- *Runtime Structures & Queues*: GCHT inline RW-lock & cursor pins,
+  =define-deq= self-resetting =remove!= (=vm.processor-deq=),
+  =##device-condvar-broadcast-no-reschedule!=, =##make-jobs= CAS queues,
+  =___dyn_mod.dl_list= lock-free CAS, and =___rc_header= atomic refcounts.
+- *OS / I/O / Device / TTY / Process*: per-family =os_db_locks.*= C-heap
+  snapshot unlock-before-Scheme-alloc, =cwd_mut= & =heartbeat_mut=
+  serialization, TTY =mode_save_stack_mut= + async-signal-safe
+  =SIGWINCH=/=SIGCONT= epochs, OpenSSL 3-state CAS init & =want_op= CAS reset,
+  =SIGCHLD= sweep over =orphan_pids= + process devices, =select_abort= fdset
+  sizing, and reentrant stack-buffer OS/TLS error formatting.
+- *Scheduler, Interrupts, Wills, Promises & Fork*: =barrier_sync_op=
+  release-acquire passing, =___vm_resize_pstate= prefix rollback,
+  =##thread-resume-execution!= stack-limit polling, separated async-signal-safe
+  vs fenced interrupt raising, atomic =##will-execute!= / =##final-will-registry=
+  compaction, bounded-space =delay-force= promise absorption, and lock-free
+  post-fork heartbeat reset.
+- *Verbatim C Source-Bound Checks*: =scripts/verify_cbmc_source_bound.py=
+  extracts production C functions directly from =lib/*.c= into CBMC PSO checks
+  paired with =official-gambit/manifests/*.json= and 11 mechanical static gates.
+
+* Verification Commands
+
+#+begin_src bash
+just verify-common
+just verify-official
+just verify-source-bound /path/to/gambit
+#+end_src

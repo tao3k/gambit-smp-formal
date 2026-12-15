@@ -1,0 +1,107 @@
+#+TITLE: 20.03 — Concurrent SATB Major GC, Immix Old-Gen & Principled Heap Sizing
+#+OPTIONS: toc:2 num:nil
+
+* Overview
+
+To eliminate full-heap STW pauses and =2x= semispace mature-heap bloat *without*
+introducing read barriers on Gambit's GVM C ABI, mature collection combines
+five peer-reviewed mechanisms:
+
+1. *Non-moving Immix mark-region mature sections* (Blackburn & McKinley PLDI '08;
+   Zhao et al. LXR PLDI '22).
+2. *Concurrent Yuasa SATB marking* (Yuasa JSS '90; Huelsbergen & Winterbottom
+   VCGC ISMM '98; Ueno & Ohori ICFP '16; OCaml 5 ICFP '20).
+3. *4-barrier parallel STW Remark & Sweep* with creator-owned inboxes (Chez
+   Scheme) and single-word inflight quiescence.
+4. *Opportunistic STW evacuation & alias-preserving slot relocation*
+   (=RelocationSlots.lean= built on =LeanPoo.Functional.Transformation=).
+5. *Cauchy-Schwarz =O(sqrt)= MemBalancer heap sizing* (Kirisame et al.
+   OOPSLA '22; Yang et al. ISMM '04; White et al. ISMM '13).
+
+* Non-Moving Immix Mature Space & Line-Hole Recycling
+
+Mature =msections= are never flipped into a =2x= semispace during concurrent
+major cycles. Instead, each mature section is partitioned into *128-word Immix
+lines* aligned to *64-word generational cards*:
+
+- *In-place dead coalescing*: During parallel non-moving sweep, contiguous
+  =WHITE= dead objects inside live sections are overwritten with valid leaf
+  =___sU8VECTOR= filler headers while preserving exact =section_card_starts= so
+  card scanning remains safe.
+- *100%-dead section reclamation*: Sections with zero live words unlink to the
+  =FREE YOUNG= tail in =O(1)= without copying.
+- *Card-aligned hole recycling*: Sweep records the largest contiguous
+  64-word-aligned dead hole =[major_hole_start, major_hole_end)= (minimum 512
+  words) per mature section. During =IDLE= Minor GCs (=major_phase_ ==
+  ___GC_MAJOR_IDLE=), young survivors promote directly into recycled Immix holes
+  (=gc_is_dest = 3=) instead of allocating fresh mature sections. Strictly
+  *after* parallel chunk-stealing drains in =finalize_gc_sections=, any unused
+  remainder =[cursor, hole_end)= is closed with leaf fillers, and any remaining
+  =>= 512=-word suffix is preserved for subsequent Minor GCs.
+- *Opportunistic STW defragmentation*: Fragmented sections below the live-ratio
+  threshold (<50% live) are evacuated *only* at explicit STW cuts, keeping all
+  concurrent mutator reads 100% unbarriered.
+
+* Concurrent SATB Lifecycle & 4-Barrier Parallel Remark/Sweep
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> MAJOR_IDLE: Mutators & O(Y) Minor GCs
+    MAJOR_IDLE --> INITIAL_MARK: Mature growth >= 1.5x trigger (Piggybacked on Minor STW)
+    INITIAL_MARK --> CONCURRENT_MARK: Arm satb_active_=1, snapshot roots, release mutators
+    CONCURRENT_MARK --> CONCURRENT_MARK: Mutator 32K slices + Idle-core cooperative slices + 128-entry local mark buffers
+    CONCURRENT_MARK --> STW_REMARK_RA: Global & local mark stacks drained
+    STW_REMARK_RA --> STW_REMARK_RB: R-A Parallel SATB/local flush + single-word inflight quiescence
+    STW_REMARK_RB --> STW_SWEEP_RC: R-B Overflow recovery, mature wills, atomic weak-table clear, disarm SATB
+    STW_SWEEP_RC --> STW_FINAL_RD: R-C Parallel i%W dead coalescing, Immix hole discovery & mature ___STILL sweep
+    STW_FINAL_RD --> MAJOR_IDLE: R-D O(M) unlink 100%-dead sections, adaptive pacing & heap contraction
+#+end_src
+
+** Critical Concurrency & Memory-Ordering Invariants
+- *Single-Word Inflight Quiescence* (=major_remark_chez_quiescence_smp.qnt=):
+  Split-read checks of global mark stack and per-core inboxes suffer from
+  orphaned-inbox livelock and premature-exit bugs. Tracking active mark workers
+  and pending work in a single atomic quiescence word eliminates both races.
+- *Zero-RMW Local Mark Buffers + Idle-Core Marking*:
+  Each processor maintains a 128-entry lock-free =major_mark_local_buf_=,
+  batch-spilling/stealing 64 entries under =major_mark_lock_= only on
+  full/empty. Before an idle SMP processor sleeps in =##wait-idle-if-unchanged!=,
+  it executes one 32K-word cooperative mark slice whenever =satb_active_ != 0 &&
+  primlock_depth == 0=, accelerating concurrent marking with zero extra OS
+  threads.
+- *Weak-Table Clearing Before Sweep*:
+  Dead weak entries and mature wills are resolved atomically in Phase =R-B=
+  *before* Phase =R-C= overwrites dead objects with leaf fillers, preventing
+  weak-table cursors from dereferencing recycled memory.
+- *Dekker Interrupt-Idle Wakeup Hardening* (=slice2_interrupt_idle_dekker_pso.c=):
+  Clearing =___STACK_TRIP_OFF()= in =___service_interrupts_pstate= is followed
+  by =___SHARED_MEMORY_BARRIER()= paired with acquire loads of =interrupts-head=
+  prior to idle sleep, eliminating x86-64 TSO / ARM64 PSO lost-wakeup hangs.
+- *Alias-Preserving Slot Relocation* (=RelocationSlots.lean=):
+  For opportunistic STW evacuation, =RelocationSlots.lean= proves unboundedly
+  over arbitrary slot/address types that complete authoritative-slot rewriting
+  under an injective forwarding map preserves aliasing (=aliasesRemainAliases=),
+  preserves pointer equality observations (=equalityObservationPreserved=), and
+  makes repeated canonical slot rewrites idempotent
+  (=repeatedCanonicalSlotIsIdempotent=), while proving concrete counterexamples
+  when a source slot is missed (=missedSourceSlotBreaksAlias=) or forwarding
+  collapses distinct addresses (=collapsedAddressesBreakIdentity=).
+
+* Principled Heap Sizing & Anti-Livelock Bounds
+
+| Policy Dimension | Formula / Bound | Literature & Formal Proof |
+|---|---|---|
+| *Idle =min_heap= Floor* | =max(2 MiB, min(L2/2, phys_mem / max(2, cpus) / 256, max_heap/8))= (0 socket-L3 queries; explicit =-:m= honored verbatim) | Blackburn et al. SIGMETRICS '04; Yang et al. ISMM '04; OCaml 5 / Chez 10 / OTP-28 audit |
+| *Sub-Linear Nursery Cap* | =O(sqrt(M))= headroom (exact integer =isqrt= verified overflow-free by CBMC) eliminating 1:1 mature-to-nursery bloat | Kirisame et al. /MemBalancer/ OOPSLA '22 (=AdaptiveHeapScalingAndSafepoints.lean=, =immix_evac_and_slab_cbmc.c=) |
+| *Concurrent Major Trigger* | Early trigger at =1.5x= mature section / mature still growth (clamped by =max_heap= headroom) instead of =2.0x= semispace wait | Prevents late-start allocation stalls & post-remark heap thrash |
+| *Collapse-Aware Contraction* | Immediate contraction allowed on completed Remark (=major_action == REMARK=), eliminating 16-GC pinning ratchets | White et al. ISMM '13; Erlang OTP-28 =erl_gc.c= |
+| *Anti-Livelock =max_heap= Guard* | Explicit progress bound when live set approaches =max_heap= so GC never spins infinitely without raising heap-overflow | =max_heap_gc_livelock_guard.qnt=, =adversarial_gc_high_order.qnt= |
+
+* Formal Verification Anchors
+
+- [[file:../../modern-design/concurrent-major/README.org][concurrent-major]] (=ConcurrentMajorSatbAndHandshake.lean=, =concurrent_major_satb_cycle.qnt=, =major_remark_chez_quiescence_smp.qnt=, =satb_watermark_fused_direct_switch_smp.qnt=, =concurrent_major_satb_cbmc.c=)
+- [[file:../../modern-design/lxr-immix/README.org][lxr-immix]] (=ImmixEvacuationAndSlab.lean=, =RelocationSlots.lean=, =lxr_chez_parallel_oldgen.qnt=, =big_oldgen_chez_immix.qnt=, =immix_evac_and_slab_cbmc.c=)
+- [[file:../../modern-design/adaptive-heap-scaling/README.org][adaptive-heap-scaling]] (=AdaptiveHeapScalingAndSafepoints.lean=, =adversarial_gc_high_order.qnt=, =max_heap_gc_livelock_guard.qnt=, =adaptive_heap_scaling_cbmc.c=, =modern_gc_amplification_pso.c=)
+- [[file:../../modern-design/gc-pacing-and-refc/README.org][gc-pacing-and-refc]] (=GcPacingRefcAndPackedLocks.lean=, =amp4_refc_and_pacing_pso.c=)
+- [[file:../../modern-design/weak-admission-and-coverage/README.org][weak-admission-and-coverage]] & [[file:../../modern-design/will-cut-and-drain/README.org][will-cut-and-drain]]
+  

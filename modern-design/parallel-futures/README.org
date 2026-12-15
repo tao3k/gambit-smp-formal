@@ -1,0 +1,42 @@
+#+TITLE: Parallel Futures
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Boundaries
+
+- *Subsystem*: Concurrency, Scheduler, Fibers & I/O (global architecture: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]])
+- *Domain ID*: =modern_parallel_futures_and_pool=
+- *In-Scope Contracts*: =parallel_future_completion_and_unwind=
+- *Non-Goals*: Global track architecture, shared GC-agnostic traits (see [[file:../../docs/50-official-gambit-track/50.01-common-traits-and-official-track.org][docs/50.01]]), and cross-domain scheduling or memory invariants outside this folder.
+
+* Core Invariants & Threat Model
+
+- *Topology & Scale*: Nested parallel futures across multi-worker fork-join pools.
+- *Control & Error Flow*: Continuation barrier escape isolation and exception propagation on pool unwind.
+- *External Observers*: SATB publication ensures completed future values remain visible across GC.
+- *Liveness & Bounded Progress*: Dekker pool shutdown drains all queued futures without worker hang.
+- *Platform, Atomics & Startup*: SMP atomic claim prevents double execution across work-stealing workers.
+
+* Engine Division (Zero-Mirror)
+
+| Engine | Local Artifacts | Responsibility |
+|---|---|---|
+| *Lean 4* | =ParallelFuturesAndPoolShutdown.lean= | Unbounded parametric laws, protocol refinements, and backward refutation theorems |
+| *Quint* | =future_barrier_escape_isolation_and_pool_dekker.qnt=, =parallel_effects_and_dynamic_threads.qnt=, =parallel_future_cycle_unwind_and_deque_clear.qnt=, =parallel_future_satb_and_pool_shutdown.qnt=, =parallel_futures_contracts.qnt= | Multi-actor interleavings, bounded model checking, and negative mutant kills |
+| *CBMC PSO* | =future_barrier_pool_dekker_pso.c=, =parallel_future_cycle_unwind_pso.c=, =parallel_future_satb_shutdown_pso.c= | Bit-exact C11/PSO weak-memory ordering, UB bounds, and negative mutants |
+
+* Code & Cross-Layer Binding
+
+- *Domain Manifest*: [[file:manifest.json][manifest.json]]
+- *Mapped Production Sources*: =lib/gambit/parallel/future.scm=, =lib/gambit/parallel/pool.scm=, =lib/gambit/parallel/deque.scm=, =lib/gambit/parallel/atomics.scm=
+- *Tracked Entry Symbols*: =future=
+- *Cross-Layer Closure*: All local =.qnt= and =.c= artifacts are subject to the =p12= prose-assumption scanner and Assume-Guarantee DAG in [[file:../code-bound-contracts/suite/premises.json][code-bound-contracts/suite/premises.json]].
+
+* Verification
+
+#+begin_src bash
+just modern-design parallel-futures verify
+just modern-design parallel-futures verify-lean
+just modern-design parallel-futures verify-quint-loaded
+just modern-design parallel-futures verify-cbmc
+just modern-design parallel-futures verify-mutants
+#+end_src

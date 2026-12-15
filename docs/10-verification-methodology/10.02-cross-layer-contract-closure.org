@@ -1,0 +1,88 @@
+#+TITLE: 10.02 — Cross-Layer Contract Closure & Anti-Gap Gates
+#+OPTIONS: toc:2 num:nil
+
+* The "Prose Assumption" Failure Mode
+
+Empirical audits of SMP runtimes repeatedly expose a subtle class of bugs that
+survive isolated formal verification: *cross-layer prose assumptions*. A C
+model proves safety assuming "callers check NULL after =device_borrow=", or a
+Quint model proves deadlock freedom assuming "Scheme mutexes defer thread
+interrupts", yet that assumption exists only in a comment rather than as a
+machine-checked contract. When real runtime code violates the comment, the
+isolated formal proof stays green while production crashes.
+
+=gambit-smp-formal= eliminates this failure mode mechanically via
+=LeanPoo.Verification.ContractClosureModel= (=callsiteMustGuard= and
+=assumeGuaranteeClosure=) in
+[[file:../../modern-design/code-bound-contracts/suite/premises.json][modern-design/code-bound-contracts/suite/premises.json]].
+
+* Whole-Codebase Refinement Premises (=p0=–=p12=)
+
+| Premise Family | Mechanical Check Kind | Production Failure Prevented |
+|---|---|---|
+| =p0-code-binding-*= | =requireAllTokens= (=acrossFiles=, =$import= from domain =manifest.json=) | Silent code-to-model drift when symbols or files are renamed/deleted |
+| =p1= / =p1b= | =forbidPattern= with closed allowlist | Raw =close()= or =dup2()= bypassing FD-generation custody in =lib/_os_io= and =lib/_os_files= |
+| =p2a=–=p2f= | =forbidPattern= + =requireAllTokens= | Direct reads of raw port timeout slots bypassing canonical wait macros |
+| =p3-kqueue=/=epoll= | =requireAllTokens= | Missing =___fd_op_lock=, =___fd_close_gen_load=, or =want_dev->dev_gen= in reactor backends |
+| =p4a=–=p4d= | Closed allowlist + =forbidPattern= | Unregistered SMP global mutations, non-unified VM registry atomics, or legacy 64-core runqueue bitmasks |
+| =p5= | =forbidPattern= | Shadow attack-replay C harnesses leaking into upstream Gambit =tests/= |
+| =p6a=–=p6b= | =forbidPattern= | Raw =.raw= / =->raw= escape bypassing opaque =___conc_atomic_word= explicit memory ordering |
+| =p7a=–=p7c= | Lock-order DAG + address ordering | Lock inversion across scheduler =btq=/=toq=, time/queue locks, and multi-thread lock acquisition |
+| =p8= | =forbidPattern= | Blocking OS calls executed while holding =___fd_op_lock= |
+| =p9a=–=p9c= | =requireAllTokens= | VM processor shrink dropping live still/RC/will lists, or foreign device borrow skipping subtype guard |
+| =p10a=–=p10c= | =requireAllTokens= | Scheme internal mutex re-entry via async interrupt delivery (=intr-defer=), or =device_select= dereferencing NULL borrow |
+| =p11= | =callsiteMustGuard= (scope-reset bounded window) | Any =device_borrow_from_foreign= call site across =lib/_os_io= and =lib/_os_tty= omitting a =NULL= check before dereference |
+| =p12= | =assumeGuaranteeClosure= (DAG + prose scan) | Dangling cross-layer assumptions, cyclic layer ranks, or unverified prose-assumption comments across all =.qnt= and =.c= specs |
+
+* Six-Layer Assume-Guarantee DAG (=p12=)
+
+#+begin_src mermaid
+flowchart TD
+    R1["Rank 1: c4-conc-substrate (Opaque Atomics & Stateless Futex Parker)"]
+    R2["Rank 2: b1-io-reactor (Evented FD Custody & Null-Safe Device Borrow)"]
+    R3["Rank 3: b2-vm-registry-resize (Lock-Free Registry & Shrink Mem Transfer)"]
+    R4["Rank 4: b3-sched-worksteal-parker (Acyclic Locks & Bitmap Work-Stealing)"]
+    R5["Rank 5: scheme-runtime-mutex-closure (Interrupt-Deferred Internal Mutexes)"]
+    R6["Rank 6: io-capability-closure (Direction A Cross-Layer Closure)"]
+
+    R1 --> R2
+    R1 --> R3
+    R2 --> R3
+    R1 --> R4
+    R3 --> R4
+    R4 --> R5
+    R2 --> R6
+    R3 --> R6
+    R5 --> R6
+#+end_src
+
+=ContractClosureModel.lean= proves in the Lean 4 kernel (zero =sorryAx=) that:
+1. Any assumption not discharged by either a passing blocking premise or a
+   strictly lower-rank node guarantee fails closed.
+2. Any rank inversion (cycle) fails closed.
+3. Any forbidden prose-assumption marker (="source premise"=, ="assumed
+   externally"=, ="TODO: verify"=, ="FIXME: verify"=) anywhere in
+   =modern-design/**/*.{qnt,c}= fails closed.
+
+* Mandatory Four-Gate Admission Standard for New Domains
+
+Before any next-phase runtime feature (GC, SRFI-226, fibers, async I/O) moves
+from formal model to C/Scheme production code, its domain folder MUST satisfy:
+
+1. *Entry-Point Completeness*: Every C function, Scheme primitive, fallback
+   macro branch, and compiler expansion touching modeled state is listed in
+   =manifest.json=.
+2. *Five-Dimension Adversarial Coverage*:
+   - /Topology/: multi-hop chains/graphs (at least 2–3 linked objects).
+   - /Control Flow/: normal return, exceptions, non-local =call/cc= escape and
+     re-entry, and error-return callbacks.
+   - /External Observers/: concurrent joiners, enumerators, and fast-path
+     readers observing post-publication state.
+   - /Liveness/: bounded progress / anti-livelock checks for every CAS or
+     capacity-retry loop.
+   - /Platform & Startup/: high descriptor counts (=> 1024=), teardown
+     ordering, and compiler fallback paths.
+3. *CBMC PSO Binding*: Bit-exact C11/PSO verification with killed negative
+   mutants.
+4. *Native Boundary Verification*: Real OS descriptors/threads and compiled
+   =gsc= output (no in-memory mocks).
