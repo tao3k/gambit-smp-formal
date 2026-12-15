@@ -1,5 +1,6 @@
 import PooContracts
 import ManifestCodeSubject
+import LeanPoo.Verification.AdaptiveProfile
 import LeanPoo.Verification.AdversarialSearch
 import LeanPoo.Verification.ConformanceModel
 
@@ -179,8 +180,86 @@ def cTestCommandAdapters : List (String × OverlayAdapter) :=
   [("gcc-16", { runInOverlay := true, envSet := [("GAMBIT_OVERLAY_ROOT", "{overlay}")] }),
    ("gsi",    { runInOverlay := true, envSet := [("GAMBIT_OVERLAY_ROOT", "{overlay}")] })]
 
+/-! ## 3. Agent-Adaptive Verification Profiles & Triage Soundness (`LeanPoo 24a4f8d`) -/
+
+/-- Fast edit-compile-verify inner-loop profile for AI agents iterating on
+Gambit SMP patches: preserves strict blocking safety gates with faster `.qnt`
+simulation budgets. -/
+def gambitInnerLoopProfile : RefutationProfile :=
+  { name := "gambit-inner-loop"
+    mutantsPerFile := 1
+    blockingMutantsPerFile := 1
+    traceScalePct := 100
+    goalSampleScalePct := 50
+    goalStepScalePct := 100
+    quintSimSamples := 600
+    quintMutantSamples := 150
+    includeExploratory := false
+    noisePolicy := .strict }
+
+/-- Deep adversarial bug-hunting profile for Gambit SMP concurrency stress:
+scales `.qnt` simulations and `BackwardSearch` budgets upward, enables
+exploratory checks, and quarantines exploratory findings into structured
+`VerificationReport` telemetry without weakening blocking gates. -/
+def gambitDeepHuntProfile : RefutationProfile :=
+  { name := "gambit-deep-hunt"
+    mutantsPerFile := 4
+    blockingMutantsPerFile := 2
+    traceScalePct := 150
+    goalSampleScalePct := 250
+    goalStepScalePct := 150
+    quintSimSamples := 4000
+    quintMutantSamples := 1000
+    includeExploratory := true
+    noisePolicy := .quarantineExploratory }
+
+/-- Gambit modern-design custom adaptive profiles (resolved ahead of LeanPoo
+built-ins `conservative`, `balanced`, `aggressive`). -/
+def modernAdaptiveProfiles : List RefutationProfile :=
+  [gambitInnerLoopProfile, gambitDeepHuntProfile]
+
+/-- Every Gambit modern-design custom profile is structurally well-formed. -/
+theorem modernAdaptiveProfiles_all_valid :
+    modernAdaptiveProfiles.all RefutationProfile.valid = true := by
+  decide
+
+/-- Kernel soundness: under ANY adaptive profile (`gambit-inner-loop`,
+`conservative`, `balanced`, `aggressive`, `gambit-deep-hunt`, or custom), a
+failed `.blocking` SMP check ALWAYS fails the verification gate. -/
+theorem modern_blocking_obligation_never_silenced
+    (p : RefutationProfile) (f : FindingTriage)
+    (hTier : f.tier = .blocking) (hFail : f.passed = false) :
+    f.blocksGate p.noisePolicy = true :=
+  blocking_failure_always_blocks_gate p.noisePolicy f hTier hFail
+
+/-- Under `gambitDeepHuntProfile`, exploratory SMP findings are quarantined into
+structured JSON telemetry instead of breaking deterministic CI blocking gates. -/
+theorem modern_deep_hunt_isolates_exploratory
+    (f : FindingTriage) (hTier : f.tier = .exploratory) (hFail : f.passed = false) :
+    f.blocksGate gambitDeepHuntProfile.noisePolicy = false :=
+  quarantine_isolates_exploratory_failure f hTier hFail
+
+/-- Cache-isolation theorem: a fast `gambit-inner-loop` receipt can NEVER
+satisfy the stronger `balanced` CI profile. -/
+theorem modern_inner_loop_cache_isolated_from_balanced :
+    gambitInnerLoopProfile.cacheIdentity ≠ RefutationProfile.balanced.cacheIdentity :=
+  profileCacheIdentity_distinguishes_mutants
+    gambitInnerLoopProfile RefutationProfile.balanced (by decide)
+
+/-- Cache-isolation theorem: a `gambit-deep-hunt` receipt is strictly isolated
+from the default `balanced` profile. -/
+theorem modern_deep_hunt_cache_isolated_from_balanced :
+    gambitDeepHuntProfile.cacheIdentity ≠ RefutationProfile.balanced.cacheIdentity :=
+  profileCacheIdentity_distinguishes_noisePolicy
+    gambitDeepHuntProfile RefutationProfile.balanced (by decide)
+
 #guard commandBasename "/opt/homebrew/bin/gcc-16" == "gcc-16"
 #guard ({ modernIoReactorEntry with digest := "bundle:modern-c8-drifted" }).admitted == false
 #guard ({ modernVmRegistryResizeEntry with digest := "bundle:modern-c9-drifted" }).admitted == false
+#guard (resolveRefutationProfile modernAdaptiveProfiles "gambit-inner-loop").toOption == some gambitInnerLoopProfile
+#guard (resolveRefutationProfile modernAdaptiveProfiles "gambit-deep-hunt").toOption == some gambitDeepHuntProfile
+#guard (resolveRefutationProfile modernAdaptiveProfiles "balanced").toOption == some RefutationProfile.balanced
+#guard (resolveRefutationProfile modernAdaptiveProfiles "aggressive").toOption == some RefutationProfile.aggressive
+#guard (resolveRefutationProfile modernAdaptiveProfiles "unknown-profile").isOk == false
 
 end Gambit.ModernDesign.CodeBoundGovernance
