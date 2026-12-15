@@ -5,11 +5,13 @@ module vm_resize_transaction {
   type State={phase:str,capacity:int,assigned:int,resume:int,grant:Set[int],
     initialized:Set[int],created:Set[int],joining:Set[int],joined:Set[int],
     members:Set[int],released:Set[int],contextRoots:Set[int],vmRoot:bool,
-    inFlight:Set[int],unknown:bool,aborted:Set[int],dataClosed:Set[int],nativeDebt:Set[int],gcRounds:int}
+    inFlight:Set[int],unknown:bool,aborted:Set[int],dataClosed:Set[int],nativeDebt:Set[int],gcRounds:int,
+    stillOwned:Set[int],liveStillRef:bool,stillFreedWhileLive:bool,willsAbandoned:bool}
   var s:State
   pure val empty:State={phase:"idle",capacity:4,assigned:2,resume:1,grant:Set(),
     initialized:Set(),created:Set(),joining:Set(),joined:Set(),members:old,
-    released:Set(),contextRoots:Set(),vmRoot:false,inFlight:Set(),unknown:false,aborted:Set(),dataClosed:Set(),nativeDebt:Set(),gcRounds:0}
+    released:Set(),contextRoots:Set(),vmRoot:false,inFlight:Set(),unknown:false,aborted:Set(),dataClosed:Set(),nativeDebt:Set(),gcRounds:0,
+    stillOwned:Set(),liveStillRef:false,stillFreedWhileLive:false,willsAbandoned:false}
   action init={s'=empty}
   action request=all{s.phase=="idle",s.members==old,s.nativeDebt==Set(),
     s'={...s,phase:"request",vmRoot:true,initialized:Set(),created:Set(),
@@ -60,20 +62,34 @@ module vm_resize_transaction {
     s'={...s,phase:"finish",released:added}}
   action finish=all{s.phase=="finish",s.contextRoots==added,
     s'={...s,phase:"idle",vmRoot:false}}
+  action allocStillOnAdded=all{s.phase=="idle",s.members==old.union(added),
+    nondet i=added.oneOf();
+    s'={...s,stillOwned:s.stillOwned.union(Set(i)),liveStillRef:true}}
   action shrinkReject=all{s.phase=="idle",s.members==old.union(added),s'=s}
+  // At the stop-the-world barrier BEFORE OP_SET_PROCESSOR_COUNT commits,
+  // processor 0 transfers still_objs_, rc_head_, wills, and free msections
+  // from every retiring processor in `added` to processor 0 (`old`).
   action shrinkCommit=all{s.phase=="idle",s.members==old.union(added),
-    s'={...s,phase:"retire",members:old,joining:added,joined:Set()}}
+    s'={...s,phase:"retire",members:old,joining:added,joined:Set(),
+        stillOwned:if (s.stillOwned.intersect(added).size()>0) s.stillOwned.exclude(added).union(old) else s.stillOwned}}
   action retireJoin=all{s.phase=="retire",s.joined!=s.joining,
     nondet i=s.joining.exclude(s.joined).oneOf();
-    s'={...s,joined:s.joined.union(Set(i))}}
+    // Retiring processor runs ___cleanup_mem_pstate(i): if any still/RC/will
+    // objects remained unmigrated on `i`, freeing them causes live UAF / lost wills!
+    val leaked=i.in(s.stillOwned)
+    s'={...s,joined:s.joined.union(Set(i)),
+        stillOwned:s.stillOwned.exclude(Set(i)),
+        stillFreedWhileLive:s.stillFreedWhileLive or (leaked and s.liveStillRef),
+        willsAbandoned:s.willsAbandoned or leaked}}
   action retireUnknown=all{s.phase=="retire",s.joined!=s.joining,
     s'={...s,phase:"retained",unknown:true,nativeDebt:s.joining.exclude(s.joined)}}
   action transferAndFinish=all{s.phase=="retire",s.joined==added,
-    s'={...empty,capacity:s.capacity,assigned:s.assigned}}
-    // Still transfer is a source premise. Physical sections remain until GC.
+    s'={...empty,capacity:s.capacity,assigned:s.assigned,
+        stillOwned:s.stillOwned,liveStillRef:s.liveStillRef,
+        stillFreedWhileLive:s.stillFreedWhileLive,willsAbandoned:s.willsAbandoned}}
   action step=any{request,collect,reserve,allocationFailure,initialize,beginCreate,
     createSuccess,createFailure,createUnknown,joinSuccess,joinUnknown,sealAbort,rollback,healthyGc,nativeAbortExit,
-    commitMembers,releaseEntry,finish,shrinkReject,shrinkCommit,retireJoin,
+    commitMembers,releaseEntry,finish,allocStillOnAdded,shrinkReject,shrinkCommit,retireJoin,
     retireUnknown,transferAndFinish,s'=s}
   val safe=all{
     s.members.exclude(old).subseteq(s.created),
@@ -87,7 +103,10 @@ module vm_resize_transaction {
     s.nativeDebt!=Set() implies not(s.released.intersect(s.aborted).size()>0),
     s.grant==added implies all{s.capacity>=s.assigned+s.resume,s.assigned==6},
     s.phase=="idle" and s.members==old implies all{s.grant==Set(),s.inFlight==Set()},
-    s.phase=="initialize" implies s.released==Set()
+    s.phase=="initialize" implies s.released==Set(),
+    not(s.stillFreedWhileLive),
+    not(s.willsAbandoned),
+    s.phase=="retire" implies s.stillOwned.intersect(s.joining)==Set()
   }
   action check=all{safe,s'=s}
   run publishTest=init.then(request).then(reserve).then(initialize).then(initialize)
@@ -98,8 +117,14 @@ module vm_resize_transaction {
     .then(joinSuccess).then(sealAbort).then(rollback).then(check)
   run unknownTest=init.then(request).then(reserve).then(initialize).then(initialize)
     .then(beginCreate).then(createUnknown).then(rollback).then(healthyGc).then(check)
-  run retireTest=publishTest.then(shrinkCommit).then(retireJoin).then(retireJoin)
+  run retireTest=publishTest.then(allocStillOnAdded).then(shrinkCommit).then(retireJoin).then(retireJoin)
     .then(transferAndFinish).then(check)
+  // Negative test: shrinking without migrating still_objs/rc_head/wills triggers live UAF on retireJoin
+  action shrinkCommitWithoutTransfer=all{s.phase=="idle",s.members==old.union(added),
+    s'={...s,phase:"retire",members:old,joining:added,joined:Set()}}
+  run shrinkWithoutStillTransferNegativeTest=publishTest.then(allocStillOnAdded)
+    .then(shrinkCommitWithoutTransfer).then(retireJoin).then(retireJoin)
+    .then(all{assert(not(safe)),s'=s})
   // A previous known abort is not authority for a reused RUN generation.
   // C clears a reusable descriptor and installs the new generation before
   // native creation; uncertain descriptors fail admission before that reset.

@@ -279,10 +279,103 @@ static void check_transactional_grow_rollback(void)
   }
 }
 
+/* =========================================================================
+ * Protocol 4: Online VM shrink memory-ownership handoff (still_objs, rc_head,
+ *             and wills transferred to p0 BEFORE OP_SET_PROCESSOR_COUNT so
+ *             concurrent cleanup_mem_pstate on retiring p1 never UAFs live
+ *             foreign devices / RC blocks or abandons wills).
+ * ========================================================================= */
+
+static int g_p0_owns_still = 0;
+static int g_p1_owns_still = 1;
+static int g_p0_owns_rc = 0;
+static int g_p1_owns_rc = 1;
+static int g_p0_owns_wills = 0;
+static int g_p1_owns_wills = 1;
+static int g_shrink_committed = 0;
+static int g_still_freed = 0;
+static int g_rc_freed = 0;
+static int g_wills_lost = 0;
+static int g_live_still_uaf = 0;
+static int g_live_rc_uaf = 0;
+
+static void p1_retire_cleanup_mem(void)
+{
+  __CPROVER_assume(g_shrink_committed == 1);
+  fence_acquire();
+  /* Mirrors ___cleanup_mem_pstate(p1): frees still_objs & rc_head still on p1,
+     and drops any unmigrated wills left on p1. */
+  if (g_p1_owns_still) {
+    g_p1_owns_still = 0;
+    g_still_freed = 1;
+  }
+  if (g_p1_owns_rc) {
+    g_p1_owns_rc = 0;
+    g_rc_freed = 1;
+  }
+  if (g_p1_owns_wills) {
+    g_p1_owns_wills = 0;
+    g_wills_lost = 1;
+  }
+}
+
+static void p0_use_live_foreign_and_rc(void)
+{
+  __CPROVER_assume(g_shrink_committed == 1);
+  fence_acquire();
+  /* Surviving processor p0 calls ___device_borrow_from_foreign on the live
+     ___sFOREIGN allocated by p1, and accesses a live RC block from p1. */
+  if (g_still_freed)
+    g_live_still_uaf = 1;
+  if (g_rc_freed)
+    g_live_rc_uaf = 1;
+}
+
+static void check_shrink_memory_ownership_handoff(void)
+{
+  g_p0_owns_still = 0;
+  g_p1_owns_still = 1;
+  g_p0_owns_rc = 0;
+  g_p1_owns_rc = 1;
+  g_p0_owns_wills = 0;
+  g_p1_owns_wills = 1;
+  g_shrink_committed = 0;
+  g_still_freed = 0;
+  g_rc_freed = 0;
+  g_wills_lost = 0;
+  g_live_still_uaf = 0;
+  g_live_rc_uaf = 0;
+
+  /* Barrier step in ___vm_resize_pstate (id == 0) BEFORE OP_SET_PROCESSOR_COUNT */
+#ifndef MUTANT_DROP_SHRINK_MEM_TRANSFER
+  g_p0_owns_still |= g_p1_owns_still;
+  g_p1_owns_still = 0;
+  g_p0_owns_rc |= g_p1_owns_rc;
+  g_p1_owns_rc = 0;
+  g_p0_owns_wills |= g_p1_owns_wills;
+  g_p1_owns_wills = 0;
+#endif
+  fence_release();
+  g_shrink_committed = 1;
+
+  /* After OP_SET_PROCESSOR_COUNT, p1 concurrently runs ___cleanup_pstate while
+     surviving processors use the live foreign/RC objects allocated by p1. */
+  __CPROVER_ASYNC_1: p1_retire_cleanup_mem();
+  p0_use_live_foreign_and_rc();
+
+  assert(g_live_still_uaf == 0);
+  assert(g_live_rc_uaf == 0);
+  assert(g_wills_lost == 0);
+  assert(g_p0_owns_still == 1);
+  assert(g_p0_owns_rc == 1);
+  assert(g_p0_owns_wills == 1);
+}
+
 int main(void)
 {
   check_registry_dekker();
   check_member_shrink_exclusion();
   check_transactional_grow_rollback();
+  check_shrink_memory_ownership_handoff();
   return 0;
 }

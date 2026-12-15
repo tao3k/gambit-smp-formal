@@ -375,7 +375,7 @@
       "name": "p8-c-reactor-no-blocking-under-fd-lock",
       "domain": "lock-order",
       "extends": "c-runtime",
-      "roots": ["lib/_os_io", "lib/_os_files"],
+      "roots": ["lib/_os_io", "lib/_os_files", "lib/_os_setup"],
       "kind": "lockOrderDag",
       "scopeResetTokens": ["___HIDDEN ", "void ___", "___SCMOBJ ___", "int ___"],
       "blockingTokens": ["epoll_wait (", "poll (", "select (", ", delta_ts)"],
@@ -389,6 +389,51 @@
         }
       ],
       "$sealed": ["locks", "blockingTokens"]
+    },
+    {
+      "name": "p9a-vm-shrink-transfers-mem-ownership",
+      "domain": "vm-resize",
+      "extends": "c-runtime",
+      "roots": ["lib/_setup/interrupts-and-sync.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___SCMOBJ ___vm_resize_pstate",
+      "endMarker": "___thread_exit ();",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "unlink_retiring_processor_deq (",
+        "___transfer_mem_pstate_on_shrink (",
+        "OP_SET_PROCESSOR_COUNT"
+      ]
+    },
+    {
+      "name": "p9b-mem-transfer-migrates-all-pstate-lists",
+      "domain": "vm-resize",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/object-scanning.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "void ___transfer_mem_pstate_on_shrink",
+      "endMarker": "void ___cleanup_mem_pstate",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "still_objs_",
+        "words_still_objs_",
+        "words_still_objs_deferred_",
+        "rc_head_",
+        "nonexecutable_wills_",
+        "executable_wills_",
+        "msection_free_list_"
+      ]
+    },
+    {
+      "name": "p9c-device-borrow-guards-foreign-subtype",
+      "domain": "b1-io",
+      "extends": "c-runtime",
+      "roots": ["lib/_os_io/device-close-and-select.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___device *___device_borrow_from_foreign",
+      "endMarker": "___HIDDEN ___device *device_borrow_from_foreign",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": ["___TESTSUBTYPE", "___sFOREIGN"]
     }
   ]
 }

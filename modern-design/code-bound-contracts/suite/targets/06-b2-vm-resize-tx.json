@@ -33,6 +33,13 @@
       "mode": "reach",
       "maxSamples": 600,
       "maxSteps": 20
+    },
+    {
+      "name": "reach-shrink-transfers-live-still-safe",
+      "predicate": "s.phase == \"retire\" and s.liveStillRef and s.stillOwned == Set(0) and safe",
+      "mode": "reach",
+      "maxSamples": 800,
+      "maxSteps": 22
     }
   ]
 }

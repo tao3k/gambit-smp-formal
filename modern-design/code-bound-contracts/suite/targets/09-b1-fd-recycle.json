@@ -13,7 +13,7 @@
   "main": "unified_reactor_fd_recycle",
   "scmTest": "09-io/smp_reactor_high_fd_stress.scm",
   "sources": [
-    "${self.gambitRoot}/lib/_os_files/posix-fd-and-stats.inc",
+    "${self.gambitRoot}/lib/_os_setup/posix-fd-and-stats.inc",
     "${self.gambitRoot}/lib/_os_io/select-reactor.inc",
     "${self.gambitRoot}/lib/_os_io/generic-devices.inc"
   ],
