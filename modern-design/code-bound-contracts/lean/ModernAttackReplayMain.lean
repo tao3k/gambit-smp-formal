@@ -107,6 +107,41 @@ private def encodeForkAct : ForkAction → Lean.Json
   | .forkChild => Lean.Json.str "forkChild"
   | .selectOnce => Lean.Json.str "selectOnce"
 
+private def encodeFdRecycleState (s : FdRecycleState) : Lean.Json :=
+  let ownerStr := match s.fdOwner with
+    | .free => "free" | .devA => "devA" | .devBRecycled => "devBRecycled"
+  Lean.Json.mkObj
+    [ ("fdOwner", Lean.Json.str ownerStr), ("devAGen", Lean.Json.num s.devAGen.val),
+      ("fdCloseGen", Lean.Json.bool s.fdCloseGen), ("regActive", Lean.Json.bool s.regActive),
+      ("regCloseGen", Lean.Json.bool s.regCloseGen), ("wantActive", Lean.Json.bool s.wantActive),
+      ("wantGen", Lean.Json.num s.wantGen.val),
+      ("touchedRecycledFdFault", Lean.Json.bool s.touchedRecycledFdFault) ]
+
+private def encodeFdRecycleAct : FdRecycleAction → Lean.Json
+  | .openDevA => Lean.Json.str "openDevA"
+  | .selectSnapshot => Lean.Json.str "selectSnapshot"
+  | .endRound => Lean.Json.str "endRound"
+  | .closeDevA => Lean.Json.str "closeDevA"
+  | .acceptRecyclesFd => Lean.Json.str "acceptRecyclesFd"
+  | .step1IdleDel => Lean.Json.str "step1IdleDel"
+  | .step2AddMod => Lean.Json.str "step2AddMod"
+
+private def encodeMultiVmRegState (s : MultiVmRegState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("vm1Linked", Lean.Json.bool s.vm1Linked), ("vm1Alive", Lean.Json.bool s.vm1Alive),
+      ("regWriterClosed", Lean.Json.bool s.regWriterClosed),
+      ("readerActive", Lean.Json.bool s.readerActive),
+      ("signalPending", Lean.Json.bool s.signalPending),
+      ("vm0Signaled", Lean.Json.bool s.vm0Signaled),
+      ("uafDestroyedVm", Lean.Json.bool s.uafDestroyedVm) ]
+
+private def encodeMultiVmRegAct : MultiVmRegAction → Lean.Json
+  | .readerBegin => Lean.Json.str "readerBegin"
+  | .readerDeliverEnd => Lean.Json.str "readerDeliverEnd"
+  | .signalParkClosed => Lean.Json.str "signalParkClosed"
+  | .vm1CloseRegistry => Lean.Json.str "vm1CloseRegistry"
+  | .vm1UnlinkDestroyReopen => Lean.Json.str "vm1UnlinkDestroyReopen"
+
 private def encodeMemberState (s : MemberGateState) : Lean.Json :=
   Lean.Json.mkObj
     [ ("gateClosed", Lean.Json.bool s.gateClosed),
@@ -314,6 +349,12 @@ def main (args : List String) : IO UInt32 := do
          "b1-fork-hardened" "backward:b1-fork-safe" safeForkSys forkBadStates false encodeForkState encodeForkAct,
        runLiveBackwardProbe policy b1Bin cfg.exportTracesDir profile 10 512
          "b1-fork-drop-pid" "backward:MUTANT_DROP_FORK_PID_RESET" mutantDropForkSys forkBadStates true encodeForkState encodeForkAct,
+       runLiveBackwardProbe policy b1Bin cfg.exportTracesDir profile 8 64
+         "b1-fd-recycle-hardened" "backward:b1-fd-recycle-safe" safeFdRecycleSys fdRecycleBadStates false encodeFdRecycleState encodeFdRecycleAct,
+       runLiveBackwardProbe policy b1Bin cfg.exportTracesDir profile 8 64
+         "b1-fd-recycle-drop-step1" "backward:MUTANT_DROP_STEP1_CLOSE_GEN" mutantDropStep1CloseGenSys fdRecycleBadStates true encodeFdRecycleState encodeFdRecycleAct,
+       runLiveBackwardProbe policy b1Bin cfg.exportTracesDir profile 8 64
+         "b1-fd-recycle-drop-step2" "backward:MUTANT_DROP_STEP2_DEV_GEN" mutantDropStep2DevGenSys fdRecycleBadStates true encodeFdRecycleState encodeFdRecycleAct,
        runLiveBackwardProbe policy b2Bin cfg.exportTracesDir profile 10 512
          "b2-member-hardened" "backward:b2-member-safe" safeMemberSys memberGateBadStates false encodeMemberState encodeMemberAct,
        runLiveBackwardProbe policy b2Bin cfg.exportTracesDir profile 10 512
@@ -326,6 +367,10 @@ def main (args : List String) : IO UInt32 := do
          "b2-grow-drop-park" "backward:MUTANT_DROP_LAUNCH_PARK" mutantDropLaunchParkSys growTxBadStates true encodeGrowState encodeGrowAct,
        runLiveBackwardProbe policy b2Bin cfg.exportTracesDir profile 10 512
          "b2-grow-drop-rollback" "backward:MUTANT_DROP_ROLLBACK_CLEANUP" mutantDropRollbackCleanupSys growTxBadStates true encodeGrowState encodeGrowAct,
+       runLiveBackwardProbe policy b2Bin cfg.exportTracesDir profile 6 64
+         "b2-multivm-hardened" "backward:b2-multivm-signal-safe" safeMultiVmRegSys multiVmRegBadStates false encodeMultiVmRegState encodeMultiVmRegAct,
+       runLiveBackwardProbe policy b2Bin cfg.exportTracesDir profile 6 64
+         "b2-multivm-drop-drain" "backward:MUTANT_DROP_REG_DRAIN" mutantDropRegDrainSys multiVmRegBadStates true encodeMultiVmRegState encodeMultiVmRegAct,
        runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 8 256
          "b3-hardened" "backward:b3-hardened" (mkB3System none) allB3BadStates false encodeB3State encodeB3Act,
        runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 8 256
@@ -335,7 +380,13 @@ def main (args : List String) : IO UInt32 := do
        runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 8 256
          "b3-mask-false-neg" "backward:MUTANT_CLEAR_MASK_WHILE_NONEMPTY" (mkB3System (some .badClearMaskWhileNonEmpty)) [badMaskFalseNegState] true encodeB3State encodeB3Act,
        runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 8 256
-         "b3-pinned-steal" "backward:MUTANT_STEAL_PINNED" (mkB3System (some .badStealPinned)) [badPinnedStolenState] true encodeB3State encodeB3Act ]
+         "b3-pinned-steal" "backward:MUTANT_STEAL_PINNED" (mkB3System (some .badStealPinned)) [badPinnedStolenState] true encodeB3State encodeB3Act,
+       runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 6 64
+         "b3-unified-hardened" "backward:b3-unified-parker-bitmap-safe" (mkUnifiedB3Sys none) unifiedB3BadStates false encodeUnifiedB3State encodeUnifiedB3Act,
+       runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 6 64
+         "b3-unified-drop-sync" "backward:MUTANT_SYNC_FORGET_NOTIFY" (mkUnifiedB3Sys (some .badSyncForgetNotify)) unifiedB3BadStates true encodeUnifiedB3State encodeUnifiedB3Act,
+       runLiveBackwardProbe policy b3Bin cfg.exportTracesDir profile 6 64
+         "b3-unified-skip-epoch" "backward:MUTANT_COMMIT_SKIP_EPOCH" (mkUnifiedB3Sys (some .badCommitSkipEpoch)) unifiedB3SkipEpochBadStates true encodeUnifiedB3State encodeUnifiedB3Act ]
 
   let bResults ← runParallelQueue (min cfg.workers (max 1 runAllBackward.size)) runAllBackward fun _ act => act
 

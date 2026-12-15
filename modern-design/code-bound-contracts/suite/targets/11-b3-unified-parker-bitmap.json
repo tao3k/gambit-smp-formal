@@ -1,0 +1,42 @@
+{
+  "name": "b3-unified-parker-bitmap",
+  "extends": "gambit-scheme-smp",
+  "domain": "heterogeneous-parker-and-affinity",
+  "domains": ["b3-sched", "work-stealing", "parker"],
+  "main": "unified_b3_parker_bitmap",
+  "scmTest": "06-thread/smp_worksteal_parker_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_conc/futex.h",
+    "${self.gambitRoot}/lib/_thread/smp-time-and-queues.scm",
+    "${self.gambitRoot}/lib/_thread/smp-btq-and-toq.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-unified-b3-parker-bitmap",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "step",
+      "maxSamples": 600,
+      "maxSteps": 20,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-proc64-wakes-parked-p1",
+      "predicate": "unpinnedQ.get(64) > 0 and p1WakeDelivered and invAll",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 600,
+      "maxSteps": 20,
+      "tier": "blocking"
+    },
+    {
+      "name": "reach-sync-wakes-parked-p1",
+      "predicate": "syncPending and p1WakeDelivered and invAll",
+      "mode": "reach",
+      "step": "step",
+      "maxSamples": 600,
+      "maxSteps": 20,
+      "tier": "blocking"
+    }
+  ]
+}

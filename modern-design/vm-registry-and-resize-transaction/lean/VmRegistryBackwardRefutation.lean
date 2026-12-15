@@ -594,15 +594,187 @@ theorem legal_grow_rollback_corner_reachable :
     legalGrowRollbackCornerSearch.isRefuted = true := by
   decide
 
-/-! ## Part 3: First-Class LeanPoo `ProbeObservation` Exports -/
+/-! ## Part 3: Multi-VM Concurrent Teardown & Signal Registry (`MultiVmRegState`) -/
+
+structure MultiVmRegPolicy where
+  drainRegistryReaders : Bool := true
+  deriving DecidableEq, Repr
+
+structure MultiVmRegState where
+  vm1Linked       : Bool
+  vm1Alive        : Bool
+  regWriterClosed : Bool
+  readerActive    : Bool
+  signalPending   : Bool
+  vm0Signaled     : Bool
+  uafDestroyedVm  : Bool
+  deriving DecidableEq, Repr
+
+inductive MultiVmRegAction where
+  | readerBegin
+  | readerDeliverEnd
+  | signalParkClosed
+  | vm1CloseRegistry
+  | vm1UnlinkDestroyReopen
+  deriving DecidableEq, Repr
+
+def multiVmRegSafe (s : MultiVmRegState) : Prop :=
+  s.uafDestroyedVm = false
+
+def multiVmRegInit : MultiVmRegState :=
+  { vm1Linked := true, vm1Alive := true, regWriterClosed := false,
+    readerActive := false, signalPending := false, vm0Signaled := false,
+    uafDestroyedVm := false }
+
+def isMultiVmRegInit (s : MultiVmRegState) : Bool :=
+  s == multiVmRegInit
+
+def multiVmRegStep (pol : MultiVmRegPolicy) (s : MultiVmRegState) :
+    List (MultiVmRegAction × MultiVmRegState) :=
+  let aBegin :=
+    if !s.readerActive && !s.regWriterClosed then
+      [(.readerBegin, { s with readerActive := true })]
+    else []
+  let aDeliver :=
+    if s.readerActive then
+      let uaf := s.uafDestroyedVm || (s.vm1Linked && !s.vm1Alive)
+      [(.readerDeliverEnd, { s with readerActive := false, vm0Signaled := true,
+                                    uafDestroyedVm := uaf })]
+    else []
+  let aPark :=
+    if s.regWriterClosed && !s.signalPending then
+      [(.signalParkClosed, { s with signalPending := true })]
+    else []
+  let aClose :=
+    if s.vm1Alive && !s.regWriterClosed then
+      if pol.drainRegistryReaders then
+        [(.vm1CloseRegistry, { s with regWriterClosed := true })]
+      else []
+    else []
+  let aDestroy :=
+    if s.vm1Alive then
+      if pol.drainRegistryReaders then
+        if s.regWriterClosed && !s.readerActive then
+          [(.vm1UnlinkDestroyReopen,
+            { s with vm1Linked := false, vm1Alive := false, regWriterClosed := false,
+                     vm0Signaled := s.vm0Signaled || s.signalPending, signalPending := false })]
+        else []
+      else
+        [(.vm1UnlinkDestroyReopen, { s with vm1Alive := false })]
+    else []
+  aBegin ++ aDeliver ++ aPark ++ aClose ++ aDestroy
+
+private def multiVmRegCandidatePreds (s' : MultiVmRegState) : List MultiVmRegState :=
+  let fromBegin :=
+    if s'.readerActive && !s'.regWriterClosed then
+      [{ s' with readerActive := false }]
+    else []
+  let fromDeliver :=
+    if !s'.readerActive && s'.vm0Signaled then
+      [ { s' with readerActive := true, vm0Signaled := false, uafDestroyedVm := false }
+      , { s' with readerActive := true, vm0Signaled := true, uafDestroyedVm := false } ]
+    else []
+  let fromPark :=
+    if s'.regWriterClosed && s'.signalPending then
+      [{ s' with signalPending := false }]
+    else []
+  let fromClose :=
+    if s'.vm1Alive && s'.regWriterClosed then
+      [{ s' with regWriterClosed := false }]
+    else []
+  let fromDestroy :=
+    if !s'.vm1Alive then
+      [ { s' with vm1Linked := true, vm1Alive := true, regWriterClosed := true, signalPending := false }
+      , { s' with vm1Linked := true, vm1Alive := true, regWriterClosed := true, signalPending := true, vm0Signaled := false }
+      , { s' with vm1Alive := true } ]
+    else []
+  fromBegin ++ fromDeliver ++ fromPark ++ fromClose ++ fromDestroy
+
+def multiVmRegPredecessors (pol : MultiVmRegPolicy) (target : MultiVmRegState) :
+    List (MultiVmRegAction × MultiVmRegState) :=
+  (multiVmRegCandidatePreds target).flatMap fun s =>
+    (multiVmRegStep pol s).filterMap fun (a, next) =>
+      if next == target then some (a, s) else none
+
+theorem multiVmRegPredecessors_sound (pol : MultiVmRegPolicy)
+    (target : MultiVmRegState) (a : MultiVmRegAction) (s : MultiVmRegState)
+    (hMem : (a, s) ∈ multiVmRegPredecessors pol target) :
+    (a, target) ∈ multiVmRegStep pol s := by
+  unfold multiVmRegPredecessors at hMem
+  rw [List.mem_flatMap] at hMem
+  rcases hMem with ⟨s0, _, hFilt⟩
+  rw [List.mem_filterMap] at hFilt
+  rcases hFilt with ⟨⟨a0, next⟩, hStep, hEq⟩
+  dsimp only at hEq
+  split at hEq
+  · rename_i hBeq
+    have hTarget : next = target := beq_iff_eq.mp hBeq
+    injection hEq with hPair
+    injection hPair with hA hS
+    subst hA hS hTarget
+    exact hStep
+  · cases hEq
+
+def mkMultiVmRegSys (pol : MultiVmRegPolicy) :
+    BackwardSystem MultiVmRegState MultiVmRegAction where
+  isInit := isMultiVmRegInit
+  stepRel := fun s a s' => (a, s') ∈ multiVmRegStep pol s
+  predecessors := multiVmRegPredecessors pol
+  pred_sound := fun s' a s h => multiVmRegPredecessors_sound pol s' a s h
+
+def multiVmRegBadStates : List MultiVmRegState :=
+  [ { vm1Linked := true, vm1Alive := false, regWriterClosed := false,
+      readerActive := false, signalPending := false, vm0Signaled := true,
+      uafDestroyedVm := true } ]
+
+theorem multiVmRegBadStates_violate_safe : ∀ s ∈ multiVmRegBadStates, ¬ multiVmRegSafe s := by
+  intro s hs hSafe
+  simp only [multiVmRegBadStates, List.mem_cons, List.not_mem_nil, or_false] at hs
+  subst hs
+  unfold multiVmRegSafe at hSafe
+  cases hSafe
+
+def safeMultiVmRegSys : BackwardSystem MultiVmRegState MultiVmRegAction :=
+  mkMultiVmRegSys {}
+
+def mutantDropRegDrainSys : BackwardSystem MultiVmRegState MultiVmRegAction :=
+  mkMultiVmRegSys { drainRegistryReaders := false }
+
+def safeMultiVmRegSearch : BackwardRefuteResult MultiVmRegState MultiVmRegAction :=
+  backwardSearch safeMultiVmRegSys multiVmRegBadStates 6 64 256
+
+def mutantDropRegDrainSearch : BackwardRefuteResult MultiVmRegState MultiVmRegAction :=
+  backwardSearch mutantDropRegDrainSys multiVmRegBadStates 6 64 256
+
+theorem safe_multivm_reg_backward_exhausted :
+    safeMultiVmRegSearch.isRefuted = false := by
+  decide
+
+theorem mutant_drop_reg_drain_refuted :
+    ∃ tr, mutantDropRegDrainSearch = .refuted tr ∧
+      ¬ (∀ s, Reachable mutantDropRegDrainSys.isInit mutantDropRegDrainSys.stepRel s → multiVmRegSafe s) := by
+  cases h : mutantDropRegDrainSearch with
+  | refuted tr =>
+      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantDropRegDrainSys multiVmRegBadStates multiVmRegSafe
+        6 64 256 tr multiVmRegBadStates_violate_safe h⟩
+  | exhausted _ =>
+      have : mutantDropRegDrainSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+  | budgetExceeded _ =>
+      have : mutantDropRegDrainSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+
+/-! ## Part 4: First-Class LeanPoo `ProbeObservation` Exports -/
 
 def vmRegistryBackwardProbes (targetDigest : String) : List ProbeObservation :=
   [ safeMemberSearch.toProbeObservation "vm_registry_backward_member_gate_safe" targetDigest false
   , safeGrowSearch.toProbeObservation "vm_registry_backward_grow_tx_safe" targetDigest false
+  , safeMultiVmRegSearch.toProbeObservation "vm_registry_backward_multivm_signal_safe" targetDigest false
   , dropMemberGateCloseSearch.toProbeObservation "vm_registry_backward_kill_drop_member_gate_close" targetDigest true
   , dropDekkerFlushSearch.toProbeObservation "vm_registry_backward_kill_drop_dekker_flush" targetDigest true
   , dropLaunchParkSearch.toProbeObservation "vm_registry_backward_kill_drop_launch_park" targetDigest true
   , dropRollbackCleanupSearch.toProbeObservation "vm_registry_backward_kill_drop_rollback_cleanup" targetDigest true
+  , mutantDropRegDrainSearch.toProbeObservation "vm_registry_backward_kill_drop_reg_drain" targetDigest true
   , legalShrinkDekkerCornerSearch.toProbeObservation "vm_registry_backward_reach_shrink_dekker_corner" targetDigest true
   , legalGrowRollbackCornerSearch.toProbeObservation "vm_registry_backward_reach_grow_rollback_corner" targetDigest true
   ]

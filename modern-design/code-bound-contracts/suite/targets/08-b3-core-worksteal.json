@@ -2,6 +2,7 @@
   "name": "b3-core-worksteal",
   "extends": "gambit-scheme-smp",
   "domain": "work-stealing",
+  "domains": ["b3-sched", "work-stealing"],
   "main": "core_btq_worksteal_arch",
   "scmTest": "06-thread/smp_worksteal_parker_stress.scm",
   "sources": [

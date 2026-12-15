@@ -1,9 +1,10 @@
 {
   "name": "c5-sync-barrier",
-  "extends": "gambit-c-conc",
+  "extends": "gambit-formal-replay",
   "domain": "asymmetric-gc-handshake",
+  "domains": ["c5-sync", "asymmetric-gc-handshake"],
   "main": "asymmetric_handshake_interleaving",
-  "concTest": "test_sync_rc_gcht",
+  "replaySrc": "replay_sync_rc_gcht",
   "sources": [
     "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc",
     "${self.gambitRoot}/lib/_setup/pstate-vmstate-setup.inc",

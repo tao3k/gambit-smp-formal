@@ -361,14 +361,233 @@ theorem fork_legal_corner_reachable :
     forkLegalCornerSearch.isRefuted = true := by
   decide
 
-/-! ## Part 3: First-Class LeanPoo `ProbeObservation` Exports -/
+/-! ## Part 3: Unified `epoll` + `kqueue` Concurrent FD-Recycle Custody (`FdRecycleState`) -/
+
+inductive KernelFdOwner where
+  | free
+  | devA
+  | devBRecycled
+  deriving DecidableEq, Repr
+
+structure FdRecyclePolicy where
+  checkStep1CloseGen : Bool := true
+  recheckStep2DevGen : Bool := true
+  deriving DecidableEq, Repr
+
+structure FdRecycleState where
+  fdOwner                : KernelFdOwner
+  devAGen                : Fin 3
+  fdCloseGen             : Bool
+  regActive              : Bool
+  regCloseGen            : Bool
+  wantActive             : Bool
+  wantGen                : Fin 3
+  touchedRecycledFdFault : Bool
+  deriving DecidableEq, Repr
+
+inductive FdRecycleAction where
+  | openDevA
+  | selectSnapshot
+  | endRound
+  | closeDevA
+  | acceptRecyclesFd
+  | step1IdleDel
+  | step2AddMod
+  deriving DecidableEq, Repr
+
+def fdRecycleSafe (s : FdRecycleState) : Prop :=
+  s.touchedRecycledFdFault = false
+
+def fdRecycleInit : FdRecycleState :=
+  { fdOwner := .free, devAGen := 0, fdCloseGen := false,
+    regActive := false, regCloseGen := false, wantActive := false, wantGen := 0,
+    touchedRecycledFdFault := false }
+
+def isFdRecycleInit (s : FdRecycleState) : Bool :=
+  s == fdRecycleInit
+
+def fdRecycleStep (pol : FdRecyclePolicy) (s : FdRecycleState) :
+    List (FdRecycleAction × FdRecycleState) :=
+  let aOpen :=
+    if s.fdOwner == .free && s.devAGen.val == 0 then
+      [(.openDevA, { s with fdOwner := .devA, devAGen := ⟨1, by decide⟩ })]
+    else []
+  let aSnap :=
+    if s.fdOwner == .devA && !s.wantActive then
+      [(.selectSnapshot, { s with wantActive := true, wantGen := s.devAGen })]
+    else []
+  let aEnd :=
+    if s.wantActive then
+      [(.endRound, { s with wantActive := false, wantGen := 0 })]
+    else []
+  let aClose :=
+    if s.fdOwner == .devA && s.devAGen.val == 1 && !s.fdCloseGen then
+      [(.closeDevA, { s with fdOwner := .free, devAGen := ⟨2, by decide⟩,
+                             fdCloseGen := true })]
+    else []
+  let aAccept :=
+    if s.fdOwner == .free && s.fdCloseGen then
+      [(.acceptRecyclesFd, { s with fdOwner := .devBRecycled })]
+    else []
+  let aStep1 :=
+    if !s.wantActive && s.regActive then
+      let callCtl := if pol.checkStep1CloseGen then s.fdCloseGen == s.regCloseGen else true
+      let fault := s.touchedRecycledFdFault || (callCtl && s.fdOwner == .devBRecycled)
+      [(.step1IdleDel, { s with regActive := false, regCloseGen := false,
+                                touchedRecycledFdFault := fault })]
+    else []
+  let aStep2 :=
+    if s.wantActive then
+      let skipStale := pol.recheckStep2DevGen && (s.devAGen != s.wantGen)
+      if skipStale then
+        [(.step2AddMod, { s with regActive := false, regCloseGen := false })]
+      else
+        let fault := s.touchedRecycledFdFault || (s.fdOwner == .devBRecycled)
+        [(.step2AddMod, { s with regActive := true, regCloseGen := s.fdCloseGen,
+                                 touchedRecycledFdFault := fault })]
+    else []
+  aOpen ++ aSnap ++ aEnd ++ aClose ++ aAccept ++ aStep1 ++ aStep2
+
+private def recycleCandidatePreds (s' : FdRecycleState) : List FdRecycleState :=
+  let bools : List Bool := [false, true]
+  let fromOpen :=
+    if s'.fdOwner == .devA && s'.devAGen.val == 1 then
+      [{ s' with fdOwner := .free, devAGen := ⟨0, by decide⟩ }]
+    else []
+  let fromSnap :=
+    if s'.wantActive && s'.fdOwner == .devA then
+      [{ s' with wantActive := false, wantGen := ⟨0, by decide⟩ }]
+    else []
+  let fromEnd :=
+    if !s'.wantActive && s'.wantGen.val == 0 then
+      [{ s' with wantActive := true, wantGen := ⟨1, by decide⟩ }]
+    else []
+  let fromClose :=
+    if s'.fdOwner == .free && s'.devAGen.val == 2 && s'.fdCloseGen then
+      [{ s' with fdOwner := .devA, devAGen := ⟨1, by decide⟩, fdCloseGen := false }]
+    else []
+  let fromAccept :=
+    if s'.fdOwner == .devBRecycled && s'.fdCloseGen then
+      [{ s' with fdOwner := .free }]
+    else []
+  let fromStep1 :=
+    if !s'.wantActive && !s'.regActive && !s'.regCloseGen then
+      bools.map fun rcg =>
+        { s' with regActive := true, regCloseGen := rcg, touchedRecycledFdFault := false }
+    else []
+  let fromStep2 :=
+    if s'.wantActive then
+      [{ s' with regActive := false, regCloseGen := false, touchedRecycledFdFault := false }]
+    else []
+  fromOpen ++ fromSnap ++ fromEnd ++ fromClose ++ fromAccept ++ fromStep1 ++ fromStep2
+
+def fdRecyclePredecessors (pol : FdRecyclePolicy) (target : FdRecycleState) :
+    List (FdRecycleAction × FdRecycleState) :=
+  (recycleCandidatePreds target).flatMap fun s =>
+    (fdRecycleStep pol s).filterMap fun (a, next) =>
+      if next == target then some (a, s) else none
+
+theorem fdRecyclePredecessors_sound (pol : FdRecyclePolicy)
+    (target : FdRecycleState) (a : FdRecycleAction) (s : FdRecycleState)
+    (hMem : (a, s) ∈ fdRecyclePredecessors pol target) :
+    (a, target) ∈ fdRecycleStep pol s := by
+  unfold fdRecyclePredecessors at hMem
+  rw [List.mem_flatMap] at hMem
+  rcases hMem with ⟨s0, _, hFilt⟩
+  rw [List.mem_filterMap] at hFilt
+  rcases hFilt with ⟨⟨a0, next⟩, hStep, hEq⟩
+  dsimp only at hEq
+  split at hEq
+  · rename_i hBeq
+    have hTarget : next = target := beq_iff_eq.mp hBeq
+    injection hEq with hPair
+    injection hPair with hA hS
+    subst hA hS hTarget
+    exact hStep
+  · cases hEq
+
+def mkFdRecycleSys (pol : FdRecyclePolicy) :
+    BackwardSystem FdRecycleState FdRecycleAction where
+  isInit := isFdRecycleInit
+  stepRel := fun s a s' => (a, s') ∈ fdRecycleStep pol s
+  predecessors := fdRecyclePredecessors pol
+  pred_sound := fun s' a s h => fdRecyclePredecessors_sound pol s' a s h
+
+def fdRecycleBadStates : List FdRecycleState :=
+  [ { fdOwner := .devBRecycled, devAGen := ⟨2, by decide⟩, fdCloseGen := true,
+      regActive := false, regCloseGen := false, wantActive := false, wantGen := ⟨0, by decide⟩,
+      touchedRecycledFdFault := true }
+  , { fdOwner := .devBRecycled, devAGen := ⟨2, by decide⟩, fdCloseGen := true,
+      regActive := true, regCloseGen := true, wantActive := true, wantGen := ⟨1, by decide⟩,
+      touchedRecycledFdFault := true }
+  ]
+
+theorem fdRecycleBadStates_violate_safe : ∀ s ∈ fdRecycleBadStates, ¬ fdRecycleSafe s := by
+  intro s hs hSafe
+  simp only [fdRecycleBadStates, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl <;> (unfold fdRecycleSafe at hSafe; cases hSafe)
+
+def safeFdRecycleSys : BackwardSystem FdRecycleState FdRecycleAction :=
+  mkFdRecycleSys {}
+
+def mutantDropStep1CloseGenSys : BackwardSystem FdRecycleState FdRecycleAction :=
+  mkFdRecycleSys { checkStep1CloseGen := false }
+
+def mutantDropStep2DevGenSys : BackwardSystem FdRecycleState FdRecycleAction :=
+  mkFdRecycleSys { recheckStep2DevGen := false }
+
+def safeFdRecycleSearch : BackwardRefuteResult FdRecycleState FdRecycleAction :=
+  backwardSearch safeFdRecycleSys fdRecycleBadStates 8 64 256
+
+def mutantDropStep1CloseGenSearch : BackwardRefuteResult FdRecycleState FdRecycleAction :=
+  backwardSearch mutantDropStep1CloseGenSys fdRecycleBadStates 8 64 256
+
+def mutantDropStep2DevGenSearch : BackwardRefuteResult FdRecycleState FdRecycleAction :=
+  backwardSearch mutantDropStep2DevGenSys fdRecycleBadStates 8 64 256
+
+theorem safe_fd_recycle_backward_exhausted :
+    safeFdRecycleSearch.isRefuted = false := by
+  decide
+
+theorem mutant_drop_step1_close_gen_refuted :
+    ∃ tr, mutantDropStep1CloseGenSearch = .refuted tr ∧
+      ¬ (∀ s, Reachable mutantDropStep1CloseGenSys.isInit mutantDropStep1CloseGenSys.stepRel s → fdRecycleSafe s) := by
+  cases h : mutantDropStep1CloseGenSearch with
+  | refuted tr =>
+      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantDropStep1CloseGenSys fdRecycleBadStates fdRecycleSafe
+        8 64 256 tr fdRecycleBadStates_violate_safe h⟩
+  | exhausted _ =>
+      have : mutantDropStep1CloseGenSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+  | budgetExceeded _ =>
+      have : mutantDropStep1CloseGenSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+
+theorem mutant_drop_step2_dev_gen_refuted :
+    ∃ tr, mutantDropStep2DevGenSearch = .refuted tr ∧
+      ¬ (∀ s, Reachable mutantDropStep2DevGenSys.isInit mutantDropStep2DevGenSys.stepRel s → fdRecycleSafe s) := by
+  cases h : mutantDropStep2DevGenSearch with
+  | refuted tr =>
+      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantDropStep2DevGenSys fdRecycleBadStates fdRecycleSafe
+        8 64 256 tr fdRecycleBadStates_violate_safe h⟩
+  | exhausted _ =>
+      have : mutantDropStep2DevGenSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+  | budgetExceeded _ =>
+      have : mutantDropStep2DevGenSearch.isRefuted = true := by decide
+      simp [h, BackwardRefuteResult.isRefuted] at this
+
+/-! ## Part 4: First-Class LeanPoo `ProbeObservation` Exports -/
 
 def reactorBackwardProbes (targetDigest : String) : List ProbeObservation :=
   [ safeCustodySearch.toProbeObservation "reactor_backward_custody_safe" targetDigest false
   , safeForkSearch.toProbeObservation "reactor_backward_fork_safe" targetDigest false
+  , safeFdRecycleSearch.toProbeObservation "reactor_backward_fd_recycle_safe" targetDigest false
   , mutantDropGenSearch.toProbeObservation "reactor_backward_kill_drop_gen_check" targetDigest true
   , mutantDropCloseBumpSearch.toProbeObservation "reactor_backward_kill_drop_close_bump" targetDigest true
   , mutantDropForkSearch.toProbeObservation "reactor_backward_kill_drop_fork_reset" targetDigest true
+  , mutantDropStep1CloseGenSearch.toProbeObservation "reactor_backward_kill_drop_step1_close_gen" targetDigest true
+  , mutantDropStep2DevGenSearch.toProbeObservation "reactor_backward_kill_drop_step2_dev_gen" targetDigest true
   , custodyLegalCornerSearch.toProbeObservation "reactor_backward_reach_custody_corner" targetDigest true
   , forkLegalCornerSearch.toProbeObservation "reactor_backward_reach_fork_corner" targetDigest true
   ]

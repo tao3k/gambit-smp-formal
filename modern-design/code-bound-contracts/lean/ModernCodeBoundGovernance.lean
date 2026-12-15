@@ -9,6 +9,7 @@ import SyncBarrierBackwardRefutation
 import ReactorBackwardRefutation
 import VmRegistryBackwardRefutation
 import B3BackwardRefutation
+import CoreBtqWorkStealingArch
 
 /-!
   Dedicated Modern-Design Real-Code Governance & Declarative Command-Adapter Bridge
@@ -303,11 +304,23 @@ theorem modern_all_c4_to_b3_backward_refutations_verified :
     (match Gambit.ModernDesign.B3BackwardRefutation.b3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
     (match Gambit.ModernDesign.B3BackwardRefutation.b3ShrinkDriftMutantResult with | .refuted _ => true | _ => false) = true ∧
     (match Gambit.ModernDesign.B3BackwardRefutation.b3MaskMutantResult with | .refuted _ => true | _ => false) = true ∧
-    (match Gambit.ModernDesign.B3BackwardRefutation.b3PinnedStealMutantResult with | .refuted _ => true | _ => false) = true := by
+    (match Gambit.ModernDesign.B3BackwardRefutation.b3PinnedStealMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3HardenedResult with | .exhausted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3DropSyncNotifyMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (match Gambit.ModernDesign.B3BackwardRefutation.unifiedB3SkipEpochMutantResult with | .refuted _ => true | _ => false) = true ∧
+    (¬ ∀ ops, Gambit.ModernDesign.CoreBtqWorkStealingArch.exactMultiWordAnyNonEmpty ops =
+              Gambit.ModernDesign.CoreBtqWorkStealingArch.legacyHiCounterAnyNonEmpty ops) ∧
+    (¬ ∀ np, np ≥ 2 → Gambit.ModernDesign.CoreBtqWorkStealingArch.legacyEpochSumCost np ≤
+                      Gambit.ModernDesign.CoreBtqWorkStealingArch.unifiedParkerWordCost np) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_,
           GambitModern.IoReactor.BackwardRefutation.reactorBackwardProbes_all_satisfied,
           GambitModern.VmRegistryResize.BackwardRefutation.vmRegistryBackwardProbes_all_satisfied,
-          ?_, ?_, ?_, ?_, ?_⟩
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+          Gambit.ModernDesign.CoreBtqWorkStealingArch.legacy_hi_counter_refuted,
+          Gambit.ModernDesign.CoreBtqWorkStealingArch.legacy_epoch_sum_cost_refuted⟩
+  · decide
+  · decide
+  · decide
   · decide
   · decide
   · decide

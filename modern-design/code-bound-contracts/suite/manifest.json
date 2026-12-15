@@ -47,6 +47,17 @@
         "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" \"${self.gambitRoot}/tests/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
       ]
     },
+    "gambit-formal-replay": {
+      "extends": "gambit-native-base",
+      "overlay": {
+        "runInOverlay": true
+      },
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "out=/tmp/gambit_formal_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" -I\"${self.formalRoot}/modern-design/code-bound-contracts/replay\" \"${self.formalRoot}/modern-design/code-bound-contracts/replay/${self.replaySrc}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
+      ]
+    },
     "gambit-scheme-smp": {
       "extends": "gambit-native-base",
       "implCmd": "/bin/sh",

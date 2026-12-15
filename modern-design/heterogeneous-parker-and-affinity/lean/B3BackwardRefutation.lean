@@ -258,4 +258,205 @@ theorem b3_pinned_steal_mutant_refuted :
      | _ => false) = true := by
   decide
 
+/-! ## Part 2: Unified Single-Word `work_parker_word` + Multi-Word Bitmap + Sync/Resize Wake -/
+
+structure UnifiedB3State where
+  runqWord1     : Bool   -- proc 64 (word 1, bit 0) runnable work
+  bitmapWord1   : Bool   -- runq_nonempty_bits_[1] bit 0
+  parkerEpoch   : Fin 3  -- single-word vm->work_parker_word upper epoch
+  p1Prepared    : Bool   -- P1 called ___conc_work_park_prepare (waiters += 1)
+  p1Parked      : Bool   -- P1 sleeping in futex wait
+  p1SnapEpoch   : Fin 3
+  p1WakeSent    : Bool
+  syncPending   : Bool   -- GC / resize / interrupt pending
+  deriving DecidableEq, Repr
+
+inductive UnifiedB3Act where
+  | enqueueProc64
+  | p1ParkPrepare
+  | p1ParkCommitSafe
+  | raiseSyncSafe
+  | badCommitSkipEpoch
+  | badSyncForgetNotify
+  deriving DecidableEq, Repr
+
+def unifiedB3ActTag : UnifiedB3Act → String
+  | .enqueueProc64       => "enqueueProc64"
+  | .p1ParkPrepare       => "p1ParkPrepare"
+  | .p1ParkCommitSafe    => "p1ParkCommitSafe"
+  | .raiseSyncSafe       => "raiseSyncSafe"
+  | .badCommitSkipEpoch  => "badCommitSkipEpoch"
+  | .badSyncForgetNotify => "badSyncForgetNotify"
+
+def encodeUnifiedB3State (s : UnifiedB3State) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("runqWord1", Lean.toJson s.runqWord1)
+    , ("bitmapWord1", Lean.toJson s.bitmapWord1)
+    , ("parkerEpoch", Lean.toJson s.parkerEpoch.val)
+    , ("p1Prepared", Lean.toJson s.p1Prepared)
+    , ("p1Parked", Lean.toJson s.p1Parked)
+    , ("p1SnapEpoch", Lean.toJson s.p1SnapEpoch.val)
+    , ("p1WakeSent", Lean.toJson s.p1WakeSent)
+    , ("syncPending", Lean.toJson s.syncPending)
+    ]
+
+def encodeUnifiedB3Act (a : UnifiedB3Act) : Lean.Json :=
+  Lean.toJson (unifiedB3ActTag a)
+
+def unifiedB3Init : UnifiedB3State :=
+  { runqWord1 := false, bitmapWord1 := false, parkerEpoch := 0,
+    p1Prepared := false, p1Parked := false, p1SnapEpoch := 0,
+    p1WakeSent := false, syncPending := false }
+
+private def bumpEpoch3 (e : Fin 3) : Fin 3 :=
+  match e.val with
+  | 0 => ⟨1, by decide⟩
+  | 1 => ⟨2, by decide⟩
+  | _ => ⟨2, by decide⟩
+
+def unifiedB3Step (allowMut : Option UnifiedB3Act) (s : UnifiedB3State) (a : UnifiedB3Act) :
+    Option UnifiedB3State :=
+  match a with
+  | .enqueueProc64 =>
+      if !s.runqWord1 && s.parkerEpoch.val < 2 then
+        let wake := s.p1WakeSent || s.p1Parked
+        some { s with runqWord1 := true, bitmapWord1 := true,
+                      parkerEpoch := bumpEpoch3 s.parkerEpoch, p1WakeSent := wake }
+      else none
+  | .p1ParkPrepare =>
+      if !s.p1Prepared && !s.p1Parked then
+        some { s with p1Prepared := true, p1SnapEpoch := s.parkerEpoch, p1WakeSent := false }
+      else none
+  | .p1ParkCommitSafe =>
+      if s.p1Prepared && !s.p1Parked && !s.bitmapWord1 && !s.syncPending &&
+         s.parkerEpoch == s.p1SnapEpoch && !s.p1WakeSent then
+        some { s with p1Prepared := false, p1Parked := true }
+      else none
+  | .raiseSyncSafe =>
+      if !s.syncPending && s.parkerEpoch.val < 2 then
+        let wake := s.p1WakeSent || s.p1Parked
+        some { s with syncPending := true, parkerEpoch := bumpEpoch3 s.parkerEpoch,
+                      p1WakeSent := wake }
+      else none
+  | .badCommitSkipEpoch =>
+      if allowMut == some .badCommitSkipEpoch && s.p1Prepared && !s.p1Parked then
+        some { s with p1Prepared := false, p1Parked := true }
+      else none
+  | .badSyncForgetNotify =>
+      if allowMut == some .badSyncForgetNotify && !s.syncPending then
+        some { s with syncPending := true }
+      else none
+
+def unifiedB3StepList (allowMut : Option UnifiedB3Act) (s : UnifiedB3State) :
+    List (UnifiedB3Act × UnifiedB3State) :=
+  let acts : List UnifiedB3Act :=
+    [.enqueueProc64, .p1ParkPrepare, .p1ParkCommitSafe, .raiseSyncSafe,
+     .badCommitSkipEpoch, .badSyncForgetNotify]
+  acts.filterMap fun a => (unifiedB3Step allowMut s a).map fun s' => (a, s')
+
+private def prevEpoch3 (e : Fin 3) : List (Fin 3) :=
+  match e.val with
+  | 0 => []
+  | 1 => [⟨0, by decide⟩]
+  | _ => [⟨1, by decide⟩]
+
+private def unifiedB3CandidatePreds (s' : UnifiedB3State) : List UnifiedB3State :=
+  let fromEnq :=
+    if s'.runqWord1 && s'.bitmapWord1 then
+      (prevEpoch3 s'.parkerEpoch).flatMap fun pe =>
+        [ { s' with runqWord1 := false, bitmapWord1 := false, parkerEpoch := pe, p1WakeSent := false }
+        , { s' with runqWord1 := false, bitmapWord1 := false, parkerEpoch := pe, p1WakeSent := true } ]
+    else []
+  let fromPrep :=
+    if s'.p1Prepared && !s'.p1Parked && !s'.p1WakeSent then
+      [ { s' with p1Prepared := false, p1SnapEpoch := ⟨0, by decide⟩ }
+      , { s' with p1Prepared := false, p1SnapEpoch := ⟨1, by decide⟩ } ]
+    else []
+  let fromCommit :=
+    if !s'.p1Prepared && s'.p1Parked then
+      [{ s' with p1Prepared := true, p1Parked := false }]
+    else []
+  let fromSync :=
+    if s'.syncPending then
+      let bumped :=
+        (prevEpoch3 s'.parkerEpoch).flatMap fun pe =>
+          [ { s' with syncPending := false, parkerEpoch := pe, p1WakeSent := false }
+          , { s' with syncPending := false, parkerEpoch := pe, p1WakeSent := true } ]
+      { s' with syncPending := false } :: bumped
+    else []
+  fromEnq ++ fromPrep ++ fromCommit ++ fromSync
+
+def unifiedB3Predecessors (allowMut : Option UnifiedB3Act) (target : UnifiedB3State) :
+    List (UnifiedB3Act × UnifiedB3State) :=
+  (unifiedB3CandidatePreds target).flatMap fun s =>
+    (unifiedB3StepList allowMut s).filterMap fun (a, next) =>
+      if next == target then some (a, s) else none
+
+theorem unifiedB3Predecessors_sound (allowMut : Option UnifiedB3Act)
+    (target : UnifiedB3State) (a : UnifiedB3Act) (s : UnifiedB3State)
+    (hMem : (a, s) ∈ unifiedB3Predecessors allowMut target) :
+    (a, target) ∈ unifiedB3StepList allowMut s := by
+  unfold unifiedB3Predecessors at hMem
+  rw [List.mem_flatMap] at hMem
+  rcases hMem with ⟨s0, _, hFilt⟩
+  rw [List.mem_filterMap] at hFilt
+  rcases hFilt with ⟨⟨a0, next⟩, hStep, hEq⟩
+  dsimp only at hEq
+  split at hEq
+  · rename_i hBeq
+    have hTarget : next = target := beq_iff_eq.mp hBeq
+    injection hEq with hPair
+    injection hPair with hA hS
+    subst hA hS hTarget
+    exact hStep
+  · cases hEq
+
+def mkUnifiedB3Sys (allowMut : Option UnifiedB3Act) :
+    BackwardSystem UnifiedB3State UnifiedB3Act where
+  isInit := fun s => s == unifiedB3Init
+  stepRel := fun s a s' => (a, s') ∈ unifiedB3StepList allowMut s
+  predecessors := unifiedB3Predecessors allowMut
+  pred_sound := fun s' a s h => unifiedB3Predecessors_sound allowMut s' a s h
+
+/-- Bad states: P1 parked with NO wake and NO epoch advance while either
+    proc 64 has runnable work OR sync/GC/resize is pending! -/
+def unifiedB3BadStates : List UnifiedB3State :=
+  [ { runqWord1 := true, bitmapWord1 := true, parkerEpoch := ⟨0, by decide⟩,
+      p1Prepared := false, p1Parked := true, p1SnapEpoch := ⟨0, by decide⟩,
+      p1WakeSent := false, syncPending := false }
+  , { runqWord1 := false, bitmapWord1 := false, parkerEpoch := ⟨0, by decide⟩,
+      p1Prepared := false, p1Parked := true, p1SnapEpoch := ⟨0, by decide⟩,
+      p1WakeSent := false, syncPending := true }
+  ]
+
+def unifiedB3SkipEpochBadStates : List UnifiedB3State :=
+  [ { runqWord1 := true, bitmapWord1 := true, parkerEpoch := ⟨1, by decide⟩,
+      p1Prepared := false, p1Parked := true, p1SnapEpoch := ⟨0, by decide⟩,
+      p1WakeSent := false, syncPending := false } ]
+
+def unifiedB3HardenedResult : BackwardRefuteResult UnifiedB3State UnifiedB3Act :=
+  backwardSearch (mkUnifiedB3Sys none) unifiedB3BadStates 6 64 256
+
+def unifiedB3SkipEpochMutantResult : BackwardRefuteResult UnifiedB3State UnifiedB3Act :=
+  backwardSearch (mkUnifiedB3Sys (some .badCommitSkipEpoch)) unifiedB3SkipEpochBadStates 6 64 256
+
+def unifiedB3DropSyncNotifyMutantResult : BackwardRefuteResult UnifiedB3State UnifiedB3Act :=
+  backwardSearch (mkUnifiedB3Sys (some .badSyncForgetNotify)) unifiedB3BadStates 6 64 256
+
+theorem unified_b3_hardened_no_bad_state :
+    (match unifiedB3HardenedResult with | .exhausted _ => true | _ => false) = true := by
+  decide
+
+theorem unified_b3_drop_sync_notify_refuted :
+    (match unifiedB3DropSyncNotifyMutantResult with
+     | .refuted tr => tr.steps.any (fun st => st.1 == .badSyncForgetNotify)
+     | _ => false) = true := by
+  decide
+
+theorem unified_b3_skip_epoch_refuted :
+    (match unifiedB3SkipEpochMutantResult with
+     | .refuted tr => tr.steps.any (fun st => st.1 == .badCommitSkipEpoch)
+     | _ => false) = true := by
+  decide
+
 end Gambit.ModernDesign.B3BackwardRefutation

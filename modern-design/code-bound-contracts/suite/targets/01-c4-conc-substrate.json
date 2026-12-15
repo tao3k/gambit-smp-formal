@@ -2,6 +2,7 @@
   "name": "c4-conc-substrate",
   "extends": "gambit-c-conc",
   "domain": "concurrency-substrate",
+  "domains": ["c4-conc", "concurrency-substrate"],
   "main": "concurrency_substrate_interleaving",
   "concTest": "test_conc_substrate",
   "sources": [

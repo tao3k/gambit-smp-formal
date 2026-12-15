@@ -1,9 +1,10 @@
 {
   "name": "b3-epoch-parker",
-  "extends": "gambit-c-conc",
+  "extends": "gambit-formal-replay",
   "domain": "heterogeneous-parker-and-affinity",
+  "domains": ["b3-sched", "parker"],
   "main": "epoch_parker_affinity_arch",
-  "concTest": "test_parker_worksteal",
+  "replaySrc": "replay_parker_worksteal",
   "sources": [
     "${self.gambitRoot}/lib/os_thread.c",
     "${self.gambitRoot}/lib/_os_thread/cpu-topology.inc",

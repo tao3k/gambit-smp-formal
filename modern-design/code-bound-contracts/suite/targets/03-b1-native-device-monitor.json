@@ -1,9 +1,10 @@
 {
   "name": "b1-native-device-monitor",
-  "extends": "gambit-c-conc",
+  "extends": "gambit-formal-replay",
   "domain": "io-reactor",
+  "domains": ["b1-io", "io-reactor"],
   "main": "native_device_monitor",
-  "concTest": "test_device_borrow_io",
+  "replaySrc": "replay_device_borrow_io",
   "sources": [
     "${self.gambitRoot}/lib/_os_io/select-reactor.inc",
     "${self.gambitRoot}/lib/_os_io/generic-devices.inc",
