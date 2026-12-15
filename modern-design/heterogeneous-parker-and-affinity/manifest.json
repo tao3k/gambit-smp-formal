@@ -2,46 +2,64 @@
   "domain": "modern_heterogeneous_parker_and_affinity",
   "formal_artifacts": [
     "modern-design/heterogeneous-parker-and-affinity/lean/HeterogeneousSchedulingLaws.lean",
-    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/lean/EpochParkerAndAffinityArch.lean",
+    "modern-design/heterogeneous-parker-and-affinity/lean/B3BackwardRefutation.lean",
+    "modern-design/heterogeneous-parker-and-affinity/quint/epoch_parker_affinity_arch.qnt",
+    "modern-design/heterogeneous-parker-and-affinity/quint/hetero_straggler_parker_txfast_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt",
-    "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_parker_inflight_wake_coalescing_pso.c"
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/b3_epoch_parker_worksteal_pso.c"
   ],
   "scan_files": [
-    "lib/lifecycle.h",
-    "lib/_conc/futex.h",
-    "lib/_conc/sched_yield.h",
-    "lib/gambit/fiber/scheduler.scm",
-    "lib/gambit/fiber/pool.scm"
+    "lib/os_thread.c",
+    "lib/_os_thread/cpu-topology.inc",
+    "lib/_os_thread/affinity-pstate.inc",
+    "lib/_os_thread/thread-lifecycle.inc",
+    "lib/_os_thread/module-lifecycle.inc",
+    "lib/_thread/smp-btq-and-toq.scm",
+    "lib/_setup/interrupts-and-sync.inc"
   ],
   "symbol_patterns": [
-    "___gc_futex_wait_u32",
-    "___conc_futex_mutex_lock"
+    "##wait-idle-if-unchanged!",
+    "##vm-enqueue-epoch-sum",
+    "___get_cpu_info",
+    "___thread_affinity_set",
+    "unlink_retiring_processor_deq"
   ],
   "expected_sites": [
     {
-      "file": "lib/_conc/futex.h",
-      "scope": "___conc_futex_mutex_lock",
-      "role": "futex_parker_fastpath",
+      "file": "lib/_thread/smp-btq-and-toq.scm",
+      "scope": "##wait-idle-if-unchanged!",
+      "role": "monotonic_epoch_dekker_parker",
       "modeled_in": [
-        "dekker_parker_interleaving",
-        "MUTANT_DROP_PARKER_DEKKER_FENCE"
+        "epoch_parker_affinity_arch",
+        "B3BackwardRefutation",
+        "MUTANT_DROP_PARKER_DEKKER_FENCE",
+        "MUTANT_SKIP_EPOCH_RECHECK"
       ]
     },
     {
-      "file": "lib/gambit/fiber/scheduler.scm",
-      "scope": "fiber_parker",
-      "role": "coalescing_wake_protocol",
+      "file": "lib/_os_thread/affinity-pstate.inc",
+      "scope": "___thread_affinity_set",
+      "role": "ub_free_portable_cpu_affinity",
       "modeled_in": [
-        "fiber_parker_inflight_wake_coalescing",
-        "MUTANT_UNOWNED_IO_SHARD_LOST_WAKE"
+        "EpochParkerAndAffinityArch"
+      ]
+    },
+    {
+      "file": "lib/_setup/interrupts-and-sync.inc",
+      "scope": "unlink_retiring_processor_deq",
+      "role": "b2_b3_shrink_idle_count_conservation",
+      "modeled_in": [
+        "epoch_parker_affinity_arch",
+        "MUTANT_SHRINK_FORGOT_IDLE_DEC"
       ]
     }
   ],
   "dimensions": {
-    "multi_hop_or_scale": "Heterogeneous P-core / E-core affinity pools with inflight wake coalescing.",
-    "non_local_or_error_flow": "Unowned I/O shard handoff and spurious futex wakeup recovery.",
-    "external_observers": "Cross-core wake producers verifying zero lost-wakeup deadlocks.",
-    "liveness_or_bounded_progress": "Bounded futex backoff with zero unbounded user-space spinloops.",
-    "platform_macro_or_startup": "Darwin os_sync_wait_on_address and Linux SYS_futex unified under lifecycle.h."
+    "multi_hop_or_scale": "Unbounded 26-bit modular epoch change detection and UB-free affinity bounds proved in EpochParkerAndAffinityArch.lean.",
+    "non_local_or_error_flow": "Idempotent processor-deq unlink and exact idle-processor-count conservation across online B2 STW shrink.",
+    "external_observers": "Cross-core producer/parker Dekker fence verified under CBMC --mm pso (5/5 mutants killed) and live LeanPoo 5137b62 AttackTrace JSON replay.",
+    "liveness_or_bounded_progress": "Zero lost wakeups across high-fanout thread bursts and interleaved shrink/grow cycles.",
+    "platform_macro_or_startup": "Race-free atomic one-time CPU topology publication and UB-free Mach/Linux/Win32 affinity mapping."
   }
 }

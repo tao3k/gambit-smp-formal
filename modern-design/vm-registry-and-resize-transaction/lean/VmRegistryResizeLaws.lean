@@ -140,4 +140,55 @@ theorem vm_resize_tx_authorized_trace_sound
     VmResizeTxInv s1 :=
   vmResizeProtocol.trace_sound hInit hTr
 
+/-! ## Online Shrink Quiescence & Idle-Processor Deque Conservation (B2 ↔ B3 Boundary) -/
+
+/-- Processor quiescence predicate matching `processor_is_retireable()` in
+    `lib/_setup/interrupts-and-sync.inc`: a processor may retire during online
+    shrink iff it has no running thread, empty runq (`btq`), empty sleepq (`toq`),
+    no waiting condvar, and no pending high/low-level interrupts. -/
+structure ProcessorShrinkActivity where
+  hasCurrentThread : Bool
+  btqNonEmpty      : Bool
+  toqNonEmpty      : Bool
+  condvarWaiting   : Bool
+  intrPending      : Bool
+  deriving DecidableEq, Repr
+
+def processorRetireable (a : ProcessorShrinkActivity) : Bool :=
+  !a.hasCurrentThread && !a.btqNonEmpty && !a.toqNonEmpty &&
+  !a.condvarWaiting && !a.intrPending
+
+theorem retireable_implies_no_live_threads (a : ProcessorShrinkActivity)
+    (h : processorRetireable a = true) :
+    a.hasCurrentThread = false ∧ a.btqNonEmpty = false ∧
+    a.toqNonEmpty = false ∧ a.condvarWaiting = false ∧ a.intrPending = false := by
+  unfold processorRetireable at h
+  cases a
+  simp_all
+
+/-- Exact conservation of `vm->idle_processor_count` when STW shrink unlinks
+    retiring processors from `vm->processor-deq` (`unlink_retiring_processor_deq()`).
+    Unlinking a linked idle processor decrements `idleCount` by 1; unlinking an
+    already-unlinked processor leaves `idleCount` unchanged. -/
+structure IdleDeqState where
+  linkedCount : Nat
+  idleCount   : Nat
+  deriving DecidableEq, Repr
+
+def IdleDeqInv (s : IdleDeqState) : Prop :=
+  s.idleCount = s.linkedCount
+
+def unlinkRetiringProcessor (s : IdleDeqState) (wasLinked : Bool) : IdleDeqState :=
+  if wasLinked && s.linkedCount > 0 then
+    { linkedCount := s.linkedCount - 1, idleCount := s.idleCount - 1 }
+  else s
+
+theorem unlink_retiring_preserves_idle_count (s : IdleDeqState) (wasLinked : Bool)
+    (hInv : IdleDeqInv s) :
+    IdleDeqInv (unlinkRetiringProcessor s wasLinked) := by
+  unfold IdleDeqInv unlinkRetiringProcessor at *
+  by_cases h : (wasLinked && decide (s.linkedCount > 0)) = true
+  · simp only [h, ↓reduceIte]; omega
+  · simp only [h, Bool.false_eq_true, ↓reduceIte]; exact hInv
+
 end Gambit.ModernDesign.VmRegistryAndResizeTransaction

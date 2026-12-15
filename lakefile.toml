@@ -9,6 +9,7 @@ defaultTargets = [
   "GambitModernQuint",
   "GambitQuintAudit",
   "GambitOfficialCodeBound",
+  "GambitModernCodeBound",
   "GambitOfficial",
   "GambitModern",
 ]
@@ -16,7 +17,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "ab8ea0a150b607061d3645f5ed73b3aec5922fab"
+rev = "4abf7631f1522061dc0772ded98b72ad69792bb7"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -123,6 +124,18 @@ roots = [
   "ReverseBugHunterScore",
 ]
 
+[[lean_lib]]
+name = "GambitModernCodeBound"
+srcDir = "modern-design/code-bound-contracts/lean"
+roots = [
+  "ModernCodeBoundGovernance",
+]
+
+[[lean_exe]]
+name = "gambit-modern-replay"
+srcDir = "modern-design/code-bound-contracts/lean"
+root = "ModernAttackReplayMain"
+
 [[lean_exe]]
 name = "gambit-manifest-verify"
 srcDir = "official-gambit/code-bound-contracts/lean"
@@ -198,7 +211,7 @@ roots = ["FiberChannelsAndSyncPrimitives"]
 [[lean_lib]]
 name = "WorkStealing"
 srcDir = "modern-design/work-stealing/lean"
-roots = ["ParallelWorkStealingAndDeque"]
+roots = ["ParallelWorkStealingAndDeque", "CoreBtqWorkStealingArch"]
 
 [[lean_lib]]
 name = "GcPacingAndRefc"
@@ -238,7 +251,7 @@ roots = ["ConcurrentQueuesAndWeakTables"]
 [[lean_lib]]
 name = "HeterogeneousSchedulingLaws"
 srcDir = "modern-design/heterogeneous-parker-and-affinity/lean"
-roots = ["HeterogeneousSchedulingLaws"]
+roots = ["HeterogeneousSchedulingLaws", "EpochParkerAndAffinityArch", "B3BackwardRefutation"]
 
 [[lean_lib]]
 name = "OldGenPartitionAndReclaimLaws"

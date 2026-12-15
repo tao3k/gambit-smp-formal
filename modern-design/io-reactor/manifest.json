@@ -5,6 +5,8 @@
     "modern-design/io-reactor/lean/ReactorBackwardRefutation.lean",
     "modern-design/io-reactor/quint/evented_io_reactor_park.qnt",
     "modern-design/io-reactor/quint/smp_io_select_close_custody.qnt",
+    "modern-design/io-reactor/quint/smp_process_reap_custody.qnt",
+    "modern-design/io-reactor/quint/native_device_monitor.qnt",
     "modern-design/io-reactor/cbmc/evented_io_reactor_cbmc.c",
     "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c",
     "modern-design/io-reactor/cbmc/device_borrow_release_pso.c",
