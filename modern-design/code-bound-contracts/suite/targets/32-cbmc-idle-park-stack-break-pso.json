@@ -1,0 +1,51 @@
+{
+  "name": "cbmc-idle-park-stack-break-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "asymmetric-gc-handshake",
+  "domains": [
+    "asymmetric-gc-handshake",
+    "concurrent-major",
+    "generational-nursery"
+  ],
+  "spec": "${self.formalRoot}/modern-design/asymmetric-gc-handshake/quint/idle_park_root_liveness.qnt",
+  "main": "idle_park_root_liveness",
+  "cbmcHarness": "idle_park_stack_break_detach_pso",
+  "cbmcFlags": "",
+  "sources": [
+    "${self.gambitRoot}/lib/_kernel/os-primitives-c.scm",
+    "${self.gambitRoot}/lib/_setup/ffi-park.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-idle-park-roots-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 16
+    },
+    {
+      "name": "refute-mut-skip-stack-break-detach",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_skip_stack_break_detach",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-skip-gvm-reg-scrub",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_skip_reg_scrub",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-skip-satb-before-detach",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_skip_satb_before_detach",
+      "maxSteps": 12
+    }
+  ]
+}

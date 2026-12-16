@@ -1,0 +1,33 @@
+{
+  "name": "cbmc-satb-slot-and-rehash-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "weak-admission-and-coverage"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
+  "main": "concurrent_major_satb_cycle",
+  "cbmcHarness": "gcht_rehash_and_sfun_marker_satb_pso",
+  "cbmcFlags": "",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/wills-and-weak-tables.inc",
+    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc",
+    "${self.gambitRoot}/lib/_c_intf/c-to-scm-wide-strings.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_os_io/device-select-loop.inc",
+    "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-satb-rehash-and-sfun-marker-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 24
+    }
+  ]
+}

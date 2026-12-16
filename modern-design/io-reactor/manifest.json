@@ -12,6 +12,7 @@
     "modern-design/io-reactor/cbmc/fiber_sharded_io_reactor_pso.c",
     "modern-design/io-reactor/cbmc/device_borrow_release_pso.c",
     "modern-design/io-reactor/cbmc/select_reactor_custody_pso.c",
+    "modern-design/io-reactor/cbmc/reactor_oom_dirty_overflow_pso.c",
     "modern-design/io-reactor/cbmc/fiber_async_io_reactor_and_blocking_pool_pso.c",
     "modern-design/io-reactor/cbmc/fiber_coop_inband_io_reactor_pso.c",
     "modern-design/io-reactor/cbmc/fiber_edge_io_select_channel_pso.c",

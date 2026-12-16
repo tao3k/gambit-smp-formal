@@ -325,7 +325,23 @@
         "___FRAME_STORE_RA(___R0)",
         "___W_ALL",
         "___R_ALL",
-        "___SET_R0(___FRAME_FETCH_RA)"
+        "___SET_R0(___FRAME_FETCH_RA)",
+        "___ps->r[___ri] = ___FAL;",
+        "___FP_SET_STK(___sb, -___BREAK_FRAME_NEXT, ___END_OF_CONT_MARKER)"
+      ]
+    },
+    {
+      "name": "gc-safe-heap-slot-publication-release",
+      "domain": "gc-barrier",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in"
+      ],
+      "startMarker": "#define ___GC_STORE_SLOT(",
+      "endMarker": "#define ___GC_WRITE_BARRIER_ALWAYS(",
+      "requiredTokens": [
+        "if (___MEM_ALLOCATED(___gss_v))",
+        "___WORD_STORE_RELEASE(___CAST(___VOLATILE ___WORD*, ___gss_s), ___gss_v)"
       ]
     },
     {
@@ -344,6 +360,81 @@
         "___conc_mature_bloom_block",
         "___conc_still_bloom_hash",
         "___conc_bloom_may_contain"
+      ]
+    },
+    {
+      "name": "gc-rehash-and-sfun-marker-satb-atomic-stores",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/wills-and-weak-tables.inc",
+        "lib/_mem/hash-table-ops.inc",
+        "lib/_c_intf/c-to-scm-wide-strings.inc",
+        "lib/_mem/symbols-and-keywords.inc"
+      ],
+      "requiredTokens": [
+        "GCHT_REHASH_STORE_SLOT",
+        "___GC_STORE_SLOT((ps), (ht), ___ht_s, ___ht_v)",
+        "___GC_STORE_SLOT(___ps, marker, &___VECTORELEM(marker, 0), ___FAL)",
+        "___WORD_STORE_RELEASE("
+      ]
+    },
+    {
+      "name": "gc-forbid-plain-sfun-marker-clear",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_c_intf/c-to-scm-wide-strings.inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "___VECTORELEM(marker, 0) =",
+      "allowlist": []
+    },
+    {
+      "name": "gc-forbid-plain-port-char-rlo-whi-write",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "lib/_os_io/device-select-loop.inc"
+      ],
+      "suffixes": [
+        ".h",
+        ".in",
+        ".c",
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        {
+          "name": "gc-forbid-plain-port-char-rlo-write",
+          "pattern": "___PORT_CHAR_RLO_FIELD(port) ="
+        },
+        {
+          "name": "gc-forbid-plain-port-char-whi-write",
+          "pattern": "___PORT_CHAR_WHI_FIELD(port) ="
+        }
+      ]
+    },
+    {
+      "name": "gc-forbid-plain-gcht-count-free-write",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        {
+          "name": "gc-forbid-plain-gcht-count-write",
+          "pattern": "___GCHASHTABLE_COUNT_FIELD(ht) ="
+        },
+        {
+          "name": "gc-forbid-plain-gcht-free-write",
+          "pattern": "___GCHASHTABLE_FREE_FIELD(ht) ="
+        }
       ]
     }
   ]

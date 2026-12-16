@@ -260,6 +260,78 @@
         "ENABLE_MULTIPLE_THREADED_VMS=$ENABLE_SMP",
         "AC_MSG_ERROR([--enable-smp requires --enable-multiple-threaded-vms"
       ]
+    },
+    {
+      "name": "sched-smp-abandoned-mutex-raises-srfi18",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##mutex-lock-out-of-line-impl!",
+      "endMarker": "(define-prim (##mutex-unlock-out-of-line!",
+      "$appendOnly": [
+        "requiredTokens"
+      ],
+      "requiredTokens": [
+        "(##eq? owner (macro-mutex-state-abandoned))",
+        "(##thread-abandoned-mutex-action!)"
+      ]
+    },
+    {
+      "name": "sched-condvar-wait-unlocks-mutex-before-condvar-release",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##mutex-signal-and-condvar-wait!",
+      "endMarker": "(define-prim (##wait-for-io!",
+      "$appendOnly": [
+        "requiredTokens",
+        "forbiddenTokens"
+      ],
+      "requiredTokens": [
+        "(##check-heap-limit)",
+        "(macro-mutex-unlock-locked-safe! mutex)",
+        "(macro-unlock-condvar! condvar)"
+      ],
+      "forbiddenTokens": [
+        "(macro-mutex-unlock-no-reschedule! mutex)"
+      ]
+    },
+    {
+      "name": "sched-mutex-signal-marks-terminated-owner-abandoned",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##mutex-signal-no-reschedule!",
+      "endMarker": "(define-prim (##mutex-signal-and-condvar-wait!",
+      "requiredTokens": [
+        "effective-abandoned?",
+        "(set! effective-abandoned? #t)",
+        "##thread-abandoned-mutex-action!"
+      ]
+    },
+    {
+      "name": "sched-forbid-btq-busy-spin-holding-thread-lock",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/hdr-smp-queues.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(##define-macro (macro-thread-btq-remove-if-in-btq!",
+      "requiredTokens": [
+        "(macro-trylock-btq! btq)",
+        "(macro-unlock-thread! thread)",
+        "(macro-lock-thread! thread)"
+      ]
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "name": "cbmc-reactor-oom-overflow-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "io-reactor",
+  "domains": [
+    "io-reactor"
+  ],
+  "spec": "${self.formalRoot}/modern-design/io-reactor/quint/unified_reactor_fd_recycle.qnt",
+  "main": "unified_reactor_fd_recycle",
+  "cbmcHarness": "reactor_oom_dirty_overflow_pso",
+  "cbmcFlags": "",
+  "sources": [
+    "${self.gambitRoot}/lib/_os_io/native-reactor.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-reactor-oom-fd-recycle-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

@@ -19,7 +19,9 @@
     "modern-design/concurrent-major/lean/ShardedQuiescenceRefinement.lean",
     "modern-design/concurrent-major/cbmc/major_remark_chez_quiescence_pso.c",
     "modern-design/concurrent-major/cbmc/satb_watermark_fused_switch_pso.c",
-    "modern-design/concurrent-major/cbmc/satb_major_pso.c"
+    "modern-design/concurrent-major/cbmc/satb_major_pso.c",
+    "modern-design/concurrent-major/cbmc/satb_concurrent_slot_store_pso.c",
+    "modern-design/concurrent-major/cbmc/gcht_rehash_and_sfun_marker_satb_pso.c"
   ],
   "scan_files": [
     "lib/_mem/concurrent-satb-mark.inc",

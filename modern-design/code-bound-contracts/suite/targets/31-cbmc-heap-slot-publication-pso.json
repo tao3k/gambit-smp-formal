@@ -1,0 +1,33 @@
+{
+  "name": "cbmc-heap-slot-publication-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/aligned_byte_card_and_still_barrier.qnt",
+  "main": "aligned_byte_card_and_still_barrier",
+  "cbmcHarness": "safe_heap_slot_publication_pso",
+  "cbmcFlags": "",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_objects.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_flonum.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_sync.h.in",
+    "${self.gambitRoot}/include/_gambit/module_generation.h.in"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-heap-slot-publication-barrier-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSamples": 1000,
+      "maxSteps": 24
+    }
+  ]
+}

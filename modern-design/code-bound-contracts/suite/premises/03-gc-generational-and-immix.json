@@ -11,7 +11,7 @@
         "include/_gambit/module_generation.h.in"
       ],
       "requiredTokens": [
-        "___GC_WRITE_BARRIER"
+        "___GC_STORE_SLOT"
       ]
     },
     {

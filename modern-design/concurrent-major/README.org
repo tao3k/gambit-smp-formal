@@ -101,6 +101,8 @@ stateDiagram-v2
 | [[file:cbmc/satb_major_pso.c][=satb_major_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
 | [[file:cbmc/satb_watermark_fused_switch_pso.c][=satb_watermark_fused_switch_pso.c=]] | 3 threads, 2 PSO fences, 9 atomic blocks | 14 | =INJECT_BUG_CLOBBER_OCCUPIED_LIFO=, =INJECT_BUG_DEREF_YOUNG_IN_SATB=, =INJECT_BUG_RECYCLE_FK_AFTER_RECLAIM=, =INJECT_BUG_SKIP_WATERMARK_SHADE= |
 | [[file:cbmc/single_source_mature_bloom_satb_pso.c][=single_source_mature_bloom_satb_pso.c=]] | 2 threads, 2 PSO fences | 35 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/satb_concurrent_slot_store_pso.c][=satb_concurrent_slot_store_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 2 | =MUTANT_SKIP_SATB_ON_INTR_QUEUE=, =MUTANT_NON_ATOMIC_SLOT_TEAR= |
+| [[file:cbmc/gcht_rehash_and_sfun_marker_satb_pso.c][=gcht_rehash_and_sfun_marker_satb_pso.c=]] | 4 threads, 3 PSO fences | 3 | =MUTANT_SKIP_SATB_BEFORE_KILL_MARKER=, =MUTANT_REHASH_NO_RELEASE_STORE=, =MUTANT_SKIP_REHASH_SATB_RANGE= |
 
 * Verification Commands
 

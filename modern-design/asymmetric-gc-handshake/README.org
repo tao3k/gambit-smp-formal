@@ -64,6 +64,7 @@ sequenceDiagram
 | [[file:quint/asymmetric_handshake_safepoint.qnt][=asymmetric_handshake_safepoint.qnt=]] | 4: =pState=, =reqEpoch=, =ackEpoch=, (+1 more) | =startEpoch=, =enterFFI=, =exitFFI=, =mutatorSelfHandshake=, (+2 more) | =inv_scan_exclusivity=, =inv_epoch_bounded=, =inv_lease_coupled=, =inv_all= |
 | [[file:quint/asymmetric_handshake_safepoint_ext.qnt][=asymmetric_handshake_safepoint_ext.qnt=]] | inherits =asymmetric_handshake_safepoint= | =stepNeg_ack_future_epoch=, =stepNeg_mutator_resume_during_coord_scan=, =buggy_ack_future_epoch=, =buggy_mutator_resume_during_coord_scan= | =run:safeFfiCoordScanAndExitTest=, =run:redTeamAckFutureEpochKilledTest=, =run:redTeamResumeDuringCoordScanKilledTest= |
 | [[file:quint/gc_barrier_ulock_and_actor_tls_smp.qnt][=gc_barrier_ulock_and_actor_tls_smp.qnt=]] | 10: =wState=, =wRound=, =barArrived=, (+7 more) | =arriveNonLast=, =arriveLastAndWake=, =spinCasSetWaiterSafe=, =ulockWaitSleepSafe=, (+7 more) | =invNoLostBarrierWakeup=, =invBoundedRoundSkew=, =invWaitersBitCoversSleepers=, =invZeroGlobalMutexActorTls= |
+| [[file:quint/idle_park_root_liveness.qnt][=idle_park_root_liveness.qnt=]] | 1: =s= | =arm_satb=, =t_block_on_p0=, =p1_steal_and_run_t=, =t_exit_on_p1=, =p0_park_safe=, =full_gc_check= (+3 mutants) | =safe= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -72,6 +73,7 @@ sequenceDiagram
 | [[file:cbmc/interrupt_idle_dekker_pso.c][=interrupt_idle_dekker_pso.c=]] | 2 threads, 3 PSO fences | 2 | =USE_CARD_RELEASE=0=, =USE_DEKKER_FENCE=0= |
 | [[file:cbmc/sync_futex_tree_dekker_pso.c][=sync_futex_tree_dekker_pso.c=]] | 3 threads, 4 PSO fences, 7 atomic blocks | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_PLAIN_GCHT_CLEAR=, =MUTANT_SKIP_WAITER_COUNT= |
 | [[file:cbmc/blocking_ffi_gate_and_gc_proxy_pso.c][=blocking_ffi_gate_and_gc_proxy_pso.c=]] | 2 threads, 5 PSO fences, 5 atomic blocks | 7 | =MUTANT_FFI_GATE_DROP_DRAIN=, =MUTANT_FFI_DROP_PARK_RELEASE=, =MUTANT_FFI_UNPARK_SKIP_SATB_ADOPT=, =MUTANT_GC_HARDCODE_COORD_ZERO=, =MUTANT_GC_PARTITION_BY_NP=, =MUTANT_GC_SCAN_WORKERS_USE_NP= |
+| [[file:cbmc/idle_park_stack_break_detach_pso.c][=idle_park_stack_break_detach_pso.c=]] | symbolic/PSO root hygiene | 5 | =MUTANT_SKIP_STACK_BREAK_DETACH=, =MUTANT_SKIP_REG_SCRUB=, =MUTANT_SKIP_SATB_BEFORE_DETACH= |
 
 * Verification Commands
 

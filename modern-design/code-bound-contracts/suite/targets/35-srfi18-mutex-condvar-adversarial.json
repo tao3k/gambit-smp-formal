@@ -1,0 +1,58 @@
+{
+  "name": "srfi18-mutex-condvar-adversarial",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "work-stealing",
+  "domains": [
+    "work-stealing",
+    "lock-order"
+  ],
+  "spec": "${self.formalRoot}/modern-design/work-stealing/quint/srfi18_mutex_handoff_and_abandon.qnt",
+  "main": "srfi18_mutex_handoff_and_abandon",
+  "scmTest": "15-misc/smp_srfi18_conformance.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_thread/smp-mutex.scm",
+    "${self.gambitRoot}/lib/_thread/hdr-smp-thread-ops.scm",
+    "${self.gambitRoot}/lib/_thread/hdr-smp-queues.scm",
+    "${self.gambitRoot}/lib/_thread/smp-thread-start-join.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-srfi18-mutex-condvar-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSamples": 1200,
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-defer-after-resume",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_defer_after_resume",
+      "maxSteps": 16
+    },
+    {
+      "name": "refute-mut-check-state-not-owner",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_check_state_not_owner",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-leak-defer-on-abandoned-unwind",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_leak_defer_on_abandoned_unwind",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-unlock-mutex-after-condvar-release",
+      "predicate": "not(safe)",
+      "mode": "reach",
+      "step": "step_mutant_unlock_mutex_after_condvar_release",
+      "maxSteps": 12
+    }
+  ]
+}

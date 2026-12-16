@@ -8,6 +8,8 @@
     "modern-design/asymmetric-gc-handshake/cbmc/interrupt_idle_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/sync_futex_tree_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/blocking_ffi_gate_and_gc_proxy_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/idle_park_stack_break_detach_pso.c",
+    "modern-design/asymmetric-gc-handshake/quint/idle_park_root_liveness.qnt",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt",
     "modern-design/asymmetric-gc-handshake/quint/gc_barrier_ulock_and_actor_tls_smp.qnt",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint_ext.qnt",

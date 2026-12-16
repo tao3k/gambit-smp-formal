@@ -33,7 +33,8 @@
             "p5-no-shadow-attack-replay-in-gambit-tests",
             "p6a-opaque-atomic-box-no-dot-raw-escape",
             "p6b-opaque-atomic-box-no-arrow-raw-escape",
-            "conc-require-lockfree-atomics-for-concurrent-vms"
+            "conc-require-lockfree-atomics-for-concurrent-vms",
+            "c-intr-queue-stores-atomic-relaxed-for-satb"
           ],
           "guarantees": [
             "opaque-explicit-order-atomics",
@@ -56,7 +57,8 @@
             "p11-all-device-borrow-callsites-check-null",
             "signal-path-uses-signal-safe-loads-no-emulated-cas",
             "io-reactor-propagates-add-fd-alloc-failure",
-            "io-reactor-tracks-dirty-overflow-bitmap-clear"
+            "io-reactor-tracks-dirty-overflow-bitmap-clear",
+            "c-port-field-stores-atomic-relaxed-for-satb"
           ],
           "guarantees": [
             "evented-reactor-fd-custody",
@@ -108,7 +110,8 @@
             "acyclic-scheduler-locks",
             "p10a-with-mutex-defers-thread-interrupts",
             "p10b-interrupt-delivery-respects-intr-defer",
-            "sched-mutex-handoff-atomic-intr-defer"
+            "sched-mutex-handoff-atomic-intr-defer",
+            "sched-smp-abandoned-mutex-raises-srfi18"
           ],
           "guarantees": [
             "interrupt-safe-internal-mutexes"
@@ -186,6 +189,7 @@
             "gc-active-subset-coordinator-proxy-and-rank",
             "gc-os-io-and-idle-blocking-ffi-park",
             "gc-ffi-park-callsite-saves-gvm-registers",
+            "gc-safe-heap-slot-publication-release",
             "gc-dual-bloom-stw-address-prefilter",
             "gc-immix-hole-claim-requires-min-words"
           ],

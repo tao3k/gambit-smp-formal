@@ -242,6 +242,7 @@ sequenceDiagram
 | [[file:cbmc/fiber_wait_wake_timer_cover_stream_fd_buf_fusion_pso.c][=fiber_wait_wake_timer_cover_stream_fd_buf_fusion_pso.c=]] | 4 threads, 4 PSO fences, 4 atomic blocks | 18 | =MUTANT_H0_RELAXED_UNLOCK=, =MUTANT_H0_SKIP_SAW_WAKE_COVER=, =MUTANT_H1_ALWAYS_COVER=, =MUTANT_H1_SKIP_TIMER_COVER=, =MUTANT_H2_BAD_DECODE=, (+3 more) |
 | [[file:cbmc/fused_io_park_blocking_handoff_pso.c][=fused_io_park_blocking_handoff_pso.c=]] | sequential/bounds | 5 | — |
 | [[file:cbmc/select_reactor_custody_pso.c][=select_reactor_custody_pso.c=]] | 2 threads, 2 PSO fences, 1 atomic blocks | 11 | =MUTANT_DROP_CLOSE_GEN_BUMP=, =MUTANT_DROP_FD_BOUNDS_CHECK=, =MUTANT_DROP_FORK_PID_RESET=, =MUTANT_DROP_GEN_CHECK= |
+| [[file:cbmc/reactor_oom_dirty_overflow_pso.c][=reactor_oom_dirty_overflow_pso.c=]] | symbolic OOM injection | 5 | =MUTANT_IGNORE_ADD_FD_OOM=, =MUTANT_DROP_DIRTY_OVERFLOW_FALLBACK= |
 
 * Verification Commands
 

@@ -1,0 +1,31 @@
+{
+  "extends": "../manifest.json",
+  "defaultProfile": "gambit-redteam-aggressive",
+  "profiles": {
+    "gambit-redteam-aggressive": {
+      "extends": "gambit-deep-hunt",
+      "mutantsPerFile": 8,
+      "blockingMutantsPerFile": 4,
+      "traceScalePct": 200,
+      "goalSampleScalePct": 200,
+      "goalStepScalePct": 150,
+      "quintSimSamples": 6000,
+      "quintMutantSamples": 2000,
+      "includeExploratory": true,
+      "noisePolicy": "strict"
+    }
+  },
+  "targetTemplates": {
+    "gambit-native-base": {
+      "gambitBuild": ".data/worktrees/gambit-modern-design"
+    },
+    "gambit-risk-aggressive": {
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 1500,
+          "maxSteps": 30
+        }
+      }
+    }
+  }
+}

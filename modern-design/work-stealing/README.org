@@ -93,6 +93,7 @@ flowchart LR
 | Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
 |---|---|---|---|
 | [[file:quint/core_btq_worksteal_arch.qnt][=core_btq_worksteal_arch.qnt=]] | 8: =pinnedQ=, =unpinnedQ=, =bitActive=, (+5 more) | =enqueueThread=, =localDequeue=, =lazyClearIfEmpty=, =stealUnpinned=, (+1 more) | =inv_mask_no_false_negative=, =inv_bit_coherence=, =inv_safety_clean=, =invAll= |
+| [[file:quint/srfi18_mutex_handoff_and_abandon.qnt][=srfi18_mutex_handoff_and_abandon.qnt=]] | 1: =s= | =holder_handoff_safe=, =holder_abandon_handoff_safe=, =holder_condvar_wait_unlock_atomic_safe=, =waiter_resume_safe=, =waiter_acquire_already_abandoned_safe= (+4 mutants) | =safe= |
 | [[file:quint/fiber_bulk_rebalance.qnt][=fiber_bulk_rebalance.qnt=]] | 13: =pFree=, =ioDrv=, =eFree=, (+10 more) | =bulkDispatch=, =workerPark=, =toggleIoDriver=, =slowPathSurplusWake=, (+1 more) | =InvAll= · neg:3 |
 | [[file:quint/fiber_direct_switch_lifo_smp.qnt][=fiber_direct_switch_lifo_smp.qnt=]] | 16: =fiberState=, =fiberOwner=, =fiberTcToken=, (+13 more) | =popLifo=, =popLocal=, =popGlobal=, =stealPeer=, (+4 more) | =invExactConservation=, =invTcIsolation=, =invNoFaults=, =allInvariants= |
 | [[file:quint/fiber_dispatch_pool_swap_smp.qnt][=fiber_dispatch_pool_swap_smp.qnt=]] | 24: =origLifo=, =ctxLifo=, =directOut=, (+21 more) | =startBatch=, =finishBatch=, =stealerAttempt=, =toggleSatb=, (+4 more) | =validHit=, =inv_single_release_visibility=, =inv_direct_out_exclusive=, =inv_no_spurious_empty_steal_wake= |

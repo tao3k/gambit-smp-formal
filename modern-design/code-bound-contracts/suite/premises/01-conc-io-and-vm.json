@@ -471,6 +471,33 @@
         "r->dirty_overflow = 1",
         "if (r->dirty_overflow)"
       ]
+    },
+    {
+      "name": "c-port-field-stores-atomic-relaxed-for-satb",
+      "domain": "io-reactor",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_os_io/device-select-loop.inc"
+      ],
+      "startMarker": "___SCMOBJ ___os_port_encode_chars",
+      "requiredTokens": [
+        "___WORD_STORE_RELAXED(",
+        "&___PORT_WOPTIONS_FIELD(port)"
+      ]
+    },
+    {
+      "name": "c-intr-queue-stores-atomic-relaxed-for-satb",
+      "domain": "conc-substrate",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "startMarker": "___raise_high_level_interrupt_pstate",
+      "endMarker": "___get_next_high_level_interrupt",
+      "requiredTokens": [
+        "___GC_STORE_SLOT(caller_ps, ps, &___PROCESSOR_INTERRUPTS_TAIL_FIELD(ps)",
+        "___GC_STORE_SLOT(caller_ps, ps, &___PROCESSOR_INTERRUPTS_HEAD_FIELD(ps)"
+      ]
     }
   ]
 }

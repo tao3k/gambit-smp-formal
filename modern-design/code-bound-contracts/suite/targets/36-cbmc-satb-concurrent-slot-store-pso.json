@@ -1,0 +1,31 @@
+{
+  "name": "cbmc-satb-concurrent-slot-store-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "io-reactor"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
+  "main": "concurrent_major_satb_cycle",
+  "cbmcHarness": "satb_concurrent_slot_store_pso",
+  "cbmcFlags": "",
+  "sources": [
+    "${self.gambitRoot}/lib/_os_io/device-select-loop.inc",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_flonum.h.in",
+    "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-satb-concurrent-slot-store-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 24
+    }
+  ]
+}

@@ -5,6 +5,7 @@
     "modern-design/work-stealing/lean/ParallelWorkStealingAndDeque.lean",
     "modern-design/work-stealing/lean/CoreBtqWorkStealingArch.lean",
     "modern-design/work-stealing/quint/core_btq_worksteal_arch.qnt",
+    "modern-design/work-stealing/quint/srfi18_mutex_handoff_and_abandon.qnt",
     "modern-design/work-stealing/quint/heterogeneous_big_little_work_stealing_smp.qnt",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/epoch_parker_worksteal_pso.c",
     "modern-design/work-stealing/quint/fiber_direct_switch_lifo_smp.qnt",

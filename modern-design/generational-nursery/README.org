@@ -89,6 +89,7 @@ stateDiagram-v2
 | [[file:cbmc/generational_nursery_cbmc.c][=generational_nursery_cbmc.c=]] | sequential/bounds | 15 | =MUTANT_NO_VISITED_ABORT=, =MUTANT_REMSET_CAP_OVERFLOW= |
 | [[file:cbmc/per_domain_rest_slab_and_io_check_pso.c][=per_domain_rest_slab_and_io_check_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 7 | =USE_POST_CHECK_FENCE=0= |
 | [[file:cbmc/stack_watermark_and_stride_pso.c][=stack_watermark_and_stride_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 14 | =MUTANT_SKIP_WATERMARK_RESET=, =MUTANT_STALE_WATERMARK_ON_FULL=, =MUTANT_STRIDE_OVERFLOW_DROP=, =MUTANT_SKIP_CARRY_OVER_SCAN= |
+| [[file:cbmc/safe_heap_slot_publication_pso.c][=safe_heap_slot_publication_pso.c=]] | 2 threads, 2 PSO fences | 2 | =MUTANT_RELAXED_STORE_PUBLICATION=, =MUTANT_PUBLISH_BEFORE_HEADER= |
 
 * Verification Commands
 
