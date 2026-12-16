@@ -1,0 +1,48 @@
+{
+  "name": "cbmc-dir-b-quiescence-weak-evac-pso",
+  "extends": [
+    "paper-dir-b-evac-quiescence-and-satb-dedup",
+    "gambit-cbmc-pso"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "lxr-immix",
+    "weak-admission-and-coverage",
+    "generational-nursery"
+  ],
+  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/dir_b_evac_weak_rehash_and_local_cont.qnt",
+  "main": "dir_b_evac_weak_rehash_and_local_cont",
+  "cbmcHarness": "dir_b_quiescence_weak_evac_pso",
+  "cbmcFlags": "--unwind 16",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-dir-b-pso-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-cbmc-evac-subtract-full-mature-words",
+      "predicate": "not(invExactEvacAccounting)",
+      "mode": "reach",
+      "step": "stepMutEvacSubtractFullMatureWords",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-cbmc-split-quiescence-aba",
+      "predicate": "not(invSingleWordQuiescence)",
+      "mode": "reach",
+      "step": "stepMutSplitQuiescenceAba",
+      "maxSteps": 12
+    }
+  ]
+}

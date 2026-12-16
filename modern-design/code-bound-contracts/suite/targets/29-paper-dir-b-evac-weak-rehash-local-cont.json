@@ -1,0 +1,122 @@
+{
+  "name": "paper-dir-b-evac-weak-rehash-local-cont",
+  "extends": [
+    "paper-dir-b-evac-quiescence-and-satb-dedup",
+    "gambit-scheme-smp"
+  ],
+  "domain": "lxr-immix",
+  "domains": [
+    "lxr-immix",
+    "concurrent-major",
+    "generational-nursery",
+    "weak-admission-and-coverage"
+  ],
+  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/dir_b_evac_weak_rehash_and_local_cont.qnt",
+  "main": "dir_b_evac_weak_rehash_and_local_cont",
+  "scmTest": "15-misc/smp_gc_dir_b_seams.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/local-nursery.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc",
+    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc",
+    "${self.gambitRoot}/lib/_mem/aligned-and-rc-allocation.inc",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-dir-b-all-seams-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 18
+    },
+    {
+      "name": "refute-mut-local-nursery-drop-cont-frame",
+      "predicate": "not(invLocalContAndFrameSafe)",
+      "mode": "reach",
+      "step": "stepMutLocalNurseryDropContFrame",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-local-nursery-raw-frame-scan",
+      "predicate": "not(invLocalContAndFrameSafe)",
+      "mode": "reach",
+      "step": "stepMutLocalNurseryRawFrameScan",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-weak-zero-sentinel-conflation",
+      "predicate": "not(invWeakEnqueueIdempotent)",
+      "mode": "reach",
+      "step": "stepMutWeakZeroSentinelConflation",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-evac-subtract-full-mature-words",
+      "predicate": "not(invExactEvacAccounting)",
+      "mode": "reach",
+      "step": "stepMutEvacSubtractFullMatureWords",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-gcht-ref-rehash-no-barrier",
+      "predicate": "not(invGchtRehashBarriered)",
+      "mode": "reach",
+      "step": "stepMutGchtRefRehashNoBarrier",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-split-quiescence-aba",
+      "predicate": "not(invSingleWordQuiescence)",
+      "mode": "reach",
+      "step": "stepMutSplitQuiescenceAba",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-set-data-rc-no-escape-no-satb",
+      "predicate": "not(invRcDataCustodySafe)",
+      "mode": "reach",
+      "step": "stepMutSetDataRcNoEscapeNoSatb",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-satb-neg-memo-stale-epoch",
+      "predicate": "not(invSatbSeenEpochSound)",
+      "mode": "reach",
+      "step": "stepMutSatbNegMemoStaleEpoch",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-idle-worker-bumps-quiescence-livelock",
+      "predicate": "not(invSingleWordQuiescence)",
+      "mode": "reach",
+      "step": "stepMutIdleWorkerBumpsQuiescenceLivelock",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-escalate-full-stale-fp",
+      "predicate": "not(invFullImmixAdmissionSafe)",
+      "mode": "reach",
+      "step": "stepMutEscalateFullStaleFp",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-idle-coop-spins-on-empty-stack",
+      "predicate": "not(invSingleWordQuiescence)",
+      "mode": "reach",
+      "step": "stepMutIdleCoopSpinsOnEmptyStack",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-rehash-ps-drops-weak-read-satb",
+      "predicate": "not(invGchtRehashBarriered)",
+      "mode": "reach",
+      "step": "stepMutRehashPsDropsWeakReadSatb",
+      "maxSteps": 10
+    }
+  ]
+}

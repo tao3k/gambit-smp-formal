@@ -1,0 +1,352 @@
+{
+  "premiseRules": [
+    {
+      "name": "p13a-gc-write-barrier-wired-into-gvm-mutations",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "include/_gambit/gvm_operations_objects.h.in",
+        "include/_gambit/gvm_operations_sync.h.in",
+        "include/_gambit/module_generation.h.in"
+      ],
+      "requiredTokens": [
+        "___GC_WRITE_BARRIER"
+      ]
+    },
+    {
+      "name": "p13b-gc-shrink-and-radix-metadata-present",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/write-barrier.inc"
+      ],
+      "startMarker": "___EXP_FUNC(void,___gc_shrink_object_slow)",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "requiredTokens": [
+        "___sU8VECTOR",
+        "___MOVABLE1",
+        "record_mature_obj_start",
+        "___WORD_STORE_RELEASE"
+      ]
+    },
+    {
+      "name": "p13c-gc-minor-escalates-to-full-before-overflow",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc"
+      ],
+      "startMarker": "garbage_collect_mark_strong_phase",
+      "endMarker": "return overflow;",
+      "requiredTokens": [
+        "gc_seal_and_promote_sections_vmstate",
+        "major_gc_piggyback_at_minor_end",
+        "gc_assign_post_gc_young_heaps_vmstate",
+        "scan_dirty_mature_cards",
+        "scan_dirty_mature_stills",
+        "gc_reset_wb_caches"
+      ]
+    },
+    {
+      "name": "p14a-gc-immix-holes-and-sublinear-cap",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/immix-holes.inc"
+      ],
+      "requiredTokens": [
+        "gc_gen_nursery_cap_sections",
+        "gc_adaptive_major_trigger_sections",
+        "gc_immix_coalesce_and_find_hole",
+        "gc_immix_try_claim_hole_section",
+        "gc_immix_seal_hole_section",
+        "gc_immix_unlink_dead_mature_section"
+      ]
+    },
+    {
+      "name": "p14a2-gc-resize-wires-sublinear-nursery-cap",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "startMarker": "___HIDDEN ___BOOL resize_heap",
+      "endMarker": "return overflow;",
+      "requiredTokens": [
+        "gc_high_survival_nursery_cap_sections"
+      ]
+    },
+    {
+      "name": "p14g-gc-immix-tail-hole-reexposed",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/generational-minor.inc"
+      ],
+      "startMarker": "___HIDDEN void gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_update_major_trigger_vmstate",
+      "requiredTokens": [
+        "___GC_IMMIX_MIN_HOLE_WORDS",
+        "gc_immix_emit_filler",
+        "major_hole_start",
+        "major_hole_end"
+      ]
+    },
+    {
+      "name": "p14g2-gc-immix-seal-preserves-tail-hole",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/immix-holes.inc"
+      ],
+      "startMarker": "___HIDDEN ___BOOL gc_immix_try_claim_hole_section",
+      "endMarker": "___HIDDEN void gc_immix_unlink_dead_mature_section",
+      "requiredTokens": [
+        "major_mark_epoch",
+        "major_snapshot_words == 0",
+        "is_tail_hole",
+        "___GC_IMMIX_MIN_HOLE_WORDS",
+        "gc_immix_flush_dead_run",
+        "___SPINLOCK_LOCK"
+      ]
+    },
+    {
+      "name": "p13d-gc-aligned-byte-card-and-inline-still-barrier",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in"
+      ],
+      "startMarker": "/*\n * Unified pre-store write barrier",
+      "endMarker": "#define ___GC_WRITE_BARRIER_RANGE",
+      "requiredTokens": [
+        "___GC_MSECTION_ALIGN_MASK",
+        "card_bytes[",
+        "___U8_LOAD_RELAXED",
+        "___U8_STORE_RELEASE",
+        "card_dirty_any",
+        "___STILL_MATURE_CLEAN",
+        "local_young_escaped_"
+      ]
+    },
+    {
+      "name": "p13e-gc-zero-stw-local-nursery-escape-guard",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/local-nursery.inc",
+        "lib/_setup/vm-resize-and-processors.inc"
+      ],
+      "requiredTokens": [
+        "___gc_try_local_nursery_collect",
+        "local_young_escaped_",
+        "gc_local_eligible_",
+        "minor_young_words_since_major_"
+      ]
+    },
+    {
+      "name": "p14i-gc-membalancer-min-heap-explicit",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "startMarker": "Sub-linear MemBalancer generational nursery cap",
+      "endMarker": "upper_bound_nb_sections = target_nb_sections;",
+      "requiredTokens": [
+        "min_heap_explicit",
+        "gc_high_survival_nursery_cap_sections",
+        "live_percent_explicit",
+        "high_survival_streak_"
+      ]
+    },
+    {
+      "name": "p14j-gc-full-section-immix-and-multi-hole",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "___GC_IMMIX_MAX_HOLES",
+        "major_hole_starts",
+        "major_hole_count",
+        "___GC_MODE_FULL_IMMIX"
+      ]
+    },
+    {
+      "name": "p14l-gc-two-phase-stack-watermark-and-satb-return-barrier",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gvm_operations_sync.h.in",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_kernel/handlers.scm"
+      ],
+      "requiredTokens": [
+        "___GC_STACK_WATERMARK_MIN_WORDS",
+        "gc_wm_cut_fp_",
+        "gc_wm_cold_cf_",
+        "___GC_SATB_STACK_BREAK_BARRIER"
+      ]
+    },
+    {
+      "name": "p14m-gc-captured-cont-deferred-chunk-publish",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/gc-roots-and-marking.inc"
+      ],
+      "requiredTokens": [
+        "publish_heap_chunk",
+        "pending_chunk_start",
+        "forw_sub"
+      ]
+    },
+    {
+      "name": "p14o-gc-high-survival-stride-and-foreign-phantom-pacing",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/still-and-object-allocation.inc"
+      ],
+      "requiredTokens": [
+        "gc_high_survival_nursery_cap_sections",
+        "high_survival_streak_",
+        "minor_young_allocated_words_",
+        "___GC_FOREIGN_PHANTOM_WORDS"
+      ]
+    },
+    {
+      "name": "p14p-gc-local-nursery-cont-and-frame-exact",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/local-nursery.inc"
+      ],
+      "startMarker": "case ___sCONTINUATION:",
+      "endMarker": "default:",
+      "requiredTokens": [
+        "___CONTINUATION_FRAME",
+        "case ___sFRAME:",
+        "___RETI_GET_FS_LINK_GCMAP",
+        "___RETN_GET_FS_LINK_GCMAP",
+        "&___FP_STK(fp, link + 1)"
+      ]
+    },
+    {
+      "name": "p14r-gc-bounded-incremental-evac-and-exact-accounting",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/immix-holes.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MAX_EVAC_SECS_PER_MINOR",
+        "gc_role == 5",
+        "evac_live_w"
+      ]
+    },
+    {
+      "name": "p14u-gc-set-data-rc-escape-and-satb",
+      "domain": "generational-nursery",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/aligned-and-rc-allocation.inc"
+      ],
+      "startMarker": "___EXP_FUNC(void,___set_data_rc)",
+      "endMarker": "}",
+      "requiredTokens": [
+        "owner_ps",
+        "local_young_escaped_",
+        "___gc_satb_barrier_val"
+      ]
+    },
+    {
+      "name": "p14w-gc-full-immix-tight-max-heap-guard",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/generational-minor.inc"
+      ],
+      "startMarker": "gc_select_minor_or_full",
+      "endMarker": "setup_stack_heap_vmstate_minor",
+      "requiredTokens": [
+        "young_sec < 2 * np",
+        "___GC_MODE_FULL"
+      ]
+    },
+    {
+      "name": "p14x-gc-escalate-full-syncs-fp-and-full-null-guard",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/heap-sections.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MODE_ESCALATE_FULL",
+        "___ps->fp = alloc_stack_ptr",
+        "set_heap_msection_possibly_sharing_with_stack"
+      ]
+    },
+    {
+      "name": "gc-mode-int-not-bool",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-minor.inc"
+      ],
+      "requiredTokens": [
+        "int gc_is_minor_;",
+        "___HIDDEN int gc_select_minor_or_full"
+      ],
+      "forbiddenTokens": [
+        "___BOOL gc_is_minor_;",
+        "___HIDDEN ___BOOL gc_select_minor_or_full"
+      ]
+    },
+    {
+      "name": "gc-max-heap-underflow-guarded",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "startMarker": "if (___GSTATE->setup_params.max_heap > 0)",
+      "endMarker": "if (overflow) break;",
+      "requiredTokens": [
+        "max_heap_words",
+        "occupied_words_still >= max_heap_words",
+        "avail_sections"
+      ]
+    },
+    {
+      "name": "gc-full-fromspace-half-guard",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/heap-sections.inc"
+      ],
+      "requiredTokens": [
+        "gc_addr_is_full_fromspace",
+        "UNMARKED_MOVABLE",
+        "___GSTATE->setup_params.max_heap == 0"
+      ]
+    }
+  ]
+}

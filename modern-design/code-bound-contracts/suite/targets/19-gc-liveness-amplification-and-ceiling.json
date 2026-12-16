@@ -2,6 +2,7 @@
   "name": "gc-liveness-amplification-and-ceiling",
   "extends": [
     "paper-total-mature-pacing-and-membalancer",
+    "paper-high-survival-stride-and-phantom-pacing",
     "gambit-scheme-smp"
   ],
   "domain": "lxr-immix",
@@ -69,6 +70,27 @@
       "mode": "reach",
       "step": "stepMutAutoMinHeapDisablesCap",
       "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-missing-high-survival-stride",
+      "predicate": "not(invHighSurvivalStrideAdaptiveAndBounded)",
+      "mode": "reach",
+      "step": "stepMutMissingHighSurvivalStride",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-sticky-stride-bloat",
+      "predicate": "not(invHighSurvivalStrideAdaptiveAndBounded)",
+      "mode": "reach",
+      "step": "stepMutStickyStrideBloat",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-ignore-foreign-phantom-pacing",
+      "predicate": "not(invForeignPhantomPacingBounded)",
+      "mode": "reach",
+      "step": "stepMutIgnoreForeignPhantomPacing",
+      "maxSteps": 12
     },
     {
       "name": "reach-dead-burst-reclaimed-under-zero-promotion",

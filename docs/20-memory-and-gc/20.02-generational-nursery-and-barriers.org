@@ -20,43 +20,45 @@
 #+begin_src mermaid
 flowchart TB
     subgraph CoreP["___pstate_mem (Processor-Local Fast Path)"]
-        Bump["heap_msection_ / alloc_heap_start_..ptr_..limit_ (65536w half, 9222w fudge, 4w break)"]
-        YoungStill["young_still_objs_ (pointer-only ___STILL_DIRTY)"]
-        EscFlag["Split Escape State: local_young_escaped_ vs local_still_escaped_"]
+        Bump["heap_msection_ / alloc_heap_start_..ptr_..limit_ (1 MiB self-aligned, 64000w young half)"]
+        LocalGC["Zero-STW Per-Core Local Nursery (local_young_escaped_ == 0 -> 0.00 ms sibling STW)"]
+        StackWM["Two-Phase Stack Watermark Promotion (gc_wm_cut_fp_ -> O(hot_window) scan via handler_break)"]
+        YoungStill["young_still_objs_ (inline ___STILL_MARK dirty-bit elision + foreign phantom pacing)"]
         WBCache["Write-Barrier Bypass Caches: wb_last_card_lo_, wb_young_lo_, wb_young_span_"]
         SATBBuf["satb_buf_[256] + satb_idx_ + sticky satb_overflow_"]
     end
 
     subgraph Shared["___vmstate_mem (VM-Wide Shared Metadata)"]
-        Radix["Contiguous Virtual Nursery Arena + O(1) Radix Classifier"]
-        Cards["64-Word Card Table (byte/bit per 64w) + card_overflow_any_"]
-        Mature["Non-Moving Immix Mature Sections & mature_still_objs_"]
+        Cards["1 MiB Self-Aligned Inline Byte Card Table (card_bytes[2048], 64w/card, SWAR 8B scan)"]
+        Mature["Full-Section 128000w Non-Moving Immix Mature Sections & mature_still_objs_"]
     end
 
-    Bump -->|"Store Mature -> Young"| Cards
+    Bump -->|"2-instr mask+shift Store Mature -> Young"| Cards
     Bump -->|"Pre-Store Old Val (satb_active_ != 0)"| SATBBuf
-    Bump -->|"Address Classification"| Radix
-    Bump -->|"Minor GC O(Y) Promotion"| Mature
+    Bump -->|"local_young_escaped_ == 0"| LocalGC
+    Bump -->|"Minor GC O(Y + dirty) Promotion"| Mature
+    StackWM -->|"Cold Tail -> Mature ___sFRAMEs (deferred chunk publish)"| Mature
     YoungStill -->|"Reachable / refcount>0 Promote; Dead Sweep"| Mature
-    EscFlag -.->|"Reset on Fresh Empty MSection + Invalidate WBCache"| Bump
 #+end_src
 
-** 1. Processor-Local Nursery & Split Escape State
+** 1. Processor-Local Nursery, Zero-STW Local Collection & Stack Watermarks
 | Field / Parameter | Representation | Invariant |
 |---|---|---|
-| =heap_msection_=, =alloc_heap_{start,ptr,limit}_= | Active movable half (=half = 65536w=, =fudge = 9222w=, =breakWords = 4w=) | =burst(hard - fudge, fudge) = hard= (=GuardPublication.lean=); break frame sits strictly above hard limit |
-| =local_young_escaped_= | Per-processor flag (current movable section) | Resets to =0= on every switch to a fresh empty =___msection= and simultaneously invalidates =wb_last_card_lo_=, =wb_young_lo_=, =wb_young_span_= |
-| =local_still_escaped_= | Per-processor flag (accumulated =young_still_objs_= + prior escaped sections) | Decoupled from =local_young_escaped_= so one escaped still object does not permanently poison movable nursery isolation; triggers global Minor GC once threshold or card overflow is hit |
-| =young_still_objs_= | Per-processor intrusive list of young =___STILL= objects (>255w or =___alloc_scmobj=) | Leaf subtypes (=___sU8VECTOR=..=___sF64VECTOR=, =___sFLONUM=, =___sBIGNUM=, strings) never set =___STILL_DIRTY=; only pointer-bearing subtypes dirty |
-| =wb_young_lo_=, =wb_young_span_=, =wb_last_card_lo_= | 3-word processor-local bypass cache | Avoids radix lookup on repeated stores to current young section and skips redundant dirty writes to the same 64-word card |
+| =___msection= geometry | Exact 1 MiB self-aligned block (=___GC_MSECTION_ALIGN_WORDS = 131072=, =___MSECTION_SIZE = 128000= payload words, =24576 B= metadata) | =sec = addr & ~MASK= and =cidx = (addr & MASK) >> 9= in 2 instructions; zero radix call on hot stores |
+| =local_young_escaped_=, =gc_local_eligible_= | Per-processor fail-closed escape state (DLG POPL '93 / Marlow ISMM '11) | When =0= with =words_prev_msections_ == 0= and =young_still_objs_ == 0=, =___gc_try_local_nursery_collect= flips the 64000w nursery halves inside =___garbage_collect= *strictly before* =on_all_processors= (0.00 ms STW on sibling cores) and feeds reclaimed words into =minor_young_words_since_major_= |
+| =gc_wm_cut_fp_=, =gc_wm_cold_cf_= | Two-phase stack watermark promotion (ZGC JEP 376 / Chez) | Active stacks >= 1024w keep a 256w hot window and promote cold tail frames into mature =___MOVABLE1= =___sFRAME=s during =mark_continuation= (with deferred =publish_heap_chunk= preventing upstream Gambit SMP chunk-publish races), installing the fresh break frame strictly in =move_continuation= after all marking completes; =___GC_SATB_STACK_BREAK_BARRIER= shades unwound/reinstated chains during SATB |
+| =young_still_objs_=, =___GC_STILL_MARK_BODY_OFFSET= | Per-processor intrusive list of young =___STILL= objects + inline =body[-3]= dirty-bit elision | Leaf subtypes never dirty; already-dirty or young still containers skip the slow path in 0 function calls; =___sFOREIGN= allocations add =___GC_FOREIGN_PHANTOM_WORDS= (256w) to Major pacing (=Hazard H13=) |
+| =wb_young_lo_=, =wb_young_span_=, =wb_last_card_lo_= | 3-word processor-local bypass cache | Skips card lookup on active young section and suppresses repeated stores to the same 64-word card |
 | =satb_buf_[256]=, =satb_overflow_= | Non-allocating 256-entry pre-store deletion buffer | Never allocates during barrier; full buffer sets sticky =satb_overflow_= recovered by STW Remark =R-B= |
 
-** 2. O(1) Contiguous Virtual Nursery Arena Radix
-Grounded in OCaml 5 (ICFP '20) and Racket/Chez (ICFP '19), movable nursery
-sections are allocated inside a contiguous virtual address reservation indexed
-by a constant-shift radix table. Both the write barrier and mark loops classify
-=young vs mature vs still/perm= in =O(1)= pointer arithmetic without =O(log M)=
-binary search over =the_msections_->sections[]=.
+** 2. 1 MiB Self-Aligned Inline Byte Card Table & Cold-Path RHS Filter
+Grounded in Hosking-Moss (OOPSLA '92), Hölzle (OOPSLA '93), Blackburn-McKinley
+(Immix PLDI '08), and LXR (PLDI '22), every =___msection= is allocated at an
+exact 1 MiB boundary (=posix_memalign(1 MiB, 1 MiB)=) with inline
+=card_bytes[2048]= (1 byte per 64-word card). =___GC_WRITE_BARRIER= computes
+the card byte in 2 instructions with =ldrb + cbnz= fast exit (0 calls, 0 atomic
+RMWs), filtering mature-to-mature writes on the cold path so Minor GC scans
+only truly dirty young-pointing cards via SWAR 8-byte skips.
 
 * Algorithm: Unified Pre-Store Write Barrier (=___GC_WRITE_BARRIER=)
 

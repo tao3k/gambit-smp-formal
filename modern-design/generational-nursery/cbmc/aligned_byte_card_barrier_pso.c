@@ -48,11 +48,17 @@ static uint64_t g_still_hint_count = 0ULL;
 static int t1_done = 0;
 static int t2_done = 0;
 static int t3_done = 0;
+static int obs_card_violation = 0;
+static int obs_still_violation = 0;
 
 static void release_fence(void) {
 #ifndef MUTANT_DROP_RELEASE_FENCE
   __CPROVER_fence("WWfence", "RWfence");
 #endif
+}
+
+static void acquire_fence(void) {
+  __CPROVER_fence("RRfence", "RWfence");
 }
 
 static void full_stw_handshake_fence(void) {
@@ -132,6 +138,22 @@ static void concurrent_satb_marker_t3(void) {
   t3_done = 1;
 }
 
+static void concurrent_observer_t4(void) {
+  /* Lock-free PSO observer verifying release/acquire publication order:
+   * observing card_dirty_any==1 MUST imply at least one dirty card byte is visible,
+   * and observing still_dirty_any==1 MUST imply STILL_MATURE_DIRTY is visible. */
+  if (g_card_dirty_any == 1ULL) {
+    acquire_fence();
+    if (g_card_byte_1 == 0u && g_card_byte_2 == 0u)
+      obs_card_violation = 1;
+  }
+  if (g_still_dirty_any == 1ULL) {
+    acquire_fence();
+    if ((g_still_mark & 3ULL) != STILL_MATURE_DIRTY)
+      obs_still_violation = 1;
+  }
+}
+
 int main(void) {
   /* 1. Bit-exact 1 MiB alignment, total footprint <= 1 MiB, and card-index bijection */
   uint64_t total_bytes =
@@ -174,11 +196,16 @@ int main(void) {
   /* 2 & 3. PSO multi-core byte card marking + concurrent ___STILL_MARK CAS + SATB bit */
   __CPROVER_ASYNC_1: mutator_t1();
   __CPROVER_ASYNC_2: mutator_t2();
-  concurrent_satb_marker_t3();
+  __CPROVER_ASYNC_3: concurrent_satb_marker_t3();
+  concurrent_observer_t4();
 
   /* STW GC safepoint rendezvous models full handshake before Minor GC scan */
   __CPROVER_assume(t1_done == 1 && t2_done == 1 && t3_done == 1);
   full_stw_handshake_fence();
+
+  /* Concurrent release/acquire observer MUST NEVER see dirty_any==1 before card/still bit */
+  assert(obs_card_violation == 0);
+  assert(obs_still_violation == 0);
 
   /* If Minor GC observes card_dirty_any == 1, it MUST see BOTH dirty card bytes */
   assert(g_card_dirty_any == 1ULL);

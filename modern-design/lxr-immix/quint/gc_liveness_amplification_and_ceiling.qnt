@@ -55,6 +55,11 @@ module gc_liveness_amplification_and_ceiling {
     autoMinHeapSet: bool,
     minHeapExplicit: bool,
     nurseryCapActive: bool,
+    highSurvivalStreak: int,
+    strideWidened: bool,
+    highSurvivalThrashBug: bool,
+    stickyStrideBloatBug: bool,
+    foreignPhantomStarveBug: bool,
     lastStwWork: int,
     lastYoungSurv: int,
     lastDirtyCards: int,
@@ -84,6 +89,11 @@ module gc_liveness_amplification_and_ceiling {
       autoMinHeapSet: true,
       minHeapExplicit: false,
       nurseryCapActive: true,
+      highSurvivalStreak: 0,
+      strideWidened: false,
+      highSurvivalThrashBug: false,
+      stickyStrideBloatBug: false,
+      foreignPhantomStarveBug: false,
       lastStwWork: 0,
       lastYoungSurv: 0,
       lastDirtyCards: 0,
@@ -215,6 +225,52 @@ module gc_liveness_amplification_and_ceiling {
     }
   }
 
+  // High-survival ramp-up (Exp 5B: >=50% promotion): widens nursery stride smoothly
+  // while snapping back to 0 on the very first low-survival cycle (safeMinorZeroPromote).
+  action safeMinorHighSurvivalRamp = {
+    val nextStreak = if (s.highSurvivalStreak < 4) s.highSurvivalStreak + 1 else 4
+    all {
+      s.minorCount < 16,
+      s' = {
+        ...s,
+        highSurvivalStreak: nextStreak,
+        strideWidened: true,
+        minorCount: s.minorCount + 1
+      }
+    }
+  }
+
+  // Low-survival snapback: resets highSurvivalStreak to 0 and restores MemBalancer O(sqrt) cap!
+  action safeLowSurvivalSnapback = all {
+    s.highSurvivalStreak > 0,
+    s' = {
+      ...s,
+      highSurvivalStreak: 0,
+      strideWidened: false,
+      nurseryCapActive: not(s.minHeapExplicit)
+    }
+  }
+
+  // Foreign/still phantom pacing (Hazard H13): allocating external foreign handles advances
+  // youngRecycledCards and triggers Concurrent SATB Major GC even with zero movable churn.
+  action safeForeignPhantomAlloc = {
+    val nextYoungRec = s.youngRecycledCards + 640
+    val pacingThresh = PACING_MULT * (s.heldMatureCards + s.heldStillCards)
+    val startMajor = (s.majorPhase == "IDLE") and (s.matureSections >= 16) and (nextYoungRec >= pacingThresh)
+    all {
+      s.minorCount < 16,
+      s' = {
+        ...s,
+        activeTailHoleCards: if (startMajor) 0 else s.activeTailHoleCards,
+        activeTailHolePostSnapshot: if (startMajor) false else s.activeTailHolePostSnapshot,
+        youngRecycledCards: if (startMajor) 0 else nextYoungRec,
+        majorPhase: if (startMajor) "MARKING" else s.majorPhase,
+        majorStarts: if (startMajor) s.majorStarts + 1 else s.majorStarts,
+        minorCount: s.minorCount + 1
+      }
+    }
+  }
+
   action stepSafe = any {
     nondet pc = oneOf(Set(1, 2, 4))
     nondet dc = oneOf(Set(0, 2, 8))
@@ -222,6 +278,9 @@ module gc_liveness_amplification_and_ceiling {
     safeMinorSmallPromote(pc, dc, yr),
     nondet yr = oneOf(Set(640, 1280))
     safeMinorZeroPromote(yr),
+    safeMinorHighSurvivalRamp,
+    safeLowSurvivalSnapback,
+    safeForeignPhantomAlloc,
     safeAllocLeafStill,
     safeDropMatureBurst,
     safeFinishMajorSweep
@@ -355,7 +414,52 @@ module gc_liveness_amplification_and_ceiling {
     stepSafe
   }
 
-  // === 6-AXIS INVARIANTS ===
+  // === MUTANT 7 (Axis 7a — Missing High-Survival Stride): Keeps tight cap during 100%-survival ramp ===
+  action mutMissingHighSurvivalStride = all {
+    s.highSurvivalStreak >= 2,
+    s' = {
+      ...s,
+      strideWidened: false,
+      highSurvivalThrashBug: true // BUG: forces 19+ back-to-back Minor GCs on 100%-survival build!
+    }
+  }
+
+  action stepMutMissingHighSurvivalStride = any {
+    mutMissingHighSurvivalStride,
+    stepSafe
+  }
+
+  // === MUTANT 8 (Axis 7b — Sticky Stride Bloat): Fails to reset stride on low-survival snapback ===
+  action mutStickyStrideBloat = all {
+    s.highSurvivalStreak == 0,
+    s' = {
+      ...s,
+      strideWidened: true, // BUG: leaves 2x nursery active after mortality rises (Exp 1 RSS bloat!)
+      stickyStrideBloatBug: true
+    }
+  }
+
+  action stepMutStickyStrideBloat = any {
+    mutStickyStrideBloat,
+    stepSafe
+  }
+
+  // === MUTANT 9 (Axis 8 — Hazard H13): Foreign/still allocations bypass Major pacing ===
+  action mutIgnoreForeignPhantomPacing = all {
+    s.deadBurstDropped,
+    s.majorPhase == "IDLE",
+    s' = {
+      ...s,
+      foreignPhantomStarveBug: true // BUG: FFI/foreign bursts starve Concurrent SATB reclamation!
+    }
+  }
+
+  action stepMutIgnoreForeignPhantomPacing = any {
+    mutIgnoreForeignPhantomPacing,
+    stepSafe
+  }
+
+  // === 8-AXIS INVARIANTS ===
   // Axis 1: Bounded section amplification (never grows linearly with minorCount;
   // at most 1 open tail section + 1 snapshot-boundary section per completed Major cycle)
   val invBoundedPromotionAmplification: bool =
@@ -388,6 +492,17 @@ module gc_liveness_amplification_and_ceiling {
     not(s.memBalancerDeadCodeBug) and
     ((s.autoMinHeapSet and not(s.minHeapExplicit)) implies s.nurseryCapActive)
 
+  // Axis 7: High-survival adaptive stride widens on >=50% ramp and snaps back on low survival
+  val invHighSurvivalStrideAdaptiveAndBounded: bool =
+    not(s.highSurvivalThrashBug) and
+    not(s.stickyStrideBloatBug) and
+    ((s.highSurvivalStreak == 0) implies not(s.strideWidened)) and
+    ((s.highSurvivalStreak >= 2) implies s.strideWidened)
+
+  // Axis 8: Phantom external/foreign allocations advance Major pacing (Hazard H13)
+  val invForeignPhantomPacingBounded: bool =
+    not(s.foreignPhantomStarveBug)
+
   val invAll: bool = and {
     invBoundedPromotionAmplification,
     invNoPreSnapshotHoleDuringMarking,
@@ -395,7 +510,9 @@ module gc_liveness_amplification_and_ceiling {
     invNoMajorThrashing,
     invStwPauseIndependentOfLiveSet,
     invNoLeafStillThrashing,
-    invMemBalancerActiveUnderAutoMinHeap
+    invMemBalancerActiveUnderAutoMinHeap,
+    invHighSurvivalStrideAdaptiveAndBounded,
+    invForeignPhantomPacingBounded
   }
 
   action step = stepSafe

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (7 modules, 52 theorems) · Quint (15 specs) · CBMC PSO (2 harnesses, 22 asserts, 3 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (7 modules, 52 theorems) · Quint (16 specs) · CBMC PSO (4 harnesses, 54 asserts, 10 negative mutant toggles)
 
 * Mathematical Model
 
@@ -85,8 +85,10 @@ stateDiagram-v2
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
+| [[file:cbmc/aligned_byte_card_barrier_pso.c][=aligned_byte_card_barrier_pso.c=]] | 4 threads, 3 PSO fences, 3 atomic blocks | 20 | =MUTANT_SKIP_CARD_DIRTY_ANY=, =MUTANT_SKIP_STILL_CAS=, =MUTANT_DROP_RELEASE_FENCE= |
 | [[file:cbmc/generational_nursery_cbmc.c][=generational_nursery_cbmc.c=]] | sequential/bounds | 15 | =MUTANT_NO_VISITED_ABORT=, =MUTANT_REMSET_CAP_OVERFLOW= |
 | [[file:cbmc/per_domain_rest_slab_and_io_check_pso.c][=per_domain_rest_slab_and_io_check_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 7 | =USE_POST_CHECK_FENCE=0= |
+| [[file:cbmc/stack_watermark_and_stride_pso.c][=stack_watermark_and_stride_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 14 | =MUTANT_SKIP_WATERMARK_RESET=, =MUTANT_STALE_WATERMARK_ON_FULL=, =MUTANT_STRIDE_OVERFLOW_DROP=, =MUTANT_SKIP_CARRY_OVER_SCAN= |
 
 * Verification Commands
 

@@ -129,6 +129,83 @@
         "Reject ML immutability assumptions (Gambit tracks mutable Scheme writes explicitly via ___GC_WRITE_BARRIER and ___SET_GLO)",
         "Reject collecting inside ___heap_limit before GVM flushes live registers ___R0..___R4 to ___ps->r[]"
       ]
+    },
+    "paper-high-survival-stride-and-phantom-pacing": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations+": [
+        "White-Control-Theory-ISMM-2013",
+        "Kirisame-MemBalancer-OOPSLA-2022",
+        "Blackburn-McKinley-Immix-PLDI-2008",
+        "Yang-Auto-Heap-Sizing-ISMM-2004"
+      ],
+      "paperGeometry": {
+        "highSurvivalPctThreshold": 50,
+        "highSurvivalMaxStreak": 4,
+        "strideCapYoungSections": 256,
+        "foreignPhantomWords": 256,
+        "fullSpanPromoCapacityWords": 128000
+      },
+      "adoptedInvariants+": [
+        "Closed-loop high-survival hysteresis detects sustained >=50% young promotion ramps and widens young nursery stride up to 2x mature sections (capped at 256 sections and max_heap) so 100%-survival builds finish in O(log L) Minor GCs",
+        "Hysteresis snaps high_survival_streak_ back to 0 on the first <50% survival cycle or explicit force_contract so steady-state infant-mortality workloads keep MemBalancer O(sqrt) RSS immediately",
+        "Young still allocations and ___sFOREIGN phantom weights advance minor_young_words_since_major_ so FFI/external-resource bursts cannot starve Concurrent SATB Major reclamation (Hazard H13)"
+      ],
+      "nonImportBoundaries+": [
+        "Reject static multi-GC heap pinning ratchets or workload-specific PID gains in favor of deterministic bounded hysteresis verified by Quint and CBMC"
+      ]
+    },
+    "paper-stack-watermark-promotion": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations+": [
+        "Osterlund-ZGC-JEP-376-2020",
+        "Feeley-FPCA-1993",
+        "Feeley-SchemeWS-2000",
+        "Flatt-Dybvig-Chez-ICFP-2019",
+        "Yuasa-JSS-1990"
+      ],
+      "paperGeometry": {
+        "minStackWordsForWatermark": 1024,
+        "hotWindowWords": 256,
+        "minColdTailWords": 512,
+        "returnBarrierMechanism": "handler_break",
+        "twoPhaseMoveAfterMark": true
+      },
+      "adoptedInvariants+": [
+        "Deep active stacks (>=1024 words) promote cold tail frames below a 256-word hot window into mature ___MOVABLE1 ___sFRAME objects during Minor GC so subsequent Minor, Local Nursery, and SATB Initial Mark pauses scan O(hot_window) instead of O(stack_depth)",
+        "Two-phase watermark promotion leaves old stack forwarding pointers untouched during mark_strong_phase and writes the fresh break frame strictly inside move_continuation (mark_weak_phase) so aliased multi-shot call/cc continuations share the exact same mature ___sFRAME chain",
+        "Unwinding across a watermark break frame reuses Gambit's existing ___GSTATE->handler_break with zero extra instructions on normal calls, returns, or stack slot writes",
+        "___GC_SATB_STACK_BREAK_BARRIER shades overwritten and reinstated mature ___sFRAME chains in handler_break and continuation graft/return whenever satb_active_ != 0 (Hazard H11)"
+      ],
+      "nonImportBoundaries+": [
+        "Reject ZGC load-value read barriers and one-shot-only stack restrictions (OCaml 5 / WasmFX) to preserve Gambit unbarriered GVM reads and full multi-shot call/cc semantics"
+      ]
+    },
+    "paper-dir-b-evac-quiescence-and-satb-dedup": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations+": [
+        "Zhao-Blackburn-McKinley-LXR-PLDI-2022",
+        "Yuasa-JSS-1990",
+        "Flatt-Dybvig-Chez-ICFP-2019",
+        "Blackburn-McKinley-Immix-PLDI-2008"
+      ],
+      "paperGeometry": {
+        "maxEvacSectionsPerMinor": 8,
+        "satbSeenTableSize": 256,
+        "gchtListEndDistinctFromFixZero": true,
+        "singleWordMarkQuiescence": true,
+        "minFullImmixYoungSectionsPerProc": 2
+      },
+      "adoptedInvariants+": [
+        "Bounded incremental evacuation promotes at most 8 fragmented mature sections (gc_role 2 -> 5) per Minor GC and subtracts exact swept major_snapshot_words (never full mature_words) from occupied_words_mature_movable_, preventing accounting underflow and GC thrashing storms",
+        "Intrusive reached_gc_hash_tables uses a distinct ___GCHASHTABLE_LIST_END sentinel (___FAL != ___FIX(0)) with atomic CAS(0 -> head) enqueue so spanning/multi-core weak tables can never self-loop or sever the list",
+        "In-situ GC hash table rehash (both ___gc_hash_table_ref_ps and gc_hash_table_rehash_exclusive_ps) runs SATB pre-shade strictly BEFORE mutating slots and card dirtying + escape latching AFTER",
+        "Single-word atomic major_mark_quiescence_ (active_workers + global_stack_len) replaces split non-atomic stack_len/inflight checks across local-nursery, idle cooperative hook, parallel Full Immix, and STW Remark transitions",
+        "Per-processor epoch-keyed satb_seen_[256] dedup with negative memoization resets satb_seen_epoch_ on every STW GC so settled filters remain strictly sound across monotone 0->1 mark bits",
+        "Local-nursery Cheney drain traces ___sCONTINUATION body[0] (___CONTINUATION_FRAME) and scans ___sFRAME strictly via gcmap + (link+1), while ___set_data_rc latches owner local_young_escaped_ and runs SATB deletion on overwritten h->data"
+      ],
+      "nonImportBoundaries+": [
+        "Reject unbounded single-round evacuation of all fragmented sections (causes STW spikes) and reject split multi-word quiescence reads under weak memory (PSO/ARM64)"
+      ]
     }
   }
 }

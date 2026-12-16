@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =concurrent_major_satb= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (7 modules, 57 theorems) · Quint (6 specs) · CBMC PSO (6 harnesses, 89 asserts, 29 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (7 modules, 57 theorems) · Quint (6 specs) · CBMC PSO (8 harnesses, 128 asserts, 38 negative mutant toggles)
 - *Production Sources*: =lib/_mem/concurrent-major.inc=
 - *Tracked Entry Symbols*: =major_sweep_nm=
 
@@ -94,6 +94,8 @@ stateDiagram-v2
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
 | [[file:cbmc/concurrent_major_satb_cbmc.c][=concurrent_major_satb_cbmc.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
+| [[file:cbmc/concurrent_sweep_and_local_nursery_pso.c][=concurrent_sweep_and_local_nursery_pso.c=]] | 3 threads, 3 PSO fences, 4 atomic blocks | 13 | =MUTANT_SWEEP_BEFORE_REMARK=, =MUTANT_UNLINK_BEFORE_SWEEP_DONE=, =MUTANT_LOCAL_GC_WITH_ESCAPED=, =MUTANT_LOCAL_GC_NO_STW_ABORT= |
+| [[file:cbmc/dir_b_quiescence_weak_evac_pso.c][=dir_b_quiescence_weak_evac_pso.c=]] | 3 threads, 3 PSO fences, 8 atomic blocks | 26 | =MUTANT_SPLIT_QUIESCENCE_ABA=, =MUTANT_IDLE_PROBE_LIVELOCK=, =MUTANT_SKIP_REHASH_SATB=, =MUTANT_CONFLATE_GCHT_SENTINEL=, =MUTANT_EVAC_SUBTRACT_FULL_MATURE= |
 | [[file:cbmc/dual_bloom_satb_young_scan_card_pso.c][=dual_bloom_satb_young_scan_card_pso.c=]] | 2 threads, 2 PSO fences | 27 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
 | [[file:cbmc/major_remark_chez_quiescence_pso.c][=major_remark_chez_quiescence_pso.c=]] | 3 threads, 2 PSO fences, 2 atomic blocks | 3 | =INJECT_BUG_NONATOMIC_IDLE_INBOX_DRAIN=, =INJECT_BUG_OMIT_MARK_STACK_FROM_INFLIGHT=, =INJECT_BUG_SPLIT_WORKING_REMOTE_READ= |
 | [[file:cbmc/satb_major_pso.c][=satb_major_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |

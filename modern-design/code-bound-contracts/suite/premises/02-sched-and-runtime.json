@@ -1,0 +1,229 @@
+{
+  "premiseRules": [
+    {
+      "name": "p7a-smp-scheduler-lock-order-dag",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-btq-and-toq.scm",
+        "lib/_thread/smp-condvar-and-tgroup.scm",
+        "lib/_thread/smp-mutex.scm",
+        "lib/_thread/smp-thread-start-join.scm"
+      ],
+      "kind": "lockOrderDag",
+      "scopeResetTokens": [
+        "(define-prim (",
+        "(define ("
+      ],
+      "blockingTokens": [
+        "##wait-for-io!"
+      ],
+      "locks": [
+        {
+          "name": "port-mutex",
+          "rank": 1,
+          "acquireTokens": [
+            "macro-port-mutex-lock!"
+          ],
+          "releaseTokens": [
+            "macro-port-mutex-unlock!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "tgroup",
+          "rank": 2,
+          "acquireTokens": [
+            "macro-lock-tgroup!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-tgroup!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "btq-condvar-mutex",
+          "rank": 3,
+          "acquireTokens": [
+            "macro-lock-btq!",
+            "macro-lock-condvar!",
+            "macro-lock-mutex!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-btq!",
+            "macro-unlock-condvar!",
+            "macro-unlock-mutex!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "thread",
+          "rank": 4,
+          "acquireTokens": [
+            "macro-lock-thread!",
+            "macro-lock-current-thread!",
+            "##lock-2-threads!",
+            "##lock-3-threads!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-thread!",
+            "macro-unlock-current-thread!",
+            "##unlock-2-threads!",
+            "##unlock-3-threads!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "processor-toq",
+          "rank": 5,
+          "acquireTokens": [
+            "macro-lock-processor!",
+            "macro-lock-current-processor!",
+            "macro-lock-toq!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-processor!",
+            "macro-unlock-current-processor!",
+            "macro-unlock-toq!",
+            "##thread-schedule-with-acquired-processor!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "vm",
+          "rank": 6,
+          "acquireTokens": [
+            "macro-lock-current-vm!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-current-vm!"
+          ],
+          "noBlock": true
+        }
+      ],
+      "$sealed": [
+        "locks",
+        "blockingTokens"
+      ]
+    },
+    {
+      "name": "p7b-smp-time-and-queues-lock-order-dag",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-time-and-queues.scm"
+      ],
+      "kind": "lockOrderDag",
+      "scopeResetTokens": [
+        "(define-prim (",
+        "(define ("
+      ],
+      "blockingTokens": [
+        "##wait-for-io!"
+      ],
+      "locks": [
+        {
+          "name": "btq-condvar-mutex",
+          "rank": 3,
+          "acquireTokens": [
+            "macro-lock-btq!",
+            "macro-lock-condvar!",
+            "macro-lock-mutex!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-btq!",
+            "macro-unlock-condvar!",
+            "macro-unlock-mutex!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "processor-toq",
+          "rank": 5,
+          "acquireTokens": [
+            "macro-lock-processor!",
+            "macro-lock-current-processor!",
+            "macro-lock-toq!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-processor!",
+            "macro-unlock-current-processor!",
+            "macro-unlock-toq!"
+          ],
+          "noBlock": true
+        },
+        {
+          "name": "vm",
+          "rank": 6,
+          "acquireTokens": [
+            "macro-lock-current-vm!"
+          ],
+          "releaseTokens": [
+            "macro-unlock-current-vm!"
+          ],
+          "noBlock": true
+        }
+      ],
+      "$sealed": [
+        "locks",
+        "blockingTokens"
+      ]
+    },
+    {
+      "name": "p7c-multi-thread-locks-total-address-ordered",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-time-and-queues.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##lock-2-threads!",
+      "endMarker": "(define-prim (##unlock-3-threads!",
+      "$appendOnly": [
+        "requiredTokens"
+      ],
+      "requiredTokens": [
+        "##object-before?",
+        "ordered-locking",
+        "##lock-3-threads!"
+      ]
+    },
+    {
+      "name": "p10a-with-mutex-defers-thread-interrupts",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm",
+        "lib/_thread/nonsmp-mutex-and-condvar.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##with-mutex mutex thunk)",
+      "endMarker": "(define-prim (##make-mutex",
+      "$appendOnly": [
+        "requiredTokens"
+      ],
+      "requiredTokens": [
+        "macro-thread-intr-defer",
+        "macro-thread-intr-defer-set!",
+        "##thread-drain-interrupts!"
+      ]
+    },
+    {
+      "name": "p10b-interrupt-delivery-respects-intr-defer",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-thread-creation.scm",
+        "lib/_thread/smp-btq-and-toq.scm",
+        "lib/_thread/nonsmp-time-and-scheduler.scm"
+      ],
+      "kind": "requireAllTokens",
+      "$appendOnly": [
+        "requiredTokens"
+      ],
+      "requiredTokens": [
+        "macro-thread-intr-defer"
+      ]
+    }
+  ]
+}

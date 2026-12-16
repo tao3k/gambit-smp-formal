@@ -1,0 +1,40 @@
+{
+  "name": "cbmc-stack-watermark-and-stride-pso",
+  "extends": [
+    "paper-stack-watermark-promotion",
+    "paper-high-survival-stride-and-phantom-pacing",
+    "gambit-cbmc-pso"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major",
+    "adaptive-heap-scaling"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/stack_watermark_promotion.qnt",
+  "main": "stack_watermark_promotion",
+  "cbmcHarness": "stack_watermark_and_stride_pso",
+  "cbmcFlags": "--unwind 32",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-stack-watermark-stride-pso-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 22
+    },
+    {
+      "name": "refute-mut-cbmc-skip-return-break-satb-shade",
+      "predicate": "not(invSatbReturnBarrierSound)",
+      "mode": "reach",
+      "step": "stepMutSkipReturnBreakSatbShade",
+      "maxSteps": 14
+    }
+  ]
+}

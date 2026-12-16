@@ -20,17 +20,20 @@ mature-heap reserve while keeping Scheme mutator reads *100% unbarriered*:
    ISMM '04/'13): Sub-linear nursery/headroom elasticity, zero socket-L3
    queries, collapse-aware contraction, and anti-livelock =max_heap= progress.
 
-* Immix Mature Section Layout & Line-Hole Recycling
+* Immix Mature Section Layout & Full-Section 8-Hole Recycling
 
-Each mature =___msection= (65536 words) is overlaid with fixed-stride metadata:
+Each mature =___msection= is a 1 MiB self-aligned block (=___MSECTION_SIZE =
+128000= payload words, 100% utilized with =gc_full_span = 1= and =1x= mature
+occupancy accounting—eliminating the =2x= semispace reserve tax):
 
 | Geometry Unit | Size | Purpose & Invariant |
 |---|---|---|
-| *Generational Card* | 64 words | 1024 cards/section; =section_card_starts[c]= records exact first-object header offset in card =c= so mid-section card scanning never lands inside an object payload |
-| *Immix Line* | 128 words (= 2 cards) | Minimum mark/coalesce granularity; line occupancy tracks live vs free lines without per-object free lists |
-| *Dead Filler Object* | Contiguous =WHITE= span | Phase =R-C= overwrites contiguous dead objects in-place with a valid leaf =___sU8VECTOR= header while keeping =section_card_starts= valid for subsequent Minor GCs |
-| *Recyclable Major Hole* | =[major_hole_start, major_hole_end)= | Largest contiguous 64-word-aligned dead hole (>= 512 words) per live mature section |
-| *Dual-Bloom / Single-Source SATB Filter* | Lock-free bitset per mature section | Fast-path bloom + exact mature mark bitmap verified under PSO (=dual_bloom_satb_young_scan_card_pso.c=, =single_source_mature_bloom_satb_pso.c=, 14/14 mutants killed) |
+| *Generational Byte Card* | 64 words | 2000 active cards/section (=card_bytes[2048]= inline); =section_card_starts[c]= records exact first-object header offset in card =c= so mid-section card scanning never lands inside an object payload |
+| *Full-Section Mark Bitmap* | 16000 bytes | Covers all 128000 payload words inside the 1 MiB block (=1044608 <= 1048576 B=); concurrent SATB explicitly traces =___sFRAME= =link+1= links alongside =gcmap= slots |
+| *Dead Filler Object* | Contiguous =WHITE= span | NO-STW =___GC_MAJOR_CONCURRENT_SWEEP= overwrites contiguous dead objects in-place with valid leaf =___sU8VECTOR= headers while keeping =section_card_starts= valid for subsequent Minor GCs |
+| *Multi-Hole Immix Recycling* | Up to =___GC_IMMIX_MAX_HOLES = 8= holes | Card-aligned dead runs (>= 512 words) plus unused virgin tails are recycled directly by Minor GC before allocating fresh mature sections; during =MARKING= only post-snapshot allocated-BLACK holes are eligible |
+| *Synchronous Full Immix GC* | =___GC_MODE_FULL_IMMIX = 4= | Explicit =(##gc)=, tight =max_heap=, or VM resize reclaims dead mature sections, weak tables, wills, and stills in-place without requiring a 2x copy reserve |
+| *Closed-Loop High-Survival Stride* | =high_survival_streak_= in =[0..4]= | Sustained >=50% promotion ramps widen young nursery stride up to 2x mature (capped at 256 sections and =max_heap=) for =O(log L)= heap builds, snapping immediately back to MemBalancer =O(sqrt)= cap on the first <50% survival cycle (White ISMM '13) |
 
 ** Hole-Bump Promotion Protocol (=gc_is_dest = 3=)
 - During =major_phase_ == ___GC_MAJOR_IDLE=, Minor GC promotes young survivors
@@ -46,19 +49,19 @@ Each mature =___msection= (65536 words) is overlaid with fixed-stride metadata:
   evacuation strictly at an explicit STW cut, preserving unbarriered reads
   during all concurrent mutator execution.
 
-* Concurrent SATB Lifecycle & 4-Barrier Parallel Remark/Sweep
+* Concurrent SATB Lifecycle & NO-STW Concurrent Sweep
 
 #+begin_src mermaid
 stateDiagram-v2
-    [*] --> MAJOR_IDLE: Mutators & O(Y) Minor GCs (Immix Hole Promotion)
-    MAJOR_IDLE --> INITIAL_MARK: Mature growth >= 1.5x trigger (Piggybacked on Minor STW)
+    [*] --> MAJOR_IDLE: Mutators, Zero-STW Local Nursery & O(Y) Minor GCs
+    MAJOR_IDLE --> INITIAL_MARK: Mature growth >= trigger OR Allocation/Phantom Pacing >= 4x Total Mature
     INITIAL_MARK --> CONCURRENT_MARK: Arm satb_active_=1, snapshot roots, release mutators
-    CONCURRENT_MARK --> CONCURRENT_MARK: Mutator 32K slices + Idle-core 32K slices + 128-entry local mark bufs
-    CONCURRENT_MARK --> STW_REMARK_RA: Global & local mark stacks drained
-    STW_REMARK_RA --> STW_REMARK_RB: R-A Parallel SATB/local flush + single-word inflight quiescence
-    STW_REMARK_RB --> STW_SWEEP_RC: R-B Overflow recovery, mature wills, atomic weak-table clear, disarm SATB
-    STW_SWEEP_RC --> STW_FINAL_RD: R-C Parallel i%W dead coalescing, Immix hole discovery & mature ___STILL sweep
-    STW_FINAL_RD --> MAJOR_IDLE: R-D O(M) unlink 100%-dead sections, adaptive pacing & heap contraction
+    CONCURRENT_MARK --> CONCURRENT_MARK: Mutator & Idle-Core Cooperative Mark Slices (___gc_idle_cooperative_step)
+    CONCURRENT_MARK --> STW_REMARK: Global & local mark stacks drained
+    STW_REMARK --> CONCURRENT_SWEEP: R-A Flush; R-B ___GC_SEC_HAS_WEAK Weak/Will Clear, Snapshot Sweep List, Parallel Still Sweep, Release Mutators!
+    CONCURRENT_SWEEP --> CONCURRENT_SWEEP: Lock-Free Atomic major_sweep_cursor_ Coalescing + 8-Hole Discovery (Mutator + Idle-Core Slices)
+    CONCURRENT_SWEEP --> SWEEP_FINALIZE: P0 Exclusively Transitions Before Entry BARRIER (Lockstep)
+    SWEEP_FINALIZE --> MAJOR_IDLE: R-D O(M) Unlink 100%-Dead Sections, Update Trigger & Contract
 #+end_src
 
 ** Phase-by-Phase Protocol & Memory-Ordering Contracts
@@ -150,13 +153,16 @@ external-memory pacing:
 | *H11* | Incremental stack watermark fails to rewind on deep-frame mutation or multi-shot =call/cc= reinstatement -> minor GC misses young stack root | =gc_amplification_refinement.qnt= (=mutant6StackMutationBelowWatermarkMissesRootTest=) | =stack_watermark_sound_after_mutate= (=ModernGcAmplificationRefinement.lean=) | =modern_gc_amplification_pso.c= |
 | *H12* | Off-heap immutable RefC binary skips immutability tag check or release-acquire fence at =oldCount == 1= -> UAF against live readers | =gc_pacing_refc_and_lbo.qnt= | =refc_zero_implies_unique_last_drop=, =immutable_tag_required_for_offheap_share= (=GcPacingRefcAndPackedLocks.lean=) | =amp4_refc_and_pacing_pso.c= |
 | *H13* | Concurrent major mark pacing ignores phantom external-memory bytes or drops atomic work-counter increment -> native RSS OOM | =gc_pacing_refc_and_lbo.qnt= | =pacing_rate_guarantees_mark_completion_before_limit=, =phantom_bytes_included_prevents_hidden_rss_overflow= (=GcPacingRefcAndPackedLocks.lean=) | =amp4_refc_and_pacing_pso.c= |
+| *H14* | Opportunistic evacuation subtracts full section span instead of swept live words -> =occupied_words_mature_movable_= collapses to 0, killing SATB pacing and triggering 250x GC storms; unbounded evac causes STW spikes | =dir_b_evac_weak_rehash_and_local_cont.qnt= (=stepMutEvacSubtractFullMatureWords=) | =deferred_live_words_sound= (=ImmixEvacuationAndSlab.lean=) | =dir_b_quiescence_weak_evac_pso.c= |
+| *H15* | Split non-atomic =major_mark_stack_len_= / =major_inflight_work_= check causes PSO/ABA premature quiescence; stale =satb_seen_epoch_= across STW drops live white objects | =dir_b_evac_weak_rehash_and_local_cont.qnt= (=stepMutSplitQuiescenceAba=, =stepMutSatbNegMemoStaleEpoch=), =major_remark_chez_quiescence_smp.qnt= | =MajorRemarkChezQuiescenceRefinement.lean= | =dir_b_quiescence_weak_evac_pso.c= |
+| *H16* | Weak-table =LIST_END=0= conflation or unbarriered =___gc_hash_table_ref= in-situ rehash severs weak chain / drops young refs; local nursery skips =___sCONTINUATION= =body[0]= or scans un-=gcmap='d =___sFRAME= slots; =___set_data_rc= omits escape/SATB | =dir_b_evac_weak_rehash_and_local_cont.qnt= (=stepMutWeakZeroSentinelConflation=, =stepMutGchtRefRehashNoBarrier=, =stepMutLocalNurseryDropContFrame=, =stepMutLocalNurseryRawFrameScan=, =stepMutSetDataRcNoEscapeNoSatb=) | =WeakTableOverflowAndSerialLaws.lean= | =dir_b_quiescence_weak_evac_pso.c= |
 
 * Formal Verification Mapping
 
 | Domain | Mathematical Model & Discharged Obligations |
 |---|---|
-| [[file:../../modern-design/concurrent-major/README.org][concurrent-major]] | SATB snapshot & handshake laws (=ConcurrentMajorSatbAndHandshake.lean=), 3 backward-search refutations (=ConcurrentMajorBackwardRefutation.lean=), 5 Quint SMP specs, 3 CBMC PSO harnesses including Dual-Bloom SATB (14/14 mutants killed) |
-| [[file:../../modern-design/lxr-immix/README.org][lxr-immix]] | Immix line/hole recycling & opportunistic STW evacuation (=ImmixEvacuationAndSlab.lean=), alias-preserving slot relocation (=RelocationSlots.lean=), 4 Quint specs, 1 CBMC PSO harness |
+| [[file:../../modern-design/concurrent-major/README.org][concurrent-major]] | SATB snapshot & handshake laws (=ConcurrentMajorSatbAndHandshake.lean=), single-word atomic quiescence & epoch-keyed SATB seen dedup (=dir_b_quiescence_weak_evac_pso.c=, =major_remark_chez_quiescence_smp.qnt=), 3 backward-search refutations (=ConcurrentMajorBackwardRefutation.lean=), 5 Quint SMP specs, 4 CBMC PSO harnesses |
+| [[file:../../modern-design/lxr-immix/README.org][lxr-immix]] | Immix line/hole recycling & bounded incremental STW evacuation (=gc_role= 2 -> 5, cap 8 sections/Minor, exact =major_snapshot_words= accounting in =dir_b_evac_weak_rehash_and_local_cont.qnt=, =ImmixEvacuationAndSlab.lean=), alias-preserving slot relocation (=RelocationSlots.lean=), 5 Quint specs, 2 CBMC PSO harnesses |
 | [[file:../../modern-design/adaptive-heap-scaling/README.org][adaptive-heap-scaling]] | MemBalancer =isqrt= headroom & safepoint bounds (=AdaptiveHeapScalingAndSafepoints.lean=), 4 Quint specs (livelock guard & high-order adversarial), 2 CBMC PSO harnesses |
 | [[file:../../modern-design/gc-pacing-and-refc/README.org][gc-pacing-and-refc]] | GC pacing debt & packed refcount locks (=GcPacingRefcAndPackedLocks.lean=), 2 Quint specs, =amp4_refc_and_pacing_pso.c= |
 | [[file:../../modern-design/weak-admission-and-coverage/README.org][weak-admission-and-coverage]] | Weak table admission, overflow serials & multi-chunk clearing before sweep (=WeakAdmissionCoverageLaws.lean=, =WeakTableOverflowAndSerialLaws.lean=, =weak_table_multichunk_clear_pso.c=) |

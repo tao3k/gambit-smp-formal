@@ -1,0 +1,73 @@
+{
+  "name": "paper-stack-watermark-promotion",
+  "extends": [
+    "paper-stack-watermark-promotion",
+    "gambit-scheme-smp"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/stack_watermark_promotion.qnt",
+  "main": "stack_watermark_promotion",
+  "scmTest": "15-misc/smp_gc_stack_watermark.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_sync.h.in",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
+    "${self.gambitRoot}/lib/_kernel/handlers.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-stack-watermark-promotion-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-overwrite-cold-before-mark-done",
+      "predicate": "not(invCallccAliasNeverCorrupted)",
+      "mode": "reach",
+      "step": "stepMutOverwriteColdBeforeMarkDone",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-skip-return-break-satb-shade",
+      "predicate": "not(invSatbReturnBarrierSound)",
+      "mode": "reach",
+      "step": "stepMutSkipReturnBreakSatbShade",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-skip-cold-watermark-promotion",
+      "predicate": "not(invBoundedHotStackScan)",
+      "mode": "reach",
+      "step": "stepMutSkipColdWatermarkPromotion",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-drop-young-slot-on-watermark-cut",
+      "predicate": "not(invNoDanglingYoungInPromotedFrames)",
+      "mode": "reach",
+      "step": "stepMutDropYoungSlotOnWatermarkCut",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-publish-incomplete-frame-chunk-race",
+      "predicate": "not(invNoIncompleteFrameChunkPublishRace)",
+      "mode": "reach",
+      "step": "stepMutPublishIncompleteFrameChunkRace",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-satb-skip-frame-link-slot",
+      "predicate": "not(invSatbTracesFrameChainLink)",
+      "mode": "reach",
+      "step": "stepMutSatbSkipFrameLinkSlot",
+      "maxSteps": 12
+    }
+  ]
+}

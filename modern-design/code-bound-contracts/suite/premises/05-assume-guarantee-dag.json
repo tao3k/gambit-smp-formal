@@ -1,0 +1,187 @@
+{
+  "premiseRules": [
+    {
+      "name": "p12-cross-layer-assume-guarantee-dag",
+      "domain": "contract-closure",
+      "roots": [
+        "../../../verification/gambit-smp-formal/modern-design"
+      ],
+      "suffixes": [
+        ".qnt",
+        ".c"
+      ],
+      "excludeSubstrings": [
+        "/replay/",
+        "/conc/"
+      ],
+      "tier": "blocking",
+      "kind": "assumeGuaranteeClosure",
+      "prosePatterns": [
+        "source premise",
+        "assumed externally",
+        "TODO: verify",
+        "FIXME: verify"
+      ],
+      "nodes": [
+        {
+          "id": "conc-substrate",
+          "rank": 1,
+          "assumes": [
+            "p0-code-binding-concurrency-substrate",
+            "p0-code-binding-asymmetric-gc-handshake",
+            "p0-code-binding-concurrent-tables-and-queues",
+            "p5-no-shadow-attack-replay-in-gambit-tests",
+            "p6a-opaque-atomic-box-no-dot-raw-escape",
+            "p6b-opaque-atomic-box-no-arrow-raw-escape"
+          ],
+          "guarantees": [
+            "opaque-explicit-order-atomics",
+            "stateless-futex-parker"
+          ]
+        },
+        {
+          "id": "io-reactor",
+          "rank": 2,
+          "assumes": [
+            "opaque-explicit-order-atomics",
+            "p0-code-binding-io-reactor",
+            "p1-no-raw-close-in-io-and-files",
+            "p1b-no-raw-dup2-in-io-and-files",
+            "p3-kqueue-fd-recycle-custody",
+            "p3-epoll-fd-recycle-custody",
+            "p8-c-reactor-no-blocking-under-fd-lock",
+            "p9c-device-borrow-guards-foreign-subtype",
+            "p10c-device-select-guards-null-borrow",
+            "p11-all-device-borrow-callsites-check-null"
+          ],
+          "guarantees": [
+            "evented-reactor-fd-custody",
+            "null-safe-device-borrow"
+          ]
+        },
+        {
+          "id": "vm-registry-resize",
+          "rank": 3,
+          "assumes": [
+            "opaque-explicit-order-atomics",
+            "evented-reactor-fd-custody",
+            "p0-code-binding-vm-registry-and-resize-transaction",
+            "p4a-closed-smp-global-mutation-registry",
+            "p4b-vm-registry-unified-on-conc-prologue",
+            "p9a-vm-shrink-transfers-mem-ownership",
+            "p9b-mem-transfer-migrates-all-pstate-lists"
+          ],
+          "guarantees": [
+            "lockfree-vm-registry",
+            "shrink-preserves-live-still-rc-wills"
+          ]
+        },
+        {
+          "id": "sched-worksteal-parker",
+          "rank": 4,
+          "assumes": [
+            "opaque-explicit-order-atomics",
+            "stateless-futex-parker",
+            "lockfree-vm-registry",
+            "p0-code-binding-heterogeneous-parker-and-affinity",
+            "p0-code-binding-work-stealing",
+            "p4c-no-legacy-64-core-runq-mask",
+            "p4d-no-legacy-runq-nonempty-hi",
+            "p7a-smp-scheduler-lock-order-dag",
+            "p7b-smp-time-and-queues-lock-order-dag",
+            "p7c-multi-thread-locks-total-address-ordered"
+          ],
+          "guarantees": [
+            "acyclic-scheduler-locks",
+            "bitmap-worksteal-futex-parker"
+          ]
+        },
+        {
+          "id": "scheme-runtime-mutex-closure",
+          "rank": 5,
+          "assumes": [
+            "acyclic-scheduler-locks",
+            "p10a-with-mutex-defers-thread-interrupts",
+            "p10b-interrupt-delivery-respects-intr-defer"
+          ],
+          "guarantees": [
+            "interrupt-safe-internal-mutexes"
+          ]
+        },
+        {
+          "id": "io-capability-closure",
+          "rank": 6,
+          "assumes": [
+            "null-safe-device-borrow",
+            "shrink-preserves-live-still-rc-wills",
+            "interrupt-safe-internal-mutexes",
+            "p2a-no-direct-port-rtimeout-read",
+            "p2b-no-direct-port-wtimeout-read",
+            "p2c-no-direct-port-rtimeout-thunk-read",
+            "p2d-no-direct-port-wtimeout-thunk-read",
+            "p2e-closed-wait-for-io-allowlist",
+            "p2f-canonical-port-wait-macros-defined"
+          ],
+          "guarantees": [
+            "direction-a-cross-layer-closure"
+          ]
+        },
+        {
+          "id": "memory-gc-generational-closure",
+          "rank": 7,
+          "assumes": [
+            "opaque-explicit-order-atomics",
+            "shrink-preserves-live-still-rc-wills",
+            "p13a-gc-write-barrier-wired-into-gvm-mutations",
+            "p13b-gc-shrink-and-radix-metadata-present",
+            "p13c-gc-minor-escalates-to-full-before-overflow",
+            "p13d-gc-aligned-byte-card-and-inline-still-barrier",
+            "p13e-gc-zero-stw-local-nursery-escape-guard"
+          ],
+          "guarantees": [
+            "generational-write-barrier-and-minor-gc-closure"
+          ]
+        },
+        {
+          "id": "memory-gc-concurrent-immix-closure",
+          "rank": 8,
+          "assumes": [
+            "generational-write-barrier-and-minor-gc-closure",
+            "p14a-gc-immix-holes-and-sublinear-cap",
+            "p14a2-gc-resize-wires-sublinear-nursery-cap",
+            "p14b-gc-concurrent-satb-weak-read-barrier",
+            "p14b2-gc-weak-read-barrier-inline-defined",
+            "p14c-gc-remark-weak-clear-before-sweep",
+            "p14d-gc-native-scope-gate-and-rc-publication",
+            "p14e-gc-satb-flush-marks-self",
+            "p14f-gc-vm-resize-satb-custody",
+            "p14g-gc-immix-tail-hole-reexposed",
+            "p14g2-gc-immix-seal-preserves-tail-hole",
+            "p14h-gc-major-allocation-paced-anti-starvation",
+            "p14i-gc-membalancer-min-heap-explicit",
+            "p14j-gc-full-section-immix-and-multi-hole",
+            "p14k-gc-concurrent-major-sweep-and-idle-coop",
+            "p14l-gc-two-phase-stack-watermark-and-satb-return-barrier",
+            "p14m-gc-captured-cont-deferred-chunk-publish",
+            "p14n-gc-satb-traces-frame-chain-link",
+            "p14o-gc-high-survival-stride-and-foreign-phantom-pacing",
+            "p14p-gc-local-nursery-cont-and-frame-exact",
+            "p14q-gc-weak-table-cas-enqueue-distinct-sentinel",
+            "p14r-gc-bounded-incremental-evac-and-exact-accounting",
+            "p14s-gc-hash-table-ref-ps-barriered-rehash",
+            "p14t-gc-single-word-atomic-mark-quiescence",
+            "p14u-gc-set-data-rc-escape-and-satb",
+            "p14v-gc-satb-seen-epoch-dedup-and-neg-memo",
+            "p14w-gc-full-immix-tight-max-heap-guard",
+            "p14x-gc-escalate-full-syncs-fp-and-full-null-guard",
+            "p14y-gc-idle-coop-checks-atomic-stack-and-scanned",
+            "p14z-gc-hash-table-rehash-ps-satb-read-shade"
+          ],
+          "guarantees": [
+            "non-moving-immix-and-concurrent-satb-closure"
+          ]
+        }
+      ]
+    }
+  ]
+}

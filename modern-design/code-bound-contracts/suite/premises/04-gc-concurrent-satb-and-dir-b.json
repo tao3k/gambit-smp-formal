@@ -1,0 +1,257 @@
+{
+  "premiseRules": [
+    {
+      "name": "p14b-gc-concurrent-satb-weak-read-barrier",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/gvm_operations_sync.h.in"
+      ],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "___WILLTESTATOR",
+        "___GCHASHTABLEREF",
+        "___GCHASHTABLEFIELDREF"
+      ]
+    },
+    {
+      "name": "p14b2-gc-weak-read-barrier-inline-defined",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/runtime_mem_setup_exports.h.in"
+      ],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "satb_active_"
+      ]
+    },
+    {
+      "name": "p14d-gc-native-scope-gate-and-rc-publication",
+      "domain": "ffi-roots-and-oldgen-reclaim",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/native-scope-gate.inc"
+      ],
+      "requiredTokens": [
+        "gc_native_scope_gate_acquire",
+        "gc_native_scope_gate_release",
+        "gc_native_scope_gate_close",
+        "gc_native_scope_gate_advance",
+        "rc_freeze_publication"
+      ]
+    },
+    {
+      "name": "p14e-gc-satb-flush-marks-self",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "___HIDDEN void major_flush_satb_buf",
+      "endMarker": "major_flush_local_mark_buf (___ps);",
+      "requiredTokens": [
+        "major_mark_obj",
+        "satb_buf_"
+      ]
+    },
+    {
+      "name": "p14f-gc-vm-resize-satb-custody",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "startMarker": "void ___transfer_mem_pstate_on_shrink",
+      "endMarker": "void ___cleanup_mem_pstate",
+      "requiredTokens": [
+        "major_flush_satb_buf",
+        "major_flush_local_mark_buf",
+        "satb_overflow_",
+        "gc_still_hints_"
+      ]
+    },
+    {
+      "name": "p14c-gc-remark-weak-clear-before-sweep",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "startMarker": "major_remark_phase_b_coord",
+      "endMarker": "/* Non-moving Immix sweep",
+      "requiredTokens": [
+        "major_stw_drain_mark_stack",
+        "major_clear_weak_table_body",
+        "satb_active_ = 0"
+      ]
+    },
+    {
+      "name": "p14h-gc-major-allocation-paced-anti-starvation",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "startMarker": "___HIDDEN void major_gc_piggyback_at_minor_end",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "requiredTokens": [
+        "minor_young_words_since_major_",
+        "occupied_words_mature_movable_",
+        "occupied_words_still_",
+        "major_initial_mark_begin"
+      ]
+    },
+    {
+      "name": "p14k-gc-concurrent-major-sweep-and-idle-coop",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MAJOR_CONCURRENT_SWEEP",
+        "major_sweep_cursor_",
+        "major_sweep_step",
+        "___gc_idle_cooperative_step",
+        "___GC_SEC_HAS_WEAK"
+      ]
+    },
+    {
+      "name": "p14n-gc-satb-traces-frame-chain-link",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "case ___sFRAME:",
+      "endMarker": "case ___sPROCEDURE:",
+      "requiredTokens": [
+        "&___FP_STK(fp, link + 1)",
+        "major_scan_slot"
+      ]
+    },
+    {
+      "name": "p14q-gc-weak-table-cas-enqueue-distinct-sentinel",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/weak-table-sweep.inc"
+      ],
+      "requiredTokens": [
+        "___GCHASHTABLE_LIST_END",
+        "enqueue_reached_gc_hash_table",
+        "___WORD_CAS_ACQUIRE"
+      ]
+    },
+    {
+      "name": "p14s-gc-hash-table-ref-ps-barriered-rehash",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/gvm_operations_sync.h.in",
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "requiredTokens": [
+        "___gc_hash_table_ref_ps",
+        "gc_hash_table_rehash_barriered_ps",
+        "___gc_satb_barrier_range",
+        "___gc_write_barrier_range"
+      ]
+    },
+    {
+      "name": "p14t-gc-single-word-atomic-mark-quiescence",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/local-nursery.inc"
+      ],
+      "requiredTokens": [
+        "major_mark_quiescence_",
+        "major_mark_stack_pop_batch_ex",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_mark_quiescence_)"
+      ]
+    },
+    {
+      "name": "p14v-gc-satb-seen-epoch-dedup-and-neg-memo",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "requiredTokens": [
+        "___GC_SATB_SEEN_SIZE",
+        "satb_seen_",
+        "satb_seen_epoch_"
+      ]
+    },
+    {
+      "name": "p14y-gc-idle-coop-checks-atomic-stack-and-scanned",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "requiredTokens": [
+        "major_mark_stack_len_atomic_",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_mark_stack_len_atomic_)"
+      ]
+    },
+    {
+      "name": "p14z-gc-hash-table-rehash-ps-satb-read-shade",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "startMarker": "___EXP_FUNC(___SCMOBJ,___gc_hash_table_rehash_ps)",
+      "endMarker": "return ht_dst;",
+      "requiredTokens": [
+        "satb_active_",
+        "___gc_satb_barrier_val"
+      ]
+    },
+    {
+      "name": "gc-nonexec-wills-two-pass-remark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "major_initial_mark_seed_static_dirty_parallel",
+      "endMarker": "major_initial_mark_begin",
+      "requiredTokens": [
+        "executable_wills_"
+      ],
+      "forbiddenTokens": [
+        "___ps->mem.nonexecutable_wills_"
+      ]
+    },
+    {
+      "name": "gc-remark-wills-classify-before-mark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "startMarker": "/* Two-pass mature will processing",
+      "endMarker": "major_stw_drain_mark_stack",
+      "requiredTokens": [
+        "major_obj_is_dead",
+        "ps->mem.nonexecutable_wills_",
+        "ps->mem.executable_wills_",
+        "major_mark_obj"
+      ]
+    }
+  ]
+}
