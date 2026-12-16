@@ -235,6 +235,35 @@ roots = [
   "FiberIoBatchWakeAndSelFastRefinement",
   "FiberIoSelectEdgeDekkerRefinement",
   "FiberIoUdpUnixLifecycleRefinement",
+  "FiberIoPreparkBatchPaddedProof",
+  "FiberIoNowaitRselTcp4Proof",
+  "FiberIoUnifiedShardBufProof",
+  "FiberPackedIoStateDeepIdleProof",
+  "FiberPerFdLockSingleConnectProof",
+  "FiberShardDriverLivenessHandoffProof",
+  "FiberSingleFiberBidir2FdProof",
+  "FiberMultiShardExactHandoffProof",
+  "FiberLockfreeScheduledIoProof",
+  "FiberInlineParkHarvestMicropollProof",
+  "FiberLazyWriteOneshotConnectWselProof",
+  "FiberSchedFastparkIoHarvestProof",
+  "FiberDriverJumpSibling2FdProof",
+  "FiberConnectVerifySemIoWakeProof",
+  "FiberKqmaskPrecheckInlineIoProof",
+  "FiberInlineWriteDnsDriverGatingProof",
+  "FiberIoSelectPoolSwapProof",
+  "FiberSingleEntryIoInboxSovereigntyProof",
+  "FiberElasticIoConcurrencySoftcapProof",
+  "FiberScheduledIoReadinessCacheProof",
+  "FiberIoDriverBitsFanoutSurplusProof",
+  "FiberByteCreditReadinessProof",
+  "FiberReadinessExactUdpBidirProof",
+  "FiberShardCoverStreamCreditProof",
+  "FiberLosslessCoverTokenForceDriverProof",
+  "FiberEarlySpawnWakeAcquireAbortCoverBufFusionProof",
+  "FiberWaitWakeTimerCoverStreamFdBufFusionProof",
+  "FiberTargetedShardWakeInboxDekkerStreamFdUdpFusionProof",
+  "FiberUnifiedReactorTimerSpscProof",
 ]
 
 [[lean_lib]]
@@ -305,6 +334,9 @@ roots = [
   "FiberInbandTimerCh4SelectProof",
   "FiberChannelWaiterBitRefinement",
   "FiberOneshotAndMutexWaitbitRefinement",
+  "FiberLfBroadcastFlocalPctxProof",
+  "FiberWatchDekkerUnboundedLdaddPoolProof",
+  "FiberRatelimitSpinbarTtasProof",
 ]
 
 [[lean_lib]]
@@ -324,6 +356,11 @@ roots = [
   "FiberFanoutBatchWakeAdaptiveStealProof",
   "FiberLockfreeSelectStealFanoutProof",
   "FiberStealBeforeIoPollCascadeWakeProof",
+  "FiberDispatchPoolSwapProof",
+  "FiberDriverJumpYieldStealProof",
+  "FiberStarvationFreeYieldInboxTimerProof",
+  "FiberZeroLeakUniformBulkProof",
+  "FiberBulkRebalanceProof",
 ]
 
 [[lean_lib]]
@@ -400,6 +437,13 @@ roots = [
   "FiberGreenRuntimeJoinBpHysteresisProof",
   "FiberNurseryFkPoolChannelLifoWindowProof",
   "FiberUnifiedNurseryFkMacroHandoffProof",
+  "FiberFastCleanupDekkerSemProof",
+  "FiberTaskLatchTimerProof",
+  "FiberTimerHysteresisPromiseCtokProof",
+  "FiberCallerCarrier0RtProof",
+  "FiberZeroThreadTimerBpProof",
+  "FiberTimerMinTickGateProof",
+  "FiberIntrusiveTimerTailParkProof",
 ]
 
 [[lean_lib]]
@@ -439,6 +483,18 @@ roots = [
   "ParkerBitmapBackwardRefutation",
   "FiberParkerInflightWakeCoalescingProof",
   "FiberR7rsSelectWaitParkerWakeProof",
+  "FiberHeteroDualTierParkerStealProof",
+  "FiberAffinityInboxDirectedParkerProof",
+  "FiberActiveAffinityInlineInboxSemProof",
+  "FiberPcoreProtectedAffinityEcoreYieldProof",
+  "FiberSpinAwareDispatch4ShardCoverageProof",
+  "FiberPreReattachLease4TierSpillProof",
+  "FiberAffinityTimerInlineScanProof",
+  "FiberPreblockRepollInboxFairnessProof",
+  "FiberWakeCascadeBulkSpreadProof",
+  "FiberClusterIoPollerProof",
+  "FiberElasticClusterIoProof",
+  "FiberDualRegimeEcoreOffloadProof",
 ]
 
 [[lean_lib]]

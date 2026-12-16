@@ -49,6 +49,9 @@ FILE_FLAGS: Dict[str, List[str]] = {
     ],
     "fiber_bulk_coop_high_fanout_pso.c": ["--mm", "pso", "--unwind", "16"],
     "fiber_high_fanout_inbox_wake_pso.c": ["--mm", "pso", "--unwind", "16"],
+    "fiber_packed_iostate_deepidle_pso.c": ["--mm", "pso", "--unwind", "10"],
+    "fiber_perfd_lock_single_connect_pso.c": ["--mm", "pso", "--unwind", "10"],
+    "fiber_zero_leak_uniform_bulk_pso.c": ["--mm", "pso", "--unwind", "20"],
     "generational_nursery_cbmc.c": [
         "--signed-overflow-check", "--pointer-check", "--bounds-check",
         "--pointer-overflow-check", "--unwinding-assertions", "--unwind", "20",

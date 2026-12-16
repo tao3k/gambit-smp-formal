@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_heterogeneous_parker_and_affinity= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (6 modules, 40 theorems) · Quint (19 specs) · CBMC PSO (7 harnesses, 94 asserts, 50 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (18 modules, 176 theorems) · Quint (19 specs) · CBMC PSO (15 harnesses, 209 asserts, 64 negative mutant toggles)
 - *Production Sources*: =lib/os_thread.c=, =lib/_os_thread/cpu-topology.inc=, =lib/_os_thread/affinity-pstate.inc=, =lib/_os_thread/thread-lifecycle.inc=, =lib/_os_thread/module-lifecycle.inc=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_setup/interrupts-and-sync.inc=
 - *Tracked Entry Symbols*: =##wait-idle-if-unchanged!=, =##vm-enqueue-epoch-sum=, =___get_cpu_info=, =___thread_affinity_set=, =unlink_retiring_processor_deq=
 
@@ -33,25 +33,39 @@ sequenceDiagram
 
 ** State Space & Algebraic Structures
 
+- *=DispatchState=* (=FiberActiveAffinityInlineInboxSemProof.lean=): =(curLifo : Option Nat, inboxTotal : Nat, dqTotal : Nat)=
+- *=InboxState=* (=FiberAffinityInboxDirectedParkerProof.lean=): =(slots : Int, adds : Int, subs : Int, count : Int, hSlots : slots >= 0, hAdds : adds >= 0, … (+1))=
+- *=WakeState=* (=FiberAffinityTimerInlineScanProof.lean=): =(parked : Bool, ioSleeping : Bool)=
+- *=PollerConfig=* (=FiberClusterIoPollerProof.lean=): =(nw : Nat, pc : Nat, halfP : Nat, ns : Nat, h_pc_pos : 0 < pc, h_half_pos : 0 < halfP, … (+3))=
+- *=BatchDispatch=* (=FiberClusterIoPollerProof.lean=): =(nev : Nat, routed : Nat, localQueued : Nat, h_cons : routed + localQueued = nev)=
+- *=BulkState=* (=FiberDualRegimeEcoreOffloadProof.lean=): =(bulkFlag : Nat → Bool, bulkCount : Nat, domain : List Nat, nodup : domain.Nodup, support : ∀ fd, bulkFlag fd = true → fd ∈ domain)=
 - *=ParkState=* (=FiberParkerInflightWakeCoalescingProof.lean=): =(waiters : Nat, waking : Nat)=
+- *=ShardLease=* (=FiberPreReattachLease4TierSpillProof.lean=): =(driverLocked : Nat, driverSleeping : Nat, inFfiReattach : Bool)=
 - *=B3State=* (=ParkerBitmapBackwardRefutation.lean=): =(runq : Nat, pinned : Nat, epoch : Nat, snapEpoch : Nat, idleLinked : Bool, idleCount : Nat, … (+4))=
 - *=UnifiedB3State=* (=ParkerBitmapBackwardRefutation.lean=): =(runqWord1 : Bool, bitmapWord1 : Bool, parkerEpoch : Fin 3, p1Prepared : Bool, p1Parked : Bool, p1SnapEpoch : Fin 3, … (+2))=
+- *=InlinePopOutcome=* (=FiberActiveAffinityInlineInboxSemProof.lean=): =directSwap / slowHandoff / emptyRollback=
+- *=RouteDest=* (=FiberAffinityInboxDirectedParkerProof.lean=): =localDirect / ownerInbox / dqFallback=
+- *=WakeAction=* (=FiberDualRegimeEcoreOffloadProof.lean=): =none=
+- *=OffloadOutcome=* (=FiberDualRegimeEcoreOffloadProof.lean=): =routedToP / fallbackSelf=
+- *=InboxStealOutcome=* (=FiberDualRegimeEcoreOffloadProof.lean=): =abstainActiveP / wakeParkedP / fallbackSteal=
+- *=PcoreState=* (=FiberDualRegimeEcoreOffloadProof.lean=): =running=
+- *=WakeDecision=* (=FiberElasticClusterIoProof.lean=): =none / wakeP / wakeE=
+- *=RouteChoice=* (=FiberPreReattachLease4TierSpillProof.lean=): =toOwnerIdle / toOwnerAwakeEmpty / toIdlePSpill / toOwnerSaturated / keepLocal=
+- *=AcquireOutcome=* (=FiberPreblockRepollInboxFairnessProof.lean=): =harvested / aborted / sleeping=
 - *=DispatchTarget=* (=FiberR7rsSelectWaitParkerWakeProof.lean=): =fastHit / waitCh4 / fallbackOps / pollLoop=
-- *=SelState=* (=FiberR7rsSelectWaitParkerWakeProof.lean=): =init / parked / claimed / aborted=
-- *=DekkerOrder=* (=FiberR7rsSelectWaitParkerWakeProof.lean=): =producerBeforeReceiverProbe / receiverRegBeforeProducerLoad=
-- *=SchedPolicyKey=* (=HeterogeneousSchedulingLaws.lean=): =permitCap=
-- *=B3Act=* (=ParkerBitmapBackwardRefutation.lean=): =enqueueUnpinned / enqueuePinned / localDequeueUnpinned / lazyClearMask / parkerSnap / parkerLink / parkerSleepSafe / shrinkUnlinkSafe / … (+4)=
-- *=UnifiedB3Act=* (=ParkerBitmapBackwardRefutation.lean=): =enqueueProc64 / p1ParkPrepare / p1ParkCommitSafe / raiseSyncSafe / badCommitSkipEpoch / badSyncForgetNotify=
+- (+7 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=dekker_parker_interleaving.qnt=): =(work_published, park_intent, parker_pc, prod_pc, wake_signal, lost_wakeup, t1_searching, t2_searching, searching_cnt)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=ParkerBitmapBackwardRefutation.lean=): =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, =b3_pinned_steal_mutant_refuted=, =unifiedB3Predecessors_sound=, =unified_b3_hardened_no_bad_state=, =unified_b3_drop_sync_notify_refuted=, (+1 more) (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=EpochParkerAndAffinityArch.lean=* (6 theorems): =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, =mach_affinity_tag_nonzero=, =win32_mask_shift_no_ub=.
-- *=FiberParkerInflightWakeCoalescingProof.lean=* (5 theorems): =pack_unpack_roundtrip=, =lifecycle_preserves_valid=, =wakeOne_coalesces_inflight=, =wake_preserves_valid_and_bounds=, =dekker_no_lost_wakeup=.
-- *=FiberR7rsSelectWaitParkerWakeProof.lean=* (9 theorems): =r7rs_macro_dispatch_eq_internal=, =r7rs_blocking_select_uses_wait_ch4=, =r7rs_closed_or_unbuf_delegates_to_poll_loop=, =spin_zero_when_local_work_or_single=, =spin_preserved_when_remote_only=, =at_most_once_resume=, (+3 more).
-- *=HeteroStragglerParkerTxfastRefinement.lean=* (4 theorems): =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion=.
-- *=HeterogeneousSchedulingLaws.lean=* (7 theorems): =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, =uniform_qos_no_stw_priority_inversion=, =steal_then_spill_resource_budget_exact=, (+1 more).
+- *=FiberActiveAffinityInlineInboxSemProof.lean=* (10 theorems): =p69_active_cap_prevents_hol_pileup=, =p69_parked_accepts_full_burst=, =p69_never_routes_ecore=, =p69_home_first_swap_conserves_tasks=, =p69_dekker_active_zero_os_wake=, =p69_dekker_no_lost_wakeup=, (+4 more).
+- *=FiberAffinityInboxDirectedParkerProof.lean=* (10 theorems): =pushSlot_preserves=, =finishAdd_preserves=, =popSlot_preserves=, =finishSub_preserves=, =settled_nonempty_visible=, =wakeWorker_single_claim=, (+4 more).
+- *=FiberAffinityTimerInlineScanProof.lean=* (15 theorems): =affinity_never_routes_ecore=, =affinity_never_routes_self=, =affinity_never_routes_nonempty=, =affinity_blocks_spurious_io_wake=, =affinity_preserves_inbox_cap=, =affinity_wake_clears_parked=, (+9 more).
+- *=FiberClusterIoPollerProof.lean=* (12 theorems): =target_shard_selected_exact=, =default_shard_in_bounds=, =poller_zero_local_reenters_kevent=, =bulk_always_widens_to_full_pcores=, =high_batch_widens_to_full_pcores=, =micro_rpc_stays_in_half_cluster=, (+6 more).
+- *=FiberDualRegimeEcoreOffloadProof.lean=* (14 theorems): =countTrue_congr=, =countTrue_set_false_to_true=, =countTrue_set_true_to_false=, =countTrue_all_false=, =promoteBulk_preserves_inv=, =disarmBulk_preserves_inv=, (+8 more).
+- (+11 additional Lean modules proving 100 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -60,8 +74,20 @@ sequenceDiagram
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/EpochParkerAndAffinityArch.lean][=EpochParkerAndAffinityArch.lean=]] | — | *6*: =epoch_bump_always_changes_sum=, =epoch_burst_changes_sum=, =clamp_cpu_count_pos=, =safe_affinity_cpu_id_in_bounds=, (+2 more) |
+| [[file:lean/FiberActiveAffinityInlineInboxSemProof.lean][=FiberActiveAffinityInlineInboxSemProof.lean=]] | =DispatchState=, =InlinePopOutcome= | *10*: =p69_active_cap_prevents_hol_pileup=, =p69_parked_accepts_full_burst=, =p69_never_routes_ecore=, =p69_home_first_swap_conserves_tasks=, (+6 more) |
+| [[file:lean/FiberAffinityInboxDirectedParkerProof.lean][=FiberAffinityInboxDirectedParkerProof.lean=]] | =InboxState=, =RouteDest= | *10*: =pushSlot_preserves=, =finishAdd_preserves=, =popSlot_preserves=, =finishSub_preserves=, (+6 more) |
+| [[file:lean/FiberAffinityTimerInlineScanProof.lean][=FiberAffinityTimerInlineScanProof.lean=]] | =WakeState= | *15*: =affinity_never_routes_ecore=, =affinity_never_routes_self=, =affinity_never_routes_nonempty=, =affinity_blocks_spurious_io_wake=, (+11 more) |
+| [[file:lean/FiberClusterIoPollerProof.lean][=FiberClusterIoPollerProof.lean=]] | =PollerConfig=, =BatchDispatch= | *12*: =target_shard_selected_exact=, =default_shard_in_bounds=, =poller_zero_local_reenters_kevent=, =bulk_always_widens_to_full_pcores=, (+8 more) |
+| [[file:lean/FiberDualRegimeEcoreOffloadProof.lean][=FiberDualRegimeEcoreOffloadProof.lean=]] | =BulkState=, =WakeAction=, =OffloadOutcome=, =InboxStealOutcome=, (+1 more) | *14*: =countTrue_congr=, =countTrue_set_false_to_true=, =countTrue_set_true_to_false=, =countTrue_all_false=, (+10 more) |
+| [[file:lean/FiberElasticClusterIoProof.lean][=FiberElasticClusterIoProof.lean=]] | =WakeDecision= | *11*: =non_io_never_abstains=, =non_io_wakes_ecore_when_p_busy=, =live_io_small_backlog_caps_at_cluster0=, =live_io_underfilled_cluster0_wakes_p=, (+7 more) |
+| [[file:lean/FiberHeteroDualTierParkerStealProof.lean][=FiberHeteroDualTierParkerStealProof.lean=]] | — | *9*: =pcore_first_zero_ecore_wake=, =saturated_pcores_overflow_to_ecores=, =tierWakeK_preserves_bound=, =tierLeave_preserves_bound=, (+5 more) |
 | [[file:lean/FiberParkerInflightWakeCoalescingProof.lean][=FiberParkerInflightWakeCoalescingProof.lean=]] | =ParkState= | *5*: =pack_unpack_roundtrip=, =lifecycle_preserves_valid=, =wakeOne_coalesces_inflight=, =wake_preserves_valid_and_bounds=, (+1 more) |
+| [[file:lean/FiberPcoreProtectedAffinityEcoreYieldProof.lean][=FiberPcoreProtectedAffinityEcoreYieldProof.lean=]] | — | *10*: =p70_full_fleet_work_conservation=, =p70_promotion_always_targets_pcore=, =p70_promotion_ignores_pcore_owned=, =p70_kq_lazy_write_after_oneshot_connect=, (+6 more) |
+| [[file:lean/FiberPreReattachLease4TierSpillProof.lean][=FiberPreReattachLease4TierSpillProof.lean=]] | =ShardLease=, =RouteChoice= | *13*: =worker_evs_disjoint=, =pre_reattach_releases_lease=, =tier1_idle_owner_priority=, =tier2_awake_empty_owner_preserves_affinity=, (+9 more) |
+| [[file:lean/FiberPreblockRepollInboxFairnessProof.lean][=FiberPreblockRepollInboxFairnessProof.lean=]] | =AcquireOutcome= | *13*: =ecore_zero_spin=, =pcore_bounded_rounds=, =repollRounds_bounds=, =inbox_triggers_early_abort=, (+9 more) |
 | [[file:lean/FiberR7rsSelectWaitParkerWakeProof.lean][=FiberR7rsSelectWaitParkerWakeProof.lean=]] | =DispatchTarget=, =SelState=, =DekkerOrder= | *9*: =r7rs_macro_dispatch_eq_internal=, =r7rs_blocking_select_uses_wait_ch4=, =r7rs_closed_or_unbuf_delegates_to_poll_loop=, =spin_zero_when_local_work_or_single=, (+5 more) |
+| [[file:lean/FiberSpinAwareDispatch4ShardCoverageProof.lean][=FiberSpinAwareDispatch4ShardCoverageProof.lean=]] | — | *10*: =p71_uncovered_shard_wakes_when_idle_and_no_inflight=, =p71_covered_shard_never_spurious_wakes=, =p71_inflight_wake_suppresses_thundering_herd=, =p71_tier1_home_under_cap_preserves_affinity=, (+6 more) |
+| [[file:lean/FiberWakeCascadeBulkSpreadProof.lean][=FiberWakeCascadeBulkSpreadProof.lean=]] | =RouteTarget=, =IdleState= | *9*: =wake_n_covers_stalled_km=, =wake_n_never_overwakes=, =batch_steal_own_surplus_positive=, =bulk_spread_strictly_wakes_idle_p=, (+5 more) |
 | [[file:lean/HeteroStragglerParkerTxfastRefinement.lean][=HeteroStragglerParkerTxfastRefinement.lean=]] | — | *4*: =dekker_parker_no_lost_wakeup=, =unconditional_steal_cascade_work_conserving=, =straggler_lifo_spill_conserves_tasks=, =symmetric_txfast_rxfast_mutual_exclusion= |
 | [[file:lean/HeterogeneousSchedulingLaws.lean][=HeterogeneousSchedulingLaws.lean=]] | =SchedPolicyKey= | *7*: =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =straggler_lifo_spill_conserves_tasks=, (+3 more) |
 | [[file:lean/ParkerBitmapBackwardRefutation.lean][=ParkerBitmapBackwardRefutation.lean=]] | =B3State=, =UnifiedB3State=, =B3Act=, =UnifiedB3Act= | *9*: =b3_hardened_no_bad_state=, =b3_skip_epoch_mutant_refuted=, =b3_shrink_drift_mutant_refuted=, =b3_mask_mutant_refuted=, (+5 more) =[BackwardSearch]= |
@@ -95,10 +121,18 @@ sequenceDiagram
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
 | [[file:cbmc/epoch_parker_worksteal_pso.c][=epoch_parker_worksteal_pso.c=]] | 2 threads, 4 PSO fences, 1 atomic blocks | 4 | =MUTANT_CLEAR_MASK_WHILE_NONEMPTY=, =MUTANT_DROP_ENQUEUE_TO_EPOCH_RELEASE=, =MUTANT_DROP_PARKER_DEKKER_FENCE=, =MUTANT_SHRINK_FORGOT_IDLE_DEC=, =MUTANT_SKIP_EPOCH_RECHECK= |
+| [[file:cbmc/fiber_active_affinity_inline_inbox_sem_pso.c][=fiber_active_affinity_inline_inbox_sem_pso.c=]] | 2 threads, 2 PSO fences | 20 | — |
+| [[file:cbmc/fiber_affinity_inbox_directed_parker_pso.c][=fiber_affinity_inbox_directed_parker_pso.c=]] | 3 threads, 2 PSO fences, 11 atomic blocks | 17 | — |
 | [[file:cbmc/fiber_affinity_timer_inline_scan_pso.c][=fiber_affinity_timer_inline_scan_pso.c=]] | 3 threads, 1 PSO fences | 13 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+3 more) |
 | [[file:cbmc/fiber_dual_regime_ecore_offload_pso.c][=fiber_dual_regime_ecore_offload_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 21 | =MUTANT_BULK_DISARM_UNDERFLOW=, =MUTANT_BULK_NO_C1_OVERRIDE=, =MUTANT_DEKKER_RELAXED_PSO=, =MUTANT_ECORE_DROP_ON_FULL_INBOX=, =MUTANT_ECORE_INBOX_NO_DEADLOCK_FALLBACK=, (+2 more) |
+| [[file:cbmc/fiber_elastic_cluster_io_wakeup_pso.c][=fiber_elastic_cluster_io_wakeup_pso.c=]] | 2 threads | 12 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/fiber_hetero_dual_tier_parker_steal_pso.c][=fiber_hetero_dual_tier_parker_steal_pso.c=]] | 2 threads, 2 PSO fences, 1 atomic blocks | 12 | — |
 | [[file:cbmc/fiber_parker_inflight_wake_coalescing_pso.c][=fiber_parker_inflight_wake_coalescing_pso.c=]] | sequential/bounds | 22 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+2 more) |
+| [[file:cbmc/fiber_pcore_protected_affinity_ecore_yield_pso.c][=fiber_pcore_protected_affinity_ecore_yield_pso.c=]] | 2 threads, 2 PSO fences | 12 | — |
+| [[file:cbmc/fiber_poller_cover_ecore_pso.c][=fiber_poller_cover_ecore_pso.c=]] | 2 threads, 4 atomic blocks | 18 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+3 more) |
 | [[file:cbmc/fiber_preblock_repoll_inbox_fairness_pso.c][=fiber_preblock_repoll_inbox_fairness_pso.c=]] | sequential/bounds | 17 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+3 more) |
+| [[file:cbmc/fiber_prereattach_lease_4tier_spill_pso.c][=fiber_prereattach_lease_4tier_spill_pso.c=]] | 3 threads, 2 PSO fences, 2 atomic blocks | 14 | — |
+| [[file:cbmc/fiber_spin_aware_dispatch_4shard_coverage_pso.c][=fiber_spin_aware_dispatch_4shard_coverage_pso.c=]] | 2 threads, 2 PSO fences | 10 | — |
 | [[file:cbmc/fiber_wake_cascade_deep_idle_pso.c][=fiber_wake_cascade_deep_idle_pso.c=]] | 2 threads, 3 PSO fences | 7 | =MUTANT_CHECK_VICTIM_ONLY=, =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_NO_POP_WAKE=, =MUTANT_PREMATURE_DEEP_IDLE=, =MUTANT_RELAX_INBOX_FENCE=, (+3 more) |
 | [[file:cbmc/hetero_straggler_parker_txfast_pso.c][=hetero_straggler_parker_txfast_pso.c=]] | 3 threads, 2 PSO fences, 1 atomic blocks | 10 | =INJECT_BUG_CANCEL_CAS_ABA=, =INJECT_BUG_CASCADE_VICTIM_ONLY=, =INJECT_BUG_PARKER_NO_DEKKER_FENCE=, =INJECT_BUG_SLOW_RECV_BYPASSES_NONEMPTY_RING=, =INJECT_BUG_SPILL_DROPS_LIFO=, (+2 more) |
 

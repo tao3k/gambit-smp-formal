@@ -38,7 +38,16 @@
     "modern-design/work-stealing/cbmc/bulk_rebalance_pso.c",
     "modern-design/work-stealing/lean/FiberFanoutBatchWakeAdaptiveStealProof.lean",
     "modern-design/work-stealing/lean/FiberLockfreeSelectStealFanoutProof.lean",
-    "modern-design/work-stealing/lean/FiberStealBeforeIoPollCascadeWakeProof.lean"
+    "modern-design/work-stealing/lean/FiberStealBeforeIoPollCascadeWakeProof.lean",
+    "modern-design/work-stealing/lean/FiberDispatchPoolSwapProof.lean",
+    "modern-design/work-stealing/lean/FiberDriverJumpYieldStealProof.lean",
+    "modern-design/work-stealing/lean/FiberStarvationFreeYieldInboxTimerProof.lean",
+    "modern-design/work-stealing/lean/FiberZeroLeakUniformBulkProof.lean",
+    "modern-design/work-stealing/lean/FiberBulkRebalanceProof.lean",
+    "modern-design/work-stealing/cbmc/fiber_dispatch_pool_swap_pso.c",
+    "modern-design/work-stealing/cbmc/fiber_driver_jump_yield_steal_pso.c",
+    "modern-design/work-stealing/cbmc/fiber_starvation_free_yield_inbox_timer_pso.c",
+    "modern-design/work-stealing/cbmc/fiber_zero_leak_uniform_bulk_pso.c"
   ],
   "scan_files": [
     "lib/_thread/smp-time-and-queues.scm",

@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_work_stealing_core_btq= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (13 modules, 70 theorems) · Quint (16 specs) · CBMC PSO (7 harnesses, 58 asserts, 35 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (18 modules, 121 theorems) · Quint (16 specs) · CBMC PSO (11 harnesses, 115 asserts, 40 negative mutant toggles)
 - *Production Sources*: =lib/_thread/smp-time-and-queues.scm=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_thread/smp-thread-execution.scm=, =include/_gambit/activity_log.h.in=, =include/_gambit/vm_state.h.in=, =include/_gambit/processor_state.h.in=
 - *Tracked Entry Symbols*: =##thread-schedule-with-acquired-processor-retry!=, =##thread-priority-successor=, =runq_nonempty_bits_=, =runq_bit_active_=, =macro-processor-steal-cursor-advance!=
 
@@ -28,34 +28,40 @@ flowchart LR
 
 ** State Space & Algebraic Structures
 
+- *=Topology=* (=FiberBulkRebalanceProof.lean=): =(c0Cap : Nat, c1Cap : Nat, eCap : Nat, h_c0 : 0 < c0Cap)=
+- *=SysState=* (=FiberBulkRebalanceProof.lean=): =(actC0 : Nat, actC1 : Nat, freeC0 : Nat, freeC1 : Nat, rrCursor : Nat, ecoreWoken : Nat, … (+1))=
 - *=SchedState=* (=FiberCascadeWakeupAndCarrierTlsRefinement.lean=): =(searching : Nat, waking : Nat, sleepers : Nat, peerQueued : Nat, globalQueued : Nat)=
 - *=CarrierTlsState=* (=FiberCascadeWakeupAndCarrierTlsRefinement.lean=): =(tls : Fin W → Option Nat, globalMutexAcquires : Nat)=
 - *=WorkerQueues=* (=FiberDirectSwitchLifoRefinement.lean=): =(lifoCount : Nat, dequeCount : Nat, hlifo : lifoCount ≤ 1)=
 - *=Carrier=* (=FiberDirectSwitchLifoRefinement.lean=): =(wid : Fin W, schedK : Fin W, hown : schedK = wid)=
 - *=FiberContext=* (=FiberDirectSwitchLifoRefinement.lean=): =(fiberId : Nat, tcState : Nat)=
-- *=ParkerState=* (=FiberFanoutBatchWakeAdaptiveStealProof.lean=): =(waiters : Nat, waking : Nat)=
-- *=SelectSystem=* (=FiberLockfreeSelectStealFanoutProof.lean=): =(tailPos0 : Nat, closed0 : Bool, rxWait0 : Bool, selRxf0 : Bool, tailPos1 : Nat, closed1 : Bool, … (+6))=
-- *=CascadeState=* (=FiberStealBeforeIoPollCascadeWakeProof.lean=): =(dqLen : Nat, waiters : Nat, waking : Nat)=
-- *=SendDekkerState=* (=FusedParkDirectDqRefinement.lean=): =(slotFreed : Bool, txWaiterSet : Bool, consSawTxw : Bool, senderSawFree : Bool, h_sc : slotFreed = true → txWaiterSet = true →)=
-- *=FkSlot=* (=FusedYieldSpawnRecycleRefinement.lean=): =(rawK : Nat, tc : Nat, val : Nat)=
-- (+5 additional Lean state structures across local modules)
+- *=BatchOut=* (=FiberDispatchPoolSwapProof.lean=): =(directOut : Nat, ctxLifo : Nat, dqLen : Nat)=
+- *=PoolState=* (=FiberDispatchPoolSwapProof.lean=): =(rxfSlot : Nat, poolHead : Nat, poolTail : Nat, poolLen : Nat)=
+- *=DriverOut=* (=FiberDriverJumpYieldStealProof.lean=): =(jumped : Bool, lifoPresent : Bool, dqPushed : Nat, lifoWrites : Nat, wokeIo : Bool)=
+- (+13 additional Lean state structures across local modules)
+- *=Cluster=* (=FiberBulkRebalanceProof.lean=): =c0 / c1=
+- *=BlueStep=* (=FiberBulkRebalanceProof.lean=): =bulkWake / slowSurplusPOnly=
+- *=BlueReachable=* (=FiberBulkRebalanceProof.lean=): =refl / step=
+- *=RedStepOwnPinning=* (=FiberBulkRebalanceProof.lean=): =wakeC0=
+- *=RedReachOwnPinning=* (=FiberBulkRebalanceProof.lean=): =refl / step=
+- *=RedStepSlowSurplusEcore=* (=FiberBulkRebalanceProof.lean=): =leakEcore=
 - *=IdleAction=* (=FiberCascadeWakeupAndCarrierTlsRefinement.lean=): =cpuPause / dekkerPark=
+- *=SwapOutcome=* (=FiberDispatchPoolSwapProof.lean=): =okJump / okRollback / cancelRecovered / cancelClaimed=
+- *=RecvVal=* (=FiberDispatchPoolSwapProof.lean=): =userNonPair / userPair / chEmpty / chClosedEmpty / chRetry / chWakeTx / chWakeRx=
 - *=EntryState=* (=FiberLockfreeSelectStealFanoutProof.lean=): =registering / parked / claimed / earlySignal=
-- *=PollSource=* (=FiberStealBeforeIoPollCascadeWakeProof.lean=): =globalOrSteal / ioNowait / noneFound=
-- *=FutureStatus=* (=ParallelWorkStealingAndDeque.lean=): =pending / running / done=
-- *=WsAct=* (=WorkStealingBackwardRefutation.lean=): =ownerPushSafe / ownerPopSafe / thiefAcquireSearchSafe / thiefStealLastSafe / thiefReleaseSearchSafe / badOwnerPopNoCas / badOverwriteLiveSlot / badLeakSearchPermit=
+- (+8 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=core_btq_worksteal_arch.qnt=): =(pinnedQ, unpinnedQ, bitActive, runqMask, lockHolder, pinnedStolenFault, deadlockFault, stolenCount)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=WorkStealingBackwardRefutation.lean=): =wsPredecessors_sound=, =ws_hardened_no_bad_state=, =ws_owner_pop_no_cas_refuted=, =ws_overwrite_slot_refuted=, =ws_leak_permit_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
 - *=CoreBtqWorkStealingArch.lean=* (10 theorems): =victim_id_never_self=, =add_mod_eq_cancel=, =victim_id_injective_on_pass=, =bitmap_word_bit_injective=, =bitmap_word_in_bounds=, =bitmap_bit_in_bounds=, (+4 more).
+- *=FiberBulkRebalanceProof.lean=* (12 theorems): =blue_pfree_target_valid=, =pickBulkDecision_implies_free=, =blue_step_preserves_wellformed=, =blue_c0_heavy_reduces_imbalance=, =blue_c1_heavy_reduces_imbalance=, =blue_balanced_stays_within_one=, (+6 more).
 - *=FiberCascadeWakeupAndCarrierTlsRefinement.lean=* (4 theorems): =steal_cascade_preserves_work_conservation=, =global_pop_cascade_preserves_work_conservation=, =carrier_tls_strict_owner_isolation=, =bounded_spin_reaches_dekker_park=.
 - *=FiberDirectSwitchLifoRefinement.lean=* (7 theorems): =pushLifo_conserves_tasks=, =popLifo_decrements_by_one=, =lifo_streak_bounded=, =non_lifo_resets_streak=, =dynamic_schedk_matches_executing_carrier=, =tc_state_roundtrip_across_migration=, (+1 more).
-- *=FiberFanoutBatchWakeAdaptiveStealProof.lean=* (6 theorems): =wake_n_preserves_waking_bound=, =small_inner_nursery_never_batch_wakes=, =outer_12lane_fanout_wakes_all_peers=, =adaptive_steal_no_hoarding_small=, =adaptive_steal_batch_bounds=, =adaptive_steal_preserves_batching_large=.
-- *=FiberLockfreeSelectStealFanoutProof.lean=* (6 theorems): =initSelect_inv=, =commitPark_preserves=, =sendCh0_preserves=, =wakeSelCh0_preserves=, =clearRxWait0Dekker_preserves=, =fanoutWakeCount_sound=.
-- *=FiberStealBeforeIoPollCascadeWakeProof.lean=* (7 theorems): =woken_thief_zero_kevent=, =empty_queues_reach_iopoll=, =harvest_small_batch_at_most_one=, =harvest_wake_fanout_bounded=, =cascade_wake_no_stranded_work=, =driver_wake_formula_equiv=, (+1 more).
-- (+6 additional Lean modules proving 25 theorems; see table below.)
+- *=FiberDispatchPoolSwapProof.lean=* (7 theorems): =dispatch_batch_conserves_tasks=, =dispatch_direct_out_disjoint=, =steal_wake_no_spurious_empty=, =pool_swap_preserves_ownership_and_len=, =nursery_barrier_elision_sound=, =recv_nonpair_bypass_exact=, (+1 more).
+- *=FiberDriverJumpYieldStealProof.lean=* (5 theorems): =driver_dispatch_conserves_tasks_and_respects_guards=, =yield_pool_swap_no_alias_and_exact_len=, =value_identity_barrier_elision_sound=, =steal_dual_loop_equiv=, =sem_fast1_exact_and_conserves=.
+- (+11 additional Lean modules proving 71 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -64,11 +70,16 @@ flowchart LR
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/CoreBtqWorkStealingArch.lean][=CoreBtqWorkStealingArch.lean=]] | — | *10*: =victim_id_never_self=, =add_mod_eq_cancel=, =victim_id_injective_on_pass=, =bitmap_word_bit_injective=, (+6 more) |
+| [[file:lean/FiberBulkRebalanceProof.lean][=FiberBulkRebalanceProof.lean=]] | =Topology=, =SysState=, =Cluster=, =BlueStep=, (+4 more) | *12*: =blue_pfree_target_valid=, =pickBulkDecision_implies_free=, =blue_step_preserves_wellformed=, =blue_c0_heavy_reduces_imbalance=, (+8 more) |
 | [[file:lean/FiberCascadeWakeupAndCarrierTlsRefinement.lean][=FiberCascadeWakeupAndCarrierTlsRefinement.lean=]] | =SchedState=, =CarrierTlsState=, =IdleAction= | *4*: =steal_cascade_preserves_work_conservation=, =global_pop_cascade_preserves_work_conservation=, =carrier_tls_strict_owner_isolation=, =bounded_spin_reaches_dekker_park= |
 | [[file:lean/FiberDirectSwitchLifoRefinement.lean][=FiberDirectSwitchLifoRefinement.lean=]] | =WorkerQueues=, =Carrier=, =FiberContext= | *7*: =pushLifo_conserves_tasks=, =popLifo_decrements_by_one=, =lifo_streak_bounded=, =non_lifo_resets_streak=, (+3 more) |
+| [[file:lean/FiberDispatchPoolSwapProof.lean][=FiberDispatchPoolSwapProof.lean=]] | =BatchOut=, =PoolState=, =SwapOutcome=, =RecvVal= | *7*: =dispatch_batch_conserves_tasks=, =dispatch_direct_out_disjoint=, =steal_wake_no_spurious_empty=, =pool_swap_preserves_ownership_and_len=, (+3 more) |
+| [[file:lean/FiberDriverJumpYieldStealProof.lean][=FiberDriverJumpYieldStealProof.lean=]] | =DriverOut=, =YieldPoolOut= | *5*: =driver_dispatch_conserves_tasks_and_respects_guards=, =yield_pool_swap_no_alias_and_exact_len=, =value_identity_barrier_elision_sound=, =steal_dual_loop_equiv=, (+1 more) |
 | [[file:lean/FiberFanoutBatchWakeAdaptiveStealProof.lean][=FiberFanoutBatchWakeAdaptiveStealProof.lean=]] | =ParkerState= | *6*: =wake_n_preserves_waking_bound=, =small_inner_nursery_never_batch_wakes=, =outer_12lane_fanout_wakes_all_peers=, =adaptive_steal_no_hoarding_small=, (+2 more) |
 | [[file:lean/FiberLockfreeSelectStealFanoutProof.lean][=FiberLockfreeSelectStealFanoutProof.lean=]] | =SelectSystem=, =EntryState= | *6*: =initSelect_inv=, =commitPark_preserves=, =sendCh0_preserves=, =wakeSelCh0_preserves=, (+2 more) |
+| [[file:lean/FiberStarvationFreeYieldInboxTimerProof.lean][=FiberStarvationFreeYieldInboxTimerProof.lean=]] | =PickSrc= | *13*: =yield_exits_16_when_timer_active=, =yield_exits_64_when_io_active=, =yield_exits_16_when_nursery_pending=, =yield_exits_16_when_caller0_done=, (+9 more) |
 | [[file:lean/FiberStealBeforeIoPollCascadeWakeProof.lean][=FiberStealBeforeIoPollCascadeWakeProof.lean=]] | =CascadeState=, =PollSource= | *7*: =woken_thief_zero_kevent=, =empty_queues_reach_iopoll=, =harvest_small_batch_at_most_one=, =harvest_wake_fanout_bounded=, (+3 more) |
+| [[file:lean/FiberZeroLeakUniformBulkProof.lean][=FiberZeroLeakUniformBulkProof.lean=]] | =SysState=, =InvAll=, =WorkerRole=, =BlueStep=, (+2 more) | *14*: =findFirstFrom_sound=, =findFirstFrom_none_implies_all_false=, =pickPfreeRR_sound=, =pickPfreeRR_complete=, (+10 more) |
 | [[file:lean/FusedParkDirectDqRefinement.lean][=FusedParkDirectDqRefinement.lean=]] | =SendDekkerState= | *4*: =lifo_bypass_preserves_sibling_fairness=, =direct_dq_switch_conserves_tasks=, =fused_park_send_dekker_sound=, =fused_handoff_val_barrier_safe= |
 | [[file:lean/FusedYieldSpawnRecycleRefinement.lean][=FusedYieldSpawnRecycleRefinement.lean=]] | =FkSlot=, =FinallyLatch= | *5*: =spawn_accounting_before_publish=, =yield_push_then_pop_valid=, =inline_fk_recycle_cap_bound=, =extract_before_recycle_preserves_payload=, (+1 more) |
 | [[file:lean/HeterogeneousWorkStealingRefinement.lean][=HeterogeneousWorkStealingRefinement.lean=]] | — | *4*: =max_searching_always_positive=, =max_searching_at_most_half=, =permit_acquire_release_exact=, =uniform_qos_no_stw_priority_inversion= |
@@ -104,8 +115,12 @@ flowchart LR
 |---|---|---|---|
 | [[file:cbmc/amp_chase_lev_and_radix_pso.c][=amp_chase_lev_and_radix_pso.c=]] | 10 threads, 3 PSO fences, 1 atomic blocks | 6 | =MUTANT_CHASE_LEV_DROP_PUSH_RELEASE=, =MUTANT_CHASE_LEV_DROP_STEAL_FENCE=, =MUTANT_CHASE_LEV_DROP_TAKE_FENCE=, =MUTANT_LOCAL_PROMOTE_UNMARKED_SATB=, =MUTANT_RADIX_DROP_PUBLISH_FENCE= |
 | [[file:cbmc/bulk_rebalance_pso.c][=bulk_rebalance_pso.c=]] | 2 threads, 1 atomic blocks | 15 | =RED_MUTANT=1=, =RED_MUTANT=2=, =RED_MUTANT=3=, =RED_MUTANT=4=, =RED_MUTANT=5= |
+| [[file:cbmc/fiber_dispatch_pool_swap_pso.c][=fiber_dispatch_pool_swap_pso.c=]] | 2 threads, 3 PSO fences, 2 atomic blocks | 12 | — |
+| [[file:cbmc/fiber_driver_jump_yield_steal_pso.c][=fiber_driver_jump_yield_steal_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 15 | — |
 | [[file:cbmc/fiber_fanout_batch_wake_and_adaptive_steal_pso.c][=fiber_fanout_batch_wake_and_adaptive_steal_pso.c=]] | sequential/bounds | 9 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+1 more) |
+| [[file:cbmc/fiber_starvation_free_yield_inbox_timer_pso.c][=fiber_starvation_free_yield_inbox_timer_pso.c=]] | sequential/bounds | 19 | — |
 | [[file:cbmc/fiber_steal_before_iopoll_and_cascade_wake_pso.c][=fiber_steal_before_iopoll_and_cascade_wake_pso.c=]] | sequential/bounds | 13 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+1 more) |
+| [[file:cbmc/fiber_zero_leak_uniform_bulk_pso.c][=fiber_zero_leak_uniform_bulk_pso.c=]] | 2 threads, 1 atomic blocks | 11 | =MUTANT_PARK_ALLOW_E_RPC=, =MUTANT_RR_BAD_SHIFT=, =MUTANT_RR_CTZ_ONLY=, =MUTANT_SPAWN_CLIFF_64=, =MUTANT_SURPLUS_WAKES_E= |
 | [[file:cbmc/heterogeneous_big_little_steal_pso.c][=heterogeneous_big_little_steal_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 5 | =INJECT_BUG_QOS_PRIORITY_INVERSION_ON_STW_BARRIER=, =INJECT_BUG_SEARCH_CAP_ZERO_DEADLOCK=, =INJECT_BUG_SEARCH_LEAK_PERMIT_ON_STEAL=, =INJECT_BUG_SEARCH_NO_CAS_CAP= |
 | [[file:cbmc/tokio_batch_steal_nursery_pso.c][=tokio_batch_steal_nursery_pso.c=]] | 3 threads, 2 PSO fences, 3 atomic blocks | 4 | =INJECT_BUG_NURSERY_FORGET_IDLE_FLUSH=, =INJECT_BUG_NURSERY_OVERFLUSH=, =INJECT_BUG_OWNER_POP_WITHOUT_CAS=, =INJECT_BUG_PUSH_NO_RELEASE_TAIL= |
 | [[file:cbmc/work_stealing_chase_lev_cbmc.c][=work_stealing_chase_lev_cbmc.c=]] | 10 threads, 3 PSO fences, 1 atomic blocks | 6 | =MUTANT_CHASE_LEV_DROP_PUSH_RELEASE=, =MUTANT_CHASE_LEV_DROP_STEAL_FENCE=, =MUTANT_CHASE_LEV_DROP_TAKE_FENCE=, =MUTANT_LOCAL_PROMOTE_UNMARKED_SATB=, =MUTANT_RADIX_DROP_PUBLISH_FENCE= |

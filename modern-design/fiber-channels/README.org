@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_channels_and_select= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (28 modules, 167 theorems) · Quint (38 specs) · CBMC PSO (11 harnesses, 86 asserts, 41 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (31 modules, 200 theorems) · Quint (38 specs) · CBMC PSO (14 harnesses, 109 asserts, 56 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/channel.scm=, =lib/gambit/fiber/channel-ring.scm=, =lib/gambit/fiber/channel-fast.scm=, =lib/gambit/fiber/broadcast.scm=, =lib/gambit/fiber/cancel.scm=
 - *Tracked Entry Symbols*: =channel=
 
@@ -37,7 +37,7 @@ flowchart LR
 - *=ChanState=* (=FiberChannelBackwardRefutation.lean=): =(ringCount : Nat, rxFastArmed : Bool, selectArmed : Bool, selectClaimed : Bool, fifoBypassed : Bool, abaRecycle : Bool, … (+1))=
 - *=DualSched=* (=FiberChannelsAndSyncPrimitives.lean=): =(spawnedA : Nat, completedA : Nat, spawnedB : Nat, completedB : Nat)=
 - *=WatchState=* (=FiberChannelsAndSyncPrimitives.lean=): =(ver : Nat, closed : Bool, seen : Nat, gotEof : Bool)=
-- (+29 additional Lean state structures across local modules)
+- (+32 additional Lean state structures across local modules)
 - *=DekkerOrder=* (=CarrierTcCacheAndFusedRecvRefinement.lean=): =recvStoreFirst / sendStoreFirst=
 - *=ChanAction=* (=ChannelRelaxedHintRefinement.lean=): =takeItem / parkWaiter=
 - *=Ch4State=* (=FiberCh4BroadcastZeroOfdProof.lean=): =arming / parked / claimed / aborted=
@@ -48,7 +48,7 @@ flowchart LR
 - *=RecvResult=* (=FiberChannelCloseAndCrossSchedWakeRefinement.lean=): =item / eof / park=
 - *=CasOrder=* (=FiberChannelWaiterBitRefinement.lean=): =receiverFirst / producerFirst=
 - *=SchedId=* (=FiberChannelsAndSyncPrimitives.lean=): =A / B=
-- (+23 additional Lean inductive action/relation algebras)
+- (+26 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=bounded_c_vyukov_and_safepoint_yield_smp.qnt=): =(rTail, rHead, seq0, buf0, prodRetries, consRetries, nextSendId, nextRecvExpected, totalReceived, gcRequested) (+4 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -60,7 +60,7 @@ flowchart LR
 - *=FiberCh4BroadcastZeroOfdProof.lean=* (14 theorems): =meta_pack_roundtrip=, =meta_set_armed_preserves_immutable=, =meta_clear_armed_preserves_immutable=, =meta_fresh_clone_zeroes_armed_preserves_dmask_flags=, =anti_aba_round_isolation=, =pre_publish_linearizability_ch4=, (+8 more).
 - *=FiberChannelCloseAndCrossSchedWakeRefinement.lean=* (4 theorems): =wake_always_targets_owning_scheduler=, =external_os_thread_never_uses_local_lifo=, =dekker_close_zero_lost_wakeups=, =closed_channel_drains_then_eof=.
 - *=FiberChannelWaiterBitRefinement.lean=* (5 theorems): =tail_bit_encoding_roundtrip=, =head_bit_encoding_roundtrip=, =single_word_cas_no_lost_rx_wake=, =single_word_cas_no_lost_tx_wake=, =clear_wait_bit_dekker_no_strand=.
-- (+21 additional Lean modules proving 124 theorems; see table below.)
+- (+24 additional Lean modules proving 157 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -78,8 +78,10 @@ flowchart LR
 | [[file:lean/FiberChannelsAndSyncPrimitives.lean][=FiberChannelsAndSyncPrimitives.lean=]] | =DualSched=, =WatchState=, =BroadcastState=, =RwState=, (+5 more) | *15*: =wakeFk_routes_foreign_to_owner_preserving_quiescence=, =dekker_seq_cst_no_lost_wakeup=, =unbuf_try_recv_linearizable_sees_parked_sender=, =nursery_closed_rejects_spawn_and_stays_cancelled=, (+11 more) |
 | [[file:lean/FiberDirectExchangeAndRateLimitRefinement.lean][=FiberDirectExchangeAndRateLimitRefinement.lean=]] | — | *5*: =spsc_frozen_inline_refill_preserves_bounds=, =wait_bit_zero_rules_out_reciprocal_waiter=, =fused_send_recv_token_conservation=, =inline_clear_tx_wait_dekker_safe=, (+1 more) |
 | [[file:lean/FiberInbandTimerCh4SelectProof.lean][=FiberInbandTimerCh4SelectProof.lean=]] | =State=, =Step=, =Reachable= | *3*: =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
+| [[file:lean/FiberLfBroadcastFlocalPctxProof.lean][=FiberLfBroadcastFlocalPctxProof.lean=]] | =TcState=, =BcReadOut=, =McRegime= | *8*: =broadcast_odd_never_equals_even=, =broadcast_even_seq_injective=, =broadcast_lag_conservation=, =bc_eof_iff_closed_and_drained=, (+4 more) |
 | [[file:lean/FiberOneshotAndMutexWaitbitRefinement.lean][=FiberOneshotAndMutexWaitbitRefinement.lean=]] | — | *5*: =oneshot_empty_cas_disjoint=, =oneshot_at_most_one_delivery=, =mutex_fast_unlock_implies_zero_waiters=, =mutex_handoff_preserves_waitbit_invariant=, (+1 more) |
 | [[file:lean/FiberOneshotSelectAndChannelTimeoutRefinement.lean][=FiberOneshotSelectAndChannelTimeoutRefinement.lean=]] | =OsSelectSystem=, =SendTimeoutSystem=, =OsState=, =SelState= | *4*: =os_select_send_is_cancel_safe=, =os_select_unregister_restores_empty=, =os_select_send_wakes_parked_once=, =send_timeout_never_stranded_on_close= |
+| [[file:lean/FiberRatelimitSpinbarTtasProof.lean][=FiberRatelimitSpinbarTtasProof.lean=]] | =BarrierState= | *11*: =bar_spin_arrive_conservation=, =bar_bail_to_park_preserves=, =bar_bail_gen_check_sound=, =bar_leader_reset_exact=, (+7 more) |
 | [[file:lean/FiberSelectMultiChannelRefinement.lean][=FiberSelectMultiChannelRefinement.lean=]] | =SelectEpoch=, =ClaimState= | *5*: =wake_ch0_preserves_wf=, =dual_channel_race_wakes_at_most_once=, =dekker_abort_blocks_stray_channel_wakes=, =unregister_all_restores_zero_waiters=, (+1 more) |
 | [[file:lean/FiberSelectWatchBroadcastCancelTokenRefinement.lean][=FiberSelectWatchBroadcastCancelTokenRefinement.lean=]] | =WatchSelectState=, =BroadcastSelectState=, =CancelTokSelectState=, =SelSt= | *8*: =wake_twice_from_parked_single_wake=, =wake_during_reg_prevents_park_wake=, =watch_cancel_safe_other_arm=, =watch_recv_advances_seen=, (+4 more) |
 | [[file:lean/FiberSpscChannelAndTickerRefinement.lean][=FiberSpscChannelAndTickerRefinement.lean=]] | — | *5*: =cached_head_lower_bound_safety=, =cached_tail_upper_bound_safety=, =spsc_batch_bounds_preserved=, =spsc_close_zero_inflight=, (+1 more) |
@@ -88,6 +90,7 @@ flowchart LR
 | [[file:lean/FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean][=FiberUnboundedRecvBatchPoolTimeoutCancelScopeRefinement.lean=]] | =PoolState=, =ScopeState=, =Est=, =TimerSt= | *12*: =claim_then_timeout_zero_extra_wake=, =timeout_then_claim_zero_extra_wake=, =early_wake_then_timeout_zero_wake=, =uch_batch_conservation=, (+8 more) |
 | [[file:lean/FiberWaitfreeSpscAndPoolRefinement.lean][=FiberWaitfreeSpscAndPoolRefinement.lean=]] | — | *5*: =ldadd_spsc_head_preserves_tx_wait_bit=, =ldadd_spsc_batch_preserves_tx_wait_bit=, =deferred_spawn_wake_zero_strand=, =fiber_pool_exact_job_conservation=, (+1 more) |
 | [[file:lean/FiberWaitfreeWatchBroadcastRefinement.lean][=FiberWaitfreeWatchBroadcastRefinement.lean=]] | — | *5*: =watch_snapshot_no_torn_read=, =watch_state_bit_encoding=, =broadcast_pow2_ring_no_aliasing=, =broadcast_len_bounded=, (+1 more) |
+| [[file:lean/FiberWatchDekkerUnboundedLdaddPoolProof.lean][=FiberWatchDekkerUnboundedLdaddPoolProof.lean=]] | =WatchWaiterState=, =EvalResult= | *14*: =watch_sel_register_preserves=, =watch_wait_park_preserves=, =watch_wait_unlink_preserves=, =watch_wake_all_preserves=, (+10 more) |
 | [[file:lean/FiberWatchSendIfModifiedAndJoinSetBatchRefinement.lean][=FiberWatchSendIfModifiedAndJoinSetBatchRefinement.lean=]] | =WatchCell=, =JsQueue=, =JsItem=, =DrainOutcome= | *6*: =watch_send_if_modified_unchanged_zero_wakes=, =watch_send_if_modified_changed_bumps_once=, =watch_send_replace_returns_old_and_publishes_new=, =js_spawn_batch_preserves_conservation=, (+2 more) |
 | [[file:lean/FiberWatchWaitforBroadcastBatchAndOnceTimeoutRefinement.lean][=FiberWatchWaitforBroadcastBatchAndOnceTimeoutRefinement.lean=]] | =WatchState=, =WatchRx=, =BroadcastState=, =BroadcastSub=, (+4 more) | *9*: =watch_waitfor_fast_match_no_lock=, =watch_waitfor_eof_only_when_closed_and_unmatched=, =watch_waitfor_zero_timeout_never_blocks=, =broadcast_batch_conservation=, (+5 more) |
 | [[file:lean/FusedRecvTxFastRefillAndGerbilTxParityRefinement.lean][=FusedRecvTxFastRefillAndGerbilTxParityRefinement.lean=]] | =ChannelState=, =GerbilTxState=, =WakePayload= | *5*: =fused_recv_txfast_refill_preserves_exact_message_conservation=, =fused_recv_txfast_race_falls_back_to_retry_without_loss_or_duplication=, =fused_recv_txfast_closed_channel_wakes_sender_with_retry=, =gerbil_transactional_prompt_mark_barrier_live_during_inner_after=, (+1 more) |
@@ -148,13 +151,16 @@ flowchart LR
 | [[file:cbmc/fiber_channels_dekker_cbmc.c][=fiber_channels_dekker_cbmc.c=]] | sequential/bounds | 8 | =MUTANT=1=, =MUTANT=2=, =MUTANT=4=, =MUTANT=5= |
 | [[file:cbmc/fiber_direct_exchange_and_ratelimit_pso.c][=fiber_direct_exchange_and_ratelimit_pso.c=]] | 9 threads, 4 PSO fences, 7 atomic blocks | 4 | =MUTANT_EXCHANGE_DROP_PAYLOAD=, =MUTANT_INLINE_CLEAR_NO_DEKKER=, =MUTANT_RL_OVER_GRANT=, =MUTANT_SPSC_WAKE_BEFORE_PUSH= |
 | [[file:cbmc/fiber_inband_timer_ch4_select_pso.c][=fiber_inband_timer_ch4_select_pso.c=]] | 5 threads, 2 PSO fences, 21 atomic blocks | 11 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/fiber_lf_broadcast_flocal_pctx_pso.c][=fiber_lf_broadcast_flocal_pctx_pso.c=]] | 3 threads, 3 PSO fences | 5 | =MUTANT=2=, =MUTANT=4=, =MUTANT=5=, =MUTANT=6= |
 | [[file:cbmc/fiber_lockfree_select_steal_fanout_pso.c][=fiber_lockfree_select_steal_fanout_pso.c=]] | sequential/bounds | 5 | =MUTANT=2= |
 | [[file:cbmc/fiber_r7rs_select_wait_and_parker_wake_pso.c][=fiber_r7rs_select_wait_and_parker_wake_pso.c=]] | sequential/bounds | 17 | =MUTANT=1=, =MUTANT=2=, =MUTANT=4=, =MUTANT=5=, =MUTANT=7= |
+| [[file:cbmc/fiber_ratelimit_spinbar_ttas_pso.c][=fiber_ratelimit_spinbar_ttas_pso.c=]] | 3 threads, 2 PSO fences, 1 atomic blocks | 9 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=5=, =MUTANT=6=, (+2 more) |
 | [[file:cbmc/fiber_spsc_channel_and_ticker_pso.c][=fiber_spsc_channel_and_ticker_pso.c=]] | 7 threads, 4 PSO fences, 3 atomic blocks | 4 | =MUTANT_MPMC_DROP_SEQ_RELEASE=, =MUTANT_SPSC_DROP_RELEASE=, =MUTANT_SPSC_STALE_CACHED_HEAD_OVERWRITE=, =MUTANT_TICKER_UNBOUNDED_ACCUM= |
 | [[file:cbmc/fiber_unbounded_channel_and_timed_await_pso.c][=fiber_unbounded_channel_and_timed_await_pso.c=]] | 5 threads, 4 PSO fences, 3 atomic blocks | 5 | =MUTANT_AWAIT_TO_DOUBLE_WAKE=, =MUTANT_AWAIT_TO_STALE_WAITER_BLOCKS_NEXT=, =MUTANT_UCH_EOF_WITH_INFLIGHT=, =MUTANT_UCH_SKIP_DEKKER_WAKE= |
 | [[file:cbmc/fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c][=fiber_unbounded_recv_batch_pool_timeout_cancel_scope_pso.c=]] | 2 threads, 4 PSO fences, 11 atomic blocks | 10 | =MUTANT_POOL_LEAK_PENDING_ON_TIMEOUT=, =MUTANT_SKIP_DEKKER_FENCE=, =MUTANT_SKIP_PARENT_DETACH=, =MUTANT_SKIP_PREMATURE_EOF_GUARD= |
 | [[file:cbmc/fiber_waitfree_spsc_and_pool_pso.c][=fiber_waitfree_spsc_and_pool_pso.c=]] | 4 threads, 4 PSO fences, 8 atomic blocks | 5 | =MUTANT_LDADD_CORRUPTS_WAIT_BIT=, =MUTANT_POOL_ACCEPT_AFTER_CLOSE=, =MUTANT_POOL_SKIP_DRAIN=, =MUTANT_SPAWN_NO_FLUSH_WAKE= |
 | [[file:cbmc/fiber_waitfree_watch_broadcast_pso.c][=fiber_waitfree_watch_broadcast_pso.c=]] | 7 threads, 2 PSO fences, 8 atomic blocks | 8 | =MUTANT_BC_RING_SMALLER_THAN_CAP=, =MUTANT_ONCE_PUBLISH_BEFORE_VAL=, =MUTANT_WATCH_SKIP_WAKE_WITH_WAITERS=, =MUTANT_WATCH_TORN_PAIR_PUBLISH= |
+| [[file:cbmc/fiber_watch_dekker_unbounded_ldadd_pool_pso.c][=fiber_watch_dekker_unbounded_ldadd_pool_pso.c=]] | 2 threads, 3 PSO fences | 9 | =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=7= |
 
 * Verification Commands
 

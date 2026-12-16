@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_adaptive_heap_scaling= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 67 theorems) · Quint (4 specs) · CBMC PSO (2 harnesses, 28 asserts, 6 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 66 theorems) · Quint (4 specs) · CBMC PSO (2 harnesses, 28 asserts, 6 negative mutant toggles)
 - *Production Sources*: =lib/_mem/capacity-resize.inc=, =lib/_mem/allocation-limits.inc=
 - *Tracked Entry Symbols*: =resize_heap=, =gc_gen_nursery_cap_sections=
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ** Transition Relations & Core Safety / Refinement Laws
 
-- *=AdaptiveHeapScalingAndSafepoints.lean=* (30 theorems): =smp_headroom_strictly_below_linear_from_p4=, =smp_headroom_p64_bound=, =smp_headroom_nonempty_for_active_vm=, =adaptive_live_percent_honors_explicit=, =adaptive_live_percent_in_50_to_80=, =adaptive_live_percent_preserves_small_heap_throughput=, (+24 more).
+- *=AdaptiveHeapScalingAndSafepoints.lean=* (29 theorems): =smp_headroom_strictly_below_linear_from_p4=, =smp_headroom_p64_bound=, =smp_headroom_nonempty_for_active_vm=, =adaptive_live_percent_honors_explicit=, =adaptive_live_percent_in_50_to_80=, =adaptive_live_percent_preserves_small_heap_throughput=, (+23 more).
 - *=AdversarialGCHighOrderRefinement.lean=* (5 theorems): =cyclic_nursery_reach_is_closed=, =cyclic_promote_preserves_shared_closed=, =ocaml_3state_cas_linearizable=, =chez_creator_ownership_race_free=, =chez_remote_sweep_conserves_work=.
 - *=AmpDeepAlgorithmsRefinement.lean=* (17 theorems): =int_sq_nonneg=, =int_mul4_eq=, =cs_two_step=, =sumE_nonneg=, =prodE_pos=, =int_mul_le_mul_nonneg_right=, (+11 more).
 - *=ModernGcAmplificationRefinement.lean=* (15 theorems): =satb_interruption_never_deletes_unmarked=, =satb_inactive_permits_zero_rc_delete=, =line_reuse_rejects_all_stale_remsets=, =fresh_remset_accepted=, =contiguous_arena_disjoint_from_mature=, =proc_slices_pairwise_disjoint=, (+9 more).
@@ -52,7 +52,7 @@ flowchart LR
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
-| [[file:lean/AdaptiveHeapScalingAndSafepoints.lean][=AdaptiveHeapScalingAndSafepoints.lean=]] | =PopClearState= | *30*: =smp_headroom_strictly_below_linear_from_p4=, =smp_headroom_p64_bound=, =smp_headroom_nonempty_for_active_vm=, =adaptive_live_percent_honors_explicit=, (+26 more) |
+| [[file:lean/AdaptiveHeapScalingAndSafepoints.lean][=AdaptiveHeapScalingAndSafepoints.lean=]] | =PopClearState= | *29*: =smp_headroom_strictly_below_linear_from_p4=, =smp_headroom_p64_bound=, =smp_headroom_nonempty_for_active_vm=, =adaptive_live_percent_honors_explicit=, (+25 more) |
 | [[file:lean/AdversarialGCHighOrderRefinement.lean][=AdversarialGCHighOrderRefinement.lean=]] | =CyclicHeap=, =FwdSlot=, =Placement=, =NurseryReach=, (+1 more) | *5*: =cyclic_nursery_reach_is_closed=, =cyclic_promote_preserves_shared_closed=, =ocaml_3state_cas_linearizable=, =chez_creator_ownership_race_free=, (+1 more) |
 | [[file:lean/AmpDeepAlgorithmsRefinement.lean][=AmpDeepAlgorithmsRefinement.lean=]] | =MarkQueues= | *17*: =int_sq_nonneg=, =int_mul4_eq=, =cs_two_step=, =sumE_nonneg=, (+13 more) |
 | [[file:lean/ModernGcAmplificationRefinement.lean][=ModernGcAmplificationRefinement.lean=]] | =SatbObjState=, =StwPhase= | *15*: =satb_interruption_never_deletes_unmarked=, =satb_inactive_permits_zero_rc_delete=, =line_reuse_rejects_all_stale_remsets=, =fresh_remset_accepted=, (+11 more) |

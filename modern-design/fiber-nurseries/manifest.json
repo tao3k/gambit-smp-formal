@@ -95,7 +95,21 @@
     "modern-design/fiber-nurseries/cbmc/fiber_unified_nursery_fk_macro_and_handoff_pso.c",
     "modern-design/fiber-nurseries/lean/FiberGreenRuntimeJoinBpHysteresisProof.lean",
     "modern-design/fiber-nurseries/lean/FiberNurseryFkPoolChannelLifoWindowProof.lean",
-    "modern-design/fiber-nurseries/lean/FiberUnifiedNurseryFkMacroHandoffProof.lean"
+    "modern-design/fiber-nurseries/lean/FiberUnifiedNurseryFkMacroHandoffProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberFastCleanupDekkerSemProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberTaskLatchTimerProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberTimerHysteresisPromiseCtokProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberCallerCarrier0RtProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberZeroThreadTimerBpProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberTimerMinTickGateProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberIntrusiveTimerTailParkProof.lean",
+    "modern-design/fiber-nurseries/cbmc/fiber_fast_cleanup_dekker_sem_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_task_latch_timer_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_timer_hysteresis_promise_ctok_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_caller_carrier0_rt_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_zero_thread_timer_bp_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_timer_min_tick_gate_pso.c",
+    "modern-design/fiber-nurseries/cbmc/fiber_intrusive_timer_tail_park_pso.c"
   ],
   "scan_files": [
     "lib/gambit/fiber/nursery.scm",

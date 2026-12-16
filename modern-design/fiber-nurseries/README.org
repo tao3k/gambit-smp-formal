@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_nurseries= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (37 modules, 274 theorems) · Quint (42 specs) · CBMC PSO (16 harnesses, 178 asserts, 95 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (44 modules, 350 theorems) · Quint (42 specs) · CBMC PSO (23 harnesses, 233 asserts, 132 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/nursery.scm=, =lib/gambit/fiber/mutex.scm=, =lib/gambit/fiber/barrier.scm=, =lib/gambit/fiber/condvar.scm=
 - *Tracked Entry Symbols*: =nursery=, =mutex=
 
@@ -39,7 +39,7 @@ stateDiagram-v2
 - *=RaceState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(total : Nat, errors : Nat, outcome : CombOutcome)=
 - *=JoinAllState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(rem : Nat, hasErr : Bool, outcome : CombOutcome)=
 - *=PoolState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(closed : Bool, qchClosed : Bool, pending : Nat)=
-- (+51 additional Lean state structures across local modules)
+- (+54 additional Lean state structures across local modules)
 - *=TaskStatus=* (=FiberAsyncAndSemaphoreRefinement.lean=): =running / ok / err=
 - *=NotifyState=* (=FiberBarrierTimeoutAndNotifySelectRefinement.lean=): =empty / notified / waiting=
 - *=EntryState=* (=FiberBatchUnboundedAndTimedMutexLatchRefinement.lean=): =parked=
@@ -48,9 +48,9 @@ stateDiagram-v2
 - *=CoopAction=* (=FiberBulkCoopHighFanoutProof.lean=): =readOk / writeOk / readEagain / writeEagain / disarm=
 - *=RouteTarget=* (=FiberBulkCoopHighFanoutProof.lean=): =ownCore / wakeFreeP / ownCoreBacklog1 / localPoller=
 - *=ListShape=* (=FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean=): =proper / improper / nonList=
-- *=Step=* (=FiberGreenRuntimeJoinBpHysteresisProof.lean=): =joinParkGreen / taskComplete / joinWake / bpSubmit / bpAgeAdvance / bpCompleteOne / carrierParkFFI / carrierShortBurstYield / … (+5)=
-- *=Reachable=* (=FiberGreenRuntimeJoinBpHysteresisProof.lean=): =init / step=
-- (+28 additional Lean inductive action/relation algebras)
+- *=SemStatus=* (=FiberFastCleanupDekkerSemProof.lean=): =slow / acquired / closed=
+- *=DekkerOrder=* (=FiberFastCleanupDekkerSemProof.lean=): =tdStoreBeforeCcStore / ccStoreBeforeTdStore=
+- (+37 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=fiber_async_and_semaphore_smp.qnt=): =(taskState, resultStored, doneChClosed, awaitersParked, awaitersDone, uninitReadBug, permits, held, semWaiters, lostWakeupBug) (+1 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -61,8 +61,8 @@ stateDiagram-v2
 - *=FiberBatchUnboundedAndTimedMutexLatchRefinement.lean=* (6 theorems): =uch_admit_batch_preserves_inv=, =uch_recv_batch_preserves_inv=, =mtx_unlock_never_grants_timed_out=, =mtx_unlock_preserves_live_b=, =mtx_unlock_releases_when_all_dead=, =direct_cleanup_clears_stale_waiter=.
 - *=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=* (7 theorems): =biased_select_go_spec=, =biased_select_strict_priority=, =race_hedged_no_premature_fail=, =race_fails_when_all_branches_err=, =join_all_no_early_ok=, =pool_admit_preserves_safety=, (+1 more).
 - *=FiberBulkCoopHighFanoutProof.lean=* (21 theorems): =init_coop_inv=, =stepReadSuccess_preserves_inv=, =stepWriteSuccess_preserves_inv=, =coop_action_preserves_inv=, =coop_trace_preserves_inv=, =small_rpc_zero_coop_interference=, (+15 more).
-- *=FiberCancelTokenAndNotifyRefinement.lean=* (5 theorems): =tok_cancel_root_cascades=, =tok_cancel_child_isolates_parent_and_sibling=, =tok_create_child_inherits_cancelled_root=, =notify_one_preserves_wf=, =notify_wait_and_waiters_preserve_wf=.
-- (+30 additional Lean modules proving 219 theorems; see table below.)
+- *=FiberCallerCarrier0RtProof.lean=* (8 theorems): =zero_oversub_thread_count=, =admit_pin_prevents_premature_shutdown=, =admit_release_last_triggers_shutdown_wake=, =caller_dekker_no_lost_wake=, =caller_detach_preserves_task_conservation=, =quarter_fanout_bounded=, (+2 more).
+- (+37 additional Lean modules proving 292 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -75,12 +75,15 @@ stateDiagram-v2
 | [[file:lean/FiberBatchUnboundedAndTimedMutexLatchRefinement.lean][=FiberBatchUnboundedAndTimedMutexLatchRefinement.lean=]] | =UchBatchState=, =TimedMutexState=, =DirectTimedWaitState=, =EntryState=, (+1 more) | *6*: =uch_admit_batch_preserves_inv=, =uch_recv_batch_preserves_inv=, =mtx_unlock_never_grants_timed_out=, =mtx_unlock_preserves_live_b=, (+2 more) |
 | [[file:lean/FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean][=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=]] | =RaceState=, =JoinAllState=, =PoolState=, =CombOutcome= | *7*: =biased_select_go_spec=, =biased_select_strict_priority=, =race_hedged_no_premature_fail=, =race_fails_when_all_branches_err=, (+3 more) |
 | [[file:lean/FiberBulkCoopHighFanoutProof.lean][=FiberBulkCoopHighFanoutProof.lean=]] | =CoopConfig=, =CoopState=, =DispatchCtx=, =CoopAction=, (+1 more) | *21*: =init_coop_inv=, =stepReadSuccess_preserves_inv=, =stepWriteSuccess_preserves_inv=, =coop_action_preserves_inv=, (+17 more) |
+| [[file:lean/FiberCallerCarrier0RtProof.lean][=FiberCallerCarrier0RtProof.lean=]] | — | *8*: =zero_oversub_thread_count=, =admit_pin_prevents_premature_shutdown=, =admit_release_last_triggers_shutdown_wake=, =caller_dekker_no_lost_wake=, (+4 more) |
 | [[file:lean/FiberCancelTokenAndNotifyRefinement.lean][=FiberCancelTokenAndNotifyRefinement.lean=]] | =TokenTree=, =NotifyState= | *5*: =tok_cancel_root_cascades=, =tok_cancel_child_isolates_parent_and_sibling=, =tok_create_child_inherits_cancelled_root=, =notify_one_preserves_wf=, (+1 more) |
 | [[file:lean/FiberCondvarAndPromiseRefinement.lean][=FiberCondvarAndPromiseRefinement.lean=]] | =CvEntry=, =PromiseState= | *6*: =wakes_zero_of_ne_two=, =cv_signal_preserves_wf=, =cv_signal_timeout_race_at_most_one_wake=, =cv_early_signal_blocks_timeout=, (+2 more) |
 | [[file:lean/FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean][=FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean=]] | =SchedulerState=, =ListShape= | *4*: =detached_abort_preserves_quiescence_and_clears_tc=, =all_workers_survive_detached_faults=, =next_pow2_guard_prevents_overflow=, =proper_list_guard_rejects_improper= |
 | [[file:lean/FiberFanoutC1ParityInlineSemProof.lean][=FiberFanoutC1ParityInlineSemProof.lean=]] | =ReactorTickView=, =StealState= | *16*: =blue_low_fanout_stays_32_tick=, =blue_high_fanout_16_tick_cadence=, =blue_no_free_waiter_never_polls=, =red_m1_unconditional_16_tick_poll_violates_low_fanout=, (+12 more) |
+| [[file:lean/FiberFastCleanupDekkerSemProof.lean][=FiberFastCleanupDekkerSemProof.lean=]] | =SemStatus=, =DekkerOrder=, =EhKind= | *9*: =sem_p39_exact_equivalence=, =sem_closed_dominates_zero=, =sem_waiters_block_positive=, =nursery_dekker_no_lost_close=, (+5 more) |
 | [[file:lean/FiberGreenRuntimeJoinBpHysteresisProof.lean][=FiberGreenRuntimeJoinBpHysteresisProof.lean=]] | =State=, =Step=, =Reachable= | *3*: =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
 | [[file:lean/FiberHighFanoutInboxWakeProof.lean][=FiberHighFanoutInboxWakeProof.lean=]] | =RouteDecision=, =AcceptResult= | *18*: =high_fanout_target_p_full=, =high_fanout_c1_poller_never_evacuates=, =high_fanout_preserves_owner_affinity=, =low_fanout_exact_c0_confinement=, (+14 more) |
+| [[file:lean/FiberIntrusiveTimerTailParkProof.lean][=FiberIntrusiveTimerTailParkProof.lean=]] | =TimerNodeState=, =FkPoolState=, =NodePhase=, =IoUntimedRet=, (+1 more) | *12*: =allocSleep_preserves_inv=, =ingestToHeap_clears_slot5=, =popToFire_preserves_inv=, =fireAndMaybeRecycle_preserves_inv=, (+8 more) |
 | [[file:lean/FiberLockfreeBlockingAndSelectWaitbitRefinement.lean][=FiberLockfreeBlockingAndSelectWaitbitRefinement.lean=]] | =PoolState=, =ChWaitState= | *5*: =bp_submit_preserves_inv=, =bp_take_preserves_inv=, =bp_complete_preserves_inv=, =bp_park_preserves_inv=, (+1 more) |
 | [[file:lean/FiberMultiPermitSemCancelBarrierRefinement.lean][=FiberMultiPermitSemCancelBarrierRefinement.lean=]] | — | *5*: =sem_bank_preserves_conservation=, =sem_grant_head_preserves_conservation=, =sem_fast_multi_acquire_sound=, =sem_waitbit_blocks_fast_cutters=, (+1 more) |
 | [[file:lean/FiberMutexBarrierAndTimeoutScopeRefinement.lean][=FiberMutexBarrierAndTimeoutScopeRefinement.lean=]] | =MutexState=, =BarrierState=, =TimeoutScopeState= | *5*: =mtx_lock_preserves_wf=, =mtx_unlock_preserves_wf=, =barrier_arrive_preserves_wf=, =barrier_leader_releases_all_and_resets=, (+1 more) |
@@ -94,14 +97,18 @@ stateDiagram-v2
 | [[file:lean/FiberSemaphoreCloseTaskAbortAndLocalsRefinement.lean][=FiberSemaphoreCloseTaskAbortAndLocalsRefinement.lean=]] | =SemState=, =TaskState= | *6*: =sem_word_encoding_roundtrip=, =sem_close_drains_all_waiters_and_zeroes_permits=, =task_abort_blocks_late_complete=, =task_complete_blocks_late_abort=, (+2 more) |
 | [[file:lean/FiberShardedTimerAndTimedSemRefinement.lean][=FiberShardedTimerAndTimedSemRefinement.lean=]] | — | *5*: =sharded_timer_shutdown_complete=, =sem_cascade_grant_conserves_permits=, =sem_timeout_cascade_unblocks_successor=, =sem_entry_unique_claim=, (+1 more) |
 | [[file:lean/FiberStackWrapReclaimProof.lean][=FiberStackWrapReclaimProof.lean=]] | =Span=, =Params=, =State=, =BlueStep=, (+1 more) | *18*: =mem_minLo_le=, =mem_le_maxHi=, =minLo_le_all_of_ge=, =all_le_maxHi_of_le=, (+14 more) |
+| [[file:lean/FiberTaskLatchTimerProof.lean][=FiberTaskLatchTimerProof.lean=]] | =TaskState= | *11*: =ftask_dekker_no_lost_wake=, =ftask_fast_cas_requires_uncontended=, =ftask_writing_excludes_second_writer=, =ftask_terminal_blocks_waiter_mark=, (+7 more) |
 | [[file:lean/FiberTcFastpathClusterWidenProof.lean][=FiberTcFastpathClusterWidenProof.lean=]] | =TcGcMeta=, =RuntimeState=, =SafeState=, =ClusterState=, (+2 more) | *14*: =stepYieldNoop_preserves_safe=, =stepDetachAndPublish_preserves_safe=, =stepClaimFk_preserves_safe=, =stepDekkerReclaimWin_preserves_safe=, (+10 more) |
 | [[file:lean/FiberTimedRwlockJoinSetUnboundedSelectRefinement.lean][=FiberTimedRwlockJoinSetUnboundedSelectRefinement.lean=]] | =RwState=, =JsState=, =TimedEst=, =SelSt= | *5*: =rw_unlink_writer_cascades_readers=, =rw_unlock_skips_timed_out_writer_and_grants_r2=, =js_push_skips_dead_a_wakes_b=, =sel_wake_from_parked_claims_once=, (+1 more) |
 | [[file:lean/FiberTimerCompactOneshotTimeoutRefinement.lean][=FiberTimerCompactOneshotTimeoutRefinement.lean=]] | =TimerNode=, =ScOrder=, =OneshotClaimant= | *6*: =timer_compact_preserves_all_live=, =timer_compact_length_eq_live=, =timer_cas_unique_owner=, =oneshot_dekker_no_lost_timeout=, (+2 more) |
+| [[file:lean/FiberTimerHysteresisPromiseCtokProof.lean][=FiberTimerHysteresisPromiseCtokProof.lean=]] | =PromState=, =CtokState= | *12*: =timer_grace_wakes_short_deadline=, =timer_grace_ingests_long_deadline=, =timer_idle_always_wakes=, =timer_rem_us_nonneg=, (+8 more) |
+| [[file:lean/FiberTimerMinTickGateProof.lean][=FiberTimerMinTickGateProof.lean=]] | =TimerState= | *14*: =tighten_advances_epoch=, =tighten_establishes_lower_bound=, =tighten_preserves_existing_lower_bound=, =tighten_returns_true_iff_strict=, (+10 more) |
 | [[file:lean/FiberUnifiedNurseryFkMacroHandoffProof.lean][=FiberUnifiedNurseryFkMacroHandoffProof.lean=]] | =State= | *8*: =init_inv=, =minorGc_preserves=, =migrateCarrier_preserves=, =canonicalPopAndPark_preserves=, (+4 more) |
 | [[file:lean/FiberUnifiedWaiterKernelRefinement.lean][=FiberUnifiedWaiterKernelRefinement.lean=]] | =DrainCounts=, =Est=, =ClaimOutcome=, =ParkOutcome=, (+1 more) | *7*: =terminal_blocks_claim=, =terminal_blocks_timeout=, =early_claim_blocks_timeout_and_resumes_park=, =early_timeout_blocks_claim_and_resumes_park=, (+3 more) |
 | [[file:lean/FiberWaitbitOnceAndFastSelectRefinement.lean][=FiberWaitbitOnceAndFastSelectRefinement.lean=]] | =OnceState= | *5*: =once_fast_commit_sound=, =once_fast_rollback_sound=, =once_park_sets_waitbit=, =select_rotation_covers_all=, (+1 more) |
 | [[file:lean/FiberWaitbitSemRwlockAndLazyTaskRefinement.lean][=FiberWaitbitSemRwlockAndLazyTaskRefinement.lean=]] | — | *5*: =sem_fast_release_preserves_zero_waiters=, =rwlock_fast_read_implies_no_writer_or_waiter=, =rwlock_nonfinal_read_unlock_preserves_waitbit=, =lazy_task_single_waiter_zero_channel=, (+1 more) |
 | [[file:lean/FiberWaiterHarvestInboxFairnessProof.lean][=FiberWaiterHarvestInboxFairnessProof.lean=]] | =ShardState=, =HarvestOutcome= | *14*: =blue_single_visit_at_most_one_poll_per_shard=, =red_m1_no_tried_mask_double_polls_waiter_shard=, =blue_waiter_pass_strictly_precedes_zero_waiter=, =blue_pass1_preserves_edge_preharvest=, (+10 more) |
+| [[file:lean/FiberZeroThreadTimerBpProof.lean][=FiberZeroThreadTimerBpProof.lean=]] | — | *10*: =zero_timer_threads_with_parker=, =tightenNextDl_lower_bound=, =sub2ms_tighten_always_wakes=, =ge2ms_no_spurious_wake=, (+6 more) |
 | [[file:lean/GerbilFiberBridgeRefinement.lean][=GerbilFiberBridgeRefinement.lean=]] | =BridgeState=, =Outcome= | *5*: =init_satisfies_inv=, =bridge_task_to_comp_preserves_inv=, =nursery_cancel_aborts_pending_and_drains_waiters=, =nursery_cancel_preserves_completed_task=, (+1 more) |
 | [[file:lean/GerbilStdControlParityRefinement.lean][=GerbilStdControlParityRefinement.lean=]] | =OscState= | *5*: =gerbil_prompt_cas_before_barrier_counterexample=, =gerbil_prompt_precheck_before_cas_preserves_live=, =gerbil_effect_tail_without_shift_counterexample=, =gerbil_effect_tail_shift_restores_isolation=, (+1 more) |
 | [[file:lean/GerbilStdNurseryTgroupDetachRefinement.lean][=GerbilStdNurseryTgroupDetachRefinement.lean=]] | =ParentTgroupState=, =DeqNodeTag=, =DetachOutcome= | *4*: =buggy_detach_crashes_and_leaks_lock_on_sentinel=, =buggy_with_nursery_immediately_self_deadlocks=, =buggy_parallel_map_deadlocks_next_caller=, =fixed_detach_always_succeeds_and_unlocks= |
@@ -161,20 +168,27 @@ stateDiagram-v2
 |---|---|---|---|
 | [[file:cbmc/fiber_async_and_semaphore_pso.c][=fiber_async_and_semaphore_pso.c=]] | 3 threads, 2 PSO fences, 1 atomic blocks | 4 | =MUTANT_ASYNC_FORGETS_CLOSE_DONE_CH=, =MUTANT_ASYNC_PUBLISH_BEFORE_VALUE=, =MUTANT_SEM_NEGATIVE_PERMITS=, =MUTANT_SEM_SKIP_DEKKER_CHECK= |
 | [[file:cbmc/fiber_bulk_coop_high_fanout_pso.c][=fiber_bulk_coop_high_fanout_pso.c=]] | 3 threads, 1 PSO fences | 15 | =RED_M1=, =RED_M2=, =RED_M3=, =RED_M4=, =RED_M5=, (+3 more) |
+| [[file:cbmc/fiber_caller_carrier0_rt_pso.c][=fiber_caller_carrier0_rt_pso.c=]] | 5 threads, 2 PSO fences, 10 atomic blocks | 7 | =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=6=, =MUTANT=7= |
 | [[file:cbmc/fiber_fanout_c1_parity_inline_sem_pso.c][=fiber_fanout_c1_parity_inline_sem_pso.c=]] | 5 threads, 4 PSO fences, 5 atomic blocks | 20 | =RED_M1=, =RED_M2=, =RED_M3=, =RED_M4=, =RED_M5=, (+3 more) |
+| [[file:cbmc/fiber_fast_cleanup_dekker_sem_pso.c][=fiber_fast_cleanup_dekker_sem_pso.c=]] | 2 threads, 3 PSO fences, 2 atomic blocks | 10 | =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=6= |
 | [[file:cbmc/fiber_green_runtime_join_bp_hysteresis_pso.c][=fiber_green_runtime_join_bp_hysteresis_pso.c=]] | 4 threads, 2 PSO fences, 1 atomic blocks | 4 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5= |
 | [[file:cbmc/fiber_high_fanout_inbox_wake_pso.c][=fiber_high_fanout_inbox_wake_pso.c=]] | 3 threads, 3 PSO fences | 13 | =RED_M1=, =RED_M2=, =RED_M3=, =RED_M4=, =RED_M5=, (+3 more) |
+| [[file:cbmc/fiber_intrusive_timer_tail_park_pso.c][=fiber_intrusive_timer_tail_park_pso.c=]] | 2 threads, 2 PSO fences, 4 atomic blocks | 10 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+3 more) |
 | [[file:cbmc/fiber_nursery_fk_pool_and_channel_lifo_window_pso.c][=fiber_nursery_fk_pool_and_channel_lifo_window_pso.c=]] | sequential/bounds | 8 | =MUTANT=1=, =MUTANT=2=, =MUTANT=4=, =MUTANT=5= |
 | [[file:cbmc/fiber_rt_admit_spawn_shutdown_pso.c][=fiber_rt_admit_spawn_shutdown_pso.c=]] | 5 threads, 3 PSO fences, 12 atomic blocks | 7 | =MUTANT_BLOCK_ON_WAITS_GLOBAL=, =MUTANT_DOUBLE_SHUTDOWN_RACE=, =MUTANT_SHUTDOWN_SKIP_ADMIT_WAIT=, =MUTANT_SHUTDOWN_SKIP_TASK_DRAIN=, =MUTANT_SPAWN_NO_ADMIT_REFCOUNT= |
 | [[file:cbmc/fiber_sharded_timer_and_timed_sem_pso.c][=fiber_sharded_timer_and_timed_sem_pso.c=]] | 5 threads, 4 PSO fences, 5 atomic blocks | 9 | =MUTANT_CH_LEN_UNCLAMPED=, =MUTANT_SEM_DOUBLE_GRANT_ON_TIMEOUT=, =MUTANT_SEM_SKIP_TIMEOUT_CASCADE=, =MUTANT_SHARD_SHUTDOWN_SKIPS_SHARD= |
 | [[file:cbmc/fiber_stack_wrap_reclaim_pso.c][=fiber_stack_wrap_reclaim_pso.c=]] | sequential/bounds | 22 | =RED_MUTANT=1=, =RED_MUTANT=2=, =RED_MUTANT=4=, =RED_MUTANT=5=, =RED_MUTANT=6=, (+1 more) |
+| [[file:cbmc/fiber_task_latch_timer_pso.c][=fiber_task_latch_timer_pso.c=]] | 2 threads, 2 PSO fences, 1 atomic blocks | 5 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
 | [[file:cbmc/fiber_tc_fastpath_cluster_widen_pso.c][=fiber_tc_fastpath_cluster_widen_pso.c=]] | 3 threads, 3 PSO fences, 2 atomic blocks | 22 | =MUTANT_EVICT_C1_WHEN_SAT=, =MUTANT_NO_C0_SAT_WIDEN=, =MUTANT_NO_FREELIST_CLEAR=, =MUTANT_NO_MOUNT_BARRIER=, =MUTANT_NO_RESET_NONEMPTY=, (+5 more) |
+| [[file:cbmc/fiber_timer_hysteresis_promise_ctok_pso.c][=fiber_timer_hysteresis_promise_ctok_pso.c=]] | 3 threads, 2 PSO fences, 3 atomic blocks | 6 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
+| [[file:cbmc/fiber_timer_min_tick_gate_pso.c][=fiber_timer_min_tick_gate_pso.c=]] | 7 threads, 3 PSO fences, 6 atomic blocks | 8 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+3 more) |
 | [[file:cbmc/fiber_timers_and_select_cbmc.c][=fiber_timers_and_select_cbmc.c=]] | 5 threads, 2 PSO fences, 21 atomic blocks | 11 | =MUTANT_BLOCKPOOL_DROP_FENCE=, =MUTANT_SELECT_EARLY_WAKE=, =MUTANT_SELECT_SKIP_UNREGISTER=, =MUTANT_TIMER_NONATOMIC_FIRE=, =MUTANT_TIMER_SKIP_TRYLOCK=, (+2 more) |
 | [[file:cbmc/fiber_unified_nursery_fk_macro_and_handoff_pso.c][=fiber_unified_nursery_fk_macro_and_handoff_pso.c=]] | sequential/bounds | 5 | =MUTANT_HANDOFF_NO_NURSERY_GUARD=, =MUTANT_IO_DQ_DECLINE_NO_STASH=, =MUTANT_IO_PARK_NO_POP_CHECK=, =MUTANT_IO_YIELD_NO_POOL_CAP=, =MUTANT_SKIP_MATURE_CONT_CLEAR=, (+1 more) |
 | [[file:cbmc/fiber_unified_waiter_kernel_pso.c][=fiber_unified_waiter_kernel_pso.c=]] | 3 threads, 1 PSO fences, 10 atomic blocks | 8 | =MUTANT_DOUBLE_WAKE_ON_EARLY_CLAIM=, =MUTANT_MIXED_DRAIN_STOPS_ON_DEAD=, =MUTANT_NO_ACQUIRE_ON_EARLY_PARK=, =MUTANT_TIMEOUT_OVERWRITES_WOKEN= |
 | [[file:cbmc/fiber_waitbit_once_and_fast_select_pso.c][=fiber_waitbit_once_and_fast_select_pso.c=]] | 5 threads, 3 PSO fences, 14 atomic blocks | 10 | =MUTANT_ONCE_COMMIT_BEFORE_VAL=, =MUTANT_ONCE_COMMIT_IGNORES_WAITBIT=, =MUTANT_ONCE_ROLLBACK_IGNORES_WAITBIT=, =MUTANT_SELECT_SKIPS_LAST_CLAUSE= |
 | [[file:cbmc/fiber_waitbit_sem_rwlock_and_lazytask_pso.c][=fiber_waitbit_sem_rwlock_and_lazytask_pso.c=]] | 4 threads, 3 PSO fences, 10 atomic blocks | 9 | =MUTANT_RW_ALLOW_READ_WITH_WRITER=, =MUTANT_RW_READ_UNLOCK_IGNORES_WAITBIT=, =MUTANT_SEM_RELEASE_IGNORES_WAITBIT=, =MUTANT_TASK_LATE_CH_NOT_CLOSED= |
 | [[file:cbmc/fiber_waiter_harvest_inbox_fairness_pso.c][=fiber_waiter_harvest_inbox_fairness_pso.c=]] | 5 threads, 2 PSO fences | 11 | =RED_M1=, =RED_M2=, =RED_M3=, =RED_M4=, =RED_M5=, (+3 more) |
+| [[file:cbmc/fiber_zero_thread_timer_bp_pso.c][=fiber_zero_thread_timer_bp_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 9 | — |
 
 * Verification Commands
 

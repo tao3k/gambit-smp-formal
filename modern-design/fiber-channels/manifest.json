@@ -77,7 +77,13 @@
     "modern-design/fiber-channels/cbmc/fiber_r7rs_select_wait_and_parker_wake_pso.c",
     "modern-design/fiber-channels/lean/FiberInbandTimerCh4SelectProof.lean",
     "modern-design/fiber-channels/lean/FiberChannelWaiterBitRefinement.lean",
-    "modern-design/fiber-channels/lean/FiberOneshotAndMutexWaitbitRefinement.lean"
+    "modern-design/fiber-channels/lean/FiberOneshotAndMutexWaitbitRefinement.lean",
+    "modern-design/fiber-channels/lean/FiberLfBroadcastFlocalPctxProof.lean",
+    "modern-design/fiber-channels/lean/FiberWatchDekkerUnboundedLdaddPoolProof.lean",
+    "modern-design/fiber-channels/lean/FiberRatelimitSpinbarTtasProof.lean",
+    "modern-design/fiber-channels/cbmc/fiber_lf_broadcast_flocal_pctx_pso.c",
+    "modern-design/fiber-channels/cbmc/fiber_watch_dekker_unbounded_ldadd_pool_pso.c",
+    "modern-design/fiber-channels/cbmc/fiber_ratelimit_spinbar_ttas_pso.c"
   ],
   "scan_files": [
     "lib/gambit/fiber/channel.scm",
