@@ -33,7 +33,8 @@
     "modern-design/effect-handlers/lean/ScopeMatchedTailElisionAndFiberCtxRefinement.lean",
     "modern-design/effect-handlers/lean/TailCapScopeIsolationAndChannelTailWakeRefinement.lean",
     "modern-design/effect-handlers/lean/TailHandlerContinuableCapScopeAndRawRestoreRefinement.lean",
-    "modern-design/effect-handlers/cbmc/effect_direct_scoped_handler_and_tail_resume_pso.c"
+    "modern-design/effect-handlers/cbmc/effect_direct_scoped_handler_and_tail_resume_pso.c",
+    "modern-design/effect-handlers/lean/EffectDirectScopedHandlerTailResumeProof.lean"
   ],
   "scan_files": [
     "lib/gambit/effect/handler.scm",

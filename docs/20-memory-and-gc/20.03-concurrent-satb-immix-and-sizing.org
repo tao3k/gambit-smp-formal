@@ -126,6 +126,31 @@ proves unboundedly over arbitrary slot and address types =(Slot, Addr)=:
 | *Collapse-Aware Contraction* | Immediate contraction permitted on =major_action == REMARK=, removing 16-GC pinning ratchets | White et al. ISMM '13; Erlang OTP-28 =erl_gc.c= |
 | *Anti-Livelock =max_heap= Guard* | Monotone overflow-reserve consumption guarantees bounded progress to heap-overflow exception when live set saturates =max_heap= | =max_heap_gc_livelock_guard.qnt=, =adversarial_gc_high_order.qnt= |
 
+* Structural GC Amplification Hazard & Adversarial Matrix (H1–H13)
+
+Beyond single-mechanism safety, thirteen structural amplification hazards span
+local escape promotion, two-level radix directories, prefetch-ring + =addrmap=
+overflow marking, Chase-Lev deque weak memory, immortal =GEN_STATIC= dirty-card
+barriers, demand-driven Immix overflow, MemBalancer multi-heap sizing,
+incremental stack watermarks, off-heap immutable RefC binaries, and phantom
+external-memory pacing:
+
+| Hazard | Runtime Failure Mode Prevented | Quint Mutant Killed | Lean 4 Unbounded Theorem | CBMC =--mm pso= Mutant |
+|---|---|---|---|---|
+| *H1* | Local-to-mature promotion during active SATB omits black-allocation -> concurrent sweeper frees live promoted object (UAF) | =asymmetric_gc_deep_protocols.qnt= (=mutant1LocalPromoteUnmarkedDuringSatbTest=) | =local_promote_preserves_satb_black= (=AmpDeepAlgorithmsRefinement.lean=) | =MUTANT_LOCAL_PROMOTE_UNMARKED_SATB= (=amp_chase_lev_and_radix_pso.c=) |
+| *H2* | Promoting escaped young object without forwarding rewrite breaks Scheme =(eq? a b)= across duplicate local roots | =asymmetric_gc_deep_protocols.qnt= (=mutant2DuplicateLocalRootBreaksEqTest=) | =forwarding_preserves_scheme_eq_identity= (=AmpDeepAlgorithmsRefinement.lean=) | — |
+| *H3* | Escape-promotion budget exhaustion without aborting local GC to STW fallback leaves partial unpromoted edges | =asymmetric_gc_deep_protocols.qnt= (=mutant3EscapeBudgetExhaustedWithoutFallbackTest=) | =local_promote_preserves_satb_black= (=AmpDeepAlgorithmsRefinement.lean=) | — |
+| *H4* | Inserting new mature section into 2-level radix =L1[hi]->L2[lo]= without release fence exposes uninitialized =L2= page | =asymmetric_gc_deep_protocols.qnt= (=mutant4RadixPublishWithoutInitTest=) | =radix_two_level_index_bijection= (=AmpDeepAlgorithmsRefinement.lean=) | =MUTANT_RADIX_DROP_PUBLISH_FENCE= (=amp_chase_lev_and_radix_pso.c=) |
+| *H5* | Unmapping empty mature section while concurrent marker holds its descriptor -> metadata UAF | =asymmetric_gc_deep_protocols.qnt= (=mutant5RetireMsectionWhileReaderActiveTest=) | =deferred_live_words_sound= (=ImmixEvacuationAndSlab.lean=) | — |
+| *H6* | Concurrent major marker terminates when =markStack= is empty while =prefetchRing= or overflow =addrmap= still holds gray roots | =asymmetric_gc_deep_protocols.qnt= (=mutant6MarkTerminatesWithNonEmptyAddrmapOrRingTest=) | =mark_work_conservation_stack_to_ring=, =mark_work_conservation_stack_to_addrmap=, =mark_termination_requires_all_three_empty= | — |
+| *H7* | Chase-Lev work-stealing deque drops =seq_cst= fence in =take=/=steal= or =release= in =push= -> duplicate task execution or uninitialized read | =srfi230_and_chase_lev_contracts.qnt= | =ws_owner_pop_no_cas_refuted= (=WorkStealingBackwardRefutation.lean=), =Srfi230AtomicsChaseLevRefinement.lean= | =MUTANT_CHASE_LEV_DROP_TAKE_FENCE=, =MUTANT_CHASE_LEV_DROP_STEAL_FENCE=, =MUTANT_CHASE_LEV_DROP_PUSH_RELEASE= (=amp_chase_lev_and_radix_pso.c=) |
+| *H8* | Mutating =GEN_STATIC= immortal object to reference non-static mature object without setting static dirty-card bit -> major GC drops live child | =asymmetric_gc_deep_protocols.qnt= (=mutant7StaticMutationWithoutDirtyBarrierTest=) | =static_dirty_barrier_preserves_nonstatic_child= (=AmpDeepAlgorithmsRefinement.lean=) | — |
+| *H9* | Immix demand-driven overflow allocator writes medium object into an occupied or pinned line | =asymmetric_gc_deep_protocols.qnt= (=mutant8OverflowOverwritesLiveOrPinnedLineTest=) | =immix_overflow_disjoint_from_recycled_live= (=AmpDeepAlgorithmsRefinement.lean=) | — |
+| *H10* | Multi-process MemBalancer without =E_min= headroom suffers OOM thrashing on idle-to-burst transition; proportional =2L= rule wastes RSS | =gc_amplification_refinement.qnt= | =membalancer_n_heap_cauchy_schwarz_optimality= (=AmpDeepAlgorithmsRefinement.lean=), =burst_delta_contraction_core_invariant= | =modern_gc_amplification_pso.c= |
+| *H11* | Incremental stack watermark fails to rewind on deep-frame mutation or multi-shot =call/cc= reinstatement -> minor GC misses young stack root | =gc_amplification_refinement.qnt= (=mutant6StackMutationBelowWatermarkMissesRootTest=) | =stack_watermark_sound_after_mutate= (=ModernGcAmplificationRefinement.lean=) | =modern_gc_amplification_pso.c= |
+| *H12* | Off-heap immutable RefC binary skips immutability tag check or release-acquire fence at =oldCount == 1= -> UAF against live readers | =gc_pacing_refc_and_lbo.qnt= | =refc_zero_implies_unique_last_drop=, =immutable_tag_required_for_offheap_share= (=GcPacingRefcAndPackedLocks.lean=) | =amp4_refc_and_pacing_pso.c= |
+| *H13* | Concurrent major mark pacing ignores phantom external-memory bytes or drops atomic work-counter increment -> native RSS OOM | =gc_pacing_refc_and_lbo.qnt= | =pacing_rate_guarantees_mark_completion_before_limit=, =phantom_bytes_included_prevents_hidden_rss_overflow= (=GcPacingRefcAndPackedLocks.lean=) | =amp4_refc_and_pacing_pso.c= |
+
 * Formal Verification Mapping
 
 | Domain | Mathematical Model & Discharged Obligations |

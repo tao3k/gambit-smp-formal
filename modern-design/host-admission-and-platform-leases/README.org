@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_host_admission_and_platform_leases= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 modules, 31 theorems) · Quint (7 specs)
+- *Verified Footprint*: Lean 4 (4 modules, 36 theorems) · Quint (7 specs)
 - *Production Sources*: =lib/_os_setup/sys-info-and-module-setup.inc=, =lib/_os_shell/module-lifecycle.inc=, =lib/_os_io/process-spawn.inc=
 - *Tracked Entry Symbols*: =process=, =setup=
 
@@ -25,6 +25,8 @@
 - *=FrameDescriptor=* (=CompiledHostRefinement.lean=): =(frameSize : Nat, linkSlot : Nat, gcMap : List Nat, rawSlots : List Nat, entryFp : Nat, retryFp : Nat)=
 - *=RuntimeObsState=* (=CompiledHostRefinement.lean=): =(hp : Nat, fp : Nat, obsActive : Bool, obsEventLog : Nat, commitCalls : Nat, gate2Events : Nat)=
 - *=GstateTable=* (=CompiledHostRefinement.lean=): =(obsActiveRef : Bool, storeHook : RuntimeObsState → RuntimeObsState, commitHook : RuntimeObsState → Nat → RuntimeObsState, gate2Hook : RuntimeObsState → RuntimeObsState)=
+- *=ProducerSeal=* (=GerbilProducerClosure.lean=): =(gsiHash : Nat, gscHash : Nat, libGambitHash : Nat, headerHash : Nat, smpEnabled : Bool, dynamicAbiClosed : Bool)=
+- *=StageReceipt=* (=GerbilProducerClosure.lean=): =(stageOrdinal : Nat, producer : ProducerSeal, passed : Bool)=
 - *=HostLeaseState=* (=HostAdmissionPlatformLeasesLaws.lean=): =(gcEpoch : Nat, cursorEpoch : Nat, activeLeases : Nat, allocFamily : Nat, freeFamily : Nat, freeApplied : Bool, … (+2))=
 - *=FixupResult=* (=CfgHostPartitionRefinement.lean=): =ok / errIncompat=
 - *=BlockOp=* (=CompiledHostRefinement.lean=): =enterDemand / writeHeap / adjStack / safepointGc / reloadHeap / commitDemand=
@@ -35,6 +37,7 @@
 
 - *=CfgHostPartitionRefinement.lean=* (21 theorems): =component_coarsening_preserves_local_edges=, =setup_fixup_succeeds_for_valid_slot=, =setup_fixup_rejects_corrupt=, =assignSlots_bounds=, =compiler_emitted_slots_in_bounds=, =attaching_nonval_preserves_host_nonempty=, (+15 more).
 - *=CompiledHostRefinement.lean=* (8 theorems): =stepBlockOp_preserves_sound=, =write_requires_dominating_demand=, =post_safepoint_write_refused_without_reload=, =valid_descriptor_excludes_link_and_raw=, =valid_descriptor_preserves_retry_fp=, =label_guard_threshold_obs_equiv=, (+2 more).
+- *=GerbilProducerClosure.lean=* (5 theorems): =unexported_dynamic_abi_blocks_admission=, =mixed_producer_stage_blocks_admission=, =failed_stage_blocks_admission=, =missing_stage_blocks_admission=, =canonical_full_chain_admitted=.
 - *=HostAdmissionPlatformLeasesLaws.lean=* (2 theorems): =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound=.
 
 * Formal Verification Inventory
@@ -45,6 +48,7 @@
 |---|---|---|
 | [[file:lean/CfgHostPartitionRefinement.lean][=CfgHostPartitionRefinement.lean=]] | =LocalEdge=, =JumpTarget=, =FixupResult= | *21*: =component_coarsening_preserves_local_edges=, =setup_fixup_succeeds_for_valid_slot=, =setup_fixup_rejects_corrupt=, =assignSlots_bounds=, (+17 more) |
 | [[file:lean/CompiledHostRefinement.lean][=CompiledHostRefinement.lean=]] | =HostCursor=, =FrameDescriptor=, =RuntimeObsState=, =GstateTable=, (+1 more) | *8*: =stepBlockOp_preserves_sound=, =write_requires_dominating_demand=, =post_safepoint_write_refused_without_reload=, =valid_descriptor_excludes_link_and_raw=, (+4 more) |
+| [[file:lean/GerbilProducerClosure.lean][=GerbilProducerClosure.lean=]] | =ProducerSeal=, =StageReceipt= | *5*: =unexported_dynamic_abi_blocks_admission=, =mixed_producer_stage_blocks_admission=, =failed_stage_blocks_admission=, =missing_stage_blocks_admission=, (+1 more) |
 | [[file:lean/HostAdmissionPlatformLeasesLaws.lean][=HostAdmissionPlatformLeasesLaws.lean=]] | =HostLeaseState=, =HostLeaseAct= | *2*: =host_lease_guard_mixin_compose_sound=, =host_lease_authorized_trace_sound= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)

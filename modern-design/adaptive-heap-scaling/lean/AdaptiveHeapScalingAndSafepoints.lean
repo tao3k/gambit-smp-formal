@@ -315,4 +315,17 @@ theorem satb_clear_on_pop_shades_old_pointer
     (popClearWithBarrier satbActive oldIsPtr).shadedOld = true := by
   simp [popClearWithBarrier, hSatb, hPtr]
 
+/-! ## 8. Pre-Subprocess Trim & Core-Invariant Burst-Delta Contraction -/
+
+/-- Trimming compiler heap (`gscTrim < gscPeak`) before spawning a subprocess
+    (`cc1`) strictly lowers W-worker aggregate peak memory. -/
+theorem pre_cc1_trim_strictly_cuts_parallel_peak
+    (W gscPeak gscTrim cc1Peak : Nat)
+    (hW : W ≥ 1) (hTrim : gscTrim < gscPeak) (hCc1 : cc1Peak > gscPeak - gscTrim) :
+    W * Nat.max gscPeak (gscTrim + cc1Peak) < W * (gscPeak + cc1Peak) := by
+  have hOne : Nat.max gscPeak (gscTrim + cc1Peak) < gscPeak + cc1Peak := by
+    apply Nat.max_lt.mpr
+    constructor <;> omega
+  exact Nat.mul_lt_mul_of_pos_left hOne (by omega)
+
 end Gambit.ModernDesign.AdaptiveHeapScalingAndSafepoints

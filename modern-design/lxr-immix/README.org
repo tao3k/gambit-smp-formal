@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =immix_evacuation_and_slab= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 33 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 13 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 13 asserts, 1 negative mutant toggle)
 - *Production Sources*: =lib/_mem/capacity-resize.inc=
 - *Tracked Entry Symbols*: =gc_gen_nursery_cap_sections=
 
@@ -35,6 +35,7 @@ stateDiagram-v2
 - *=MachineState=* (=RawF64ScrubRefinement.lean=): =(regKind : Fin N → RegKind, dirtyRaw : Fin N → Bool, liveGcMap : Fin N → Bool, gcSafe : Bool)=
 - *=RelocationView=* (=RelocationSlots.lean=): =(admitted : Slot → Prop, before : Slot → Addr, after : Slot → Addr, forward : Addr → Addr)=
 - *=ImmixAct=* (=ImmixEvacBackwardRefutation.lean=): =pinObjectSafe / finishPinnedScanSafe / evacForwardSafe / slabAllocSafe / slabFreeSafe / slabMunmapSafe / badEvacPinnedObj / badDoubleForward / … (+1)=
+- *=HeapReachable=* (=ImmixEvacuationAndSlab.lean=): =base / step=
 - *=RegKind=* (=RawF64ScrubRefinement.lean=): =Immediate / BoxedPtr / RawF64=
 - *=FixedStep=* (=RawF64ScrubRefinement.lean=): =writeBoxed / writeRawF64 / scrubDeadUnboxed / emitRetiGcMap / gcScan=
 - *Multi-Actor Quint State* (=big_oldgen_chez_immix.qnt=): =(phase, secCleared, marked, anyMarked, localQ, remoteQ, liveWords, freeLines, promotedLines, unlinkedSec) (+1 more)=
@@ -42,7 +43,7 @@ stateDiagram-v2
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=ImmixEvacBackwardRefutation.lean=): =immixPredecessors_sound=, =immix_hardened_no_bad_state=, =immix_evac_pinned_refuted=, =immix_double_forward_refuted=, =immix_munmap_live_slab_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
-- *=ImmixEvacuationAndSlab.lean=* (16 theorems): =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, =evac_disjoint_from_promo_tail=, =selective_evac_requires_full_pinned_scan=, (+10 more).
+- *=ImmixEvacuationAndSlab.lean=* (18 theorems): =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, =evac_disjoint_from_promo_tail=, =selective_evac_requires_full_pinned_scan=, (+12 more).
 - *=RawF64ScrubRefinement.lean=* (5 theorems): =initState_safe=, =no_raw_in_gc_scan=, =evalFixed_preserves=, =trace_always_gc_safe=, =buggy_unscrubbed_reti_breaks_gc_safety=.
 - *=RelocationSlots.lean=* (7 theorems): =aliasesRemainAliases=, =equalityObservationPreserved=, =missedSourceSlotBreaksAlias=, =collapsedAddressesBreakIdentity=, =rewriteBatchAt=, =batchCoverageProducesRewrittenOn=, (+1 more).
 
@@ -53,7 +54,7 @@ stateDiagram-v2
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
 | [[file:lean/ImmixEvacBackwardRefutation.lean][=ImmixEvacBackwardRefutation.lean=]] | =ImmixState=, =ImmixAct= | *5*: =immixPredecessors_sound=, =immix_hardened_no_bad_state=, =immix_evac_pinned_refuted=, =immix_double_forward_refuted=, (+1 more) =[BackwardSearch]= |
-| [[file:lean/ImmixEvacuationAndSlab.lean][=ImmixEvacuationAndSlab.lean=]] | =SlabChunkState= | *16*: =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, (+12 more) |
+| [[file:lean/ImmixEvacuationAndSlab.lean][=ImmixEvacuationAndSlab.lean=]] | =SlabChunkState=, =HeapReachable= | *18*: =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, (+14 more) |
 | [[file:lean/RawF64ScrubRefinement.lean][=RawF64ScrubRefinement.lean=]] | =MachineState=, =RegKind=, =FixedStep= | *5*: =initState_safe=, =no_raw_in_gc_scan=, =evalFixed_preserves=, =trace_always_gc_safe=, (+1 more) |
 | [[file:lean/RelocationSlots.lean][=RelocationSlots.lean=]] | =RelocationView= | *7*: =aliasesRemainAliases=, =equalityObservationPreserved=, =missedSourceSlotBreaksAlias=, =collapsedAddressesBreakIdentity=, (+3 more) |
 

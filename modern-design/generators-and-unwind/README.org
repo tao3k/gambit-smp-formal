@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_generators_and_unwind= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 24 theorems) · Quint (10 specs) · CBMC PSO (5 harnesses, 58 asserts, 20 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (5 modules, 28 theorems) · Quint (10 specs) · CBMC PSO (5 harnesses, 58 asserts, 20 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/generator.scm=, =lib/gambit/effect/handler.scm=
 - *Tracked Entry Symbols*: =generator=, =yield=
 
@@ -28,12 +28,15 @@ stateDiagram-v2
 
 ** State Space & Algebraic Structures
 
+- *=PFrame=* (=EffectZeroClosureGeneratorRefinement.lean=): =(frozen : Bool, id : Nat)=
 - *=GenCtrl=* (=GeneratorNonlocalEscapeUnwindHooksRefinement.lean=): =(genState : GenState, onMcStack : Bool)=
 - *=McFrame=* (=GeneratorSlowpathUnwindAndMultivalRefinement.lean=): =(kind : FrameKind, tag : Option Nat, marks : List Nat, barriers : List Nat, handlers : List Nat, ehScope : Option Nat, … (+1))=
 - *=ControlState=* (=GeneratorSlowpathUnwindAndMultivalRefinement.lean=): =(mc : List McFrame, marks : List Nat, barriers : List Nat, handlers : List Nat)=
 - *=GenState=* (=GeneratorUnwindBackwardRefutation.lean=): =(phase : GenPhase, innerGuardLive : Bool, outerGuardLive : Bool, reentrantBug : Bool, lifoReversed : Bool, guardLeaked : Bool)=
 - *=EcState=* (=GeneratorsAndWindingGuards.lean=): =(status : EcStatus, linearResumes : Nat, pframeFrozen : Bool)=
 - *=GenState=* (=GeneratorsAndWindingGuards.lean=): =(status : GenStatus, activeThreads : Nat, pframeId : Nat, pframeFrozen : Bool)=
+- *=EcState=* (=EffectZeroClosureGeneratorRefinement.lean=): =live / consumed / multishot=
+- *=GenState=* (=EffectZeroClosureGeneratorRefinement.lean=): =init / running / suspended / done=
 - *=GenState=* (=GeneratorNonlocalEscapeUnwindHooksRefinement.lean=): =init / running / suspended / done=
 - *=CallResult=* (=GeneratorNonlocalEscapeUnwindHooksRefinement.lean=): =eof / stuckError / resumed=
 - *=GenState=* (=GeneratorSlowpathUnwindAndMultivalRefinement.lean=): =init / running / suspended / done=
@@ -42,14 +45,13 @@ stateDiagram-v2
 - *=GenAct=* (=GeneratorUnwindBackwardRefutation.lean=): =resumeGenSafe / pushOuterGuardSafe / pushInnerGuardSafe / yieldGenSafe / unwindInnerThenOuterSafe / finishGenSafe / badReentrantResumeRunning / badReverseLifoUnwind / … (+1)=
 - *=EcStatus=* (=GeneratorsAndWindingGuards.lean=): =live / consumed / multishot=
 - *=EcEffect=* (=GeneratorsAndWindingGuards.lean=): =linearCasConsume / rejectConsumed / promoteMultishot=
-- *=GenStatus=* (=GeneratorsAndWindingGuards.lean=): =init / running / suspended / done=
-- *=GenEffect=* (=GeneratorsAndWindingGuards.lean=): =start / yieldSuspend / resume / finish / freezePframe=
-- (+1 additional Lean inductive action/relation algebras)
+- (+3 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=effect_ec_and_gen_zero_leak.qnt=): =(ecState, ecSlotsRetained, ecMultishotBroken, genState, genRetainsCallerMc, genRetainsCells, invalidApiCrashed)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=GeneratorUnwindBackwardRefutation.lean=): =genPredecessors_sound=, =gen_hardened_no_bad_state=, =gen_reentrant_resume_refuted=, =gen_lifo_reverse_refuted=, =gen_guard_leak_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=EffectZeroClosureGeneratorRefinement.lean=* (4 theorems): =inline_cas_oneshot_linearizability=, =generator_4state_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=.
 - *=GeneratorNonlocalEscapeUnwindHooksRefinement.lean=* (4 theorems): =abort_escape_preserves_running_iff_on_mc=, =raw_call1cc_escape_transitions_gen_to_done=, =outer_effect_suspend_then_resume_roundtrip=, =calling_escaped_generator_returns_eof_never_stuck=.
 - *=GeneratorSlowpathUnwindAndMultivalRefinement.lean=* (5 theorems): =slowpath_resume_preserves_unwind_hook=, =multival_yield_transitions_to_suspended=, =winding_guard_sound_and_no_stale_frame=, =winding_guard_zero_caller_pollution=, =landing_thunk_atomically_replaces_guard=.
 - *=GeneratorsAndWindingGuards.lean=* (10 theorems): =ec_authorized_trace_preserves_inv=, =generator_authorized_trace_preserves_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind=, =unwind_stage_caller_after_raise_leaks_zero_frames=, =unwind_stage_fault_transitions_gen_to_done=, (+4 more).
@@ -60,6 +62,7 @@ stateDiagram-v2
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/EffectZeroClosureGeneratorRefinement.lean][=EffectZeroClosureGeneratorRefinement.lean=]] | =PFrame=, =EcState=, =GenState= | *4*: =inline_cas_oneshot_linearizability=, =generator_4state_mutual_exclusion=, =frozen_pframe_cow_safety=, =denv_guard_preserves_dynamic_wind= |
 | [[file:lean/GeneratorNonlocalEscapeUnwindHooksRefinement.lean][=GeneratorNonlocalEscapeUnwindHooksRefinement.lean=]] | =GenCtrl=, =GenState=, =CallResult= | *4*: =abort_escape_preserves_running_iff_on_mc=, =raw_call1cc_escape_transitions_gen_to_done=, =outer_effect_suspend_then_resume_roundtrip=, =calling_escaped_generator_returns_eof_never_stuck= |
 | [[file:lean/GeneratorSlowpathUnwindAndMultivalRefinement.lean][=GeneratorSlowpathUnwindAndMultivalRefinement.lean=]] | =McFrame=, =ControlState=, =GenState=, =FrameKind= | *5*: =slowpath_resume_preserves_unwind_hook=, =multival_yield_transitions_to_suspended=, =winding_guard_sound_and_no_stale_frame=, =winding_guard_zero_caller_pollution=, (+1 more) |
 | [[file:lean/GeneratorUnwindBackwardRefutation.lean][=GeneratorUnwindBackwardRefutation.lean=]] | =GenState=, =GenPhase=, =GenAct= | *5*: =genPredecessors_sound=, =gen_hardened_no_bad_state=, =gen_reentrant_resume_refuted=, =gen_lifo_reverse_refuted=, (+1 more) =[BackwardSearch]= |

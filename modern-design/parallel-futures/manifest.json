@@ -13,7 +13,8 @@
     "modern-design/parallel-futures/lean/ParallelFutureSatbAndPoolShutdownRefinement.lean",
     "modern-design/parallel-futures/quint/parallel_effects_and_dynamic_threads.qnt",
     "modern-design/parallel-futures/quint/parallel_future_cycle_unwind_and_deque_clear.qnt",
-    "modern-design/parallel-futures/quint/parallel_futures_contracts.qnt"
+    "modern-design/parallel-futures/quint/parallel_futures_contracts.qnt",
+    "modern-design/parallel-futures/lean/FutureCoordinates.lean"
   ],
   "scan_files": [
     "lib/gambit/parallel/future.scm",

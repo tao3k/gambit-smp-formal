@@ -92,7 +92,10 @@
     "modern-design/fiber-nurseries/lean/NurseryCasCloseContinuableFinallyAndParkerSeqRefinement.lean",
     "modern-design/fiber-nurseries/cbmc/fiber_green_runtime_join_bp_hysteresis_pso.c",
     "modern-design/fiber-nurseries/cbmc/fiber_nursery_fk_pool_and_channel_lifo_window_pso.c",
-    "modern-design/fiber-nurseries/cbmc/fiber_unified_nursery_fk_macro_and_handoff_pso.c"
+    "modern-design/fiber-nurseries/cbmc/fiber_unified_nursery_fk_macro_and_handoff_pso.c",
+    "modern-design/fiber-nurseries/lean/FiberGreenRuntimeJoinBpHysteresisProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberNurseryFkPoolChannelLifoWindowProof.lean",
+    "modern-design/fiber-nurseries/lean/FiberUnifiedNurseryFkMacroHandoffProof.lean"
   ],
   "scan_files": [
     "lib/gambit/fiber/nursery.scm",

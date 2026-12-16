@@ -67,7 +67,13 @@
     "modern-design/srfi-226-fibers/quint/srfi226_zero_clone_rebind_ext.qnt",
     "modern-design/srfi-226-fibers/cbmc/circular_stack_wrap_pso.c",
     "modern-design/srfi-226-fibers/cbmc/oneshot_fiber_stack_reclaim_pso.c",
-    "modern-design/srfi-226-fibers/cbmc/srfi226_oneshot_i6_atomic_inspect_and_satb_reclaim_pso.c"
+    "modern-design/srfi-226-fibers/cbmc/srfi226_oneshot_i6_atomic_inspect_and_satb_reclaim_pso.c",
+    "modern-design/srfi-226-fibers/lean/Srfi226DirectPromptReturnCallInFastInlineFrameProof.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226DirectScopedMarksBarriersFastFirstProof.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226OneshotAtomicInspectSatbReclaimProof.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226RedBlueShadowStackAuditProof.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226ScopedPromptDenvInplaceRewindProof.lean",
+    "modern-design/srfi-226-fibers/lean/Srfi226ZeroCloneRebindSparseOscClearProof.lean"
   ],
   "scan_files": [
     "lib/srfi/226/cont.scm",

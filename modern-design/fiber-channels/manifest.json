@@ -74,7 +74,10 @@
     "modern-design/fiber-channels/quint/vyukov_mpmc_channel_ext.qnt",
     "modern-design/fiber-channels/cbmc/fiber_inband_timer_ch4_select_pso.c",
     "modern-design/fiber-channels/cbmc/fiber_lockfree_select_steal_fanout_pso.c",
-    "modern-design/fiber-channels/cbmc/fiber_r7rs_select_wait_and_parker_wake_pso.c"
+    "modern-design/fiber-channels/cbmc/fiber_r7rs_select_wait_and_parker_wake_pso.c",
+    "modern-design/fiber-channels/lean/FiberInbandTimerCh4SelectProof.lean",
+    "modern-design/fiber-channels/lean/FiberChannelWaiterBitRefinement.lean",
+    "modern-design/fiber-channels/lean/FiberOneshotAndMutexWaitbitRefinement.lean"
   ],
   "scan_files": [
     "lib/gambit/fiber/channel.scm",

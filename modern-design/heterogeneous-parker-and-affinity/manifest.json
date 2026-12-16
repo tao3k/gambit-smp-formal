@@ -31,7 +31,9 @@
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_wake_cascade_deep_idle_pso.c",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_dual_regime_ecore_offload_pso.c",
     "modern-design/heterogeneous-parker-and-affinity/cbmc/fiber_parker_inflight_wake_coalescing_pso.c",
-    "modern-design/heterogeneous-parker-and-affinity/cbmc/hetero_straggler_parker_txfast_pso.c"
+    "modern-design/heterogeneous-parker-and-affinity/cbmc/hetero_straggler_parker_txfast_pso.c",
+    "modern-design/heterogeneous-parker-and-affinity/lean/FiberParkerInflightWakeCoalescingProof.lean",
+    "modern-design/heterogeneous-parker-and-affinity/lean/FiberR7rsSelectWaitParkerWakeProof.lean"
   ],
   "scan_files": [
     "lib/os_thread.c",

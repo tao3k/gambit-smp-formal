@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org][docs/30-control-and-continuations/30.02-srfi226-effects-and-generators.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_effect_handlers= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (11 modules, 67 theorems) · Quint (15 specs) · CBMC PSO (7 harnesses, 87 asserts, 34 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (12 modules, 77 theorems) · Quint (15 specs) · CBMC PSO (7 harnesses, 87 asserts, 34 negative mutant toggles)
 - *Production Sources*: =lib/gambit/effect/handler.scm=, =lib/gambit/effect/resume.scm=, =lib/gambit/effect/capability.scm=
 - *Tracked Entry Symbols*: =handler=, =resume=
 
@@ -27,6 +27,7 @@ flowchart LR
 
 ** State Space & Algebraic Structures
 
+- *=State=* (=EffectDirectScopedHandlerTailResumeProof.lean=): =(threadDenv : DenvKind, localParamVer : Nat, cacheParamVer : Nat, rawLiveSpans : Nat, deepActive : Bool, deepSavedDenv : DenvKind, … (+14))=
 - *=EffectCont=* (=EffectEcAndGenZeroLeakRefinement.lean=): =(state : EcState, slotsCleared : Bool)=
 - *=Generator=* (=EffectEcAndGenZeroLeakRefinement.lean=): =(state : GenState, callerMcPinned : Bool, cellsAlive : Bool)=
 - *=EffState=* (=EffectHandlerBackwardRefutation.lean=): =(handlerInstalled : Bool, capActive : Bool, barrierActive : Bool, zombieCapInvoked : Bool, handlerLeaked : Bool, barrierBypassed : Bool)=
@@ -36,8 +37,10 @@ flowchart LR
 - *=EhCache=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(trampProc : Option Nat, outerProc : Option Nat)=
 - *=McFrame=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(kind : FrameKind, tag : Nat, frozen : Bool, escapeK : Option Nat, savedHandlers : List Nat, ehScope : Option Nat, … (+1))=
 - *=ControlState=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(denv : Nat, mc : List McFrame, handlers : List Nat, capLive : Bool, capOwner : Nat)=
-- *=HandlerEntry=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =(eff : Nat, kind : Nat)=
-- (+7 additional Lean state structures across local modules)
+- (+8 additional Lean state structures across local modules)
+- *=DenvKind=* (=EffectDirectScopedHandlerTailResumeProof.lean=): =outer / tramp / tailCleanup / paramRebound=
+- *=Step=* (=EffectDirectScopedHandlerTailResumeProof.lean=): =gc / enterDeep / perf / res / exitDeep / enterTail / exitTail=
+- *=Reachable=* (=EffectDirectScopedHandlerTailResumeProof.lean=): =init / step=
 - *=EcState=* (=EffectEcAndGenZeroLeakRefinement.lean=): =live / consumed / multishot=
 - *=GenState=* (=EffectEcAndGenZeroLeakRefinement.lean=): =init / running / suspended / done=
 - *=EffAct=* (=EffectHandlerBackwardRefutation.lean=): =enterHandlerSafe / enterBarrierSafe / exitBarrierSafe / exitHandlerSafe / performTailSafe / badInvokeZombieCap / badExitWithoutPopHandler / badResumeAcrossBarrier=
@@ -45,22 +48,19 @@ flowchart LR
 - *=EcState=* (=EffectHandlersAndDynwindBarriers.lean=): =live / consumed / multishot=
 - *=ReplayOutcome=* (=EffectHandlersAndDynwindBarriers.lean=): =enteredTarget / afterAborted=
 - *=FrameKind=* (=EffectInlineMacrosDirectTailGuardCapFastProof.lean=): =prompt / unwindGuard=
-- *=HandlerId=* (=EffectReturnClauseScopeAndMultivalRefinement.lean=): =outer / inner=
-- *=SchemeVal=* (=EffectReturnClauseScopeAndMultivalRefinement.lean=): =single / multi=
-- *=GenState=* (=EffectUnwindAndMultishotFreezeRefinement.lean=): =init / running / suspended / done=
-- (+3 additional Lean inductive action/relation algebras)
+- (+6 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=composable_and_effect_resume_dynwind_barrier_smp.qnt=): =(phase, st_mc, st_marks, st_barriers, st_handlers, caller_barrier, same_dynwind, is_multishot, cell_state, cell_slots) (+4 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
 
 - *Kernel-Checked BackwardSearch Refutations* (=EffectHandlerBackwardRefutation.lean=): =effPredecessors_sound=, =eff_hardened_no_bad_state=, =eff_zombie_cap_refuted=, =eff_handler_leak_refuted=, =eff_barrier_bypass_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=EffectDirectScopedHandlerTailResumeProof.lean=* (10 theorems): =init_inv=, =gcEvacuateActiveSection_preserves=, =enterScopedDeepHandler_preserves=, =performSuspend_preserves=, =resumeEffect_preserves=, =normalOrExceptDeepExit_preserves=, (+4 more).
 - *=EffectEcAndGenZeroLeakRefinement.lean=* (4 theorems): =oneshot_resume_clears_all_slots_and_blocks_reuse=, =multishot_promote_preserves_slots_across_replays=, =gen_yield_and_finish_detach_caller_mc=, =public_api_guards_reject_bad_args=.
 - *=EffectHandlersAndDynwindBarriers.lean=* (13 theorems): =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, =unwind_clears_inner_preserves_outer=, =unwind_terminates_traversed_generator=, (+7 more).
 - *=EffectInlineMacrosDirectTailGuardCapFastProof.lean=* (9 theorems): =eh_trampoline_fast_exact=, =direct_tail_guard_abi=, =direct_tail_handler_normal_roundtrip=, =direct_tail_cap_normal_roundtrip=, =continuable_cap_unwind_and_restore=, =transactional_dw_escape_sees_active=, (+3 more).
 - *=EffectReturnClauseScopeAndMultivalRefinement.lean=* (5 theorems): =suspending_return_pops_inner_before_running_dispatches_to_outer=, =multishot_resume_runs_return_outside_inner_per_branch=, =tail_and_suspend_handlers_return_semantics_agree=, =multival_return_dispatch_preserves_arity=, =exception_in_return_leaves_handler_stack_clean=.
 - *=EffectTailHandlerDelegationAndScopeIsolationRefinement.lean=* (5 theorems): =tail_delegation_hits_outer_not_self=, =tail_outer_handler_isolated_from_inner_handlers=, =tail_return_same_extent_restores_exact_stack=, =tail_return_cross_extent_preserves_resumer_handlers=, =tail_exception_unwind_and_continuable_return_exact=.
-- *=EffectUnwindAndMultishotFreezeRefinement.lean=* (5 theorems): =unwind_clears_inner_preserves_outer=, =unwind_terminates_traversed_generator=, =generator_call2_delivers_to_caller_catcher=, =multishot_race_freezes_before_replay=, =oneshot_win_rejects_promote_and_second_resume=.
-- (+4 additional Lean modules proving 21 theorems; see table below.)
+- (+5 additional Lean modules proving 26 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -68,6 +68,7 @@ flowchart LR
 
 | Module | Types & Algebras | Proved Theorems |
 |---|---|---|
+| [[file:lean/EffectDirectScopedHandlerTailResumeProof.lean][=EffectDirectScopedHandlerTailResumeProof.lean=]] | =State=, =DenvKind=, =Step=, =Reachable= | *10*: =init_inv=, =gcEvacuateActiveSection_preserves=, =enterScopedDeepHandler_preserves=, =performSuspend_preserves=, (+6 more) |
 | [[file:lean/EffectEcAndGenZeroLeakRefinement.lean][=EffectEcAndGenZeroLeakRefinement.lean=]] | =EffectCont=, =Generator=, =EcState=, =GenState= | *4*: =oneshot_resume_clears_all_slots_and_blocks_reuse=, =multishot_promote_preserves_slots_across_replays=, =gen_yield_and_finish_detach_caller_mc=, =public_api_guards_reject_bad_args= |
 | [[file:lean/EffectHandlerBackwardRefutation.lean][=EffectHandlerBackwardRefutation.lean=]] | =EffState=, =EffAct= | *5*: =effPredecessors_sound=, =eff_hardened_no_bad_state=, =eff_zombie_cap_refuted=, =eff_handler_leak_refuted=, (+1 more) =[BackwardSearch]= |
 | [[file:lean/EffectHandlersAndDynwindBarriers.lean][=EffectHandlersAndDynwindBarriers.lean=]] | =McFrame=, =CtrlState=, =ComposedDelta=, =GenState=, (+2 more) | *13*: =pop_frame_fast_path_exact=, =pop_frame_preserves_resumer_and_excludes_zombie=, =pop_frame_unwinds_inner_frames_on_exception=, =dynamic_barrier_push_pop_preserves_outer=, (+9 more) |

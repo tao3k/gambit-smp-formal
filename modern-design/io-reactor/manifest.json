@@ -103,7 +103,16 @@
     "modern-design/io-reactor/cbmc/fiber_early_spawn_wake_acquire_abort_cover_buf_fusion_pso.c",
     "modern-design/io-reactor/cbmc/fiber_wait_wake_timer_cover_stream_fd_buf_fusion_pso.c",
     "modern-design/io-reactor/cbmc/fiber_unified_reactor_timer_spsc_pso.c",
-    "modern-design/io-reactor/cbmc/fused_io_park_blocking_handoff_pso.c"
+    "modern-design/io-reactor/cbmc/fused_io_park_blocking_handoff_pso.c",
+    "modern-design/io-reactor/lean/FiberBatchedIoWakeFusedDekkerProof.lean",
+    "modern-design/io-reactor/lean/FiberDecoupledIoHarvestChDqWakeProof.lean",
+    "modern-design/io-reactor/lean/FiberDriverSleepGatedNowaitPreblockYieldProof.lean",
+    "modern-design/io-reactor/lean/FiberFusedCopyBufUdpDekkerProof.lean",
+    "modern-design/io-reactor/lean/FiberFusedIoParkBlockingHandoffProof.lean",
+    "modern-design/io-reactor/lean/FiberShardedIoReactorProof.lean",
+    "modern-design/io-reactor/lean/FiberIoBatchWakeAndSelFastRefinement.lean",
+    "modern-design/io-reactor/lean/FiberIoSelectEdgeDekkerRefinement.lean",
+    "modern-design/io-reactor/lean/FiberIoUdpUnixLifecycleRefinement.lean"
   ],
   "scan_files": [
     "include/_gambit/memory_state.h.in",

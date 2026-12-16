@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_io_reactor_and_typed_device_custody= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (16 modules, 176 theorems) · Quint (59 specs) · CBMC PSO (27 harnesses, 290 asserts, 163 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (25 modules, 221 theorems) · Quint (59 specs) · CBMC PSO (27 harnesses, 290 asserts, 163 negative mutant toggles)
 - *Production Sources*: =include/_gambit/memory_state.h.in=, =lib/_c_intf/scm-to-c-integers.inc=, =lib/_os_io/device-groups.inc=, =lib/_os_io/select-reactor.inc=, =lib/_os_io/generic-devices.inc=, =lib/_os_io/device-close-and-select.inc=, =lib/_os_io/device-open-core.inc=, =lib/_os_io/device-open-net-dir.inc=, =lib/_os_io/device-select-loop.inc=, =lib/_os_io/module-setup.inc=, =lib/_os_io/process-spawn.inc=, =lib/_os_tty/module-setup.inc=, =lib/os.h=, =lib/os_io.h=, =lib/os_tty.h=
 - *Tracked Entry Symbols*: =___device_borrow_from_foreign=, =___os_condvar_select=, =sigchld_pending=, =DEVICE_STAGE_LOAD=, =reactor_ensure_open=, =next_device_gen=, =___SELECT_FD_ISSET=
 
@@ -36,24 +36,24 @@ sequenceDiagram
 - *=ReactorState=* (=EventedIoReactorAndSplitRefcount.lean=): =(closed : Bool, armed : Bool, readable : Bool, kernelEdge : Bool, bgRingEdge : Bool, rGen : Nat, … (+6))=
 - *=IoFdState=* (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=): =(open_ : Bool, armed : Bool, readWaiters : Nat, selWaiters : Nat, wokenTotal : Nat)=
 - *=BlockingPool=* (=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=): =(maxWorkers : Nat, workers : Nat, queued : Nat, running : Nat, completed : Nat, submitted : Nat, … (+1))=
+- *=State=* (=FiberBatchedIoWakeFusedDekkerProof.lean=): =(wasBusy : Bool, readyEvents : Nat, quietPushed : Nat, wakeNSent : Nat, batchFinished : Bool, cGen : Nat, … (+6))=
 - *=ReactorState=* (=FiberCoopInbandIoReactorRefinement.lean=): =(closed : Bool, armed : Bool, readable : Bool, kernelEdge : Bool, bgRingEdge : Bool, rGen : Nat, … (+6))=
 - *=CopyState=* (=FiberCopyBidirZeroOfdProof.lean=): =(readTotal : Nat, written : Nat, remLen : Nat, closedSrc : Bool)=
 - *=BidirState=* (=FiberCopyBidirZeroOfdProof.lean=): =(abRead : Nat, abWritten : Nat, abRlen : Nat, abDone : Nat, baRead : Nat, baWritten : Nat, … (+2))=
 - *=Wait2Desc=* (=FiberCopyBidirZeroOfdProof.lean=): =(epoch : Nat, infoEntry : Nat, infoFast : Bool, est : EstState, ownerIsFiber : Bool, schedTouchesPost : Bool)=
-- *=IoState=* (=FiberEdgeIoSelectChannelRefinement.lean=): =(closed : Bool, armed : Bool, pendingEdge : Bool, readable : Bool, rGen : Nat, waiters : Nat, … (+2))=
-- *=ChState=* (=FiberEdgeIoSelectChannelRefinement.lean=): =(cap : Nat, tail : Nat, head : Nat, closed : Bool, txFast : Bool, txWaitBit : Bool, … (+1))=
-- (+23 additional Lean state structures across local modules)
+- *=FdSlot=* (=FiberDecoupledIoHarvestChDqWakeProof.lean=): =(rFast : Bool, resumes : Nat)=
+- (+38 additional Lean state structures across local modules)
 - *=ReactorPc=* (=EventedIoReactorAndSplitRefcount.lean=): =idle / snap / eagain / parked / done=
 - *=ReactorSyncOp=* (=EventedIoReactorRefinement.lean=): =reusePersistent / reRegisterFresh / deleteIdle / noop=
+- *=Step=* (=FiberBatchedIoWakeFusedDekkerProof.lean=): =harvestBatch / dispatchQuiet / finishBatch / fusedPeekEagain / kernelEdge / dekkerAbort / dekkerPark / yieldBeforePark=
+- *=Reachable=* (=FiberBatchedIoWakeFusedDekkerProof.lean=): =init / step=
 - *=Pc=* (=FiberCoopInbandIoReactorRefinement.lean=): =idle / snap / eagain / parked / done=
 - *=EstState=* (=FiberCopyBidirZeroOfdProof.lean=): =reg / parked / claimed / early=
 - *=EstStep=* (=FiberCopyBidirZeroOfdProof.lean=): =publishPark / earlyWake / claimParked=
-- *=ReaderPc=* (=FiberEdgeIoSelectChannelRefinement.lean=): =idle / loadedGen / sawEagain / parked / done=
-- *=ShutHow=* (=FiberIoHalfcloseAndUdpCacheRefinement.lean=): =read / write / both=
-- *=OsPidState=* (=FiberIoProcessWaitidAndIpv6CacheRefinement.lean=): =alive=
-- *=ProcState=* (=FiberIoProcessWaitidAndIpv6CacheRefinement.lean=): =running=
-- *=CallStage=* (=FiberRegisterOnlyLeafParkProof.lean=): =slowFallback / zeroStartLeaf / publicEntry=
-- (+16 additional Lean inductive action/relation algebras)
+- *=ContLife=* (=FiberDecoupledIoHarvestChDqWakeProof.lean=): =idle / capturedUnpublished / published / reclaimed=
+- *=MainState=* (=FiberDriverSleepGatedNowaitPreblockYieldProof.lean=): =asleepCv / readyOnProc0 / completed=
+- *=ParkProtocol=* (=FiberDriverSleepGatedNowaitPreblockYieldProof.lean=): =protocolA / protocolB=
+- (+28 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=evented_io_reactor_park_contracts.qnt=): =(reactor, fd_state, fd_gen, borrowers, borrowed_gen, wake_requested, wake_pending_in_kernel, kernel_registered, reg_gen, close_starvation_admit_bug) (+9 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -62,10 +62,10 @@ sequenceDiagram
 - *=EventedIoReactorAndSplitRefcount.lean=* (14 theorems): =init_split_inv=, =rd_close_cas_preserves_inv=, =rd_shutdown_preserves_inv=, =rd_drop_ref_preserves_inv=, =wr_close_cas_preserves_inv=, =wr_shutdown_preserves_inv=, (+8 more).
 - *=EventedIoReactorRefinement.lean=* (4 theorems): =fd_reuse_forces_fresh_registration=, =persistent_same_gen_zero_kernel_syscalls=, =dynamic_reactor_capacity_covers=, =child_after_fork_always_resets_reactor=.
 - *=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=* (6 theorems): =io_close_drains_all_waiters_zero_orphans=, =io_register_on_open_arms_reactor=, =io_dispatch_conserves_waiters=, =bp_submit_preserves_conservation=, =bp_take_preserves_conservation=, =bp_complete_preserves_conservation=.
+- *=FiberBatchedIoWakeFusedDekkerProof.lean=* (3 theorems): =init_safe=, =step_preserves_safe=, =all_reachable_safe=.
 - *=FiberCoopInbandIoReactorRefinement.lean=* (5 theorems): =init_preserves_inv=, =bg_harvest_edge_preserves_inv=, =carrier_inband_poll_preserves_inv=, =carrier_drain_bg_ring_preserves_inv=, =close_fd_preserves_inv=.
 - *=FiberCopyBidirZeroOfdProof.lean=* (14 theorems): =fdDir_roundtrip=, =copy_byte_conservation_step=, =bidir_dual_conservation_step=, =bidir_termination_exact=, =est_single_claim_exclusivity=, =est_step_preserves=, (+8 more).
-- *=FiberEdgeIoSelectChannelRefinement.lean=* (8 theorems): =io_init_inv=, =io_peer_write_preserves_inv=, =io_reactor_drain_preserves_inv=, =io_reader_park_under_lock_preserves_inv=, =io_select_rearm_edge_preserves_inv=, =io_close_fd_preserves_inv=, (+2 more).
-- (+9 additional Lean modules proving 108 theorems; see table below.)
+- (+18 additional Lean modules proving 158 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -76,14 +76,23 @@ sequenceDiagram
 | [[file:lean/EventedIoReactorAndSplitRefcount.lean][=EventedIoReactorAndSplitRefcount.lean=]] | =SplitState=, =ReactorState=, =ReactorPc= | *14*: =init_split_inv=, =rd_close_cas_preserves_inv=, =rd_shutdown_preserves_inv=, =rd_drop_ref_preserves_inv=, (+10 more) |
 | [[file:lean/EventedIoReactorRefinement.lean][=EventedIoReactorRefinement.lean=]] | =ReactorSyncOp= | *4*: =fd_reuse_forces_fresh_registration=, =persistent_same_gen_zero_kernel_syscalls=, =dynamic_reactor_capacity_covers=, =child_after_fork_always_resets_reactor= |
 | [[file:lean/FiberAsyncIoReactorAndBlockingPoolRefinement.lean][=FiberAsyncIoReactorAndBlockingPoolRefinement.lean=]] | =IoFdState=, =BlockingPool= | *6*: =io_close_drains_all_waiters_zero_orphans=, =io_register_on_open_arms_reactor=, =io_dispatch_conserves_waiters=, =bp_submit_preserves_conservation=, (+2 more) |
+| [[file:lean/FiberBatchedIoWakeFusedDekkerProof.lean][=FiberBatchedIoWakeFusedDekkerProof.lean=]] | =State=, =Step=, =Reachable= | *3*: =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
 | [[file:lean/FiberCoopInbandIoReactorRefinement.lean][=FiberCoopInbandIoReactorRefinement.lean=]] | =ReactorState=, =Pc= | *5*: =init_preserves_inv=, =bg_harvest_edge_preserves_inv=, =carrier_inband_poll_preserves_inv=, =carrier_drain_bg_ring_preserves_inv=, (+1 more) |
 | [[file:lean/FiberCopyBidirZeroOfdProof.lean][=FiberCopyBidirZeroOfdProof.lean=]] | =CopyState=, =BidirState=, =Wait2Desc=, =EstState=, (+1 more) | *14*: =fdDir_roundtrip=, =copy_byte_conservation_step=, =bidir_dual_conservation_step=, =bidir_termination_exact=, (+10 more) |
+| [[file:lean/FiberDecoupledIoHarvestChDqWakeProof.lean][=FiberDecoupledIoHarvestChDqWakeProof.lean=]] | =FdSlot=, =WakeFwdState=, =ChWakeState=, =ParkStackState=, (+1 more) | *6*: =concurrent_harvest_at_most_once=, =concurrent_bump_strictly_advances=, =wake_forward_preserves_liveness=, =ch_dq_nonempty_wakes_idle_peer=, (+2 more) |
+| [[file:lean/FiberDriverSleepGatedNowaitPreblockYieldProof.lean][=FiberDriverSleepGatedNowaitPreblockYieldProof.lean=]] | =ShardState=, =PreBlockState=, =ContState=, =MainState=, (+1 more) | *6*: =sleep_gates_nowait=, =decoupled_progress_after_wake=, =narrow_race_wake_forward=, =preblock_yield_prevents_starvation=, (+2 more) |
 | [[file:lean/FiberEdgeIoSelectChannelRefinement.lean][=FiberEdgeIoSelectChannelRefinement.lean=]] | =IoState=, =ChState=, =ReaderPc= | *8*: =io_init_inv=, =io_peer_write_preserves_inv=, =io_reactor_drain_preserves_inv=, =io_reader_park_under_lock_preserves_inv=, (+4 more) |
+| [[file:lean/FiberFusedCopyBufUdpDekkerProof.lean][=FiberFusedCopyBufUdpDekkerProof.lean=]] | =State=, =Step=, =Reachable= | *3*: =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
+| [[file:lean/FiberFusedIoParkBlockingHandoffProof.lean][=FiberFusedIoParkBlockingHandoffProof.lean=]] | =IoState= | *6*: =initIo_inv=, =fusedPark_preserves=, =fastDispatch_preserves=, =closeFd_preserves=, (+2 more) |
+| [[file:lean/FiberIoBatchWakeAndSelFastRefinement.lean][=FiberIoBatchWakeAndSelFastRefinement.lean=]] | =SlotState=, =ClusterState= | *7*: =init_slot_inv=, =park_rsel_fast_preserves_inv=, =unreg_rsel_fast_preserves_inv_and_other_waiters=, =abort_rfast_preserves_rsel_fast=, (+3 more) |
 | [[file:lean/FiberIoBufAndBidirCopyRefinement.lean][=FiberIoBufAndBidirCopyRefinement.lean=]] | =BufReaderState=, =BufWriterState=, =BidirState= | *10*: =br_init_inv=, =br_compact_preserves_inv=, =br_grow_preserves_inv=, =br_fill_preserves_inv=, (+6 more) |
 | [[file:lean/FiberIoHalfcloseAndUdpCacheRefinement.lean][=FiberIoHalfcloseAndUdpCacheRefinement.lean=]] | =StreamState=, =PeerEntry=, =ShutHow= | *9*: =init_stream_inv=, =close_cas_preserves_inv=, =close_drain_preserves_inv=, =close_recycle_preserves_inv=, (+5 more) |
 | [[file:lean/FiberIoProcessWaitidAndIpv6CacheRefinement.lean][=FiberIoProcessWaitidAndIpv6CacheRefinement.lean=]] | =ProcModel=, =PeerEntry=, =OsPidState=, =ProcState= | *9*: =proc_init_inv=, =child_exit_preserves_inv=, =reaper_waitid_preserves_inv=, =reaper_reap_preserves_inv=, (+5 more) |
+| [[file:lean/FiberIoSelectEdgeDekkerRefinement.lean][=FiberIoSelectEdgeDekkerRefinement.lean=]] | =SelectIoState=, =EntryState= | *5*: =init_satisfies_inv=, =poller_harvest0_preserves_inv=, =sel_abort_preserves_waiter_b=, =sel_commit_park_zero_lost_wakeup=, (+1 more) |
+| [[file:lean/FiberIoUdpUnixLifecycleRefinement.lean][=FiberIoUdpUnixLifecycleRefinement.lean=]] | =LifecycleState=, =CloserPhase=, =UdpOutcome= | *5*: =init_satisfies_inv=, =closer_a_cas_preserves_inv=, =closer_a_finish_preserves_inv=, =delayed_closer_b_cannot_unlink_u2=, (+1 more) |
 | [[file:lean/FiberPersistentRtAndCDekkerIoRefinement.lean][=FiberPersistentRtAndCDekkerIoRefinement.lean=]] | =IoState=, =RtState= | *9*: =io_init_inv=, =io_peer_write_preserves_inv=, =io_c_poller_harvest_preserves_inv=, =io_reader_a_park_preserves_inv=, (+5 more) |
 | [[file:lean/FiberRegisterOnlyLeafParkProof.lean][=FiberRegisterOnlyLeafParkProof.lean=]] | =DekkerState=, =CallStage= | *18*: =decode_fd_roundtrip=, =decode_write_roundtrip=, =encode_fd_dir_injective=, =leaf_eligible_bounds=, (+14 more) |
+| [[file:lean/FiberShardedIoReactorProof.lean][=FiberShardedIoReactorProof.lean=]] | =State=, =Step=, =Reachable= | *4*: =fd_shard_in_bounds=, =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
 | [[file:lean/FiberTcp4CtxStreamZeroOfdProof.lean][=FiberTcp4CtxStreamZeroOfdProof.lean=]] | =ParkEntry=, =T4Ctx=, =FdWaiterSlot=, =EntryState=, (+1 more) | *15*: =t4ctx_prepublish_safety=, =t4ctx_anti_aba_monotonic=, =t4ctx_rollback_completeness=, =t4ctx_coresident_waiter_preserved=, (+11 more) |
 | [[file:lean/FiberUdpBufLeafParkProof.lean][=FiberUdpBufLeafParkProof.lean=]] | =BufFlushState=, =PeerCacheEntry=, =UdpRecvOutcome=, =DispatchTier=, (+1 more) | *14*: =fdDir_roundtrip=, =fdDir_injective=, =eagain_seenGen_roundtrip=, =udp_zero_byte_never_eof=, (+10 more) |
 | [[file:lean/ReactorBackwardRefutation.lean][=ReactorBackwardRefutation.lean=]] | =CustodyPolicy=, =FdCustodyState=, =ForkReactorState=, =FdRecyclePolicy=, (+6 more) | *17*: =custodyPredecessors_sound=, =custodyBadStates_violate_safe=, =safe_custody_backward_exhausted=, =safe_custody_not_budget_exceeded=, (+13 more) =[BackwardSearch]= |

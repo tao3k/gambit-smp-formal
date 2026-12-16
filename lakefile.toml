@@ -226,6 +226,15 @@ roots = [
   "EventedIoReactorRefinement",
   "SmpIoSelectCloseRefinement",
   "SmpProcessReapRefinement",
+  "FiberBatchedIoWakeFusedDekkerProof",
+  "FiberDecoupledIoHarvestChDqWakeProof",
+  "FiberDriverSleepGatedNowaitPreblockYieldProof",
+  "FiberFusedCopyBufUdpDekkerProof",
+  "FiberFusedIoParkBlockingHandoffProof",
+  "FiberShardedIoReactorProof",
+  "FiberIoBatchWakeAndSelFastRefinement",
+  "FiberIoSelectEdgeDekkerRefinement",
+  "FiberIoUdpUnixLifecycleRefinement",
 ]
 
 [[lean_lib]]
@@ -256,6 +265,12 @@ roots = [
   "Srfi226NoncompBarrierAndGraftCarrierRefinement",
   "Srfi226RawCall1ccTransactionalRestoreRefinement",
   "Srfi226TransactionalWindAndOneshotClearRefinement",
+  "Srfi226DirectPromptReturnCallInFastInlineFrameProof",
+  "Srfi226DirectScopedMarksBarriersFastFirstProof",
+  "Srfi226OneshotAtomicInspectSatbReclaimProof",
+  "Srfi226RedBlueShadowStackAuditProof",
+  "Srfi226ScopedPromptDenvInplaceRewindProof",
+  "Srfi226ZeroCloneRebindSparseOscClearProof",
 ]
 
 [[lean_lib]]
@@ -287,6 +302,9 @@ roots = [
   "VyukovBatchChannelRefinement",
   "FusedTopLevelSendRecvRefinement",
   "VyukovMpmcChannelRefinement",
+  "FiberInbandTimerCh4SelectProof",
+  "FiberChannelWaiterBitRefinement",
+  "FiberOneshotAndMutexWaitbitRefinement",
 ]
 
 [[lean_lib]]
@@ -303,6 +321,9 @@ roots = [
   "FusedYieldSpawnRecycleRefinement",
   "FusedParkDirectDqRefinement",
   "InlineDqLazyTcRefinement",
+  "FiberFanoutBatchWakeAdaptiveStealProof",
+  "FiberLockfreeSelectStealFanoutProof",
+  "FiberStealBeforeIoPollCascadeWakeProof",
 ]
 
 [[lean_lib]]
@@ -325,6 +346,7 @@ roots = [
   "ScopeMatchedTailElisionAndFiberCtxRefinement",
   "TailCapScopeIsolationAndChannelTailWakeRefinement",
   "TailHandlerContinuableCapScopeAndRawRestoreRefinement",
+  "EffectDirectScopedHandlerTailResumeProof",
 ]
 
 [[lean_lib]]
@@ -375,6 +397,9 @@ roots = [
   "GerbilStdControlParityRefinement",
   "GerbilStdNurseryTgroupDetachRefinement",
   "NurseryCasCloseContinuableFinallyAndParkerSeqRefinement",
+  "FiberGreenRuntimeJoinBpHysteresisProof",
+  "FiberNurseryFkPoolChannelLifoWindowProof",
+  "FiberUnifiedNurseryFkMacroHandoffProof",
 ]
 
 [[lean_lib]]
@@ -385,6 +410,7 @@ roots = [
   "FutureBarrierEscapeIsolationAndPoolDekkerRefinement",
   "ParallelFutureCycleUnwindAndDequeClearRefinement",
   "ParallelFutureSatbAndPoolShutdownRefinement",
+  "FutureCoordinates",
 ]
 
 [[lean_lib]]
@@ -395,6 +421,7 @@ roots = [
   "GeneratorUnwindBackwardRefutation",
   "GeneratorNonlocalEscapeUnwindHooksRefinement",
   "GeneratorSlowpathUnwindAndMultivalRefinement",
+  "EffectZeroClosureGeneratorRefinement",
 ]
 
 [[lean_lib]]
@@ -410,6 +437,8 @@ roots = [
   "EpochParkerAndAffinityArch",
   "HeteroStragglerParkerTxfastRefinement",
   "ParkerBitmapBackwardRefutation",
+  "FiberParkerInflightWakeCoalescingProof",
+  "FiberR7rsSelectWaitParkerWakeProof",
 ]
 
 [[lean_lib]]
@@ -608,6 +637,7 @@ roots = [
   "HostAdmissionPlatformLeasesLaws",
   "CompiledHostRefinement",
   "CfgHostPartitionRefinement",
+  "GerbilProducerClosure",
 ]
 
 [[lean_lib]]

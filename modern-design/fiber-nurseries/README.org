@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_fiber_nurseries= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (34 modules, 255 theorems) · Quint (42 specs) · CBMC PSO (16 harnesses, 178 asserts, 95 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (37 modules, 274 theorems) · Quint (42 specs) · CBMC PSO (16 harnesses, 178 asserts, 95 negative mutant toggles)
 - *Production Sources*: =lib/gambit/fiber/nursery.scm=, =lib/gambit/fiber/mutex.scm=, =lib/gambit/fiber/barrier.scm=, =lib/gambit/fiber/condvar.scm=
 - *Tracked Entry Symbols*: =nursery=, =mutex=
 
@@ -39,7 +39,7 @@ stateDiagram-v2
 - *=RaceState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(total : Nat, errors : Nat, outcome : CombOutcome)=
 - *=JoinAllState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(rem : Nat, hasErr : Bool, outcome : CombOutcome)=
 - *=PoolState=* (=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=): =(closed : Bool, qchClosed : Bool, pending : Nat)=
-- (+49 additional Lean state structures across local modules)
+- (+51 additional Lean state structures across local modules)
 - *=TaskStatus=* (=FiberAsyncAndSemaphoreRefinement.lean=): =running / ok / err=
 - *=NotifyState=* (=FiberBarrierTimeoutAndNotifySelectRefinement.lean=): =empty / notified / waiting=
 - *=EntryState=* (=FiberBatchUnboundedAndTimedMutexLatchRefinement.lean=): =parked=
@@ -48,9 +48,9 @@ stateDiagram-v2
 - *=CoopAction=* (=FiberBulkCoopHighFanoutProof.lean=): =readOk / writeOk / readEagain / writeEagain / disarm=
 - *=RouteTarget=* (=FiberBulkCoopHighFanoutProof.lean=): =ownCore / wakeFreeP / ownCoreBacklog1 / localPoller=
 - *=ListShape=* (=FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean=): =proper / improper / nonList=
-- *=RouteDecision=* (=FiberHighFanoutInboxWakeProof.lean=): =bulkSpread / ownerAffinity / wakeParkedP / overflowPeer / localDq=
-- *=AcceptResult=* (=FiberHighFanoutInboxWakeProof.lean=): =stream / eof / eagainSentinel=
-- (+26 additional Lean inductive action/relation algebras)
+- *=Step=* (=FiberGreenRuntimeJoinBpHysteresisProof.lean=): =joinParkGreen / taskComplete / joinWake / bpSubmit / bpAgeAdvance / bpCompleteOne / carrierParkFFI / carrierShortBurstYield / … (+5)=
+- *=Reachable=* (=FiberGreenRuntimeJoinBpHysteresisProof.lean=): =init / step=
+- (+28 additional Lean inductive action/relation algebras)
 - *Multi-Actor Quint State* (=fiber_async_and_semaphore_smp.qnt=): =(taskState, resultStored, doneChClosed, awaitersParked, awaitersDone, uninitReadBug, permits, held, semWaiters, lostWakeupBug) (+1 more)=
 
 ** Transition Relations & Core Safety / Refinement Laws
@@ -62,7 +62,7 @@ stateDiagram-v2
 - *=FiberBiasedSelectTimeoutCombinatorsAndPoolBatchRefinement.lean=* (7 theorems): =biased_select_go_spec=, =biased_select_strict_priority=, =race_hedged_no_premature_fail=, =race_fails_when_all_branches_err=, =join_all_no_early_ok=, =pool_admit_preserves_safety=, (+1 more).
 - *=FiberBulkCoopHighFanoutProof.lean=* (21 theorems): =init_coop_inv=, =stepReadSuccess_preserves_inv=, =stepWriteSuccess_preserves_inv=, =coop_action_preserves_inv=, =coop_trace_preserves_inv=, =small_rpc_zero_coop_interference=, (+15 more).
 - *=FiberCancelTokenAndNotifyRefinement.lean=* (5 theorems): =tok_cancel_root_cascades=, =tok_cancel_child_isolates_parent_and_sibling=, =tok_create_child_inherits_cancelled_root=, =notify_one_preserves_wf=, =notify_wait_and_waiters_preserve_wf=.
-- (+27 additional Lean modules proving 200 theorems; see table below.)
+- (+30 additional Lean modules proving 219 theorems; see table below.)
 
 * Formal Verification Inventory
 
@@ -79,12 +79,14 @@ stateDiagram-v2
 | [[file:lean/FiberCondvarAndPromiseRefinement.lean][=FiberCondvarAndPromiseRefinement.lean=]] | =CvEntry=, =PromiseState= | *6*: =wakes_zero_of_ne_two=, =cv_signal_preserves_wf=, =cv_signal_timeout_race_at_most_one_wake=, =cv_early_signal_blocks_timeout=, (+2 more) |
 | [[file:lean/FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean][=FiberDetachedFaultIsolationAndParallelGuardsRefinement.lean=]] | =SchedulerState=, =ListShape= | *4*: =detached_abort_preserves_quiescence_and_clears_tc=, =all_workers_survive_detached_faults=, =next_pow2_guard_prevents_overflow=, =proper_list_guard_rejects_improper= |
 | [[file:lean/FiberFanoutC1ParityInlineSemProof.lean][=FiberFanoutC1ParityInlineSemProof.lean=]] | =ReactorTickView=, =StealState= | *16*: =blue_low_fanout_stays_32_tick=, =blue_high_fanout_16_tick_cadence=, =blue_no_free_waiter_never_polls=, =red_m1_unconditional_16_tick_poll_violates_low_fanout=, (+12 more) |
+| [[file:lean/FiberGreenRuntimeJoinBpHysteresisProof.lean][=FiberGreenRuntimeJoinBpHysteresisProof.lean=]] | =State=, =Step=, =Reachable= | *3*: =init_safe=, =step_preserves_safe=, =all_reachable_safe= |
 | [[file:lean/FiberHighFanoutInboxWakeProof.lean][=FiberHighFanoutInboxWakeProof.lean=]] | =RouteDecision=, =AcceptResult= | *18*: =high_fanout_target_p_full=, =high_fanout_c1_poller_never_evacuates=, =high_fanout_preserves_owner_affinity=, =low_fanout_exact_c0_confinement=, (+14 more) |
 | [[file:lean/FiberLockfreeBlockingAndSelectWaitbitRefinement.lean][=FiberLockfreeBlockingAndSelectWaitbitRefinement.lean=]] | =PoolState=, =ChWaitState= | *5*: =bp_submit_preserves_inv=, =bp_take_preserves_inv=, =bp_complete_preserves_inv=, =bp_park_preserves_inv=, (+1 more) |
 | [[file:lean/FiberMultiPermitSemCancelBarrierRefinement.lean][=FiberMultiPermitSemCancelBarrierRefinement.lean=]] | — | *5*: =sem_bank_preserves_conservation=, =sem_grant_head_preserves_conservation=, =sem_fast_multi_acquire_sound=, =sem_waitbit_blocks_fast_cutters=, (+1 more) |
 | [[file:lean/FiberMutexBarrierAndTimeoutScopeRefinement.lean][=FiberMutexBarrierAndTimeoutScopeRefinement.lean=]] | =MutexState=, =BarrierState=, =TimeoutScopeState= | *5*: =mtx_lock_preserves_wf=, =mtx_unlock_preserves_wf=, =barrier_arrive_preserves_wf=, =barrier_leader_releases_all_and_resets=, (+1 more) |
 | [[file:lean/FiberNotifyLatchJoinSetRefinement.lean][=FiberNotifyLatchJoinSetRefinement.lean=]] | =NotifyState= | *5*: =notify_fast_one_preserves_valid=, =notify_contended_wake_preserves_valid=, =notify_waiters_no_lingering_permit=, =latch_clamped_countdown_exact=, (+1 more) |
 | [[file:lean/FiberNurseriesAndUnwindGuards.lean][=FiberNurseriesAndUnwindGuards.lean=]] | =Nursery=, =ScopedNursery=, =FinallyState=, =UnwindPhase=, (+1 more) | *9*: =record_error_implies_cancelled_and_preserves_first=, =cancel_is_idempotent_and_preserves_error=, =exit_requires_zero_active=, =spawn_guard_rejects_outside_and_foreign=, (+5 more) |
+| [[file:lean/FiberNurseryFkPoolChannelLifoWindowProof.lean][=FiberNurseryFkPoolChannelLifoWindowProof.lean=]] | — | *8*: =alloc_fk_always_nursery_resident=, =free_mature_fk_drops_cleanly=, =free_fk_preserves_capacity=, =in_nursery_iff_bounds=, (+4 more) |
 | [[file:lean/FiberNurseryRefinement.lean][=FiberNurseryRefinement.lean=]] | =ChannelState=, =NurseryState=, =CapabilityHandle=, =FiberState= | *5*: =fiber_steal_exclusive_resume=, =channel_rendezvous_no_lost_wakeup=, =channel_buffer_send_preserves_conservation=, =nursery_structured_exit_soundness=, (+1 more) |
 | [[file:lean/FiberOnceLatchAndBoundedMapRefinement.lean][=FiberOnceLatchAndBoundedMapRefinement.lean=]] | =OnceState=, =LatchState=, =BoundedMapState= | *5*: =once_start_preserves_wf=, =once_commit_preserves_wf=, =once_rollback_restores_uninit_and_wakes_all=, =latch_countdown_preserves_wf_and_idempotent=, (+1 more) |
 | [[file:lean/FiberRtAdmitSpawnShutdownRefinement.lean][=FiberRtAdmitSpawnShutdownRefinement.lean=]] | =RtAdmitState=, =TaskState=, =ShutPhase= | *6*: =init_inv=, =admit_taskA_preserves_inv=, =enqueue_taskA_preserves_inv=, =complete_taskA_preserves_inv=, (+2 more) |
@@ -95,6 +97,7 @@ stateDiagram-v2
 | [[file:lean/FiberTcFastpathClusterWidenProof.lean][=FiberTcFastpathClusterWidenProof.lean=]] | =TcGcMeta=, =RuntimeState=, =SafeState=, =ClusterState=, (+2 more) | *14*: =stepYieldNoop_preserves_safe=, =stepDetachAndPublish_preserves_safe=, =stepClaimFk_preserves_safe=, =stepDekkerReclaimWin_preserves_safe=, (+10 more) |
 | [[file:lean/FiberTimedRwlockJoinSetUnboundedSelectRefinement.lean][=FiberTimedRwlockJoinSetUnboundedSelectRefinement.lean=]] | =RwState=, =JsState=, =TimedEst=, =SelSt= | *5*: =rw_unlink_writer_cascades_readers=, =rw_unlock_skips_timed_out_writer_and_grants_r2=, =js_push_skips_dead_a_wakes_b=, =sel_wake_from_parked_claims_once=, (+1 more) |
 | [[file:lean/FiberTimerCompactOneshotTimeoutRefinement.lean][=FiberTimerCompactOneshotTimeoutRefinement.lean=]] | =TimerNode=, =ScOrder=, =OneshotClaimant= | *6*: =timer_compact_preserves_all_live=, =timer_compact_length_eq_live=, =timer_cas_unique_owner=, =oneshot_dekker_no_lost_timeout=, (+2 more) |
+| [[file:lean/FiberUnifiedNurseryFkMacroHandoffProof.lean][=FiberUnifiedNurseryFkMacroHandoffProof.lean=]] | =State= | *8*: =init_inv=, =minorGc_preserves=, =migrateCarrier_preserves=, =canonicalPopAndPark_preserves=, (+4 more) |
 | [[file:lean/FiberUnifiedWaiterKernelRefinement.lean][=FiberUnifiedWaiterKernelRefinement.lean=]] | =DrainCounts=, =Est=, =ClaimOutcome=, =ParkOutcome=, (+1 more) | *7*: =terminal_blocks_claim=, =terminal_blocks_timeout=, =early_claim_blocks_timeout_and_resumes_park=, =early_timeout_blocks_claim_and_resumes_park=, (+3 more) |
 | [[file:lean/FiberWaitbitOnceAndFastSelectRefinement.lean][=FiberWaitbitOnceAndFastSelectRefinement.lean=]] | =OnceState= | *5*: =once_fast_commit_sound=, =once_fast_rollback_sound=, =once_park_sets_waitbit=, =select_rotation_covers_all=, (+1 more) |
 | [[file:lean/FiberWaitbitSemRwlockAndLazyTaskRefinement.lean][=FiberWaitbitSemRwlockAndLazyTaskRefinement.lean=]] | — | *5*: =sem_fast_release_preserves_zero_waiters=, =rwlock_fast_read_implies_no_writer_or_waiter=, =rwlock_nonfinal_read_unlock_preserves_waitbit=, =lazy_task_single_waiter_zero_channel=, (+1 more) |

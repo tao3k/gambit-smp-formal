@@ -35,7 +35,10 @@
     "modern-design/work-stealing/cbmc/heterogeneous_big_little_steal_pso.c",
     "modern-design/work-stealing/cbmc/tokio_batch_steal_nursery_pso.c",
     "modern-design/work-stealing/cbmc/work_stealing_chase_lev_cbmc.c",
-    "modern-design/work-stealing/cbmc/bulk_rebalance_pso.c"
+    "modern-design/work-stealing/cbmc/bulk_rebalance_pso.c",
+    "modern-design/work-stealing/lean/FiberFanoutBatchWakeAdaptiveStealProof.lean",
+    "modern-design/work-stealing/lean/FiberLockfreeSelectStealFanoutProof.lean",
+    "modern-design/work-stealing/lean/FiberStealBeforeIoPollCascadeWakeProof.lean"
   ],
   "scan_files": [
     "lib/_thread/smp-time-and-queues.scm",
