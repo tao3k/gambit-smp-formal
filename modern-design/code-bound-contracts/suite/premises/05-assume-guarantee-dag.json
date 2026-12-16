@@ -32,7 +32,8 @@
             "p0-code-binding-concurrent-tables-and-queues",
             "p5-no-shadow-attack-replay-in-gambit-tests",
             "p6a-opaque-atomic-box-no-dot-raw-escape",
-            "p6b-opaque-atomic-box-no-arrow-raw-escape"
+            "p6b-opaque-atomic-box-no-arrow-raw-escape",
+            "conc-require-lockfree-atomics-for-concurrent-vms"
           ],
           "guarantees": [
             "opaque-explicit-order-atomics",
@@ -52,7 +53,10 @@
             "p8-c-reactor-no-blocking-under-fd-lock",
             "p9c-device-borrow-guards-foreign-subtype",
             "p10c-device-select-guards-null-borrow",
-            "p11-all-device-borrow-callsites-check-null"
+            "p11-all-device-borrow-callsites-check-null",
+            "signal-path-uses-signal-safe-loads-no-emulated-cas",
+            "io-reactor-propagates-add-fd-alloc-failure",
+            "io-reactor-tracks-dirty-overflow-bitmap-clear"
           ],
           "guarantees": [
             "evented-reactor-fd-custody",
@@ -69,7 +73,8 @@
             "p4a-closed-smp-global-mutation-registry",
             "p4b-vm-registry-unified-on-conc-prologue",
             "p9a-vm-shrink-transfers-mem-ownership",
-            "p9b-mem-transfer-migrates-all-pstate-lists"
+            "p9b-mem-transfer-migrates-all-pstate-lists",
+            "configure-smp-defaults-and-enforces-mtvm"
           ],
           "guarantees": [
             "lockfree-vm-registry",
@@ -102,7 +107,8 @@
           "assumes": [
             "acyclic-scheduler-locks",
             "p10a-with-mutex-defers-thread-interrupts",
-            "p10b-interrupt-delivery-respects-intr-defer"
+            "p10b-interrupt-delivery-respects-intr-defer",
+            "sched-mutex-handoff-atomic-intr-defer"
           ],
           "guarantees": [
             "interrupt-safe-internal-mutexes"
@@ -175,7 +181,13 @@
             "p14w-gc-full-immix-tight-max-heap-guard",
             "p14x-gc-escalate-full-syncs-fp-and-full-null-guard",
             "p14y-gc-idle-coop-checks-atomic-stack-and-scanned",
-            "p14z-gc-hash-table-rehash-ps-satb-read-shade"
+            "p14z-gc-hash-table-rehash-ps-satb-read-shade",
+            "gc-blocking-ffi-cooperative-park-gate",
+            "gc-active-subset-coordinator-proxy-and-rank",
+            "gc-os-io-and-idle-blocking-ffi-park",
+            "gc-ffi-park-callsite-saves-gvm-registers",
+            "gc-dual-bloom-stw-address-prefilter",
+            "gc-immix-hole-claim-requires-min-words"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

@@ -249,7 +249,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "lib/_mem/generational-minor.inc",
-        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_mem/immix-holes.inc"
       ],
       "requiredTokens": [
@@ -346,6 +346,21 @@
         "gc_addr_is_full_fromspace",
         "UNMARKED_MOVABLE",
         "___GSTATE->setup_params.max_heap == 0"
+      ]
+    },
+    {
+      "name": "gc-immix-hole-claim-requires-min-words",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/gc-roots-and-marking.inc"
+      ],
+      "requiredTokens": [
+        "min_words",
+        "___SIZE_TS need = min_words + 4;",
+        "next_promo_heap_msection (___ps, words + 2);"
       ]
     }
   ]

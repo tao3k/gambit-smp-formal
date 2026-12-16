@@ -334,7 +334,7 @@
       "domain": "vm-resize",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_setup/interrupts-and-sync.inc"
+        "lib/_setup/vm-resize-tx.inc"
       ],
       "startMarker": "___SCMOBJ ___vm_resize_pstate",
       "endMarker": "___thread_exit ();",
@@ -418,6 +418,58 @@
         "___SCMOBJ ___",
         "void ___",
         "___device *___"
+      ]
+    },
+    {
+      "name": "conc-require-lockfree-atomics-for-concurrent-vms",
+      "domain": "conc-substrate",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_conc/prologue.h"
+      ],
+      "startMarker": "___conc_intptr_cas_acq_rel(",
+      "endMarker": "___conc_spin_backoff(",
+      "requiredTokens": [
+        "#elif !defined(___SINGLE_THREADED_VMS) || defined(___MULTIPLE_VMS)",
+        "Lock-free intptr CAS is required for multiple-VM or multithreaded-VM builds"
+      ]
+    },
+    {
+      "name": "signal-path-uses-signal-safe-loads-no-emulated-cas",
+      "domain": "io-reactor",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_os_io/generic-devices.inc"
+      ],
+      "startMarker": "void ___device_select_abort",
+      "endMarker": "___SCMOBJ ___device_force_output",
+      "requiredTokens": [
+        "___SIGNAL_SAFE_WORD_LOAD_ACQUIRE (&___ps->os.reactor)",
+        "___AW_SIGNAL_LOAD_ACQUIRE (&r->abort_fd)"
+      ]
+    },
+    {
+      "name": "io-reactor-propagates-add-fd-alloc-failure",
+      "domain": "io-reactor",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_os_io/generic-devices.inc"
+      ],
+      "requiredTokens": [
+        "state->add_fd_err = ___FIX(___HEAP_OVERFLOW_ERR)",
+        "if (state.add_fd_err != ___FIX(___NO_ERR))"
+      ]
+    },
+    {
+      "name": "io-reactor-tracks-dirty-overflow-bitmap-clear",
+      "domain": "io-reactor",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_os_io/select-reactor.inc"
+      ],
+      "requiredTokens": [
+        "r->dirty_overflow = 1",
+        "if (r->dirty_overflow)"
       ]
     }
   ]

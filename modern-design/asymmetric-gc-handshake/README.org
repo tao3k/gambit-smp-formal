@@ -5,8 +5,8 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_asymmetric_gc_handshake= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 9 theorems) · Quint (5 specs) · CBMC PSO (2 harnesses, 6 asserts, 5 negative mutant toggles)
-- *Production Sources*: =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
+- *Verified Footprint*: Lean 4 (2 modules, 9 theorems) · Quint (5 specs) · CBMC PSO (3 harnesses, 13 asserts, 11 negative mutant toggles)
+- *Production Sources*: =lib/_setup/ffi-park.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
 - *Tracked Entry Symbols*: =execute_sync_op=, =___raise_interrupt=
 
 ** Mapped Runtime Entry Points
@@ -71,6 +71,7 @@ sequenceDiagram
 |---|---|---|---|
 | [[file:cbmc/interrupt_idle_dekker_pso.c][=interrupt_idle_dekker_pso.c=]] | 2 threads, 3 PSO fences | 2 | =USE_CARD_RELEASE=0=, =USE_DEKKER_FENCE=0= |
 | [[file:cbmc/sync_futex_tree_dekker_pso.c][=sync_futex_tree_dekker_pso.c=]] | 3 threads, 4 PSO fences, 7 atomic blocks | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_PLAIN_GCHT_CLEAR=, =MUTANT_SKIP_WAITER_COUNT= |
+| [[file:cbmc/blocking_ffi_gate_and_gc_proxy_pso.c][=blocking_ffi_gate_and_gc_proxy_pso.c=]] | 2 threads, 5 PSO fences, 5 atomic blocks | 7 | =MUTANT_FFI_GATE_DROP_DRAIN=, =MUTANT_FFI_DROP_PARK_RELEASE=, =MUTANT_FFI_UNPARK_SKIP_SATB_ADOPT=, =MUTANT_GC_HARDCODE_COORD_ZERO=, =MUTANT_GC_PARTITION_BY_NP=, =MUTANT_GC_SCAN_WORKERS_USE_NP= |
 
 * Verification Commands
 

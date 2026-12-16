@@ -62,7 +62,8 @@
     "lib/_os_thread/thread-lifecycle.inc",
     "lib/_os_thread/module-lifecycle.inc",
     "lib/_thread/smp-btq-and-toq.scm",
-    "lib/_setup/interrupts-and-sync.inc"
+    "lib/_setup/interrupts-and-sync.inc",
+    "lib/_setup/vm-resize-tx.inc"
   ],
   "symbol_patterns": [
     "##wait-idle-if-unchanged!",

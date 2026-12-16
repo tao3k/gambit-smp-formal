@@ -224,6 +224,42 @@
       "requiredTokens": [
         "macro-thread-intr-defer"
       ]
+    },
+    {
+      "name": "sched-mutex-handoff-atomic-intr-defer",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm",
+        "lib/_thread/smp-thread-start-join.scm",
+        "lib/_thread/nonsmp-mutex-and-condvar.scm"
+      ],
+      "kind": "requireAllTokens",
+      "$appendOnly": [
+        "requiredTokens"
+      ],
+      "requiredTokens": [
+        "##thread-void-defer-action!",
+        "macro-thread-intr-defer-set!"
+      ]
+    },
+    {
+      "name": "configure-smp-defaults-and-enforces-mtvm",
+      "domain": "vm-registry",
+      "roots": [
+        "configure.ac"
+      ],
+      "suffixes": [
+        ".ac"
+      ],
+      "tier": "blocking",
+      "kind": "requireAllTokens",
+      "startMarker": "AC_ARG_ENABLE(smp,",
+      "endMarker": "AC_SUBST(CONF_SINGLE_MULTIPLE_THREADED_VMS)",
+      "requiredTokens": [
+        "ENABLE_MULTIPLE_THREADED_VMS=$ENABLE_SMP",
+        "AC_MSG_ERROR([--enable-smp requires --enable-multiple-threaded-vms"
+      ]
     }
   ]
 }

@@ -23,7 +23,8 @@
   ],
   "scan_files": [
     "lib/_mem/concurrent-satb-mark.inc",
-    "lib/_mem/concurrent-satb-remark.inc"
+    "lib/_mem/concurrent-satb-remark.inc",
+    "lib/_mem/concurrent-immix-sweep.inc"
   ],
   "symbol_patterns": [
     "major_sweep_nm",

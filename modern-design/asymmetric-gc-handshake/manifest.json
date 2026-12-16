@@ -7,12 +7,14 @@
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt",
     "modern-design/asymmetric-gc-handshake/cbmc/interrupt_idle_dekker_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/sync_futex_tree_dekker_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/blocking_ffi_gate_and_gc_proxy_pso.c",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt",
     "modern-design/asymmetric-gc-handshake/quint/gc_barrier_ulock_and_actor_tls_smp.qnt",
     "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint_ext.qnt",
     "modern-design/asymmetric-gc-handshake/lean/SyncBarrierBackwardRefutation.lean"
   ],
   "scan_files": [
+    "lib/_setup/ffi-park.inc",
     "lib/_setup/interrupts-and-sync.inc",
     "lib/_setup/global-state-and-vm.inc"
   ],

@@ -19,6 +19,7 @@
     "lib/_setup/vm-registry.inc",
     "lib/_setup/global-state-and-vm.inc",
     "lib/_setup/interrupts-and-sync.inc",
+    "lib/_setup/vm-resize-tx.inc",
     "lib/_setup/pstate-vmstate-setup.inc",
     "lib/_setup/program-setup.inc",
     "lib/_mem/object-scanning.inc"

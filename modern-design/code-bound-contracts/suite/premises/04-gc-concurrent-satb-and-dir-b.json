@@ -79,7 +79,7 @@
         "lib/_mem/concurrent-satb-remark.inc"
       ],
       "startMarker": "major_remark_phase_b_coord",
-      "endMarker": "/* Non-moving Immix sweep",
+      "endMarker": "major_clear_weak_table_body (___vms, base + ___STILL_BODY, words);",
       "requiredTokens": [
         "major_stw_drain_mark_stack",
         "major_clear_weak_table_body",
@@ -91,7 +91,7 @@
       "domain": "concurrent-major",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/concurrent-satb-remark.inc"
+        "lib/_mem/concurrent-immix-sweep.inc"
       ],
       "startMarker": "___HIDDEN void major_gc_piggyback_at_minor_end",
       "endMarker": "/*---------------------------------------------------------------------------*/",
@@ -108,6 +108,7 @@
       "extends": "c-across-files-contract",
       "roots": [
         "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_setup/global-state-and-vm.inc"
       ],
       "requiredTokens": [
@@ -169,7 +170,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "lib/_mem/concurrent-satb-mark.inc",
-        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_mem/local-nursery.inc"
       ],
       "requiredTokens": [
@@ -200,7 +201,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "lib/_mem/concurrent-satb-mark.inc",
-        "lib/_mem/concurrent-satb-remark.inc"
+        "lib/_mem/concurrent-immix-sweep.inc"
       ],
       "requiredTokens": [
         "major_mark_stack_len_atomic_",
@@ -228,7 +229,7 @@
       "roots": [
         "lib/_mem/concurrent-satb-mark.inc"
       ],
-      "startMarker": "major_initial_mark_seed_static_dirty_parallel",
+      "startMarker": "major_seed_pstate_roots",
       "endMarker": "major_initial_mark_begin",
       "requiredTokens": [
         "executable_wills_"
@@ -251,6 +252,98 @@
         "ps->mem.nonexecutable_wills_",
         "ps->mem.executable_wills_",
         "major_mark_obj"
+      ]
+    },
+    {
+      "name": "gc-blocking-ffi-cooperative-park-gate",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_setup/ffi-park.inc",
+        "lib/_setup/interrupts-and-sync.inc",
+        "lib/_setup/vm-resize-tx.inc",
+        "lib/_c_intf/c-to-scm-wide-strings.inc"
+      ],
+      "requiredTokens": [
+        "sync_ffi_gate_try_enter",
+        "sync_ffi_gate_lock_and_drain",
+        "___enter_blocking_ffi",
+        "___leave_blocking_ffi",
+        "___leave_blocking_ffi_all",
+        "___enter_blocking_ffi_depth",
+        "satb_active_",
+        "sync_active_remaining"
+      ]
+    },
+    {
+      "name": "gc-active-subset-coordinator-proxy-and-rank",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc"
+      ],
+      "requiredTokens": [
+        "___sync_coordinator_id",
+        "___sync_processor_active",
+        "___sync_active_count",
+        "___sync_active_rank"
+      ]
+    },
+    {
+      "name": "gc-os-io-and-idle-blocking-ffi-park",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_os_io/device-select-kqueue.inc",
+        "lib/_os_io/device-select-epoll.inc",
+        "lib/_os_io/device-select-posix.inc",
+        "lib/_os_io/generic-devices.inc",
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "requiredTokens": [
+        "___enter_blocking_ffi",
+        "___leave_blocking_ffi"
+      ]
+    },
+    {
+      "name": "gc-ffi-park-callsite-saves-gvm-registers",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_kernel/os-primitives-c.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##vm-work-park-wait-if-unchanged!",
+      "endMarker": "(define-prim ##os-port-decode-chars!",
+      "requiredTokens": [
+        "___FRAME_STORE_RA(___R0)",
+        "___W_ALL",
+        "___R_ALL",
+        "___SET_R0(___FRAME_FETCH_RA)"
+      ]
+    },
+    {
+      "name": "gc-dual-bloom-stw-address-prefilter",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/prologue.h",
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/write-barrier.inc"
+      ],
+      "requiredTokens": [
+        "major_mature_bloom_",
+        "major_still_bloom_",
+        "___conc_mature_bloom_block",
+        "___conc_still_bloom_hash",
+        "___conc_bloom_may_contain"
       ]
     }
   ]

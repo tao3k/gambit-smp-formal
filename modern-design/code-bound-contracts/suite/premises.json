@@ -33,7 +33,7 @@
       "extends": "c-runtime",
       "domain": "io-reactor",
       "roots": [
-        "lib/_os_io/generic-devices.inc"
+        "lib/_os_io/device-select-${self.backend}.inc"
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
