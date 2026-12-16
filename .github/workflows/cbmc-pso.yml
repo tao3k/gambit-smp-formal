@@ -1,0 +1,59 @@
+name: CBMC PSO Symbolic & Mutants
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/cbmc/*.c"
+      - "scripts/verify_cbmc_domain.py"
+      - ".github/workflows/cbmc-pso.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**/cbmc/*.c"
+      - "scripts/verify_cbmc_domain.py"
+      - ".github/workflows/cbmc-pso.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cbmc-pso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cbmc-symbolic:
+    name: "CBMC Symbolic & Weak-Memory PSO + Mutants (Shard ${{ matrix.shard }}/4)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CBMC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cbmc
+          cbmc --version
+
+      - name: Cache content-addressed CBMC verification receipts (shard ${{ matrix.shard }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/cbmc-verify
+          key: cbmc-cache-v4-${{ runner.os }}-s${{ matrix.shard }}-${{ hashFiles('scripts/verify_cbmc_domain.py', '**/cbmc/*.c') }}
+          restore-keys: |
+            cbmc-cache-v4-${{ runner.os }}-s${{ matrix.shard }}-
+            cbmc-cache-${{ runner.os }}-s0-
+            cbmc-cache-${{ runner.os }}-s1-
+
+      - name: Run sharded CBMC harnesses and red-team mutants (global parallel pool)
+        run: |
+          python3 scripts/verify_cbmc_domain.py \
+            --include-common --include-official --all-modern \
+            --mode all --workers 4 --shard "${{ matrix.shard }}/4"

@@ -1,0 +1,295 @@
+name: Quint Verification (TLC + Apalache + Mutants + Policy)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.qnt"
+      - "policies/**"
+      - "common/lean/PooQuint*.lean"
+      - "common/lean/Quint*.lean"
+      - "scripts/quint-runner.sh"
+      - "**/justfile"
+      - "justfile"
+      - ".github/workflows/quint-verify.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**/*.qnt"
+      - "policies/**"
+      - "common/lean/PooQuint*.lean"
+      - "common/lean/Quint*.lean"
+      - "scripts/quint-runner.sh"
+      - "**/justfile"
+      - "justfile"
+      - ".github/workflows/quint-verify.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quint-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-quint-runner:
+    name: "Build gambit-quint-emit Runner (No Full Proof Wait)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache elan Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}
+          restore-keys: |
+            elan-${{ runner.os }}-
+
+      - name: Ensure Lean 4 via elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Lake packages and runner build artifacts
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-quint-runner-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'common/lean/*.lean') }}
+          restore-keys: |
+            lake-quint-runner-${{ runner.os }}-
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-
+
+      - name: Build gambit-quint-emit and check zero-drift
+        run: |
+          lake build gambit-quint-emit
+          .lake/build/bin/gambit-quint-emit --check .
+
+      - name: Upload gambit-quint-emit binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambit-quint-emit-bin
+          path: .lake/build/bin/gambit-quint-emit
+          retention-days: 1
+
+  quint-official:
+    name: "Quint Official & Common (${{ matrix.mode }})"
+    needs: [build-quint-runner]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [tlc, apalache, mutants]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Download gambit-quint-emit binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit-bin
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v2
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
+      - name: Cache content-addressed Quint receipts (official-${{ matrix.mode }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/quint-verify
+          key: quint-jvm-${{ runner.os }}-official-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'official-gambit/quint/*.qnt') }}
+          restore-keys: |
+            quint-jvm-${{ runner.os }}-official-${{ matrix.mode }}-
+
+      - name: Verify common + official-gambit Quint (${{ matrix.mode }})
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
+        run: |
+          just -f official-gambit/justfile "verify-quint-${{ matrix.mode }}"
+          rm -rf .cache/quint-verify/scratch
+
+  quint-modern-jvm:
+    name: "Quint Modern Design (${{ matrix.label }})"
+    needs: [build-quint-runner]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: tlc
+            label: "TLC"
+            recipe: verify-quint-tlc-only
+          - mode: apalache
+            label: "Apalache BMC"
+            recipe: verify-quint-apalache-only
+          - mode: mutants
+            label: "Mutants POO-QNT"
+            recipe: verify-poo-quint-mutants
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Download gambit-quint-emit binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit-bin
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Cache Quint & Apalache distributions
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v2
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
+      - name: Cache content-addressed Quint receipts (modern-${{ matrix.mode }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/quint-verify
+          key: quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'modern-design/**/quint/*.qnt') }}
+          restore-keys: |
+            quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-
+
+      - name: Verify modern-design Quint (${{ matrix.label }})
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
+        run: |
+          just -f modern-design/justfile "${{ matrix.recipe }}"
+          rm -rf .cache/quint-verify/scratch
+
+  quint-modern-loaded:
+    name: "Quint Modern Design (JSON-POO Policy Shard ${{ matrix.shard }}/3)"
+    needs: [build-quint-runner]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Download gambit-quint-emit binary
+        uses: actions/download-artifact@v4
+        with:
+          name: gambit-quint-emit-bin
+          path: .lake/build/bin
+
+      - name: Mark gambit-quint-emit executable
+        run: chmod +x .lake/build/bin/gambit-quint-emit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Quint
+        run: |
+          npm install -g @informalsystems/quint
+          quint --version
+
+      - name: Cache Quint evaluator distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.quint
+          key: quint-dist-${{ runner.os }}-v2
+          restore-keys: |
+            quint-dist-${{ runner.os }}-
+
+      - name: Cache content-addressed Quint policy receipts (shard ${{ matrix.shard }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/quint-verify
+          key: quint-policy-cache-${{ runner.os }}-s${{ matrix.shard }}-${{ hashFiles('policies/**', '**/*.qnt') }}
+          restore-keys: |
+            quint-policy-cache-${{ runner.os }}-s${{ matrix.shard }}-
+
+      - name: Verify Quint policy shard ${{ matrix.shard }}/3 (0 JVM)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
+          SHARD_IDX: "${{ matrix.shard }}"
+          SHARD_TOTAL: "3"
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, subprocess, sys
+          from collections import Counter
+
+          shard = int(os.environ["SHARD_IDX"])
+          total = int(os.environ["SHARD_TOTAL"])
+          workers = os.environ.get("QUINT_WORKERS", "4")
+
+          counts = Counter()
+          for p in pathlib.Path(".").rglob("*.qnt"):
+              if any(x in p.parts for x in (".git", ".lake", ".cache")):
+                  continue
+              counts[str(p.parent)] += 1
+
+          dirs = sorted(counts.keys(), key=lambda d: (-counts[d], d))
+          shard_dirs = [d for i, d in enumerate(dirs) if i % total == shard]
+          print(f"[SHARD {shard}/{total}] dirs={len(shard_dirs)} qnt_files={sum(counts[d] for d in shard_dirs)}", flush=True)
+
+          cmd = [
+              "scripts/quint-runner.sh",
+              "--policy", "policies/quint-suite.json",
+              "--profile", "conservative",
+              "--root", ".",
+              "--workers", workers,
+              "--quiet",
+          ]
+          for d in shard_dirs:
+              cmd.extend(["--scan", d])
+          sys.exit(subprocess.call(cmd))
+          PY
+          rm -rf .cache/quint-verify/scratch

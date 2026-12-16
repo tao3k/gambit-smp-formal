@@ -1,0 +1,34 @@
+name: Quality, Docs & Coverage Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-docs-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-docs-coverage:
+    name: "Formal Quality (Q1-Q5), Docs, Progress Noise & Static Gates"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Run formal quality, progress-noise, docs, entry-point, and static invariant gates
+        run: |
+          python3 scripts/audit_progress_noise.py
+          just verify-formal-quality
+          just verify-docs
+          python3 scripts/audit_entry_points.py --self-test --manifest official-gambit/manifests
+          python3 scripts/audit_smp_static_invariants.py --self-test

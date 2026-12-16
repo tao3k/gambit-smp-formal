@@ -1,0 +1,79 @@
+name: Lean 4 Unbounded Proofs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.lean"
+      - "lakefile.toml"
+      - "lake-manifest.json"
+      - "lean-toolchain"
+      - "**/manifest.json"
+      - "**/justfile"
+      - "justfile"
+      - ".github/workflows/lean-proofs.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**/*.lean"
+      - "lakefile.toml"
+      - "lake-manifest.json"
+      - "lean-toolchain"
+      - "**/manifest.json"
+      - "**/justfile"
+      - "justfile"
+      - ".github/workflows/lean-proofs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean4-unbounded:
+    name: "Lean 4 Proofs, Axiom Purity & 80-Probe Backward Replay"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: extractions/setup-just@v2
+
+      - name: Cache elan Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}
+          restore-keys: |
+            elan-${{ runner.os }}-
+
+      - name: Ensure Lean 4 via elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Lake packages and incremental build artifacts
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', '**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-
+
+      - name: Verify Lean 4 + LeanPoo unbounded theorems, axiom purity, and POO QNT zero-drift
+        run: |
+          lean --version
+          lake --version
+          just verify-lean-common
+          just verify-lean-official
+          just verify-lean-modern-design
+          just verify-quint-emit
+          lake build gambit-manifest-verify gambit-modern-replay
+          .lake/build/bin/gambit-modern-replay --backward-only --workers 4
