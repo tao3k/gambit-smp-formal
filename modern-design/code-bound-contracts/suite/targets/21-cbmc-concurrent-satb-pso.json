@@ -1,0 +1,27 @@
+{
+  "name": "cbmc-concurrent-satb-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
+  "main": "concurrent_major_satb_cycle",
+  "cbmcHarness": "concurrent_major_satb_cbmc",
+  "cbmcFlags": "-DUSE_SATB_GUARD=1",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-coupled-satb-sound",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSteps": 24
+    }
+  ]
+}

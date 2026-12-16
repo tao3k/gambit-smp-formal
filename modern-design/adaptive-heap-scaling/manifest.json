@@ -13,29 +13,74 @@
     "modern-design/adaptive-heap-scaling/lean/ModernGcAmplificationRefinement.lean"
   ],
   "scan_files": [
-    "lib/_mem/capacity-resize.inc",
-    "lib/_mem/allocation-limits.inc"
+    "lib/_mem/continuation-and-resize.inc",
+    "lib/_mem/mem-setup-cleanup.inc",
+    "lib/_mem/heap-parameters.inc"
   ],
   "symbol_patterns": [
-    "resize_heap",
-    "gc_gen_nursery_cap_sections"
+    "gc_smp_nursery_headroom|gc_compute_auto_min_heap|gc_adaptive_live_percent|gc_decay_history_entry"
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/capacity-resize.inc",
+      "file": "lib/_mem/continuation-and-resize.inc",
       "scope": "resize_heap",
-      "role": "adaptive_heap_scaling_and_safepoints",
+      "role": "sublinear_smp_nursery_headroom_and_resize",
       "modeled_in": [
-        "adaptive_heap_scaling_cbmc",
-        "MUTANT_ADAPTIVE_HEAP_SCALING_VIOLATION"
+        "smp_headroom_strictly_below_linear_from_p4",
+        "smp_headroom_nonempty_for_active_vm",
+        "contraction_never_violates_lower_bound"
+      ]
+    },
+    {
+      "file": "lib/_mem/heap-parameters.inc",
+      "scope": "macro:compute_parallel_gc_reserve",
+      "role": "parallel_gc_reserve_guard",
+      "modeled_in": [
+        "smp_headroom_strictly_below_linear_from_p4"
+      ]
+    },
+    {
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "scope": "decay_target_heap_space_history",
+      "role": "collapse_aware_history_decay",
+      "modeled_in": [
+        "explicit_gc_eliminates_history_ratchet",
+        "auto_decay_strictly_shrinks_stale_peak"
+      ]
+    },
+    {
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "scope": "adjust_heap",
+      "role": "adaptive_live_percent_controller",
+      "modeled_in": [
+        "adaptive_live_percent_honors_explicit",
+        "adaptive_live_percent_in_50_to_80"
+      ]
+    },
+    {
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "scope": "___setup_mem_vmstate",
+      "role": "initial_smp_headroom_sizing",
+      "modeled_in": [
+        "smp_headroom_nonempty_for_active_vm"
+      ]
+    },
+    {
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "scope": "___setup_mem",
+      "role": "principled_auto_min_heap",
+      "modeled_in": [
+        "explicit_min_heap_honored_verbatim",
+        "auto_min_heap_at_least_two_msections",
+        "auto_min_heap_respects_per_core_ram_idle_bound"
       ]
     }
   ],
   "dimensions": {
-    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/capacity-resize.inc.",
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in modern-design/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c and AdaptiveHeapScalingAndSafepoints.lean.",
+    "non_local_or_error_flow": "Error, overflow-reserve fallback, and contraction bounds bound to lib/_mem/continuation-and-resize.inc and lib/_mem/adaptive-scaling.inc.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
-    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+    "platform_macro_or_startup": "Real modern-design source files bound via bidirectional entry-point audit and LeanPoo CodeBoundEntry."
   }
 }

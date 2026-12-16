@@ -1,0 +1,39 @@
+{
+  "extends": "../manifest.json",
+  "defaultProfile": "agent-adaptive-aggressive",
+  "profiles": {
+    "agent-adaptive-aggressive": {
+      "extends": "gambit-deep-hunt",
+      "mutantsPerFile": 8,
+      "blockingMutantsPerFile": 4,
+      "traceScalePct": 200,
+      "goalSampleScalePct": 200,
+      "goalStepScalePct": 150,
+      "quintSimSamples": 6000,
+      "quintMutantSamples": 2000,
+      "includeExploratory": true,
+      "noisePolicy": "strict"
+    }
+  },
+  "targetTemplates": {
+    "gambit-native-base": {
+      "gambitBuild": ".data/worktrees/gambit-modern-design"
+    },
+    "gambit-risk-conservative": {
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 300,
+          "maxSteps": 14
+        }
+      }
+    },
+    "gambit-risk-aggressive": {
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 1200,
+          "maxSteps": 28
+        }
+      }
+    }
+  }
+}

@@ -61,6 +61,26 @@
         }
       }
     },
+    "gambit-risk-conservative": {
+      "extends": "gambit-native-base",
+      "riskTier": "conservative",
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 350,
+          "maxSteps": 16
+        }
+      }
+    },
+    "gambit-risk-aggressive": {
+      "extends": "gambit-deep-goals",
+      "riskTier": "aggressive",
+      "$each": {
+        "adversarialGoals": {
+          "maxSamples": 900,
+          "maxSteps": 24
+        }
+      }
+    },
     "gambit-c-conc": {
       "extends": "gambit-native-base",
       "overlay": { "runInOverlay": true },
@@ -86,9 +106,20 @@
         "-c",
         "GAMBOPT=p4 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
+    },
+    "gambit-cbmc-pso": {
+      "extends": "gambit-native-base",
+      "cbmcMemoryModel": "pso",
+      "cbmcFlags": "",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "cbmc --mm ${self.cbmcMemoryModel} ${self.cbmcFlags} -I\"${self.gambitRoot}/include\" -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/${self.domain}/cbmc/${self.cbmcHarness}.c\""
+      ]
     }
   },
   "includes": [
+    "./paper-prototypes.json",
     "./targets",
     "./premises.json"
   ]

@@ -1,0 +1,48 @@
+{
+  "name": "gc-write-barrier-minor",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery"
+  ],
+  "main": "generational_nursery_contracts",
+  "scmTest": "15-misc/smp_gc_write_barrier_mutations.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-generational-barrier-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-mature-to-young-preserved-and-card-cleared-minor-gc",
+      "predicate": "m_edge_y1 and y1_live_minor and y2_live_minor and minor_gc_done and not(m_dirty) and invAll",
+      "mode": "reach",
+      "maxSamples": 500,
+      "maxSteps": 18
+    },
+    {
+      "name": "reach-escaped-young-preserved-across-local-gc",
+      "predicate": "local_young_escaped and sibling_sees_ly1 and not(ly1_reclaimed) and invAll",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-aborted-tracer-preserves-transitive-live",
+      "predicate": "tracer_aborted and ly1_marked and not(ly2_reclaimed) and invAll",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    }
+  ]
+}

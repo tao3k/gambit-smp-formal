@@ -11,7 +11,8 @@
     "modern-design/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_ext.qnt"
   ],
   "scan_files": [
-    "lib/_mem/hash-tables.inc",
+    "lib/_mem/hash-table-ops.inc",
+    "lib/_mem/weak-table-sweep.inc",
     "lib/_mem/wills-and-weak-tables.inc",
     "lib/_mem/gc-roots-and-marking.inc",
     "lib/_system/tables-core-c.scm",
@@ -29,12 +30,20 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/hash-tables.inc",
+      "file": "lib/_mem/hash-table-ops.inc",
       "scope": "___gc_hash_table_rehash",
       "role": "atomic_gcht_flags_rehash",
       "modeled_in": [
         "concurrent_tables_and_queues_contracts",
         "MUTANT_PLAIN_GCHT_FLAGS_READ"
+      ]
+    },
+    {
+      "file": "lib/_mem/weak-table-sweep.inc",
+      "scope": "process_gc_hash_tables",
+      "role": "stw_weak_table_sweep",
+      "modeled_in": [
+        "concurrent_tables_and_queues_contracts"
       ]
     },
     {

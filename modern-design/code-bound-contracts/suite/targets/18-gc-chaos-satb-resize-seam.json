@@ -1,0 +1,34 @@
+{
+  "name": "gc-chaos-satb-resize-seam",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "generational-nursery",
+    "lxr-immix",
+    "vm-resize"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
+  "main": "concurrent_major_satb_cycle",
+  "scmTest": "15-misc/smp_gc_chaos_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-satb-cycle-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 24
+    }
+  ]
+}

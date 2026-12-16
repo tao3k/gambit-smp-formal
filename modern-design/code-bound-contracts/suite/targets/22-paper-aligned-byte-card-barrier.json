@@ -1,0 +1,66 @@
+{
+  "name": "paper-aligned-byte-card-barrier",
+  "extends": [
+    "paper-aligned-byte-card-barrier",
+    "gambit-scheme-smp"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "lxr-immix",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/aligned_byte_card_and_still_barrier.qnt",
+  "main": "aligned_byte_card_and_still_barrier",
+  "scmTest": "15-misc/smp_gc_write_barrier_mutations.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
+    "${self.gambitRoot}/lib/_mem/movable-sections.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-aligned-byte-card-and-still-barrier-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-skip-card-dirty-any",
+      "predicate": "not(invGenerationalCardSound)",
+      "mode": "reach",
+      "step": "stepMutSkipCardDirtyAny",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-skip-still-clean-check",
+      "predicate": "not(invStillDirtySound)",
+      "mode": "reach",
+      "step": "stepMutSkipStillCleanCheck",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-wrong-align-card-index",
+      "predicate": "not(invGenerationalCardSound)",
+      "mode": "reach",
+      "step": "stepMutWrongAlignCardIndex",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-post-store-satb-order",
+      "predicate": "not(invSatbPreStoreSound)",
+      "mode": "reach",
+      "step": "stepMutPostStoreSatbOrder",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-blind-dirty-on-mature-rhs",
+      "predicate": "not(invNoFalseDirtyOnMatureToMature)",
+      "mode": "reach",
+      "step": "stepMutBlindDirtyOnMatureRhs",
+      "maxSteps": 10
+    }
+  ]
+}

@@ -11,7 +11,8 @@
   "sources": [
     "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc",
     "${self.gambitRoot}/lib/_setup/pstate-vmstate-setup.inc",
-    "${self.gambitRoot}/lib/_mem/hash-tables.inc"
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc",
+    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc"
   ],
   "adversarialGoals": [
     {

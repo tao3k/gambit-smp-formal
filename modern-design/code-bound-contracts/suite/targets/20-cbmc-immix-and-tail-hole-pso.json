@@ -1,0 +1,28 @@
+{
+  "name": "cbmc-immix-and-tail-hole-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "lxr-immix",
+  "domains": [
+    "lxr-immix"
+  ],
+  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/gc_liveness_amplification_and_ceiling.qnt",
+  "main": "gc_liveness_amplification_and_ceiling",
+  "cbmcHarness": "immix_evac_and_slab_cbmc",
+  "cbmcFlags": "-DUSE_SLAB_LOCK=1",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-coupled-4axis-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 24
+    }
+  ]
+}

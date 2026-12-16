@@ -1,0 +1,30 @@
+{
+  "name": "cbmc-concurrent-sweep-and-local-nursery-pso",
+  "extends": [
+    "paper-full-immix-and-concurrent-sweep",
+    "gambit-cbmc-pso"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "lxr-immix",
+    "generational-nursery"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/full_immix_and_concurrent_sweep.qnt",
+  "main": "full_immix_and_concurrent_sweep",
+  "cbmcHarness": "concurrent_sweep_and_local_nursery_pso",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-coupled-concurrent-sweep-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 22
+    }
+  ]
+}

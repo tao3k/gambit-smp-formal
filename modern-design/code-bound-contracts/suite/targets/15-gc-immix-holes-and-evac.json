@@ -1,0 +1,47 @@
+{
+  "name": "gc-immix-holes-and-evac",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "lxr-immix",
+  "domains": [
+    "lxr-immix"
+  ],
+  "main": "immix_evac_and_slab_contracts",
+  "scmTest": "15-misc/smp_gc_immix_holes_and_evac.scm",
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
+  "adversarialGoals": [
+    {
+      "name": "inv-immix-evac-and-holes-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-selective-evac-updates-pinned-refs",
+      "predicate": "evac_unlinked_and_freed and pinned_ref_updated and invAll",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-sublinear-nursery-cap-active",
+      "predicate": "mature_count >= 200 and not(explicit_live_pct) and nursery_free_sections < mature_count and invAll",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-opp-half-released-cleanly",
+      "predicate": "new_mat_promoted_count > 0 and new_mat_opp_half_released == new_mat_promoted_count and invAll",
+      "mode": "reach",
+      "maxSamples": 500,
+      "maxSteps": 18
+    }
+  ]
+}

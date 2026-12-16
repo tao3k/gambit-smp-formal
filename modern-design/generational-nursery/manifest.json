@@ -77,30 +77,55 @@
         "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
       ],
       "scan_files": [
-        "lib/_mem/generational.inc"
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc"
       ],
       "symbol_patterns": [
-        "remset_push_dirty_still|remset_push_still_task|remset_push_card_run|___STILL_FLAG_DIRTY|___STILL_FLAG_ALL_CARDS_DIRTY"
+        "card_dirty_any|___STILL_MATURE_DIRTY|record_mature_obj_start\\s*\\(|gc_card_mark_in_section\\s*\\(|gc_still_mark_dirty\\s*\\("
       ],
       "expected_sites": [
         {
-          "file": "lib/_mem/generational.inc",
-          "scope": "<file-scope>",
-          "role": "definition",
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "gc_section_reset_cards",
+          "role": "card_table_clear",
           "modeled_in": [
-            "remset_buffer_geometric_capacity_bounds"
+            "inv_no_dangling_mature_to_young"
           ]
         },
         {
-          "file": "lib/_mem/generational.inc",
-          "scope": "still_mark_dirty_slot",
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "gc_section_init_metadata",
+          "role": "section_metadata_init",
+          "modeled_in": [
+            "inv_no_dangling_mature_to_young"
+          ]
+        },
+        {
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "gc_card_mark_in_section",
+          "role": "card_write_barrier",
+          "modeled_in": [
+            "write_barrier_records_mature_to_young_edge"
+          ]
+        },
+        {
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "gc_still_mark_dirty",
+          "role": "still_write_barrier",
+          "modeled_in": [
+            "write_barrier_records_mature_to_young_edge"
+          ]
+        },
+        {
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "___gc_write_barrier_slow",
           "role": "slot_write_barrier",
           "modeled_in": [
             "write_barrier_records_mature_to_young_edge"
           ]
         },
         {
-          "file": "lib/_mem/generational.inc",
+          "file": "lib/_mem/write-barrier.inc",
           "scope": "___gc_write_barrier_range",
           "role": "range_write_barrier",
           "modeled_in": [
@@ -108,36 +133,36 @@
           ]
         },
         {
-          "file": "lib/_mem/generational.inc",
-          "scope": "collect_minor_card_hints",
-          "role": "remset_collector",
+          "file": "lib/_mem/write-barrier.inc",
+          "scope": "___gc_shrink_object_slow",
+          "role": "mature_inplace_shrink_filler",
           "modeled_in": [
-            "remset_buffer_geometric_capacity_bounds"
+            "write_barrier_records_mature_to_young_edge"
           ]
         },
         {
-          "file": "lib/_mem/generational.inc",
-          "scope": "scan_remembered_set",
-          "role": "minor_gc_scanner",
+          "file": "lib/_mem/generational-minor.inc",
+          "scope": "scan_dirty_mature_cards",
+          "role": "minor_gc_card_scanner",
           "modeled_in": [
             "inv_no_dangling_mature_to_young"
           ]
         },
         {
-          "file": "lib/_mem/generational.inc",
-          "scope": "finalize_gc_sections",
-          "role": "post_gc_flag_clear",
+          "file": "lib/_mem/generational-minor.inc",
+          "scope": "scan_dirty_mature_stills",
+          "role": "minor_gc_still_scanner",
           "modeled_in": [
-            "compute_remset_next_cap"
+            "inv_no_dangling_mature_to_young"
           ]
         }
       ],
       "dimensions": {
         "multi_hop_or_scale": "Unbounded mature containers and young targets in GenerationalNurseryAndBarrier.lean; transitive minor promotion in Quint.",
-        "non_local_or_error_flow": "Remembered-set buffer allocation or capacity overflow returns 0 cleanly without UB or memory corruption.",
-        "external_observers": "Mutator write barriers use release atomic fetch-or without allocating or triggering GC.",
-        "liveness_or_bounded_progress": "Geometric capacity doubling satisfies cap < nextRemsetCap cap for all non-overflowing capacities.",
-        "platform_macro_or_startup": "Preserves ___STILL_FLAG_YOUNG, ___STILL_FLAG_CARD_MAP, and ___STILL_FLAG_GLOBAL across dirty-bit set and clear."
+        "non_local_or_error_flow": "Bounded per-processor hint logs fall back cleanly to full card bitmap / mature still_objs_ scan on overflow.",
+        "external_observers": "Mutator write barriers use release atomic fetch-or / CAS without allocating or triggering GC.",
+        "liveness_or_bounded_progress": "Section-partitioned dirty card scan (sec_idx % np == id) terminates in O(dirty_cards) with zero cross-core contention.",
+        "platform_macro_or_startup": "Preserves ___STILL_YOUNG_CLEAN, ___STILL_MATURE_CLEAN, and ___STILL_MATURE_DIRTY across Minor and Full GC."
       }
     }
   ],

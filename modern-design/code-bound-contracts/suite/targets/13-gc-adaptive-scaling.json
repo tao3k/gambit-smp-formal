@@ -1,0 +1,48 @@
+{
+  "name": "gc-adaptive-scaling",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-conservative"
+  ],
+  "domain": "adaptive-heap-scaling",
+  "domains": [
+    "adaptive-heap-scaling"
+  ],
+  "spec": "${self.formalRoot}/modern-design/adaptive-heap-scaling/quint/adaptive_heap_scaling_and_reclaim.qnt",
+  "main": "adaptive_heap_scaling_and_reclaim_v2",
+  "scmTest": "15-misc/smp_gc_scaling_contraction.scm",
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
+  "adversarialGoals": [
+    {
+      "name": "inv-adaptive-scaling-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-explicit-live-pct-honored",
+      "predicate": "s.explicitLivePct and s.appliedLivePct == s.configuredLivePct and safe",
+      "mode": "reach",
+      "maxSamples": 500,
+      "maxSteps": 18
+    },
+    {
+      "name": "reach-adaptive-live-pct-ramp",
+      "predicate": "not(s.explicitLivePct) and s.appliedLivePct > 50 and s.appliedLivePct <= 80 and safe",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-collapse-aware-contraction",
+      "predicate": "s.liveMb <= 20 and s.historyPeakMb <= 80 and safe",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    }
+  ]
+}

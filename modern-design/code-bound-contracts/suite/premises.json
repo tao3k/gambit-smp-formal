@@ -247,7 +247,7 @@
       "extends": "c-runtime",
       "roots": ["include", "lib"],
       "kind": "forbidPattern",
-      "allowlist": ["include/_gambit/activity_log.h.in"],
+      "allowlist": ["include/_gambit/activity_log.h.in", "include/gambit.h"],
       "$variants": [
         { "name": "p6a-opaque-atomic-box-no-dot-raw-escape",   "pattern": ".raw_" },
         { "name": "p6b-opaque-atomic-box-no-arrow-raw-escape", "pattern": "->raw_" }
@@ -409,13 +409,14 @@
       "name": "p9b-mem-transfer-migrates-all-pstate-lists",
       "domain": "vm-resize",
       "extends": "c-runtime",
-      "roots": ["lib/_mem/object-scanning.inc"],
+      "roots": ["lib/_mem/mem-setup-cleanup.inc"],
       "kind": "requireAllTokens",
       "startMarker": "void ___transfer_mem_pstate_on_shrink",
       "endMarker": "void ___cleanup_mem_pstate",
       "$appendOnly": ["requiredTokens"],
       "requiredTokens": [
         "still_objs_",
+        "young_still_objs_",
         "words_still_objs_",
         "words_still_objs_deferred_",
         "rc_head_",
@@ -489,6 +490,301 @@
         "return ___device_borrow_from_foreign"
       ],
       "scopeResetTokens": ["___SCMOBJ ___", "void ___", "___device *___"]
+    },
+    {
+      "name": "p13a-gc-write-barrier-wired-into-gvm-mutations",
+      "domain": "generational-nursery",
+      "extends": "c-runtime",
+      "roots": [
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "include/_gambit/gvm_operations_objects.h.in",
+        "include/_gambit/gvm_operations_sync.h.in",
+        "include/_gambit/module_generation.h.in"
+      ],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___GC_WRITE_BARRIER"
+      ]
+    },
+    {
+      "name": "p13b-gc-shrink-and-radix-metadata-present",
+      "domain": "generational-nursery",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/write-barrier.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___EXP_FUNC(void,___gc_shrink_object_slow)",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___sU8VECTOR",
+        "___MOVABLE1",
+        "record_mature_obj_start",
+        "___WORD_STORE_RELEASE"
+      ]
+    },
+    {
+      "name": "p13c-gc-minor-escalates-to-full-before-overflow",
+      "domain": "generational-nursery",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/collection-round.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "garbage_collect_mark_strong_phase",
+      "endMarker": "return overflow;",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "gc_seal_and_promote_sections_vmstate",
+        "major_gc_piggyback_at_minor_end",
+        "gc_assign_post_gc_young_heaps_vmstate",
+        "scan_dirty_mature_cards",
+        "scan_dirty_mature_stills",
+        "gc_reset_wb_caches"
+      ]
+    },
+    {
+      "name": "p14a-gc-immix-holes-and-sublinear-cap",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/immix-holes.inc"],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "gc_gen_nursery_cap_sections",
+        "gc_adaptive_major_trigger_sections",
+        "gc_immix_coalesce_and_find_hole",
+        "gc_immix_try_claim_hole_section",
+        "gc_immix_seal_hole_section",
+        "gc_immix_unlink_dead_mature_section"
+      ]
+    },
+    {
+      "name": "p14a2-gc-resize-wires-sublinear-nursery-cap",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/continuation-and-resize.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___HIDDEN ___BOOL resize_heap",
+      "endMarker": "return overflow;",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "gc_gen_nursery_cap_sections"
+      ]
+    },
+    {
+      "name": "p14b-gc-concurrent-satb-weak-read-barrier",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["include/_gambit/gvm_operations_sync.h.in"],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "___WILLTESTATOR",
+        "___GCHASHTABLEREF",
+        "___GCHASHTABLEFIELDREF"
+      ]
+    },
+    {
+      "name": "p14b2-gc-weak-read-barrier-inline-defined",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["include/_gambit/runtime_mem_setup_exports.h.in"],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "satb_active_"
+      ]
+    },
+    {
+      "name": "p14d-gc-native-scope-gate-and-rc-publication",
+      "domain": "ffi-roots-and-oldgen-reclaim",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/native-scope-gate.inc"],
+      "kind": "requireAllTokens",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "gc_native_scope_gate_acquire",
+        "gc_native_scope_gate_release",
+        "gc_native_scope_gate_close",
+        "gc_native_scope_gate_advance",
+        "rc_freeze_publication"
+      ]
+    },
+    {
+      "name": "p14e-gc-satb-flush-marks-self",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/concurrent-satb-mark.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___HIDDEN void major_flush_satb_buf",
+      "endMarker": "major_flush_local_mark_buf (___ps);",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "major_mark_obj",
+        "satb_buf_"
+      ]
+    },
+    {
+      "name": "p14f-gc-vm-resize-satb-custody",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/mem-setup-cleanup.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "void ___transfer_mem_pstate_on_shrink",
+      "endMarker": "void ___cleanup_mem_pstate",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "major_flush_satb_buf",
+        "major_flush_local_mark_buf",
+        "satb_overflow_",
+        "gc_still_hints_"
+      ]
+    },
+    {
+      "name": "p14c-gc-remark-weak-clear-before-sweep",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/concurrent-satb-remark.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "major_remark_phase_b_coord",
+      "endMarker": "/* Non-moving Immix sweep",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "major_stw_drain_mark_stack",
+        "major_clear_weak_table_body",
+        "satb_active_ = 0"
+      ]
+    },
+    {
+      "name": "p14g-gc-immix-tail-hole-reexposed",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/generational-minor.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___HIDDEN void gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_update_major_trigger_vmstate",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___GC_IMMIX_MIN_HOLE_WORDS",
+        "gc_immix_emit_filler",
+        "major_hole_start",
+        "major_hole_end"
+      ]
+    },
+    {
+      "name": "p14g2-gc-immix-seal-preserves-tail-hole",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/immix-holes.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___HIDDEN ___BOOL gc_immix_try_claim_hole_section",
+      "endMarker": "___HIDDEN void gc_immix_unlink_dead_mature_section",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "major_mark_epoch",
+        "major_snapshot_words == 0",
+        "is_tail_hole",
+        "___GC_IMMIX_MIN_HOLE_WORDS",
+        "gc_immix_flush_dead_run",
+        "___SPINLOCK_LOCK"
+      ]
+    },
+    {
+      "name": "p13d-gc-aligned-byte-card-and-inline-still-barrier",
+      "domain": "generational-nursery",
+      "extends": "c-runtime",
+      "roots": ["include/_gambit/memory_state.h.in"],
+      "kind": "requireAllTokens",
+      "startMarker": "/*\n * Unified pre-store write barrier",
+      "endMarker": "#define ___GC_WRITE_BARRIER_RANGE",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___GC_MSECTION_ALIGN_MASK",
+        "card_bytes[",
+        "___U8_LOAD_RELAXED",
+        "___U8_STORE_RELEASE",
+        "card_dirty_any",
+        "___STILL_MATURE_CLEAN",
+        "local_young_escaped_"
+      ]
+    },
+    {
+      "name": "p13e-gc-zero-stw-local-nursery-escape-guard",
+      "domain": "generational-nursery",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/local-nursery.inc", "lib/_setup/vm-resize-and-processors.inc"],
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___gc_try_local_nursery_collect",
+        "local_young_escaped_",
+        "gc_local_eligible_",
+        "minor_young_words_since_major_"
+      ]
+    },
+    {
+      "name": "p14h-gc-major-allocation-paced-anti-starvation",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/concurrent-satb-remark.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "___HIDDEN void major_gc_piggyback_at_minor_end",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "minor_young_words_since_major_",
+        "occupied_words_mature_movable_",
+        "occupied_words_still_",
+        "major_initial_mark_begin"
+      ]
+    },
+    {
+      "name": "p14i-gc-membalancer-min-heap-explicit",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/continuation-and-resize.inc"],
+      "kind": "requireAllTokens",
+      "startMarker": "/* Sub-linear generational nursery cap",
+      "endMarker": "upper_bound_nb_sections = target_nb_sections;",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "min_heap_explicit",
+        "gc_gen_nursery_cap_sections",
+        "live_percent_explicit"
+      ]
+    },
+    {
+      "name": "p14j-gc-full-section-immix-and-multi-hole",
+      "domain": "lxr-immix",
+      "extends": "c-runtime",
+      "roots": ["include/_gambit/memory_state.h.in", "lib/_mem/immix-holes.inc", "lib/_mem/continuation-and-resize.inc"],
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___GC_IMMIX_MAX_HOLES",
+        "major_hole_starts",
+        "major_hole_count",
+        "___GC_MODE_FULL_IMMIX"
+      ]
+    },
+    {
+      "name": "p14k-gc-concurrent-major-sweep-and-idle-coop",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": ["lib/_mem/concurrent-satb-remark.inc", "lib/_setup/global-state-and-vm.inc"],
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "$appendOnly": ["requiredTokens"],
+      "requiredTokens": [
+        "___GC_MAJOR_CONCURRENT_SWEEP",
+        "major_sweep_cursor_",
+        "major_sweep_step",
+        "___gc_idle_cooperative_step",
+        "___GC_SEC_HAS_WEAK"
+      ]
     },
     {
       "name": "p12-cross-layer-assume-guarantee-dag",
@@ -591,6 +887,42 @@
             "p2f-canonical-port-wait-macros-defined"
           ],
           "guarantees": ["direction-a-cross-layer-closure"]
+        },
+        {
+          "id": "memory-gc-generational-closure",
+          "rank": 7,
+          "assumes": [
+            "opaque-explicit-order-atomics",
+            "shrink-preserves-live-still-rc-wills",
+            "p13a-gc-write-barrier-wired-into-gvm-mutations",
+            "p13b-gc-shrink-and-radix-metadata-present",
+            "p13c-gc-minor-escalates-to-full-before-overflow",
+            "p13d-gc-aligned-byte-card-and-inline-still-barrier",
+            "p13e-gc-zero-stw-local-nursery-escape-guard"
+          ],
+          "guarantees": ["generational-write-barrier-and-minor-gc-closure"]
+        },
+        {
+          "id": "memory-gc-concurrent-immix-closure",
+          "rank": 8,
+          "assumes": [
+            "generational-write-barrier-and-minor-gc-closure",
+            "p14a-gc-immix-holes-and-sublinear-cap",
+            "p14a2-gc-resize-wires-sublinear-nursery-cap",
+            "p14b-gc-concurrent-satb-weak-read-barrier",
+            "p14b2-gc-weak-read-barrier-inline-defined",
+            "p14c-gc-remark-weak-clear-before-sweep",
+            "p14d-gc-native-scope-gate-and-rc-publication",
+            "p14e-gc-satb-flush-marks-self",
+            "p14f-gc-vm-resize-satb-custody",
+            "p14g-gc-immix-tail-hole-reexposed",
+            "p14g2-gc-immix-seal-preserves-tail-hole",
+            "p14h-gc-major-allocation-paced-anti-starvation",
+            "p14i-gc-membalancer-min-heap-explicit",
+            "p14j-gc-full-section-immix-and-multi-hole",
+            "p14k-gc-concurrent-major-sweep-and-idle-coop"
+          ],
+          "guarantees": ["non-moving-immix-and-concurrent-satb-closure"]
         }
       ]
     }

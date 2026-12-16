@@ -1,0 +1,51 @@
+{
+  "name": "paper-zero-stw-local-nursery",
+  "extends": [
+    "paper-zero-stw-local-nursery",
+    "gambit-scheme-smp"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/zero_stw_local_nursery.qnt",
+  "main": "zero_stw_local_nursery",
+  "scmTest": "15-misc/smp_gc_chaos_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/stack_operations.h.in",
+    "${self.gambitRoot}/lib/_mem/local-nursery.inc",
+    "${self.gambitRoot}/lib/_setup/vm-resize-and-processors.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-zero-stw-local-nursery-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-local-gc-after-escape",
+      "predicate": "not(invLocalGcZeroCrossCoreDangling)",
+      "mode": "reach",
+      "step": "stepMutLocalGcAfterEscape",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-local-gc-starves-pacing",
+      "predicate": "not(invLocalRecycleDoesNotStarveMajorPacing)",
+      "mode": "reach",
+      "step": "stepMutLocalGcStarvesPacing",
+      "maxSteps": 16
+    },
+    {
+      "name": "refute-mut-global-stw-on-local-churn",
+      "predicate": "not(invZeroGlobalStwOnUnescapedChurn)",
+      "mode": "reach",
+      "step": "stepMutGlobalStwOnLocalChurn",
+      "maxSteps": 10
+    }
+  ]
+}

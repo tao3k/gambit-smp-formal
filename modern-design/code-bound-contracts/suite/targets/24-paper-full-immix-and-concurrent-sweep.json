@@ -1,0 +1,65 @@
+{
+  "name": "paper-full-immix-and-concurrent-sweep",
+  "extends": [
+    "paper-full-immix-and-concurrent-sweep",
+    "gambit-scheme-smp"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major",
+    "lxr-immix"
+  ],
+  "spec": "${self.formalRoot}/modern-design/concurrent-major/quint/full_immix_and_concurrent_sweep.qnt",
+  "main": "full_immix_and_concurrent_sweep",
+  "scmTest": "15-misc/smp_gc_concurrent_satb_major.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-full-immix-and-concurrent-sweep-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-claim-unswept-hole-during-sweep",
+      "predicate": "not(invConcurrentSweepDisjointness)",
+      "mode": "reach",
+      "step": "stepMutClaimUnsweptHoleDuringSweep",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-sweep-before-weak-clear",
+      "predicate": "not(invWeakClearedBeforeConcurrentSweep)",
+      "mode": "reach",
+      "step": "stepMutSweepBeforeWeakClear",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-double-sweep-claim",
+      "predicate": "not(invConcurrentSweepDisjointness)",
+      "mode": "reach",
+      "step": "stepMutDoubleSweepClaim",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-half-space-reserve-tax",
+      "predicate": "not(invNoHalfSpaceWaste)",
+      "mode": "reach",
+      "step": "stepMutHalfSpaceReserveTax",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-split-barrier-on-sweep-done",
+      "predicate": "not(invConcurrentSweepDisjointness)",
+      "mode": "reach",
+      "step": "stepMutSplitBarrierOnSweepDone",
+      "maxSteps": 12
+    }
+  ]
+}

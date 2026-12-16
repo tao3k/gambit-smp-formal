@@ -1,0 +1,29 @@
+{
+  "name": "cbmc-aligned-byte-card-barrier-pso",
+  "extends": [
+    "paper-aligned-byte-card-barrier",
+    "gambit-cbmc-pso"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "lxr-immix"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/aligned_byte_card_and_still_barrier.qnt",
+  "main": "aligned_byte_card_and_still_barrier",
+  "cbmcHarness": "aligned_byte_card_barrier_pso",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
+    "${self.gambitRoot}/lib/_mem/movable-sections.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-coupled-aligned-barrier-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 22
+    }
+  ]
+}

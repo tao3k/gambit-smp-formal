@@ -13,28 +13,61 @@
     "modern-design/lxr-immix/lean/RawF64ScrubRefinement.lean"
   ],
   "scan_files": [
-    "lib/_mem/capacity-resize.inc"
+    "lib/_mem/immix-holes.inc",
+    "lib/_mem/continuation-and-resize.inc",
+    "lib/_mem/generational-minor.inc"
   ],
   "symbol_patterns": [
-    "gc_gen_nursery_cap_sections"
+    "gc_gen_nursery_cap_sections",
+    "gc_adaptive_major_trigger_sections",
+    "gc_immix_coalesce_and_find_hole",
+    "gc_immix_try_claim_hole_section",
+    "gc_immix_seal_hole_section",
+    "gc_immix_unlink_dead_mature_section"
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/capacity-resize.inc",
+      "file": "lib/_mem/immix-holes.inc",
       "scope": "<file-scope>",
-      "role": "sublinear_nursery_cap",
+      "role": "immix_hole_and_nursery_cap_definitions",
       "modeled_in": [
         "gen_nursery_cap_strictly_below_linear_at_large_heaps",
-        "genNurseryHeadroomCap"
+        "genNurseryHeadroomCap",
+        "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"
       ]
     },
     {
-      "file": "lib/_mem/capacity-resize.inc",
+      "file": "lib/_mem/immix-holes.inc",
+      "scope": "gc_update_major_trigger_vmstate",
+      "role": "adaptive_major_trigger_caller",
+      "modeled_in": [
+        "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"
+      ]
+    },
+    {
+      "file": "lib/_mem/continuation-and-resize.inc",
       "scope": "resize_heap",
       "role": "heap_resize_caller",
       "modeled_in": [
         "safe_resize_generational",
-        "adaptive_major_trigger_large_heap_strictly_tighter_than_2x"
+        "gen_nursery_cap_strictly_below_linear_at_large_heaps"
+      ]
+    },
+    {
+      "file": "lib/_mem/generational-minor.inc",
+      "scope": "setup_stack_heap_vmstate_minor",
+      "role": "hole_bump_claim_caller",
+      "modeled_in": [
+        "big_oldgen_chez_immix"
+      ]
+    },
+    {
+      "file": "lib/_mem/generational-minor.inc",
+      "scope": "gc_seal_and_promote_sections_vmstate",
+      "role": "hole_seal_and_evac_unlink_caller",
+      "modeled_in": [
+        "aliasesRemainAliases",
+        "equalityObservationPreserved"
       ]
     }
   ],

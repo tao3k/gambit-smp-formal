@@ -1,0 +1,47 @@
+{
+  "name": "gc-concurrent-satb-major",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "concurrent-major",
+  "domains": [
+    "concurrent-major"
+  ],
+  "main": "concurrent_major_satb_contracts",
+  "scmTest": "15-misc/smp_gc_concurrent_satb_major.scm",
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
+  "adversarialGoals": [
+    {
+      "name": "inv-concurrent-satb-major-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-satb-overflow-triggered-and-safe-during-marking",
+      "predicate": "satb_overflow and phase == \"MARKING\" and not(dropped_overflow_satb) and invAll",
+      "mode": "reach",
+      "maxSamples": 800,
+      "maxSteps": 22
+    },
+    {
+      "name": "reach-immix-hole-recycled-after-sweep",
+      "predicate": "immix_hole_recycled_count > 0 and invAll",
+      "mode": "reach",
+      "maxSamples": 800,
+      "maxSteps": 22
+    },
+    {
+      "name": "reach-cas-slot-mutation-satb-safe",
+      "predicate": "cas_mutated_slot and not(missed_satb_edge) and invAll",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    }
+  ]
+}

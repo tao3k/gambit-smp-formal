@@ -22,52 +22,62 @@
     "modern-design/concurrent-major/cbmc/satb_major_pso.c"
   ],
   "scan_files": [
-    "lib/_mem/concurrent-major.inc"
+    "lib/_mem/concurrent-satb-mark.inc",
+    "lib/_mem/concurrent-satb-remark.inc"
   ],
   "symbol_patterns": [
-    "major_sweep_nm"
+    "major_sweep_nm",
+    "major_initial_mark_begin",
+    "major_initial_mark_clear_parallel",
+    "major_initial_mark_seed_static_dirty_parallel",
+    "major_remark_phase_a_parallel",
+    "major_remark_phase_b_coord",
+    "major_remark_phase_c_parallel",
+    "major_remark_phase_d_coord"
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/concurrent-major.inc",
-      "scope": "major_initial_mark_begin",
-      "role": "snapshot_boundary",
+      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "scope": "<file-scope>",
+      "role": "concurrent_satb_mark_definitions",
       "modeled_in": [
         "satb_preserves_reachability",
         "safe_start_initial_mark"
       ]
     },
     {
-      "file": "lib/_mem/concurrent-major.inc",
-      "scope": "major_initial_mark_clear_parallel",
-      "role": "parallel_clear",
-      "modeled_in": [
-        "satb_preserves_reachability"
-      ]
-    },
-    {
-      "file": "lib/_mem/concurrent-major.inc",
-      "scope": "major_initial_mark_seed_static_dirty_parallel",
-      "role": "root_seeding",
-      "modeled_in": [
-        "satb_preserves_reachability"
-      ]
-    },
-    {
-      "file": "lib/_mem/concurrent-major.inc",
-      "scope": "major_remark_phase_b_coord",
-      "role": "remark_boundary",
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "<file-scope>",
+      "role": "concurrent_satb_remark_definitions",
       "modeled_in": [
         "safe_remark_drain_to_sweep",
-        "MUTANT_SKIP_WEAK_CLEAR"
+        "safe_sweep_step"
       ]
     },
     {
-      "file": "lib/_mem/concurrent-major.inc",
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "major_remark_phase_a_parallel",
+      "role": "remark_root_reseed",
+      "modeled_in": [
+        "satb_preserves_reachability"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
       "scope": "major_remark_phase_c_parallel",
       "role": "parallel_sweep_prep",
       "modeled_in": [
         "safe_sweep_step"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "major_gc_piggyback_at_minor_end",
+      "role": "cycle_state_machine",
+      "modeled_in": [
+        "safe_start_initial_mark",
+        "safe_remark_drain_to_sweep",
+        "MUTANT_SKIP_WEAK_CLEAR"
       ]
     }
   ],

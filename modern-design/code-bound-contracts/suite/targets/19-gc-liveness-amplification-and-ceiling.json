@@ -1,0 +1,81 @@
+{
+  "name": "gc-liveness-amplification-and-ceiling",
+  "extends": [
+    "paper-total-mature-pacing-and-membalancer",
+    "gambit-scheme-smp"
+  ],
+  "domain": "lxr-immix",
+  "domains": [
+    "lxr-immix",
+    "concurrent-major",
+    "generational-nursery"
+  ],
+  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/gc_liveness_amplification_and_ceiling.qnt",
+  "main": "gc_liveness_amplification_and_ceiling",
+  "scmTest": "15-misc/smp_gc_immix_holes_and_evac.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-4axis-liveness-amplification-ceiling-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 24
+    },
+    {
+      "name": "refute-mut-no-tail-hole-reuse",
+      "predicate": "not(invBoundedPromotionAmplification)",
+      "mode": "reach",
+      "step": "stepMutNoTailHoleReuse",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-promotion-only-major-starvation",
+      "predicate": "not(invNoDeadMatureStarvation)",
+      "mode": "reach",
+      "step": "stepMutPromotionOnlyMajorTrigger",
+      "maxSteps": 16
+    },
+    {
+      "name": "refute-mut-premature-major-thrash",
+      "predicate": "not(invNoMajorThrashing)",
+      "mode": "reach",
+      "step": "stepMutPrematureMajorThrash",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-stw-semispace-ceiling",
+      "predicate": "not(invStwPauseIndependentOfLiveSet)",
+      "mode": "reach",
+      "step": "stepMutStwSemispaceCeiling",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-movable-only-still-thrash",
+      "predicate": "not(invNoLeafStillThrashing)",
+      "mode": "reach",
+      "step": "stepMutMovableOnlyStillThrash",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-auto-min-heap-disables-membalancer",
+      "predicate": "not(invMemBalancerActiveUnderAutoMinHeap)",
+      "mode": "reach",
+      "step": "stepMutAutoMinHeapDisablesCap",
+      "maxSteps": 10
+    },
+    {
+      "name": "reach-dead-burst-reclaimed-under-zero-promotion",
+      "predicate": "s.majorStarts > 0 and s.matureSections == 0 and invAll",
+      "mode": "reach",
+      "step": "stepSafe",
+      "maxSteps": 24
+    }
+  ]
+}

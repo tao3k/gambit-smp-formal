@@ -1,0 +1,23 @@
+{
+  "extends": "../manifest.json",
+  "defaultProfile": "gambit-gc-adversarial",
+  "profiles": {
+    "gambit-gc-adversarial": {
+      "extends": "gambit-deep-hunt",
+      "mutantsPerFile": 8,
+      "blockingMutantsPerFile": 4,
+      "traceScalePct": 200,
+      "goalSampleScalePct": 200,
+      "goalStepScalePct": 150,
+      "quintSimSamples": 5000,
+      "quintMutantSamples": 1500,
+      "includeExploratory": true,
+      "noisePolicy": "strict"
+    }
+  },
+  "targetTemplates": {
+    "gambit-native-base": {
+      "gambitBuild": ".data/worktrees/gambit-modern-design"
+    }
+  }
+}

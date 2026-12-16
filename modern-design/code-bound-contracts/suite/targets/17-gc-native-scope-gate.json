@@ -1,0 +1,41 @@
+{
+  "name": "gc-native-scope-gate",
+  "extends": [
+    "gambit-scheme-smp",
+    "gambit-risk-conservative"
+  ],
+  "domain": "ffi-roots-and-oldgen-reclaim",
+  "domains": [
+    "ffi-roots-and-oldgen-reclaim"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/native_scope_gate.qnt",
+  "main": "native_scope_gate",
+  "scmTest": "15-misc/smp_gc_still_leaf_and_young.scm",
+  "sources": {
+    "$import": "${self.oracleFile}#scan_files",
+    "prefix": "${self.gambitRoot}/",
+    "dedup": true
+  },
+  "adversarialGoals": [
+    {
+      "name": "inv-native-scope-gate-safe",
+      "predicate": "safe",
+      "mode": "refute",
+      "maxSteps": 20
+    },
+    {
+      "name": "reach-gate-closed-and-quiescent-ready",
+      "predicate": "s.closed and s.live == Set() and safe",
+      "mode": "reach",
+      "maxSamples": 500,
+      "maxSteps": 18
+    },
+    {
+      "name": "reach-generation-advance-handoff",
+      "predicate": "s.gen >= 2 and safe",
+      "mode": "reach",
+      "maxSamples": 600,
+      "maxSteps": 20
+    }
+  ]
+}

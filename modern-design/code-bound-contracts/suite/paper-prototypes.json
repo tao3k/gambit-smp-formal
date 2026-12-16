@@ -1,0 +1,134 @@
+{
+  "targetTemplates": {
+    "gambit-paper-prototype": {
+      "extends": "gambit-risk-aggressive",
+      "$required": [
+        "paperCitations",
+        "adoptedInvariants",
+        "nonImportBoundaries"
+      ],
+      "$appendOnly": [
+        "sources",
+        "adversarialGoals",
+        "paperCitations",
+        "adoptedInvariants",
+        "nonImportBoundaries"
+      ]
+    },
+    "paper-aligned-byte-card-barrier": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations": [
+        "Hosking-Moss-Stefanovic-OOPSLA-1992",
+        "Holzle-OOPSLA-1993",
+        "Blackburn-McKinley-OOPSLA-2004",
+        "Blackburn-McKinley-Immix-PLDI-2008",
+        "Zhao-Blackburn-McKinley-VEE-2020",
+        "Zhao-Blackburn-McKinley-LXR-PLDI-2022",
+        "Yuasa-JSS-1990",
+        "Flatt-Dybvig-Chez-ICFP-2019"
+      ],
+      "paperGeometry": {
+        "alignWords": 131072,
+        "metaBytes": 16384,
+        "cardShiftWords": 6,
+        "cardsPerBlock": 2048,
+        "inlineStillDirtyElision": true,
+        "coldPathMatureRhsFilter": true,
+        "singlePreStoreSatbHook": true
+      },
+      "adoptedInvariants": [
+        "Power-of-2 1 MiB self-aligned msections yield O(1) mask-and-shift card_bytes lookup with zero radix call on hot stores",
+        "C11 atomic byte card stores eliminate atomic RMW contention and preserve DRF-0 under PSO/ARM64",
+        "Cold-path RHS generation filter eliminates false-dirty mature cards on mature-to-mature writes without loading val on dirty cards",
+        "Inline ___STILL_MARK dirty-bit elision eliminates slow-path calls for already-dirty and young still containers",
+        "Pre-store Yuasa SATB deletion hook executes strictly before the slot store without G1 dual pre/post barrier overhead"
+      ],
+      "nonImportBoundaries": [
+        "Reject global 512 GiB flat virtual card array (HotSpot -Xmx assumption incompatible with multi-VM malloc ___STILL objects)",
+        "Reject load-value / Brooks read barriers (ZGC/Shenandoah) to preserve unbarriered GVM C reads",
+        "Reject G1 dual pre/post write barriers and concurrent refinement threads (12.4% mutator tax, Zhao VEE 2020)"
+      ]
+    },
+    "paper-total-mature-pacing-and-membalancer": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations": [
+        "Blackburn-McKinley-Immix-PLDI-2008",
+        "Kirisame-MemBalancer-OOPSLA-2022",
+        "White-Control-Theory-ISMM-2013",
+        "Yang-Auto-Heap-Sizing-ISMM-2004",
+        "Yuasa-JSS-1990"
+      ],
+      "paperGeometry": {
+        "minImmixHoleWords": 512,
+        "allocationPacingMult": 4,
+        "pacingIncludesStillFootprint": true,
+        "memBalancerRequiresExplicitMinHeapFlag": true
+      },
+      "adoptedInvariants": [
+        "Immix card-aligned tail holes (>= 512w) are re-exposed after promotion sealing and selectively claimed during MARKING only for post-snapshot allocated-BLACK sections",
+        "Allocation-paced concurrent SATB Major trigger scales with total mature footprint (occupied_words_mature_movable_ + occupied_words_still_) to prevent both 0%-promotion burst starvation and leaf-still thrashing",
+        "MemBalancer O(sqrt) sub-linear nursery cap remains active under automatic min_heap and defers only to explicit user -:m or -:l overrides"
+      ],
+      "nonImportBoundaries": [
+        "Reject socket-L3 nursery sizing (Blackburn SIGMETRICS 2004) in favor of RAM/CPU-bounded automatic idle floor",
+        "Reject moving mature objects during concurrent SATB marking (evacuation runs strictly at STW cuts)"
+      ]
+    },
+    "paper-full-immix-and-concurrent-sweep": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations": [
+        "Blackburn-McKinley-Immix-PLDI-2008",
+        "Huelsbergen-Winterbottom-VCGC-ISMM-1998",
+        "Zhao-Blackburn-McKinley-LXR-PLDI-2022",
+        "Sivaramakrishnan-OCaml5-ICFP-2020",
+        "Yuasa-JSS-1990"
+      ],
+      "paperGeometry": {
+        "alignWords": 131072,
+        "metaBytes": 24576,
+        "fullMatureWords": 128000,
+        "maxHolesPerSection": 8,
+        "concurrentSweepOffStw": true,
+        "weakSectionFastFilter": true,
+        "idleCoreCooperativeSlice": true
+      },
+      "adoptedInvariants": [
+        "Non-moving Immix mature sections utilize 100% of the 128,000-word payload (zero 2x semispace copy reserve tax)",
+        "Up to 8 card-aligned >=512w Immix holes are recycled per swept 1 MiB mature section",
+        "Synchronous Full Non-Moving Immix GC (___GC_MODE_FULL_IMMIX) reclaims dead mature space in-place without requiring a 2x tospace",
+        "NO-STW Concurrent Major Sweep (___GC_MAJOR_CONCURRENT_SWEEP) moves O(M) dead-run coalescing and hole discovery off the STW Remark pause via an atomic section cursor",
+        "STW Remark clears weak hash tables only on sections flagged ___GC_SEC_HAS_WEAK strictly before entering CONCURRENT_SWEEP",
+        "Idle SMP cores execute cooperative concurrent mark/sweep slices before parking in ___vm_work_park_wait_if_unchanged"
+      ],
+      "nonImportBoundaries": [
+        "Reject dedicated background GC OS threads (use OCaml 5 cooperative mutator + idle-core slices for deterministic scheduling)",
+        "Reject concurrent object compaction/relocation (preserve 100% unbarriered GVM C reads; opportunistic evacuation stays strictly STW)"
+      ]
+    },
+    "paper-zero-stw-local-nursery": {
+      "extends": "gambit-paper-prototype",
+      "paperCitations": [
+        "Doligez-Leroy-DLG-POPL-1993",
+        "Marlow-PeytonJones-LocalHeaps-ISMM-2011",
+        "Sivaramakrishnan-OCaml5-ICFP-2020",
+        "Feeley-FPCA-1993"
+      ],
+      "paperGeometry": {
+        "youngHalfWords": 64000,
+        "escapeFailClosed": true,
+        "adaptivePromotionRatioPct": 25,
+        "feedsMajorPacingWords": true
+      },
+      "adoptedInvariants": [
+        "When local_young_escaped_ == 0, words_prev_msections_ == 0, and young_still_objs_ == 0, a core collects its private nursery in-place inside ___garbage_collect BEFORE on_all_processors with 0.00 ms global STW",
+        "Any off-nursery write barrier, global write (___SET_GLO), continuation capture, still/rc allocation, or section spill fails closed by setting local_young_escaped_ = 1",
+        "High-survival local collections (>25% surviving words) mark escaped so surviving data promotes into Immix mature space rather than repeatedly copying",
+        "Reclaimed local young words feed minor_young_words_since_major_ so zero-STW local recycling never starves concurrent SATB reclamation of dropped mature bursts"
+      ],
+      "nonImportBoundaries": [
+        "Reject ML immutability assumptions (Gambit tracks mutable Scheme writes explicitly via ___GC_WRITE_BARRIER and ___SET_GLO)",
+        "Reject collecting inside ___heap_limit before GVM flushes live registers ___R0..___R4 to ___ps->r[]"
+      ]
+    }
+  }
+}
