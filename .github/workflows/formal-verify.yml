@@ -25,10 +25,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
 
-      - name: Install Lean 4 via elan
+      - name: Cache elan Lean 4 toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}
+          restore-keys: |
+            elan-${{ runner.os }}-
+
+      - name: Ensure Lean 4 via elan
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Lake packages and incremental build artifacts
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', '**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+            lake-${{ runner.os }}-
 
       - name: Verify Lean 4 + LeanPoo unbounded theorems, axiom purity, and POO QNT zero-drift (Lake)
         run: |
@@ -75,12 +94,15 @@ jobs:
           just verify-coverage
 
   cbmc-symbolic:
-    name: "CBMC Symbolic & Weak-Memory PSO Verification + Mutants"
+    name: "CBMC Symbolic & Weak-Memory PSO + Mutants (Shard ${{ matrix.shard }}/2)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@v4
-      - uses: extractions/setup-just@v2
 
       - name: Install CBMC
         run: |
@@ -88,16 +110,29 @@ jobs:
           sudo apt-get install -y cbmc
           cbmc --version
 
-      - name: Run all CBMC harnesses and red-team mutants
+      - name: Cache content-addressed CBMC verification receipts (shard ${{ matrix.shard }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/cbmc-verify
+          key: cbmc-cache-${{ runner.os }}-s${{ matrix.shard }}-${{ hashFiles('scripts/verify_cbmc_domain.py', '**/cbmc/*.c') }}
+          restore-keys: |
+            cbmc-cache-${{ runner.os }}-s${{ matrix.shard }}-
+
+      - name: Run sharded CBMC harnesses and red-team mutants (global parallel pool)
         run: |
-          just verify-cbmc
-          just verify-cbmc-mutants
+          python3 scripts/verify_cbmc_domain.py \
+            --include-common --include-official --all-modern \
+            --mode all --workers 4 --shard "${{ matrix.shard }}/2"
 
   quint-official:
-    name: "Quint Official & Common (TLC + Apalache + Mutants)"
+    name: "Quint Official & Common (${{ matrix.mode }})"
     needs: [lean4-unbounded]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [tlc, apalache, mutants]
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
@@ -133,13 +168,21 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Verify common + official-gambit Quint (TLC, Apalache, Mutants)
+      - name: Cache content-addressed Quint receipts (official-${{ matrix.mode }})
+        uses: actions/cache@v4
+        with:
+          path: .cache/quint-verify
+          key: quint-jvm-${{ runner.os }}-official-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'official-gambit/quint/*.qnt') }}
+          restore-keys: |
+            quint-jvm-${{ runner.os }}-official-${{ matrix.mode }}-
+
+      - name: Verify common + official-gambit Quint (${{ matrix.mode }})
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
         run: |
-          just -f official-gambit/justfile verify-quint-tlc
-          just -f official-gambit/justfile verify-quint-apalache
-          just -f official-gambit/justfile verify-quint-mutants
+          just -f official-gambit/justfile "verify-quint-${{ matrix.mode }}"
+          rm -rf .cache/quint-verify/scratch
 
   quint-modern-loaded:
     name: "Quint Modern Design (JSON-POO Policy Shard ${{ matrix.shard }}/3)"
@@ -225,12 +268,26 @@ jobs:
               cmd.extend(["--scan", d])
           sys.exit(subprocess.call(cmd))
           PY
+          rm -rf .cache/quint-verify/scratch
 
-  quint-modern-tlc:
-    name: "Quint Modern Design (TLC)"
+  quint-modern-jvm:
+    name: "Quint Modern Design (${{ matrix.label }})"
     needs: [lean4-unbounded]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: tlc
+            label: "TLC"
+            recipe: verify-quint-tlc-only
+          - mode: apalache
+            label: "Apalache BMC"
+            recipe: verify-quint-apalache-only
+          - mode: mutants
+            label: "Mutants POO-QNT"
+            recipe: verify-poo-quint-mutants
     steps:
       - uses: actions/checkout@v4
       - uses: extractions/setup-just@v2
@@ -266,100 +323,18 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Verify modern-design Quint with TLC
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just -f modern-design/justfile verify-quint-tlc-only
-
-  quint-modern-apalache:
-    name: "Quint Modern Design (Apalache BMC)"
-    needs: [lean4-unbounded]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: extractions/setup-just@v2
-
-      - name: Download standalone Lean verification runner binaries
-        uses: actions/download-artifact@v4
-        with:
-          name: gambit-lean-runners
-          path: .lake/build/bin
-
-      - name: Mark gambit-quint-emit executable
-        run: chmod +x .lake/build/bin/gambit-quint-emit
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Install Quint
-        run: |
-          npm install -g @informalsystems/quint
-          quint --version
-
-      - name: Cache Quint & Apalache distributions
+      - name: Cache content-addressed Quint receipts (modern-${{ matrix.mode }})
         uses: actions/cache@v4
         with:
-          path: ~/.quint
-          key: quint-dist-${{ runner.os }}-v2
+          path: .cache/quint-verify
+          key: quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'modern-design/**/quint/*.qnt') }}
           restore-keys: |
-            quint-dist-${{ runner.os }}-
+            quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-
 
-      - name: Verify modern-design Quint with Apalache BMC
+      - name: Verify modern-design Quint (${{ matrix.label }})
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QUINT_WORKERS: "4"
         run: |
-          just -f modern-design/justfile verify-quint-apalache-only
-
-  quint-modern-mutants:
-    name: "Quint Modern Design Mutants (POO-QNT)"
-    needs: [lean4-unbounded]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: extractions/setup-just@v2
-
-      - name: Download standalone Lean verification runner binaries
-        uses: actions/download-artifact@v4
-        with:
-          name: gambit-lean-runners
-          path: .lake/build/bin
-
-      - name: Mark gambit-quint-emit executable
-        run: chmod +x .lake/build/bin/gambit-quint-emit
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Install Quint
-        run: |
-          npm install -g @informalsystems/quint
-          quint --version
-
-      - name: Cache Quint & Apalache distributions
-        uses: actions/cache@v4
-        with:
-          path: ~/.quint
-          key: quint-dist-${{ runner.os }}-v2
-          restore-keys: |
-            quint-dist-${{ runner.os }}-
-
-      - name: Run all modern-design POO-QNT mutants
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          just -f modern-design/justfile verify-poo-quint-mutants
+          just -f modern-design/justfile "${{ matrix.recipe }}"
+          rm -rf .cache/quint-verify/scratch

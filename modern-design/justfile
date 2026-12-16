@@ -77,83 +77,30 @@ verify-quint-loaded:
     ../scripts/quint-runner.sh --policy policies/quint-suite.json --profile conservative --root .. --workers "${QUINT_WORKERS:-8}" --quiet
 
 verify-quint-tlc-only:
-    ../scripts/quint-runner.sh --verify --tlc --only modern-design/ --root .. --workers 4 --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --tlc --only modern-design/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
 verify-quint-tlc:
     @just -f ../common/justfile verify-quint-tlc
     @just verify-quint-tlc-only
 
 verify-quint-apalache-only:
-    ../scripts/quint-runner.sh --verify --apalache --only modern-design/ --root .. --workers 4 --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --apalache --only modern-design/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
 verify-quint-apalache:
     @just -f ../common/justfile verify-quint-apalache
     @just verify-quint-apalache-only
 
 verify-cbmc-only:
-    @just adaptive-heap-scaling verify-cbmc
-    @just asymmetric-gc-handshake verify-cbmc
-    @just concurrency-substrate verify-cbmc
-    @just concurrent-major verify-cbmc
-    @just concurrent-tables-and-queues verify-cbmc
-    @just continuation-restore-and-guards verify-cbmc
-    @just dynamic-domains verify-cbmc
-    @just effect-handlers verify-cbmc
-    @just ffi-roots-and-oldgen-reclaim verify-cbmc
-    @just fiber-channels verify-cbmc
-    @just fiber-nurseries verify-cbmc
-    @just frame-activation-and-commit verify-cbmc
-    @just gc-pacing-and-refc verify-cbmc
-    @just generational-nursery verify-cbmc
-    @just generators-and-unwind verify-cbmc
-    @just heterogeneous-parker-and-affinity verify-cbmc
-    @just io-reactor verify-cbmc
-    @just lxr-immix verify-cbmc
-    @just multishot-replay-and-capabilities verify-cbmc
-    @just parallel-futures verify-cbmc
-    @just rc-storage-and-grace verify-cbmc
-    @just srfi-226-fibers verify-cbmc
-    @just srfi-230 verify-cbmc
-    @just vm-registry-and-resize-transaction verify-cbmc
-    @just weak-admission-and-coverage verify-cbmc
-    @just will-cut-and-drain verify-cbmc
-    @just work-stealing verify-cbmc
+    python3 ../scripts/verify_cbmc_domain.py --all-modern --mode pos --workers "${CBMC_WORKERS:-4}"
 
 verify-cbmc:
-    @just -f ../common/justfile verify-cbmc
-    @just verify-cbmc-only
+    python3 ../scripts/verify_cbmc_domain.py --include-common --all-modern --mode pos --workers "${CBMC_WORKERS:-4}"
 
 verify-cbmc-mutants-only:
-    @just adaptive-heap-scaling verify-cbmc-mutants
-    @just asymmetric-gc-handshake verify-cbmc-mutants
-    @just concurrency-substrate verify-cbmc-mutants
-    @just concurrent-major verify-cbmc-mutants
-    @just concurrent-tables-and-queues verify-cbmc-mutants
-    @just continuation-restore-and-guards verify-cbmc-mutants
-    @just dynamic-domains verify-cbmc-mutants
-    @just effect-handlers verify-cbmc-mutants
-    @just ffi-roots-and-oldgen-reclaim verify-cbmc-mutants
-    @just fiber-channels verify-cbmc-mutants
-    @just fiber-nurseries verify-cbmc-mutants
-    @just frame-activation-and-commit verify-cbmc-mutants
-    @just gc-pacing-and-refc verify-cbmc-mutants
-    @just generational-nursery verify-cbmc-mutants
-    @just generators-and-unwind verify-cbmc-mutants
-    @just heterogeneous-parker-and-affinity verify-cbmc-mutants
-    @just io-reactor verify-cbmc-mutants
-    @just lxr-immix verify-cbmc-mutants
-    @just multishot-replay-and-capabilities verify-cbmc-mutants
-    @just parallel-futures verify-cbmc-mutants
-    @just rc-storage-and-grace verify-cbmc-mutants
-    @just srfi-226-fibers verify-cbmc-mutants
-    @just srfi-230 verify-cbmc-mutants
-    @just vm-registry-and-resize-transaction verify-cbmc-mutants
-    @just weak-admission-and-coverage verify-cbmc-mutants
-    @just will-cut-and-drain verify-cbmc-mutants
-    @just work-stealing verify-cbmc-mutants
+    python3 ../scripts/verify_cbmc_domain.py --all-modern --mode mutants --workers "${CBMC_WORKERS:-4}"
 
 verify-poo-quint-mutants:
-    ../scripts/quint-runner.sh --verify --mutants --only modern-design/ --root .. --workers 4 --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --mutants --only modern-design/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
 verify-mutants-only:
     @just verify-poo-quint-mutants

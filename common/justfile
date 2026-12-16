@@ -35,39 +35,22 @@ verify-spec spec:
 
 # Exhaustive TLC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
 verify-quint-tlc:
-    ../scripts/quint-runner.sh --verify --tlc --only common/quint/ --root .. --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --tlc --only common/quint/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
 # Symbolic Apalache BMC verification for common Quint contracts (100% LeanPoo POO QNT + cached server pool)
 verify-quint-apalache:
-    ../scripts/quint-runner.sh --verify --apalache --only common/quint/ --root .. --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --apalache --only common/quint/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
-# Symbolic CBMC verification for common C harnesses
+# Symbolic CBMC verification for common C harnesses (parallel + SHA256 cached)
 verify-cbmc:
-    @echo "=== [POS] CBMC Symbolic (common): smp_foundation_cbmc ==="
-    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_foundation_cbmc.c
-    @echo "=== [POS] CBMC Symbolic (common): smp_interrupt_cbmc ==="
-    "{{CBMC}}" {{CBMC_FLAGS}} cbmc/smp_interrupt_cbmc.c
+    python3 ../scripts/verify_cbmc_domain.py . --mode pos --workers "${CBMC_WORKERS:-4}"
 
-# Red-team CBMC mutants for common harnesses
+# Red-team CBMC mutants for common harnesses (parallel + SHA256 cached)
 verify-cbmc-mutants:
-    @check_cbmc() { \
-      local label="$1"; shift; \
-      echo "=== [NEG] CBMC mutant: $label ==="; \
-      if "{{CBMC}}" "$@" >/dev/null 2>&1; then \
-        echo "FAIL: $label escaped!"; exit 1; \
-      else echo "PASS [NEG-CAUGHT]: $label"; fi; \
-    }; \
-    check_cbmc MUTANT_SIGNED_FAA -DMUTANT_SIGNED_FAA --signed-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
-    check_cbmc MUTANT_NULL_PSTATE -DMUTANT_NULL_PSTATE --pointer-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
-    check_cbmc MUTANT_UNSIGNED_STK -DMUTANT_UNSIGNED_STK --pointer-check --bounds-check --pointer-overflow-check --unwind 20 cbmc/smp_foundation_cbmc.c; \
-    check_cbmc MUTANT_UNCHECKED_REF_THEN_FAA -DMUTANT_UNCHECKED_REF_THEN_FAA --unwind 20 cbmc/smp_foundation_cbmc.c; \
-    check_cbmc MUTANT_INTR_NO_DETACH -DMUTANT_INTR_NO_DETACH --unwind 20 cbmc/smp_interrupt_cbmc.c; \
-    check_cbmc MUTANT_INTR_NO_REARM -DMUTANT_INTR_NO_REARM --unwind 20 cbmc/smp_interrupt_cbmc.c; \
-    check_cbmc MUTANT_SIGNED_TICKET -DMUTANT_SIGNED_TICKET --signed-overflow-check --unwind 20 cbmc/smp_interrupt_cbmc.c; \
-    check_cbmc MUTANT_PROC_DOUBLE_UNLOCK -DMUTANT_PROC_DOUBLE_UNLOCK --unwind 20 cbmc/smp_interrupt_cbmc.c
+    python3 ../scripts/verify_cbmc_domain.py . --mode mutants --workers "${CBMC_WORKERS:-4}"
 
 # Red-team Quint TLC mutants for common specs (100% zero-sed LeanPoo POO-derived + cached server pool)
 verify-quint-mutants:
-    ../scripts/quint-runner.sh --verify --mutants --only common/quint/ --root .. --max-rss-mb 4096 --timeout-ms 120000
+    ../scripts/quint-runner.sh --verify --mutants --only common/quint/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
 
 verify-mutants: verify-cbmc-mutants verify-quint-mutants

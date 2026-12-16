@@ -7,6 +7,7 @@ export LAKE := env("LAKE", "lake")
 export PYTHON := env("PYTHON", "python3")
 export TMPDIR := env("TMPDIR", "/tmp")
 export QUINT_WORKERS := env("QUINT_WORKERS", "8")
+export CBMC_WORKERS := env("CBMC_WORKERS", "8")
 export CBMC_FLAGS := "--signed-overflow-check --pointer-check --bounds-check --pointer-overflow-check --unwinding-assertions --unwind 20"
 
 mod common
@@ -114,12 +115,13 @@ verify-quint-apalache:
 verify-quint: verify-quint-tlc verify-quint-apalache verify-quint-loaded
 
 verify-cbmc:
-    @just official-gambit verify-cbmc
-    @just modern-design verify-cbmc-only
+    {{PYTHON}} scripts/verify_cbmc_domain.py --include-common --include-official --all-modern --mode pos --workers "{{CBMC_WORKERS}}"
 
 verify-cbmc-mutants:
-    @just official-gambit verify-cbmc-mutants
-    @just modern-design verify-cbmc-mutants-only
+    {{PYTHON}} scripts/verify_cbmc_domain.py --include-common --include-official --all-modern --mode mutants --workers "{{CBMC_WORKERS}}"
+
+verify-cbmc-all:
+    {{PYTHON}} scripts/verify_cbmc_domain.py --include-common --include-official --all-modern --mode all --workers "{{CBMC_WORKERS}}"
 
 verify-mutants:
     @just official-gambit verify-mutants
