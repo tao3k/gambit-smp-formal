@@ -284,7 +284,7 @@
       "startMarker": "gc_select_minor_or_full",
       "endMarker": "setup_stack_heap_vmstate_minor",
       "requiredTokens": [
-        "young_sec < 2 * np",
+        "young_sec - used_full_eden < 2 * np",
         "___GC_MODE_FULL"
       ]
     },
@@ -428,6 +428,7 @@
         "include/_gambit/memory_state.h.in",
         "lib/_mem/generational-survivor.inc",
         "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc",
         "lib/_mem/gc-roots-and-marking.inc",
         "lib/_mem/object-scanning.inc",
         "lib/_mem/weak-table-sweep.inc",
@@ -506,6 +507,55 @@
         "alloc_msection_aligned_ex",
         "free_msection_aligned_pool",
         "flush_warm_msection_pool"
+      ]
+    },
+    {
+      "name": "gc-alloc-msection-base-satb-young-filter-and-major-pacing-floor",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-card-scan.inc"
+      ],
+      "requiredTokens": [
+        "alloc_msection_base_",
+        "ov_base != ps->mem.alloc_msection_base_",
+        "ms->gc_gen == 0",
+        "___ps->mem.alloc_msection_base_ = 0;",
+        "has_wills",
+        "has_still_pressure",
+        "scan_dirty_mature_cards",
+        "scan_dirty_mature_stills"
+      ]
+    },
+    {
+      "name": "gc-full-span-eden-quarantine-and-fused-wb-flags",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/heap-limits-and-stats.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_setup/ffi-park.inc",
+        "lib/_setup/interrupts-and-sync.inc"
+      ],
+      "requiredTokens": [
+        "___GC_WB_YOUNG_SEC_CACHE_SIZE",
+        "wb_young_sec_cache_",
+        "___GC_SYNC_WB_FLAGS",
+        "wb_flags_",
+        "set_eden_heap_msection",
+        "s->gc_role = 8;",
+        "result->gc_role == 8",
+        "heap_msection->gc_full_span == 0",
+        "admit_full_immix:"
       ]
     }
   ]

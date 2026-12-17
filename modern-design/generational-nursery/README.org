@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (7 modules, 52 theorems) · Quint (16 specs) · CBMC PSO (4 harnesses, 54 asserts, 10 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (7 modules, 52 theorems) · Quint (16 specs) · CBMC PSO (8 harnesses, 83 asserts, 26 negative mutant toggles)
 
 * Mathematical Model
 
@@ -92,6 +92,8 @@ stateDiagram-v2
 | [[file:cbmc/stack_watermark_and_stride_pso.c][=stack_watermark_and_stride_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 14 | =MUTANT_SKIP_WATERMARK_RESET=, =MUTANT_STALE_WATERMARK_ON_FULL=, =MUTANT_STRIDE_OVERFLOW_DROP=, =MUTANT_SKIP_CARRY_OVER_SCAN= |
 | [[file:cbmc/safe_heap_slot_publication_pso.c][=safe_heap_slot_publication_pso.c=]] | 2 threads, 2 PSO fences | 2 | =MUTANT_RELAXED_STORE_PUBLICATION=, =MUTANT_PUBLISH_BEFORE_HEADER= |
 | [[file:cbmc/adaptive_survivor_seams_pso.c][=adaptive_survivor_seams_pso.c=]] | 2 phases, 5 PSO fences | 7 | =MUTANT_DROP_STILL_SURV_RETENTION=, =MUTANT_CLEAR_ACTIVE_HOLE_CARD=, =MUTANT_SKIP_SATB_SURV_ROOT_SCAN=, =MUTANT_OMIT_SURV_IN_ASSIGNED= |
+| [[file:cbmc/wb_card_cache_and_m0_loc_cache_pso.c][=wb_card_cache_and_m0_loc_cache_pso.c=]] | 3 GC epochs, 4 PSO fences | 7 | =MUTANT_SKIP_CACHE_RESET_ON_GC=, =MUTANT_CACHE_OLD_VT_BEFORE_ESCAPE=, =MUTANT_CACHE_STILL_CONTAINER=, =MUTANT_STALE_M0_LOC_EPOCH=, =MUTANT_SATB_FILTER_MATURE_MSECTION= |
+| [[file:cbmc/full_span_eden_and_wb_flags_pso.c][=full_span_eden_and_wb_flags_pso.c=]] | Full-Span Eden quarantine + fused `wb_flags_`, 3 PSO fences | 11 | =MUTANT_OVERWRITE_ROLE8_FULL_EDEN=, =MUTANT_FULL_EDEN_UNDER_MAX_HEAP=, =MUTANT_LOCAL_NURSERY_ON_FULL_SPAN=, =MUTANT_STALE_WB_FLAGS_SATB=, =MUTANT_SKIP_YOUNG_SEC_CACHE_RESET= |
 
 * Verification Commands
 
