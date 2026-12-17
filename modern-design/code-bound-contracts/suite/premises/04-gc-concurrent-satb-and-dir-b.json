@@ -319,15 +319,34 @@
         "lib/_kernel/os-primitives-c.scm"
       ],
       "kind": "requireAllTokens",
-      "startMarker": "(define-prim (##vm-work-park-wait-if-unchanged!",
+      "startMarker": "(define-prim (##os-condvar-select!",
       "endMarker": "(define-prim ##os-port-decode-chars!",
       "requiredTokens": [
         "___FRAME_STORE_RA(___R0)",
         "___W_ALL",
         "___R_ALL",
         "___SET_R0(___FRAME_FETCH_RA)",
-        "___ps->r[___ri] = ___FAL;",
-        "___FP_SET_STK(___sb, -___BREAK_FRAME_NEXT, ___END_OF_CONT_MARKER)"
+        "___ps->r[___ri] = ___FAL;"
+      ],
+      "forbiddenTokens": [
+        "___BREAK_FRAME_NEXT"
+      ]
+    },
+    {
+      "name": "gc-idle-scheduler-detaches-stale-stack-break-at-nonreturning-entry",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-btq-and-toq.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##thread-schedule-with-acquired-processor!",
+      "endMarker": "(define-prim (##thread-schedule-with-acquired-processor-retry!",
+      "requiredTokens": [
+        "___CURRENTTHREAD == ___FAL && ___ps->stack_break != 0",
+        "___GC_SATB_STACK_BREAK_BARRIER(___ps, ___FP_STK(___sb, -___BREAK_FRAME_NEXT), ___END_OF_CONT_MARKER)",
+        "___FP_SET_STK(___sb, -___BREAK_FRAME_NEXT, ___END_OF_CONT_MARKER)",
+        "___FORBID_STACK_OVERFLOW_UNDO(___sb)"
       ]
     },
     {
