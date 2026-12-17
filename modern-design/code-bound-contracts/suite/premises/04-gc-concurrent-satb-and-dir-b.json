@@ -520,9 +520,58 @@
         "major_evac_pending_",
         "major_stw_drain_mark_stack_bounded",
         "major_async_try_finalize_sweep",
-        "remark_bounced",
+        "post_phase == ___GC_MAJOR_CONCURRENT_MARK",
         "major_hs_saw_prev_young_",
         "___MAKE_HD((___gsh_tw - 1) << ___LWS, ___sU8VECTOR, ___MOVABLE0)"
+      ]
+    },
+    {
+      "name": "gc-no-gc-hotpath-enclave-isolation",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/no-gc-region.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___call_in_no_gc_region",
+        "___enter_no_gc_region",
+        "___leave_no_gc_region",
+        "___no_gc_region_trap",
+        "no_gc_is_leaf_still_obj",
+        "no_gc_is_valid_boundary_value",
+        "___still_obj_refcount_inc (args[i])",
+        "___thread_set_pstate (hot_ps)",
+        "___thread_set_pstate (outer_ps)",
+        "___still_obj_refcount_dec (pinned[i])",
+        "___NO_GC_VIOLATION_ESCAPE"
+      ]
+    },
+    {
+      "name": "gc-no-gc-hotpath-wb-and-alloc-guards",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/still-and-object-allocation.inc",
+        "lib/_setup/interrupts-and-sync.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "no_gc_region_active_",
+        "___no_gc_region_trap"
+      ]
+    },
+    {
+      "name": "gc-no-gc-hotpath-ffi-depth-guard",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/ffi-park.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___ps->ffi_park_depth <= ___ps->no_gc_region_depth_"
       ]
     }
   ]

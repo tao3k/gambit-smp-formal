@@ -26,6 +26,7 @@
  *   -DMUTANT_CLEAR_PREV_YOUNG_NO_SEED
  *   -DMUTANT_FINALIZE_IGNORE_ACTIVE_SWEEPER
  *   -DMUTANT_YOUNG_SHRINK_NO_FILLER
+ *   -DMUTANT_REMARK_BOUNCE_BARRIER_DESYNC
  */
 
 #include <assert.h>
@@ -166,6 +167,23 @@ static void check_remark_bounce_protocol(int remaining_work, int bounces, int ov
     assert(phase == 4);
     assert(satb_active == 0);
     assert(weak_cleared == 1);
+  }
+
+  /* Verify lockstep barrier-count agreement between coordinator and worker:
+   * coordinator decides bounce before BARRIER() and publishes post_phase;
+   * Phase B will-shading mutates quiescence back > 0, so workers MUST branch
+   * on frozen post_phase (never raw quiescence) to match BARRIER() counts. */
+  if (remaining_work == 0) {
+    int quiescence_after_phase_b = 1; /* will-action shading pushed work */
+    int coord_barriers = 2; /* Phase B + sweep-stills BARRIER */
+#ifdef MUTANT_REMARK_BOUNCE_BARRIER_DESYNC
+    int worker_bounced = (quiescence_after_phase_b > 0);
+    int worker_barriers = worker_bounced ? 1 : 2;
+#else
+    int post_phase = phase; /* frozen across BARRIER() */
+    int worker_barriers = (post_phase == 2) ? 1 : 2;
+#endif
+    assert(worker_barriers == coord_barriers);
   }
 }
 

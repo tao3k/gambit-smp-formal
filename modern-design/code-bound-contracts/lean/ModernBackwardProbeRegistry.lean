@@ -12,6 +12,7 @@ import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
 import IncrementalRemarkAsyncSweepRefinement
+import NoGcHotpathIsolationRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -48,6 +49,7 @@ open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
+open Gambit.ModernDesign.NoGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -365,6 +367,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-weak-early" "backward:MUTANT_INC_BOUNCE_WEAK_EARLY" (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak true encodeIncState encodeIncAct,
      runLiveBackwardProbe policy "" exportDir? profile 8 64 "inc-async-fin-dead" "backward:MUTANT_INC_ASYNC_FIN_DEAD" (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead true encodeIncState encodeIncAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-skip-prev-young" "backward:MUTANT_INC_SKIP_PREV_YOUNG" (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 128 "no-gc-hotpath-hardened" "backward:no-gc-hotpath-safe" (mkNoGcSys none) noGcAllBadStates false encodeNoGcState encodeNoGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "no-gc-unpark-before-tls" "backward:MUTANT_NO_GC_UNPARK_BEFORE_TLS" (mkNoGcSys (some .badUnparkBeforeTlsRestore)) noGcBadUnparkTls true encodeNoGcState encodeNoGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-unpin-before-unpark" "backward:MUTANT_NO_GC_UNPIN_BEFORE_UNPARK" (mkNoGcSys (some .badUnpinBeforeUnpark)) noGcBadUnpinEarly true encodeNoGcState encodeNoGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-ext-store-skip-wb" "backward:MUTANT_NO_GC_EXT_STORE_SKIP_WB" (mkNoGcSys (some .badExternalStoreSkipWbTrap)) noGcBadExtStore true encodeNoGcState encodeNoGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-return-escape" "backward:MUTANT_NO_GC_RETURN_ESCAPE" (mkNoGcSys (some .badReturnScratchEscape)) noGcBadRetEscape true encodeNoGcState encodeNoGcAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
