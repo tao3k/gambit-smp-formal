@@ -573,6 +573,25 @@
       "requiredTokens": [
         "___ps->ffi_park_depth <= ___ps->no_gc_region_depth_"
       ]
+    },
+    {
+      "name": "gc-no-gc-spsc-ring-waitfree-channel",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/no-gc-ring.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___HD_TYP(hd) != ___STILL || ___HD_SUBTYPE(hd) != ___sU8VECTOR",
+        "___AW_LOAD_ACQUIRE(&hdr->line2.c.head_)",
+        "___AW_LOAD_ACQUIRE(&hdr->line1.p.tail_)",
+        "___AW_STORE_RELEASE(&hdr->line1.p.tail_, ___CAST(___WORD, t + 1))",
+        "___AW_STORE_RELEASE(&hdr->line2.c.head_, ___CAST(___WORD, h + 1))",
+        "hdr->line1.p.cached_head_ = h",
+        "hdr->line2.c.cached_tail_ = t",
+        "___make_no_gc_ring"
+      ]
     }
   ]
 }

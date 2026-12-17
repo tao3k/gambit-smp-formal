@@ -5,8 +5,8 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_asymmetric_gc_handshake= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 modules, 17 theorems) · Quint (6 specs) · CBMC PSO (5 harnesses, 25 asserts, 21 negative mutant toggles)
-- *Production Sources*: =lib/_setup/ffi-park.inc=, =lib/_setup/no-gc-region.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
+- *Verified Footprint*: Lean 4 (4 modules, 26 theorems) · Quint (8 specs) · CBMC PSO (6 harnesses, 27 asserts, 28 negative mutant toggles)
+- *Production Sources*: =lib/_setup/ffi-park.inc=, =lib/_setup/no-gc-region.inc=, =lib/_setup/no-gc-ring.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
 - *Tracked Entry Symbols*: =execute_sync_op=, =___raise_interrupt=
 
 ** Mapped Runtime Entry Points
@@ -55,6 +55,7 @@ sequenceDiagram
 | [[file:lean/AsymmetricHandshakeLaws.lean][=AsymmetricHandshakeLaws.lean=]] | =CyclicHeap=, =HandshakeState=, =Placement=, =NurseryReach=, (+2 more) | *6*: =cyclic_nursery_reach_is_closed=, =cyclic_promote_preserves_shared_closed=, =coord_ffi_scan_preserves_exclusivity=, =chez_creator_ownership_race_free=, (+2 more) |
 | [[file:lean/SyncBarrierBackwardRefutation.lean][=SyncBarrierBackwardRefutation.lean=]] | =C5State=, =C5Act= | *3*: =c5_hardened_no_bad_state=, =c5_skip_waiter_bit_refuted=, =c5_plain_gcht_clear_refuted= =[BackwardSearch]= |
 | [[file:lean/NoGcHotpathIsolationRefinement.lean][=NoGcHotpathIsolationRefinement.lean=]] | =HotPhase=, =NoGcState=, =NoGcAct= | *8*: =noGc_init_safe=, =noGc_step_preserves=, =noGc_safe_reachable=, =noGc_hardened_no_bug=, =noGc_unpark_before_tls_refuted=, =noGc_unpin_before_unpark_refuted=, =noGc_ext_store_skip_wb_refuted=, =noGc_return_escape_refuted= =[BackwardSearch]= |
+| [[file:lean/NoGcSpscRingRefinement.lean][=NoGcSpscRingRefinement.lean=]] | =UnboundedSpscState=, =RingPhase=, =SpscState=, =SpscAct= | *9*: =unbounded_init_inv=, =unbounded_step_preserves=, =unbounded_disjoint_slots=, =spsc_safe_reachable=, =spsc_hardened_no_bug=, =spsc_tail_before_write_refuted=, =spsc_head_before_read_refuted=, =spsc_cached_overrun_refuted=, =spsc_unpinned_gc_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -67,6 +68,7 @@ sequenceDiagram
 | [[file:quint/gc_barrier_ulock_and_actor_tls_smp.qnt][=gc_barrier_ulock_and_actor_tls_smp.qnt=]] | 10: =wState=, =wRound=, =barArrived=, (+7 more) | =arriveNonLast=, =arriveLastAndWake=, =spinCasSetWaiterSafe=, =ulockWaitSleepSafe=, (+7 more) | =invNoLostBarrierWakeup=, =invBoundedRoundSkew=, =invWaitersBitCoversSleepers=, =invZeroGlobalMutexActorTls= |
 | [[file:quint/idle_park_root_liveness.qnt][=idle_park_root_liveness.qnt=]] | 1: =s= | =arm_satb=, =t_block_on_p0=, =p1_steal_and_run_t=, =t_exit_on_p1=, =p0_park_safe=, =full_gc_check= (+3 mutants) | =safe= |
 | [[file:quint/no_gc_hotpath_isolation.qnt][=no_gc_hotpath_isolation.qnt=]] | 17: =hotPhase=, =stillRefcount=, =outerParked=, =tlsOnEnclave=, =enclaveActive=, (+12 more) | =hotValidateAndPin=, =hotEnterPark=, =hotEnterEnclave=, =hotTickUnboxed=, =hotScratchAlloc=, =hotTrapAndUnwind=, =hotRestoreTls=, =hotLeavePark=, =hotUnpinStill= (+6 mutants) | =invNoStillUaf=, =invNoTlsUnparkLeak=, =invNoScratchEscape=, =invNoGcHeapCorruption=, =invZeroHotTickStall=, =invSatbAdoptedOnResume=, =invDepthDiscipline=, =invAll= · neg:6 |
+| [[file:quint/no_gc_spsc_ring.qnt][=no_gc_spsc_ring.qnt=]] | 15: =prodPhase=, =prodSlot=, =cachedHead=, =consPhase=, =consSlot=, (+10 more) | =prodRefreshCachedHead=, =prodStartWrite=, =prodPublishTail=, =consRefreshCachedTail=, =consStartRead=, =consPublishHead=, =gcStartRound=, =gcFinishRound= (+6 mutants) | =invShadowCacheSound=, =invBoundedOccupancy=, =invDisjointSlotOwnership=, =invNoDataRace=, =invFifoExactOrder=, =invStillCustody=, =invAll= · neg:6 |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -77,6 +79,7 @@ sequenceDiagram
 | [[file:cbmc/blocking_ffi_gate_and_gc_proxy_pso.c][=blocking_ffi_gate_and_gc_proxy_pso.c=]] | 2 threads, 5 PSO fences, 5 atomic blocks | 7 | =MUTANT_FFI_GATE_DROP_DRAIN=, =MUTANT_FFI_DROP_PARK_RELEASE=, =MUTANT_FFI_UNPARK_SKIP_SATB_ADOPT=, =MUTANT_GC_HARDCODE_COORD_ZERO=, =MUTANT_GC_PARTITION_BY_NP=, =MUTANT_GC_SCAN_WORKERS_USE_NP= |
 | [[file:cbmc/idle_park_stack_break_detach_pso.c][=idle_park_stack_break_detach_pso.c=]] | symbolic/PSO root hygiene | 5 | =MUTANT_SKIP_STACK_BREAK_DETACH=, =MUTANT_SKIP_REG_SCRUB=, =MUTANT_SKIP_SATB_BEFORE_DETACH= |
 | [[file:cbmc/no_gc_hotpath_enclave_pso.c][=no_gc_hotpath_enclave_pso.c=]] | 2 threads, 7 PSO fences | 10 | =MUTANT_UNPARK_BEFORE_TLS_RESTORE=, =MUTANT_UNPIN_STILL_BEFORE_UNPARK=, =MUTANT_DROP_UNPARK_DEKKER_FENCE=, =MUTANT_SKIP_WB_CONFINEMENT_TRAP=, =MUTANT_SKIP_RETURN_ESCAPE_CHECK=, =MUTANT_THROW_LEAK_NO_GC_DEPTH=, =MUTANT_C_REGION_SILENT_UNPARK= |
+| [[file:cbmc/no_gc_spsc_ring_pso.c][=no_gc_spsc_ring_pso.c=]] | 2 threads, 4 PSO fences | 2 | =MUTANT_DROP_TAIL_RELEASE=, =MUTANT_PUBLISH_TAIL_BEFORE_WRITE=, =MUTANT_RELEASE_HEAD_BEFORE_READ=, =MUTANT_OVERESTIMATE_CACHED_HEAD=, =MUTANT_OVERESTIMATE_CACHED_TAIL=, =MUTANT_BAD_WRAP_MASK=, =MUTANT_SKIP_STILL_PIN_CHECK= |
 
 * Verification Commands
 

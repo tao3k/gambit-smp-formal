@@ -13,6 +13,7 @@ import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import NoGcHotpathIsolationRefinement
+import NoGcSpscRingRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -50,6 +51,7 @@ open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.NoGcHotpathIsolationRefinement
+open Gambit.ModernDesign.NoGcSpscRingRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -372,6 +374,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-unpin-before-unpark" "backward:MUTANT_NO_GC_UNPIN_BEFORE_UNPARK" (mkNoGcSys (some .badUnpinBeforeUnpark)) noGcBadUnpinEarly true encodeNoGcState encodeNoGcAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-ext-store-skip-wb" "backward:MUTANT_NO_GC_EXT_STORE_SKIP_WB" (mkNoGcSys (some .badExternalStoreSkipWbTrap)) noGcBadExtStore true encodeNoGcState encodeNoGcAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-return-escape" "backward:MUTANT_NO_GC_RETURN_ESCAPE" (mkNoGcSys (some .badReturnScratchEscape)) noGcBadRetEscape true encodeNoGcState encodeNoGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-spsc-ring-hardened" "backward:no-gc-spsc-ring-safe" (mkSpscSys none) spscAllBadStates false encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-tail-before-write" "backward:MUTANT_NO_GC_SPSC_TAIL_BEFORE_WRITE" (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-head-before-read" "backward:MUTANT_NO_GC_SPSC_HEAD_BEFORE_READ" (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-cached-overrun" "backward:MUTANT_NO_GC_SPSC_CACHED_OVERRUN" (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-unpinned-gc" "backward:MUTANT_NO_GC_SPSC_UNPINNED_GC" (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets true encodeSpscState encodeSpscAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

@@ -41,6 +41,7 @@ import EagerEscapePromotionRefinement
 import DlgAsyncHandshakeRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import NoGcHotpathIsolationRefinement
+import NoGcSpscRingRefinement
 import FiberBatchedIoWakeFusedDekkerProof
 import FiberDecoupledIoHarvestChDqWakeProof
 import FiberDriverSleepGatedNowaitPreblockYieldProof
@@ -2340,3 +2341,12 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms Gambit.ModernDesign.NoGcHotpathIsolationRefinement.noGc_unpin_before_unpark_refuted
 #print axioms Gambit.ModernDesign.NoGcHotpathIsolationRefinement.noGc_ext_store_skip_wb_refuted
 #print axioms Gambit.ModernDesign.NoGcHotpathIsolationRefinement.noGc_return_escape_refuted
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.unbounded_init_inv
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.unbounded_step_preserves
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.unbounded_disjoint_slots
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_safe_reachable
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_hardened_no_bug
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_tail_before_write_refuted
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_head_before_read_refuted
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_cached_overrun_refuted
+#print axioms Gambit.ModernDesign.NoGcSpscRingRefinement.spsc_unpinned_gc_refuted

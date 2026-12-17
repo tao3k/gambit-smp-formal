@@ -16,11 +16,15 @@
     "modern-design/asymmetric-gc-handshake/lean/SyncBarrierBackwardRefutation.lean",
     "modern-design/asymmetric-gc-handshake/lean/NoGcHotpathIsolationRefinement.lean",
     "modern-design/asymmetric-gc-handshake/quint/no_gc_hotpath_isolation.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_hotpath_enclave_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_hotpath_enclave_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/NoGcSpscRingRefinement.lean",
+    "modern-design/asymmetric-gc-handshake/quint/no_gc_spsc_ring.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_spsc_ring_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",
     "lib/_setup/no-gc-region.inc",
+    "lib/_setup/no-gc-ring.inc",
     "lib/_setup/interrupts-and-sync.inc",
     "lib/_setup/global-state-and-vm.inc"
   ],

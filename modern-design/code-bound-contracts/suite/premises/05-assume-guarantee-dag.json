@@ -206,7 +206,8 @@
             "gc-bounded-remark-bounce-and-async-sweep-finalize",
             "gc-no-gc-hotpath-enclave-isolation",
             "gc-no-gc-hotpath-wb-and-alloc-guards",
-            "gc-no-gc-hotpath-ffi-depth-guard"
+            "gc-no-gc-hotpath-ffi-depth-guard",
+            "gc-no-gc-spsc-ring-waitfree-channel"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"
