@@ -46,6 +46,27 @@
       "mode": "reach",
       "step": "stepMutGlobalStwOnLocalChurn",
       "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-global-var-set-skips-escape",
+      "predicate": "not(invLocalGcZeroCrossCoreDangling)",
+      "mode": "reach",
+      "step": "stepMutGlobalVarSetSkipsEscape",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-local-gc-skips-raw-stack-break",
+      "predicate": "not(invLocalGcZeroCrossCoreDangling)",
+      "mode": "reach",
+      "step": "stepMutLocalGcSkipsRawStackBreak",
+      "maxSteps": 10
+    },
+    {
+      "name": "refute-mut-local-gc-races-processor-scmobj",
+      "predicate": "not(invLocalGcZeroProcessorDataRace)",
+      "mode": "reach",
+      "step": "stepMutLocalGcRacesProcessorScmobj",
+      "maxSteps": 10
     }
   ]
 }

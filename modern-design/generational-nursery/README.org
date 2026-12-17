@@ -80,6 +80,7 @@ stateDiagram-v2
 | [[file:quint/shared_heap_cut.qnt][=shared_heap_cut.qnt=]] | 1: =cycle= | =prepare=, =publish=, =enter=, =close=, (+26 more) | =safe= |
 | [[file:quint/smp_rest_nursery_refill.qnt][=smp_rest_nursery_refill.qnt=]] | 1: =s= | =initWith=, =restPhysicalShortage=, =mutantLegacyGcPerSection=, =mutantUnboundedPreGcGrowth=, (+4 more) | =safety= |
 | [[file:quint/smp_spawn_and_rest_fastpath.qnt][=smp_spawn_and_rest_fastpath.qnt=]] | 22: =osOnceState=, =forkInChild=, =atforkCorruption=, (+19 more) | =initWith=, =initWithSpawnPath=, =siblingBeginNotifyOnce=, =siblingFinishNotifyOnce=, (+5 more) | =boundedEnvProbes=, =inv= |
+| [[file:quint/adaptive_survivor_band_seams.qnt][=adaptive_survivor_band_seams.qnt=]] | 1: =s= | =minorGcStep=, =majorInitialMark=, =majorRemarkToConcurrentSweep=, =finishConcurrentSweep=, =fullImmixGc=, (+6 mutants) | =invAll=, =invNoTospaceRecopy=, =invRememberedSetSound=, =invUnsealedHoleCardPreserved=, =invMajorSurvReachability=, =invAssignedBandAccounting=, =invConcurrentSweepBackstopGuarded=, =invControllerBounds= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -90,6 +91,7 @@ stateDiagram-v2
 | [[file:cbmc/per_domain_rest_slab_and_io_check_pso.c][=per_domain_rest_slab_and_io_check_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 7 | =USE_POST_CHECK_FENCE=0= |
 | [[file:cbmc/stack_watermark_and_stride_pso.c][=stack_watermark_and_stride_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 14 | =MUTANT_SKIP_WATERMARK_RESET=, =MUTANT_STALE_WATERMARK_ON_FULL=, =MUTANT_STRIDE_OVERFLOW_DROP=, =MUTANT_SKIP_CARRY_OVER_SCAN= |
 | [[file:cbmc/safe_heap_slot_publication_pso.c][=safe_heap_slot_publication_pso.c=]] | 2 threads, 2 PSO fences | 2 | =MUTANT_RELAXED_STORE_PUBLICATION=, =MUTANT_PUBLISH_BEFORE_HEADER= |
+| [[file:cbmc/adaptive_survivor_seams_pso.c][=adaptive_survivor_seams_pso.c=]] | 2 phases, 5 PSO fences | 7 | =MUTANT_DROP_STILL_SURV_RETENTION=, =MUTANT_CLEAR_ACTIVE_HOLE_CARD=, =MUTANT_SKIP_SATB_SURV_ROOT_SCAN=, =MUTANT_OMIT_SURV_IN_ASSIGNED= |
 
 * Verification Commands
 

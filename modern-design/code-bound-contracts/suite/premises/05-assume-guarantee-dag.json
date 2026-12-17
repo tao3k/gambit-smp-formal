@@ -111,7 +111,9 @@
             "p10a-with-mutex-defers-thread-interrupts",
             "p10b-interrupt-delivery-respects-intr-defer",
             "sched-mutex-handoff-atomic-intr-defer",
-            "sched-smp-abandoned-mutex-raises-srfi18"
+            "sched-smp-abandoned-mutex-raises-srfi18",
+            "sched-mutex-spinlock-zero-heap-alloc",
+            "sched-mutex-signal-marks-terminated-owner-abandoned"
           ],
           "guarantees": [
             "interrupt-safe-internal-mutexes"
@@ -145,7 +147,9 @@
             "p13b-gc-shrink-and-radix-metadata-present",
             "p13c-gc-minor-escalates-to-full-before-overflow",
             "p13d-gc-aligned-byte-card-and-inline-still-barrier",
-            "p13e-gc-zero-stw-local-nursery-escape-guard"
+            "p13e-gc-zero-stw-local-nursery-escape-guard",
+            "gc-global-var-and-current-thread-barriers",
+            "gc-local-nursery-sound-guards-and-no-proc-race"
           ],
           "guarantees": [
             "generational-write-barrier-and-minor-gc-closure"
@@ -191,7 +195,11 @@
             "gc-ffi-park-callsite-saves-gvm-registers",
             "gc-safe-heap-slot-publication-release",
             "gc-dual-bloom-stw-address-prefilter",
-            "gc-immix-hole-claim-requires-min-words"
+            "gc-immix-hole-claim-requires-min-words",
+            "gc-accounting-and-stack-spill-invariants",
+            "gc-remark-and-sweep-honor-still-refcount-pin",
+            "gc-vm-grow-satb-inherits-strictly-concurrent-mark",
+            "gc-emulated-sync-inline-and-prototype"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

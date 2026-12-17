@@ -436,6 +436,51 @@
           "pattern": "___GCHASHTABLE_FREE_FIELD(ht) ="
         }
       ]
+    },
+    {
+      "name": "gc-remark-and-sweep-honor-still-refcount-pin",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc"
+      ],
+      "requiredTokens": [
+        "if (refcnt > 0 && (base[___STILL_MARK] & ___STILL_MAJOR_MARK_BIT) == 0)",
+        "if ((base[___STILL_MARK] & ___STILL_MAJOR_MARK_BIT) == 0 && refcnt == 0)"
+      ]
+    },
+    {
+      "name": "gc-vm-grow-satb-inherits-strictly-concurrent-mark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "startMarker": "___SCMOBJ ___setup_mem_pstate",
+      "endMarker": "___SCMOBJ ___setup_mem_vmstate",
+      "requiredTokens": [
+        "== ___GC_MAJOR_CONCURRENT_MARK"
+      ],
+      "forbiddenTokens": [
+        "!= ___GC_MAJOR_IDLE"
+      ]
+    },
+    {
+      "name": "gc-emulated-sync-inline-and-prototype",
+      "domain": "concurrency-substrate",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/activity_log.h.in"
+      ],
+      "requiredTokens": [
+        "___emulated_compare_and_swap_word",
+        "___emulated_shared_memory_barrier",
+        "static inline ___WORD ___word_xchg_release_fallback"
+      ],
+      "forbiddenTokens": [
+        "static ___INLINE"
+      ]
     }
   ]
 }

@@ -216,6 +216,7 @@
       "roots": [
         "lib/_mem/immix-holes.inc",
         "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-survivor.inc",
         "lib/_mem/still-and-object-allocation.inc"
       ],
       "requiredTokens": [
@@ -361,6 +362,108 @@
         "min_words",
         "___SIZE_TS need = min_words + 4;",
         "next_promo_heap_msection (___ps, words + 2);"
+      ]
+    },
+    {
+      "name": "gc-global-var-and-current-thread-barriers",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/stack_operations.h.in",
+        "include/_gambit/gvm_operations_objects.h.in",
+        "include/_gambit/gvm_operations_sync.h.in"
+      ],
+      "requiredTokens": [
+        "#define ___GLOBALVARSET(gv,x)",
+        "___gvs_slot",
+        "___GC_STORE_SLOT(___ps,___CURRENTPROCESSOR,&___CURRENTTHREAD,(thread))",
+        "___GC_STORE_SLOT_ALWAYS(___ps,(cont),&___CONTINUATION_FRAME_FIELD((cont)),(val))"
+      ],
+      "forbiddenTokens": [
+        "#define ___GLOBALVARSET(gv,x)___GLOCELL",
+        "#define ___CURRENTTHREADSET(thread)___CURRENTTHREAD ="
+      ]
+    },
+    {
+      "name": "gc-local-nursery-sound-guards-and-no-proc-race",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/local-nursery.inc",
+        "lib/_mem/heap-limits-and-stats.inc"
+      ],
+      "requiredTokens": [
+        "if (next_frame != ___END_OF_CONT_MARKER)",
+        "if (!___MEM_ALLOCATED(next_frame))",
+        "processor_count > 1"
+      ],
+      "forbiddenTokens": [
+        "___BODY0_AS(___PROCESSOR_SCMOBJ(___ps)"
+      ]
+    },
+    {
+      "name": "gc-accounting-and-stack-spill-invariants",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/heap-parameters.inc",
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/immix-holes.inc"
+      ],
+      "requiredTokens": [
+        "words_movable_objs(ps)",
+        "fp = prev_alloc_stack_ptr;",
+        "sec->major_snapshot_words += promoted;"
+      ],
+      "forbiddenTokens": [
+        "words_movable_objs(___ps)",
+        "fp = alloc_stack_ptr;"
+      ]
+    },
+    {
+      "name": "gc-adaptive-survivor-band-and-remembered-set-retention",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/object-scanning.inc",
+        "lib/_mem/weak-table-sweep.inc",
+        "lib/_mem/wills-and-weak-tables.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/immix-holes.inc"
+      ],
+      "requiredTokens": [
+        "nb_msections_survivor_",
+        "surv_demand_active_",
+        "gc_movable0_loc",
+        "gc_movable0_is_fromspace",
+        "gc_try_copy_eden_to_survivor",
+        "gc_upgrade_promoted_full_span",
+        "gc_dirty_mature_range",
+        "still_surv_retained_",
+        "gc_will_dirty_if_surv_testator",
+        "sec->gc_role == 3"
+      ]
+    },
+    {
+      "name": "gc-survivor-major-satb-and-band-accounting",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "major_scan_survivor_sections_parallel",
+        "___vms->mem.nb_msections_survivor_",
+        "___GC_MAJOR_CONCURRENT_SWEEP",
+        "occupied_words_survivor",
+        "severe_sparse"
       ]
     }
   ]

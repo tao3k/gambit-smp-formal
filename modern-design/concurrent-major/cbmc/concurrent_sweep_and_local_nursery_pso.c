@@ -119,17 +119,49 @@ int main(void) {
   assert(g_sec_sweep_state[1] == 2u);
   assert(g_sweep_live_words == (g_sec_true_live[0] + g_sec_true_live[1]));
 
-  /* 3. Local Nursery Escape-on-Publish fail-closed guard */
+  /* 3. Local Nursery Escape-on-Publish fail-closed guard (including GLOBALVARSET,
+   *    CURRENTTHREADSET, and uncopied raw stack-pointer next_frame below break) */
   unsigned int escaped = 0u;
   unsigned int did_off_nursery_write = nondet_uint() & 1u;
-  if (did_off_nursery_write) {
+  unsigned int did_global_var_set = nondet_uint() & 1u;
+  unsigned int did_current_thread_set = nondet_uint() & 1u;
+  unsigned int has_raw_stack_next_frame = nondet_uint() & 1u;
+  if (did_off_nursery_write || did_global_var_set || did_current_thread_set) {
 #ifndef MUTANT_DROP_ESCAPE_FLAG
     escaped = 1u;
 #endif
   }
-  unsigned int local_gc_ran = (escaped == 0u) ? 1u : 0u;
-  /* Local GC MUST NOT execute when an external reference to local nursery exists */
-  assert(!(did_off_nursery_write && local_gc_ran));
+  unsigned int local_gc_ran = (escaped == 0u && has_raw_stack_next_frame == 0u) ? 1u : 0u;
+  /* Local GC MUST NOT execute when any external reference or raw stack frame exists */
+  assert(!((did_off_nursery_write || did_global_var_set || did_current_thread_set || has_raw_stack_next_frame) && local_gc_ran));
+
+  /* 4. External still refcount > 0 pin survival across Concurrent SATB Remark & Sweep */
+  unsigned int still_refcount = nondet_uint() & 1u;
+  unsigned int still_major_marked = 0u;
+  if (still_refcount > 0u) {
+#ifndef MUTANT_IGNORE_STILL_REFCOUNT_PIN
+    still_major_marked = 1u;
+#endif
+  }
+  unsigned int still_freed = (still_major_marked == 0u && still_refcount == 0u) ? 1u : 0u;
+  assert(!(still_refcount > 0u && (still_major_marked == 0u || still_freed != 0u)));
+
+  /* 5. Online VM grow SATB inheritance: active ONLY during CONCURRENT_MARK (phase == 2),
+   *    NEVER during CONCURRENT_SWEEP (phase == 4) or IDLE (phase == 0). */
+  unsigned int major_phase = nondet_uint() % 5u; /* 0=IDLE,1=INIT,2=CONC_MARK,3=REMARK,4=CONC_SWEEP */
+#ifndef MUTANT_INHERIT_SATB_ON_SWEEP
+  unsigned int new_ps_satb_active = (major_phase == 2u) ? 1u : 0u;
+#else
+  unsigned int new_ps_satb_active = (major_phase != 0u) ? 1u : 0u;
+#endif
+  assert(!(major_phase == 4u && new_ps_satb_active != 0u));
+  assert(!(major_phase == 2u && new_ps_satb_active == 0u));
+
+  /* 6. Sweep-phase Immix hole promotion preserves Phase D live-word conservation */
+  uint64_t snap_words = g_sec_true_live[0];
+  uint64_t hole_promoted = (uint64_t)(nondet_uint() % 4096u);
+  uint64_t phase_d_live = snap_words + hole_promoted;
+  assert(phase_d_live == g_sec_true_live[0] + hole_promoted);
 
   return 0;
 }

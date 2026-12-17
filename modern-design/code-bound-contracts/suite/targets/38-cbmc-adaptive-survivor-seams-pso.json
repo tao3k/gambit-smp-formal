@@ -1,0 +1,33 @@
+{
+  "name": "cbmc-adaptive-survivor-seams-pso",
+  "extends": [
+    "gambit-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/adaptive_survivor_band_seams.qnt",
+  "main": "adaptive_survivor_band_seams",
+  "cbmcHarness": "adaptive_survivor_seams_pso",
+  "cbmcFlags": "--bounds-check --signed-overflow-check --unwind 4",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-adaptive-survivor-seams-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

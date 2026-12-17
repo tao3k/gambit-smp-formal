@@ -52,7 +52,8 @@
           "releaseTokens": [
             "macro-unlock-btq!",
             "macro-unlock-condvar!",
-            "macro-unlock-mutex!"
+            "macro-unlock-mutex!",
+            "##mutex-lock-save-body!"
           ],
           "noBlock": true
         },
@@ -133,7 +134,8 @@
           "releaseTokens": [
             "macro-unlock-btq!",
             "macro-unlock-condvar!",
-            "macro-unlock-mutex!"
+            "macro-unlock-mutex!",
+            "##mutex-lock-save-body!"
           ],
           "noBlock": true
         },
@@ -269,7 +271,7 @@
         "lib/_thread/smp-mutex.scm"
       ],
       "kind": "requireAllTokens",
-      "startMarker": "(define-prim (##mutex-lock-out-of-line-impl!",
+      "startMarker": "(define-prim (##mutex-lock-save-body!",
       "endMarker": "(define-prim (##mutex-unlock-out-of-line!",
       "$appendOnly": [
         "requiredTokens"
@@ -277,6 +279,21 @@
       "requiredTokens": [
         "(##eq? owner (macro-mutex-state-abandoned))",
         "(##thread-abandoned-mutex-action!)"
+      ]
+    },
+    {
+      "name": "sched-mutex-spinlock-zero-heap-alloc",
+      "domain": "lock-order",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-mutex.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##mutex-lock-out-of-line-impl!",
+      "endMarker": "(define-prim (##mutex-unlock-out-of-line!",
+      "requiredTokens": [
+        "(##mutex-lock-save-body! current-thread mutex timeout new-owner #t)",
+        "(##mutex-lock-save-body! current-thread mutex timeout new-owner #f)"
       ]
     },
     {
@@ -313,9 +330,11 @@
       "startMarker": "(define-prim (##mutex-signal-no-reschedule!",
       "endMarker": "(define-prim (##mutex-signal-and-condvar-wait!",
       "requiredTokens": [
-        "effective-abandoned?",
-        "(set! effective-abandoned? #t)",
+        "(let ((effective-abandoned?",
         "##thread-abandoned-mutex-action!"
+      ],
+      "forbiddenTokens": [
+        "(set! effective-abandoned?"
       ]
     },
     {

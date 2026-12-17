@@ -1,0 +1,76 @@
+{
+  "name": "adaptive-survivor-band-seams",
+  "extends": [
+    "gambit-risk-aggressive",
+    "gambit-scheme-smp"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major",
+    "lxr-immix"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/adaptive_survivor_band_seams.qnt",
+  "main": "adaptive_survivor_band_seams",
+  "scmTest": "15-misc/smp_gc_adaptive_survivor_seams.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-adaptive-survivor-band-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-recopy-surv-tospace",
+      "predicate": "not(invNoTospaceRecopy)",
+      "mode": "reach",
+      "step": "stepMutRecopySurvTospace",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-drop-mature-or-still-surv-card",
+      "predicate": "not(invRememberedSetSound)",
+      "mode": "reach",
+      "step": "stepMutDropMatureOrStillSurvCard",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-scan-unsealed-hole-card",
+      "predicate": "not(invUnsealedHoleCardPreserved)",
+      "mode": "reach",
+      "step": "stepMutScanUnsealedHoleCard",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-skip-major-surv-root-scan",
+      "predicate": "not(invMajorSurvReachability)",
+      "mode": "reach",
+      "step": "stepMutSkipMajorSurvRootScan",
+      "maxSteps": 14
+    },
+    {
+      "name": "refute-mut-omit-surv-from-assigned",
+      "predicate": "not(invAssignedBandAccounting)",
+      "mode": "reach",
+      "step": "stepMutOmitSurvFromAssigned",
+      "maxSteps": 14
+    },
+    {
+      "name": "refute-mut-abort-concurrent-sweep-backstop",
+      "predicate": "not(invConcurrentSweepBackstopGuarded)",
+      "mode": "reach",
+      "step": "stepMutAbortConcurrentSweepBackstop",
+      "maxSteps": 14
+    }
+  ]
+}

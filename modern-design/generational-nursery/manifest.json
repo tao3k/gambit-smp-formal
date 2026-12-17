@@ -191,6 +191,8 @@
     "modern-design/generational-nursery/quint/per_domain_rest_slab_and_io_check.qnt",
     "modern-design/generational-nursery/quint/smp_rest_nursery_refill.qnt",
     "modern-design/generational-nursery/quint/smp_spawn_and_rest_fastpath.qnt",
-    "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c"
+    "modern-design/generational-nursery/quint/adaptive_survivor_band_seams.qnt",
+    "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c",
+    "modern-design/generational-nursery/cbmc/adaptive_survivor_seams_pso.c"
   ]
 }

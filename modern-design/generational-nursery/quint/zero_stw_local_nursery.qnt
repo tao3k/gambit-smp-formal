@@ -18,6 +18,7 @@ module zero_stw_local_nursery {
   type State = {
     localYoungEscaped: bool,
     hasExternalRefToLocal: bool,
+    hasUncopiedStackBelowBreak: bool,
     prevMsections: int,
     youngStills: int,
     localUsed: int,
@@ -27,6 +28,7 @@ module zero_stw_local_nursery {
     minorYoungSinceMajor: int,
     majorTriggered: bool,
     danglingRefBug: bool,
+    procDataRaceBug: bool,
     unnecessaryGlobalStwBug: bool,
     steps: int
   }
@@ -37,6 +39,7 @@ module zero_stw_local_nursery {
     s' = {
       localYoungEscaped: false,
       hasExternalRefToLocal: false,
+      hasUncopiedStackBelowBreak: false,
       prevMsections: 0,
       youngStills: 0,
       localUsed: 0,
@@ -46,6 +49,7 @@ module zero_stw_local_nursery {
       minorYoungSinceMajor: 0,
       majorTriggered: false,
       danglingRefBug: false,
+      procDataRaceBug: false,
       unnecessaryGlobalStwBug: false,
       steps: 0
     }
@@ -63,9 +67,11 @@ module zero_stw_local_nursery {
     }
   }
 
-  // Publish a local young object outside local_sec (off-nursery WB, ___SET_GLO, cont capture, still)
+  // Publish a local young object outside local_sec (off-nursery WB, ___SET_GLO,
+  // ___GLOBALVARSET, ___CURRENTTHREADSET, cont capture, still/rc allocation)
   action publishEscape = all {
     s.localUsed > 0,
+    not(s.hasExternalRefToLocal),
     s.steps < 18,
     s' = {
       ...s,
@@ -73,6 +79,24 @@ module zero_stw_local_nursery {
       hasExternalRefToLocal: true,
       steps: s.steps + 1
     }
+  }
+
+  // Push a break frame leaving uncopied raw stack frames below stack_break (___THREAD_SAVE)
+  action pushRawStackBreak = all {
+    s.localUsed > 0,
+    not(s.hasUncopiedStackBelowBreak),
+    s.steps < 18,
+    s' = {
+      ...s,
+      localYoungEscaped: true,
+      hasUncopiedStackBelowBreak: true,
+      steps: s.steps + 1
+    }
+  }
+
+  action escapeEvent = any {
+    publishEscape,
+    pushRawStackBreak
   }
 
   // Safe NO-GLOBAL-STW local nursery collection (inside ___garbage_collect BEFORE on_all_processors!)
@@ -83,6 +107,7 @@ module zero_stw_local_nursery {
     all {
       s.localUsed >= HALF_WORDS,
       not(s.localYoungEscaped),
+      not(s.hasUncopiedStackBelowBreak),
       s.prevMsections == 0,
       s.youngStills == 0,
       not(s.deadBurstPending and not(s.majorTriggered) and s.minorYoungSinceMajor >= PACING_THRESH),
@@ -94,7 +119,7 @@ module zero_stw_local_nursery {
         localYoungEscaped: highSurv, // adaptive >25% survival -> promote next cycle
         localGcCount: s.localGcCount + 1,
         minorYoungSinceMajor: nextPacing,
-        danglingRefBug: s.danglingRefBug or s.hasExternalRefToLocal,
+        danglingRefBug: s.danglingRefBug or s.hasExternalRefToLocal or s.hasUncopiedStackBelowBreak,
         steps: s.steps + 1
       }
     }
@@ -104,12 +129,13 @@ module zero_stw_local_nursery {
   action safeGlobalMinorGc = {
     val pacingDue = s.deadBurstPending and not(s.majorTriggered) and s.minorYoungSinceMajor >= PACING_THRESH
     all {
-      s.localYoungEscaped or s.prevMsections > 0 or s.youngStills > 0 or pacingDue,
+      s.localYoungEscaped or s.hasUncopiedStackBelowBreak or s.prevMsections > 0 or s.youngStills > 0 or pacingDue,
       s.steps < 18,
       s' = {
         ...s,
         localYoungEscaped: false, // reset on fresh empty young section!
         hasExternalRefToLocal: false,
+        hasUncopiedStackBelowBreak: false,
         prevMsections: 0,
         youngStills: 0,
         localUsed: 0,
@@ -124,7 +150,7 @@ module zero_stw_local_nursery {
   action stepSafe = any {
     nondet w = oneOf(Set(16, 32))
     allocLocal(w),
-    publishEscape,
+    escapeEvent,
     nondet surv = oneOf(Set(0, 4, 24))
     safeLocalNurseryCollect(surv),
     safeGlobalMinorGc
@@ -179,10 +205,55 @@ module zero_stw_local_nursery {
   }
   action stepMutGlobalStwOnLocalChurn = any { mutGlobalStwOnLocalChurn, stepSafe }
 
+  // === MUTANT 4: ___GLOBALVARSET / ___CURRENTTHREADSET forgets to set localYoungEscaped ===
+  action mutGlobalVarSetSkipsEscape = all {
+    s.localUsed > 0,
+    not(s.localYoungEscaped),
+    s.steps < 18,
+    s' = {
+      ...s,
+      hasExternalRefToLocal: true,
+      steps: s.steps + 1
+    }
+  }
+  action stepMutGlobalVarSetSkipsEscape = any { mutGlobalVarSetSkipsEscape, stepSafe }
+
+  // === MUTANT 5: Local GC ignores uncopied raw stack-pointer break frame below stack_break ===
+  action mutLocalGcSkipsRawStackBreak = all {
+    s.localUsed >= HALF_WORDS,
+    s.hasUncopiedStackBelowBreak,
+    s.steps < 18,
+    s' = {
+      ...s,
+      localUsed: 0,
+      danglingRefBug: true,
+      steps: s.steps + 1
+    }
+  }
+  action stepMutLocalGcSkipsRawStackBreak = any { mutLocalGcSkipsRawStackBreak, stepSafe }
+
+  // === MUTANT 6: Local GC scans ___PROCESSOR_SCMOBJ without STW/lock while sibling mutates ===
+  action mutLocalGcRacesProcessorScmobj = all {
+    s.localUsed >= HALF_WORDS,
+    not(s.localYoungEscaped),
+    s.steps < 18,
+    s' = {
+      ...s,
+      localUsed: 0,
+      procDataRaceBug: true,
+      steps: s.steps + 1
+    }
+  }
+  action stepMutLocalGcRacesProcessorScmobj = any { mutLocalGcRacesProcessorScmobj, stepSafe }
+
   // === INVARIANTS ===
   val invLocalGcZeroCrossCoreDangling: bool =
     not(s.danglingRefBug) and
-    (s.hasExternalRefToLocal implies s.localYoungEscaped)
+    (s.hasExternalRefToLocal implies s.localYoungEscaped) and
+    (s.hasUncopiedStackBelowBreak implies s.localYoungEscaped)
+
+  val invLocalGcZeroProcessorDataRace: bool =
+    not(s.procDataRaceBug)
 
   val invLocalRecycleDoesNotStarveMajorPacing: bool =
     not(s.deadBurstPending and not(s.majorTriggered) and
@@ -193,6 +264,7 @@ module zero_stw_local_nursery {
 
   val invAll: bool = and {
     invLocalGcZeroCrossCoreDangling,
+    invLocalGcZeroProcessorDataRace,
     invLocalRecycleDoesNotStarveMajorPacing,
     invZeroGlobalStwOnUnescapedChurn
   }
