@@ -199,7 +199,9 @@
             "gc-accounting-and-stack-spill-invariants",
             "gc-remark-and-sweep-honor-still-refcount-pin",
             "gc-vm-grow-satb-inherits-strictly-concurrent-mark",
-            "gc-emulated-sync-inline-and-prototype"
+            "gc-emulated-sync-inline-and-prototype",
+            "gc-core-private-plab-promotion-and-cross-gen-card-closure",
+            "gc-async-two-handshake-satb-and-ffi-park-reload"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

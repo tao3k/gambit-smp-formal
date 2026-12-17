@@ -9,7 +9,10 @@
         "modern-design/generational-nursery/lean/GenerationalNurseryAndBarrier.lean",
         "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c",
         "modern-design/generational-nursery/cbmc/safe_heap_slot_publication_pso.c",
-        "modern-design/generational-nursery/lean/NurseryBarrierBackwardRefutation.lean"
+        "modern-design/generational-nursery/lean/NurseryBarrierBackwardRefutation.lean",
+        "modern-design/generational-nursery/quint/eager_escape_promotion.qnt",
+        "modern-design/generational-nursery/cbmc/eager_escape_promotion_pso.c",
+        "modern-design/generational-nursery/lean/EagerEscapePromotionRefinement.lean"
       ],
       "scan_files": [
         "lib/_mem/local-nursery.inc"

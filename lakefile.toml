@@ -176,6 +176,7 @@ roots = [
   "NurseryPreReservedCreditsRefinement",
   "WriteGroupPlanRefinement",
   "SmpRestNurseryRefinement",
+  "EagerEscapePromotionRefinement",
 ]
 
 [[lean_lib]]
@@ -189,6 +190,7 @@ roots = [
   "LongTermUnifiedRefinement",
   "QuiescenceRootGuardFusedSwitchRefinement",
   "ShardedQuiescenceRefinement",
+  "DlgAsyncHandshakeRefinement",
 ]
 
 [[lean_lib]]

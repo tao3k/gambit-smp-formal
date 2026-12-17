@@ -479,7 +479,7 @@
       "startMarker": "___SCMOBJ ___setup_mem_pstate",
       "endMarker": "___SCMOBJ ___setup_mem_vmstate",
       "requiredTokens": [
-        "== ___GC_MAJOR_CONCURRENT_MARK"
+        "___GC_MAJOR_PHASE_SATB_MODE("
       ],
       "forbiddenTokens": [
         "!= ___GC_MAJOR_IDLE"

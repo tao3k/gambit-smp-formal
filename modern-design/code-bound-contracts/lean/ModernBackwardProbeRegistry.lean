@@ -8,7 +8,9 @@ import ReactorBackwardRefutation
 import VmRegistryBackwardRefutation
 import ParkerBitmapBackwardRefutation
 import NurseryBarrierBackwardRefutation
+import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
+import DlgAsyncHandshakeRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -41,7 +43,9 @@ open GambitModern.IoReactor.BackwardRefutation
 open GambitModern.VmRegistryResize.BackwardRefutation
 open Gambit.ModernDesign.ParkerBitmapBackwardRefutation
 open Gambit.ModernDesign.NurseryBarrierBackwardRefutation
+open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
+open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -341,10 +345,19 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-skip-barrier" "backward:MUTANT_NURSERY_SKIP_BARRIER" (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature true encodeNurseryState encodeNurseryAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-ignore-ffi-pin" "backward:MUTANT_NURSERY_IGNORE_FFI_PIN" (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi true encodeNurseryState encodeNurseryAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-unpromoted-share" "backward:MUTANT_NURSERY_UNPROMOTED_SHARE" (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-hardened" "backward:eager-escape-safe" (mkEscapeSys none) escapeAllBadStates false encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-split-brain" "backward:MUTANT_EAGER_ESCAPE_SPLIT_BRAIN" (mkEscapeSys (some .badPartialCopySplitBrain)) escapeBadSplitBrain true encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-satb-b2w" "backward:MUTANT_EAGER_ESCAPE_SATB_B2W" (mkEscapeSys (some .badBlackToWhiteSatb)) escapeBadSatbBlackToWhite true encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-local-gc-fallback" "backward:MUTANT_EAGER_ESCAPE_LOCAL_GC_FALLBACK" (mkEscapeSys (some .badLocalGcAfterFallback)) escapeBadLocalGcAfterFallback true encodeEscapeState encodeEscapeAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-satb-hardened" "backward:major-satb-safe" (mkMajorSys none) majorAllBadStates false encodeMajorState encodeMajorAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-skip-satb" "backward:MUTANT_MAJOR_SKIP_SATB" (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-sweep-before-remark" "backward:MUTANT_MAJOR_SWEEP_BEFORE_REMARK" (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark true encodeMajorState encodeMajorAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-remark-skip-drain" "backward:MUTANT_MAJOR_REMARK_SKIP_DRAIN" (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy "" exportDir? profile 9 128 "dlg-async-hs-hardened" "backward:dlg-async-hs-safe" (mkDlgSys none) dlgAllBadStates false encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy "" exportDir? profile 9 64 "dlg-single-hs-im" "backward:MUTANT_DLG_SINGLE_HANDSHAKE_IM" (mkDlgSys (some .badSingleHandshakeIm)) dlgBadSingleHandshake true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy "" exportDir? profile 9 64 "dlg-return-unscanned-cold" "backward:MUTANT_DLG_RETURN_UNSCANNED_COLD" (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy "" exportDir? profile 10 64 "dlg-proxy-stale-park" "backward:MUTANT_DLG_PROXY_STALE_PARK" (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "dlg-sweep-before-rm" "backward:MUTANT_DLG_SWEEP_BEFORE_RM" (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm true encodeDlgState encodeDlgAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

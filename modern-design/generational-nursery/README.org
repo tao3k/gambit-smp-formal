@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =generational-nursery= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (7 modules, 52 theorems) · Quint (16 specs) · CBMC PSO (8 harnesses, 83 asserts, 26 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (8 modules, 59 theorems) · Quint (17 specs) · CBMC PSO (9 harnesses, 94 asserts, 31 negative mutant toggles)
 
 * Mathematical Model
 
@@ -60,6 +60,7 @@ stateDiagram-v2
 | [[file:lean/NurseryPreReservedCreditsRefinement.lean][=NurseryPreReservedCreditsRefinement.lean=]] | =CreditState= | *5*: =fast_spawn_preserves_invariant=, =refill_spawn_preserves_invariant=, =completion_preserves_invariant=, =zero_premature_parent_wakeup=, (+1 more) |
 | [[file:lean/SmpRestNurseryRefinement.lean][=SmpRestNurseryRefinement.lean=]] | =NurseryState=, =StackLimitHeapOutcome= | *11*: =zeroGrowthPreservesTotalSections=, =successfulRefillDecreasesFreeNursery=, =exhaustedNurseryForcesCollection=, =plantedShortDominatesRefill=, (+7 more) |
 | [[file:lean/WriteGroupPlanRefinement.lean][=WriteGroupPlanRefinement.lean=]] | =WriteGroupPlan=, =PlanPhase= | *6*: =expand_monotonic=, =committed_rejects_expansion=, =open_to_commit_coverage_safe=, =admitted_effects_preserve_bounds=, (+2 more) |
+| [[file:lean/EagerEscapePromotionRefinement.lean][=EagerEscapePromotionRefinement.lean=]] | =ObjLoc=, =EscapeState=, =EscapeAct= | *7*: =escapeInit_safeInv=, =safeStep_preserves_safeInv=, =reachable_preserves_safeInv=, =escape_hardened_no_bad_state=, =escape_split_brain_refuted=, =escape_satb_black_to_white_refuted=, =escape_local_gc_after_fallback_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -81,6 +82,7 @@ stateDiagram-v2
 | [[file:quint/smp_rest_nursery_refill.qnt][=smp_rest_nursery_refill.qnt=]] | 1: =s= | =initWith=, =restPhysicalShortage=, =mutantLegacyGcPerSection=, =mutantUnboundedPreGcGrowth=, (+4 more) | =safety= |
 | [[file:quint/smp_spawn_and_rest_fastpath.qnt][=smp_spawn_and_rest_fastpath.qnt=]] | 22: =osOnceState=, =forkInChild=, =atforkCorruption=, (+19 more) | =initWith=, =initWithSpawnPath=, =siblingBeginNotifyOnce=, =siblingFinishNotifyOnce=, (+5 more) | =boundedEnvProbes=, =inv= |
 | [[file:quint/adaptive_survivor_band_seams.qnt][=adaptive_survivor_band_seams.qnt=]] | 1: =s= | =minorGcStep=, =majorInitialMark=, =majorRemarkToConcurrentSweep=, =finishConcurrentSweep=, =fullImmixGc=, (+6 mutants) | =invAll=, =invNoTospaceRecopy=, =invRememberedSetSound=, =invUnsealedHoleCardPreserved=, =invMajorSurvReachability=, =invAssignedBandAccounting=, =invConcurrentSweepBackstopGuarded=, =invControllerBounds= |
+| [[file:quint/eager_escape_promotion.qnt][=eager_escape_promotion.qnt=]] | 1: =s= | =allocObject=, =safeEagerEscapePromote=, =safePublishPlabObject=, =safeEscapeFallbackToGlobalStw=, =peerReadSharedSlot=, =safeLocalNurseryGc=, (+5 mutants) | =inv=, =invNoSharedToLocal=, =invNoSplitBrainIdentity=, =invReleaseBeforePublish=, =invCycleForwardingPreserved=, =invSatbTriColorPreserved=, =invNoDanglingLocalGc= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -94,6 +96,7 @@ stateDiagram-v2
 | [[file:cbmc/adaptive_survivor_seams_pso.c][=adaptive_survivor_seams_pso.c=]] | 2 phases, 5 PSO fences | 7 | =MUTANT_DROP_STILL_SURV_RETENTION=, =MUTANT_CLEAR_ACTIVE_HOLE_CARD=, =MUTANT_SKIP_SATB_SURV_ROOT_SCAN=, =MUTANT_OMIT_SURV_IN_ASSIGNED= |
 | [[file:cbmc/wb_card_cache_and_m0_loc_cache_pso.c][=wb_card_cache_and_m0_loc_cache_pso.c=]] | 3 GC epochs, 4 PSO fences | 7 | =MUTANT_SKIP_CACHE_RESET_ON_GC=, =MUTANT_CACHE_OLD_VT_BEFORE_ESCAPE=, =MUTANT_CACHE_STILL_CONTAINER=, =MUTANT_STALE_M0_LOC_EPOCH=, =MUTANT_SATB_FILTER_MATURE_MSECTION= |
 | [[file:cbmc/full_span_eden_and_wb_flags_pso.c][=full_span_eden_and_wb_flags_pso.c=]] | Full-Span Eden quarantine + fused `wb_flags_`, 3 PSO fences | 11 | =MUTANT_OVERWRITE_ROLE8_FULL_EDEN=, =MUTANT_FULL_EDEN_UNDER_MAX_HEAP=, =MUTANT_LOCAL_NURSERY_ON_FULL_SPAN=, =MUTANT_STALE_WB_FLAGS_SATB=, =MUTANT_SKIP_YOUNG_SEC_CACHE_RESET= |
+| [[file:cbmc/eager_escape_promotion_pso.c][=eager_escape_promotion_pso.c=]] | 2 threads, 2 PSO fences (cyclic PLAB escape promote + SATB GREY publish) | 11 | =MUTANT_PARTIAL_COPY_SPLIT_BRAIN=, =MUTANT_SKIP_RELEASE_BEFORE_PUBLISH=, =MUTANT_SATB_BLACK_TO_WHITE=, =MUTANT_SKIP_CYCLE_FORWARDING=, =MUTANT_LOCAL_GC_AFTER_FALLBACK= |
 
 * Verification Commands
 

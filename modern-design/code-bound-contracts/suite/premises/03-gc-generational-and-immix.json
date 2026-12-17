@@ -557,6 +557,56 @@
         "heap_msection->gc_full_span == 0",
         "admit_full_immix:"
       ]
+    },
+    {
+      "name": "gc-core-private-plab-promotion-and-cross-gen-card-closure",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/local-nursery-plab.inc",
+        "lib/_mem/local-nursery.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "requiredTokens": [
+        "plab_msection_",
+        "local_high_surv_streak_",
+        "gc_acquire_local_plab_section",
+        "local_plab_copy_slot",
+        "gc_card_mark_in_section",
+        "local_nursery_try_promote_to_plab",
+        "gc_commit_plab_sections_stw",
+        "___SHARED_MEMORY_BARRIER()"
+      ]
+    },
+    {
+      "name": "gc-async-two-handshake-satb-and-ffi-park-reload",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/heap-limits-and-stats.inc",
+        "lib/_mem/collection-round.inc",
+        "lib/_setup/ffi-park.inc",
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MAJOR_IM_SYNC1",
+        "___GC_MAJOR_IM_SYNC2",
+        "___GC_MAJOR_RM_SYNC1",
+        "___GC_MAJOR_RM_SYNC2",
+        "___GC_MAJOR_PHASE_SATB_MODE",
+        "ps->mem.satb_active_ > 1",
+        "___gc_poll_async_major_handshake",
+        "___sync_try_lock_parked_proxy",
+        "___gc_poll_async_major_handshake (___ps, 0);"
+      ]
     }
   ]
 }
