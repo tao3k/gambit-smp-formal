@@ -116,10 +116,10 @@
       "domain": "generational-nursery",
       "extends": "c-tokens-contract",
       "roots": [
-        "include/_gambit/memory_state.h.in"
+        "include/_gambit/runtime_mem_setup_exports.h.in"
       ],
-      "startMarker": "/*\n * Unified pre-store write barrier",
-      "endMarker": "#define ___GC_WRITE_BARRIER_RANGE",
+      "startMarker": "static ___GC_COLD_ATTR void ___gc_gen_barrier_cold",
+      "endMarker": "static ___GC_COLD_ATTR void ___gc_always_barrier_cold",
       "requiredTokens": [
         "___GC_MSECTION_ALIGN_MASK",
         "card_bytes[",
@@ -464,6 +464,48 @@
         "___GC_MAJOR_CONCURRENT_SWEEP",
         "occupied_words_survivor",
         "severe_sparse"
+      ]
+    },
+    {
+      "name": "gc-wb-card-cache-reset-and-cold-helper-soundness",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc"
+      ],
+      "requiredTokens": [
+        "___GC_WB_CARD_CACHE_SIZE",
+        "wb_card_cache_[___GC_WB_CARD_CACHE_SIZE]",
+        "___gc_gen_barrier_cold",
+        "___gc_satb_slot_cold",
+        "___WORD_LOAD_RELAXED(&ps->mem.local_young_escaped_) != 0",
+        "memset (___ps->mem.wb_card_cache_, 0, sizeof (___ps->mem.wb_card_cache_));",
+        "memset (ps->mem.wb_card_cache_, 0, sizeof (ps->mem.wb_card_cache_));"
+      ]
+    },
+    {
+      "name": "gc-m0-loc-cache-and-warm-msection-pool-invariants",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "requiredTokens": [
+        "___GC_M0_LOC_CACHE_SIZE",
+        "gc_m0_loc_cache_",
+        "surv_claim_epoch_",
+        "gc_movable0_loc_cached",
+        "alloc_msection_aligned_ex",
+        "free_msection_aligned_pool",
+        "flush_warm_msection_pool"
       ]
     }
   ]
