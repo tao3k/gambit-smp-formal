@@ -589,6 +589,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/concurrent-satb-roots.inc",
         "lib/_mem/concurrent-satb-handshake.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_mem/heap-limits-and-stats.inc",
@@ -605,7 +606,27 @@
         "ps->mem.satb_active_ > 1",
         "___gc_poll_async_major_handshake",
         "___sync_try_lock_parked_proxy",
-        "___gc_poll_async_major_handshake (___ps, 0);"
+        "___gc_poll_async_major_handshake (___ps, 0);",
+        "major_hs_scan_obj_fields",
+        "major_hs_drain_young_ctx"
+      ],
+      "forbiddenTokens": [
+        "src_ps->mem.alloc_heap_start_"
+      ]
+    },
+    {
+      "name": "gc-word-budgeted-minor-evac-admission",
+      "domain": "lxr-immix",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/generational-minor.inc"
+      ],
+      "startMarker": "gc_select_minor_or_full",
+      "endMarker": "setup_stack_heap_vmstate_minor",
+      "requiredTokens": [
+        "evac_word_budget",
+        "if (evac_count > 0 && evac_words + w > evac_word_budget)",
+        "activated < evac_count"
       ]
     }
   ]

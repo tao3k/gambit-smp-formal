@@ -78,6 +78,7 @@ stateDiagram-v2
 | [[file:lean/SatbWatermarkFusedSwitchRefinement.lean][=SatbWatermarkFusedSwitchRefinement.lean=]] | =ContRoots=, =SwitchState=, =CarrierRunq=, =Space= | *4*: =address_only_satb_drain_no_young_uaf=, =watermark_shading_preserves_satb_tricolor=, =fused_recycle_before_reclaim_no_dangling=, =fused_send_lifo_linearizability= |
 | [[file:lean/ShardedQuiescenceRefinement.lean][=ShardedQuiescenceRefinement.lean=]] | =ShardedState= | *4*: =sharded_quiescence_no_false_termination=, =spawn_then_cross_core_complete_preserves_active=, =nursery_child_lifecycle_exact=, =fiber_rewind_forbids_satb= |
 | [[file:lean/DlgAsyncHandshakeRefinement.lean][=DlgAsyncHandshakeRefinement.lean=]] | =DlgPhase=, =DlgState=, =DlgAct= | *8*: =dlgInit_safeInv=, =dlgSafeStep_preserves_inv=, =reachable_preserves_dlgSafeInv=, =dlg_hardened_no_lost_object=, =dlg_single_handshake_refuted=, =dlg_return_watermark_refuted=, =dlg_proxy_stale_park_refuted=, =dlg_sweep_before_rm_refuted= =[BackwardSearch]= |
+| [[file:lean/IncrementalRemarkAsyncSweepRefinement.lean][=IncrementalRemarkAsyncSweepRefinement.lean=]] | =IncPhase=, =IncState=, =IncAct= | *8*: =incRemark_init_safe=, =incRemark_step_preserves=, =incRemark_safe_reachable=, =inc_hardened_no_bug=, =inc_bounce_disarm_refuted=, =inc_bounce_weak_refuted=, =inc_async_dead_refuted=, =inc_skip_prev_young_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -90,6 +91,7 @@ stateDiagram-v2
 | [[file:quint/satb_watermark_fused_direct_switch_smp.qnt][=satb_watermark_fused_direct_switch_smp.qnt=]] | 14: =satbActive=, =satbBufYoung=, =satbBufMature=, (+11 more) | =startSatbMajor=, =fusedSendDirectHandoff=, =fusedParkRecvDirectSwitch=, =concurrentSatbDrain=, (+1 more) | =anyNonYoung=, =invNoLostMatureObject=, =invNoYoungDerefInSatb=, =invNoDanglingFkPointer= |
 | [[file:quint/satb_watermark_fused_switch_ext.qnt][=satb_watermark_fused_switch_ext.qnt=]] | inherits =satb_watermark_fused_direct_switch_smp= | =stepNeg_push_young_stack_into_satb=, =stepNeg_remark_drop_unshaded_mature=, =buggy_push_young_stack_into_satb=, =buggy_remark_drop_unshaded_mature= | =run:safeSatbCycleDrainAndRemarkTest=, =run:redTeamYoungStackInSatbKilledTest=, =run:redTeamDropUnshadedMatureKilledTest= |
 | [[file:quint/dlg_async_handshake_satb.qnt][=dlg_async_handshake_satb.qnt=]] | 1: =s= | =coordStartImSync1=, =p0AckImSync1=, =p1AckImSync1=, =coordAdvanceToImSync2=, =p1ReturnWatermarkSafe=, =coordStartRmSync1=, =coordCommitRmSync2AndSweep=, (+5 mutants) | =inv=, =invImSync1ArmsAllMutators=, =invSnapshotCompleteness=, =invNoLostLiveObject= |
+| [[file:quint/incremental_remark_and_async_sweep_finalize.qnt][=incremental_remark_and_async_sweep_finalize.qnt=]] | 15: =phase=, =satb_armed=, =x_in_prev_young=, (+12 more) | =stepMinorPromoteAndSeedPostSnap=, =stepRemarkBounceToMark=, =stepRemarkCompleteToSweep=, =stepAsyncSweepFinalizeSafe=, (+5 mutants) | =invAll=, =invSatbArmedDuringMarkOrRemark=, =invNoPrematureWeakClearOnBounce=, =invPrevYoungRootPreserved=, =invAsyncSweepFinalizeZeroDeadOnly=, =invBoundedRemarkTermination= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -106,6 +108,7 @@ stateDiagram-v2
 | [[file:cbmc/satb_concurrent_slot_store_pso.c][=satb_concurrent_slot_store_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 2 | =MUTANT_SKIP_SATB_ON_INTR_QUEUE=, =MUTANT_NON_ATOMIC_SLOT_TEAR= |
 | [[file:cbmc/gcht_rehash_and_sfun_marker_satb_pso.c][=gcht_rehash_and_sfun_marker_satb_pso.c=]] | 4 threads, 3 PSO fences | 3 | =MUTANT_SKIP_SATB_BEFORE_KILL_MARKER=, =MUTANT_REHASH_NO_RELEASE_STORE=, =MUTANT_SKIP_REHASH_SATB_RANGE= |
 | [[file:cbmc/dlg_async_handshake_satb_pso.c][=dlg_async_handshake_satb_pso.c=]] | 2 threads, 4 PSO fences (DLG 2-handshake + FFI-park acquire + watermark return-barrier) | 1 | =MUTANT_SINGLE_HANDSHAKE_IM=, =MUTANT_UNPARK_SKIP_ACQUIRE_WB_RELOAD=, =MUTANT_RETURN_BARRIER_SKIP_COLD_SCAN=, =MUTANT_SWEEP_BEFORE_RM_FLUSH=, =MUTANT_SKIP_RM_RELEASE_BEFORE_ACK= |
+| [[file:cbmc/incremental_remark_and_async_sweep_finalize_pso.c][=incremental_remark_and_async_sweep_finalize_pso.c=]] | 2 threads, 6 PSO fences (active-sweeper ABA guard + dead-section release + post-snap seed + young-shrink filler) | 7 | =MUTANT_RELAXED_SWEEP_DONE=, =MUTANT_FINALIZE_IGNORE_DEAD=, =MUTANT_BOUNCE_DISARM_SATB=, =MUTANT_BOUNCE_EARLY_WEAK_CLEAR=, =MUTANT_CLEAR_PREV_YOUNG_NO_SEED=, =MUTANT_FINALIZE_IGNORE_ACTIVE_SWEEPER=, =MUTANT_YOUNG_SHRINK_NO_FILLER= |
 
 * Verification Commands
 

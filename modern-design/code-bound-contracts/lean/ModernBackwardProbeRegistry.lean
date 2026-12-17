@@ -11,6 +11,7 @@ import NurseryBarrierBackwardRefutation
 import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
+import IncrementalRemarkAsyncSweepRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -46,6 +47,7 @@ open Gambit.ModernDesign.NurseryBarrierBackwardRefutation
 open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
+open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -358,6 +360,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 9 64 "dlg-return-unscanned-cold" "backward:MUTANT_DLG_RETURN_UNSCANNED_COLD" (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark true encodeDlgState encodeDlgAct,
      runLiveBackwardProbe policy "" exportDir? profile 10 64 "dlg-proxy-stale-park" "backward:MUTANT_DLG_PROXY_STALE_PARK" (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark true encodeDlgState encodeDlgAct,
      runLiveBackwardProbe policy "" exportDir? profile 8 64 "dlg-sweep-before-rm" "backward:MUTANT_DLG_SWEEP_BEFORE_RM" (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 128 "inc-remark-sweep-hardened" "backward:inc-remark-sweep-safe" (mkIncSys none) incAllBadStates false encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-disarm-satb" "backward:MUTANT_INC_BOUNCE_DISARM_SATB" (mkIncSys (some .badBounceDisarmsSatb)) incBadBounceDisarm true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-weak-early" "backward:MUTANT_INC_BOUNCE_WEAK_EARLY" (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "inc-async-fin-dead" "backward:MUTANT_INC_ASYNC_FIN_DEAD" (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-skip-prev-young" "backward:MUTANT_INC_SKIP_PREV_YOUNG" (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung true encodeIncState encodeIncAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

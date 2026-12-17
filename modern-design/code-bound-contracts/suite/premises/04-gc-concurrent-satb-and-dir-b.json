@@ -500,6 +500,30 @@
       "forbiddenTokens": [
         "static ___INLINE"
       ]
+    },
+    {
+      "name": "gc-bounded-remark-bounce-and-async-sweep-finalize",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/local-nursery.inc",
+        "lib/_mem/heap-limits-and-stats.inc"
+      ],
+      "requiredTokens": [
+        "major_sweep_dead_secs_",
+        "major_sweep_active_",
+        "major_remark_bounces_",
+        "major_evac_pending_",
+        "major_stw_drain_mark_stack_bounded",
+        "major_async_try_finalize_sweep",
+        "remark_bounced",
+        "major_hs_saw_prev_young_",
+        "___MAKE_HD((___gsh_tw - 1) << ___LWS, ___sU8VECTOR, ___MOVABLE0)"
+      ]
     }
   ]
 }
