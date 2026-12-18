@@ -16,6 +16,7 @@ import NoGcHotpathIsolationRefinement
 import NoGcSpscRingRefinement
 import NoGcMpscRingRefinement
 import NoGcBatchAndFutexRefinement
+import NoGcSpmcBroadcastRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -56,6 +57,7 @@ open Gambit.ModernDesign.NoGcHotpathIsolationRefinement
 open Gambit.ModernDesign.NoGcSpscRingRefinement
 open Gambit.ModernDesign.NoGcMpscRingRefinement
 open Gambit.ModernDesign.NoGcBatchAndFutexRefinement
+open Gambit.ModernDesign.NoGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -393,6 +395,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-batch-reverse-recycle" "backward:MUTANT_NO_GC_BATCH_REVERSE_RECYCLE" (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets true encodeBatchFutexState encodeBatchFutexAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-dekker-lost-wake" "backward:MUTANT_NO_GC_DEKKER_LOST_WAKE" (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets true encodeBatchFutexState encodeBatchFutexAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-unpinned-futex-uaf" "backward:MUTANT_NO_GC_UNPINNED_FUTEX_UAF" (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-spmc-broadcast-hardened" "backward:no-gc-spmc-broadcast-safe" (mkBroadcastSys none) broadcastAllBadStates false encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-skip-v2" "backward:MUTANT_NO_GC_SPMC_SKIP_V2" (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-skip-odd" "backward:MUTANT_NO_GC_SPMC_SKIP_ODD" (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-wake-one" "backward:MUTANT_NO_GC_SPMC_WAKE_ONE" (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-unpinned-uaf" "backward:MUTANT_NO_GC_SPMC_UNPINNED_UAF" (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets true encodeBroadcastState encodeBroadcastAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

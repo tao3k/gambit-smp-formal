@@ -211,7 +211,8 @@
             "gc-no-gc-mpsc-ring-lockfree-fanin",
             "gc-no-gc-enclave-runq-evacuation",
             "gc-no-gc-mpsc-batch-fanin",
-            "gc-no-gc-offheap-futex-wait-wake"
+            "gc-no-gc-offheap-futex-wait-wake",
+            "gc-no-gc-spmc-broadcast-fanout"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

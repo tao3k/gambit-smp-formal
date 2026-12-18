@@ -5,8 +5,8 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org][docs/20-memory-and-gc/20.02-generational-nursery-and-barriers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_asymmetric_gc_handshake= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (6 modules, 46 theorems) · Quint (10 specs) · CBMC PSO (8 harnesses, 35 asserts, 42 negative mutant toggles)
-- *Production Sources*: =lib/_setup/ffi-park.inc=, =lib/_setup/no-gc-region.inc=, =lib/_setup/no-gc-ring.inc=, =lib/_setup/no-gc-mpsc.inc=, =lib/_setup/no-gc-wait.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
+- *Verified Footprint*: Lean 4 (7 modules, 55 theorems) · Quint (11 specs) · CBMC PSO (9 harnesses, 39 asserts, 49 negative mutant toggles)
+- *Production Sources*: =lib/_setup/ffi-park.inc=, =lib/_setup/no-gc-region.inc=, =lib/_setup/no-gc-ring.inc=, =lib/_setup/no-gc-mpsc.inc=, =lib/_setup/no-gc-wait.inc=, =lib/_setup/no-gc-broadcast.inc=, =lib/_setup/no-gc-broadcast-wait.inc=, =lib/_setup/interrupts-and-sync.inc=, =lib/_setup/global-state-and-vm.inc=
 - *Tracked Entry Symbols*: =execute_sync_op=, =___raise_interrupt=
 
 ** Mapped Runtime Entry Points
@@ -58,6 +58,7 @@ sequenceDiagram
 | [[file:lean/NoGcSpscRingRefinement.lean][=NoGcSpscRingRefinement.lean=]] | =UnboundedSpscState=, =RingPhase=, =SpscState=, =SpscAct= | *9*: =unbounded_init_inv=, =unbounded_step_preserves=, =unbounded_disjoint_slots=, =spsc_safe_reachable=, =spsc_hardened_no_bug=, =spsc_tail_before_write_refuted=, =spsc_head_before_read_refuted=, =spsc_cached_overrun_refuted=, =spsc_unpinned_gc_refuted= =[BackwardSearch]= |
 | [[file:lean/NoGcMpscRingRefinement.lean][=NoGcMpscRingRefinement.lean=]] | =UnboundedMpscState=, =MpscState=, =MpscAct= | *11*: =unbounded_init_inv=, =unbounded_step_preserves=, =unbounded_mpsc_disjoint_producer_slots=, =unbounded_mpsc_disjoint_p1_cons_slots=, =unbounded_mpsc_disjoint_p2_cons_slots=, =mpsc_safe_reachable=, =mpsc_hardened_no_bug=, =mpsc_non_atomic_claim_refuted=, =mpsc_publish_before_write_refuted=, =mpsc_recycle_before_read_refuted=, =mpsc_unpinned_gc_refuted= =[BackwardSearch]= |
 | [[file:lean/NoGcBatchAndFutexRefinement.lean][=NoGcBatchAndFutexRefinement.lean=]] | =UnboundedBatchState=, =BatchFutexState=, =BatchFutexAct= | *9*: =unbounded_init_inv=, =unbounded_step_preserves=, =unbounded_batch_disjoint_mod_slots=, =batch_futex_safe_reachable=, =batch_futex_hardened_no_bug=, =batch_exceeds_cap_refuted=, =reverse_recycle_order_refuted=, =dekker_drop_fence_lost_wake_refuted=, =unpinned_futex_sleep_uaf_refuted= =[BackwardSearch]= |
+| [[file:lean/NoGcSpmcBroadcastRefinement.lean][=NoGcSpmcBroadcastRefinement.lean=]] | =UnboundedBroadcastState=, =BroadcastState=, =BroadcastAct= | *9*: =unbounded_init_inv=, =unbounded_step_preserves=, =unbounded_seqlock_tear_free=, =spmc_broadcast_safe_reachable=, =broadcast_hardened_no_bug=, =broadcast_skip_v2_refuted=, =broadcast_skip_odd_mark_refuted=, =broadcast_wake_one_refuted=, =broadcast_unpinned_uaf_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -73,6 +74,7 @@ sequenceDiagram
 | [[file:quint/no_gc_spsc_ring.qnt][=no_gc_spsc_ring.qnt=]] | 15: =prodPhase=, =prodSlot=, =cachedHead=, =consPhase=, =consSlot=, (+10 more) | =prodRefreshCachedHead=, =prodStartWrite=, =prodPublishTail=, =consRefreshCachedTail=, =consStartRead=, =consPublishHead=, =gcStartRound=, =gcFinishRound= (+6 mutants) | =invShadowCacheSound=, =invBoundedOccupancy=, =invDisjointSlotOwnership=, =invNoDataRace=, =invFifoExactOrder=, =invStillCustody=, =invAll= · neg:6 |
 | [[file:quint/no_gc_mpsc_ring.qnt][=no_gc_mpsc_ring.qnt=]] | 17: =enqueuePos=, =dequeuePos=, =slotSeq=, =slotData=, =slotOwner=, (+12 more) | =p1ClaimSlot=, =p1CommitSlot=, =p2ClaimSlot=, =p2CommitSlot=, =consStartRead=, =consRecycleSlot=, =gcStartRound=, =gcFinishRound= (+6 mutants) | =inv= (disjoint producer/consumer slots, zero torn data, turnstile epoch safety, still custody) · neg:6 |
 | [[file:quint/no_gc_batch_and_futex_wait.qnt][=no_gc_batch_and_futex_wait.qnt=]] | 27: =enqueuePos=, =dequeuePos=, =slotSeq=, =sleepGen=, =waitWord=, (+22 more) | =p1ClaimBatch=, =p1WriteAndCommitNext=, =p1WakeConsumer=, =p2ClaimBatch=, =cStartDrainBatch=, =cRecycleNext=, =cSleepPrepare=, =cSleepRecheck=, =cWakeFromFutex= (+6 mutants) | =invSafe= (batched FIFO monotonicity, Dekker zero-lost-wakeup, still custody) · neg:6 |
+| [[file:quint/no_gc_spmc_broadcast.qnt][=no_gc_spmc_broadcast.qnt=]] | 30: =writeSeq=, =slotVer=, =slotDataA=, =slotDataB=, =waitEpoch=, =waitCount=, (+24 more) | =pBeginPublish=, =pWriteWordA=, =pWriteWordB=, =pCommitPublish=, =pWakeAll=, =s1BeginRead=, =s1ReadWordB=, =s1ValidateRead=, =s1WaitPrepare=, =s1WaitRecheck=, =s1WakeExit= (+6 mutants) | =invSafe= (seqlock tear-freedom, overrun conservation, multi-waiter WAKE_ALL zero-lost-wakeup, still custody) · neg:6 |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -86,6 +88,7 @@ sequenceDiagram
 | [[file:cbmc/no_gc_spsc_ring_pso.c][=no_gc_spsc_ring_pso.c=]] | 2 threads, 4 PSO fences | 2 | =MUTANT_DROP_TAIL_RELEASE=, =MUTANT_PUBLISH_TAIL_BEFORE_WRITE=, =MUTANT_RELEASE_HEAD_BEFORE_READ=, =MUTANT_OVERESTIMATE_CACHED_HEAD=, =MUTANT_OVERESTIMATE_CACHED_TAIL=, =MUTANT_BAD_WRAP_MASK=, =MUTANT_SKIP_STILL_PIN_CHECK= |
 | [[file:cbmc/no_gc_mpsc_ring_pso.c][=no_gc_mpsc_ring_pso.c=]] | 3 threads, 5 PSO fences, atomic CAS | 4 | =MUTANT_DROP_COMMIT_RELEASE=, =MUTANT_PUBLISH_SEQ_BEFORE_WRITE=, =MUTANT_RECYCLE_BEFORE_READ=, =MUTANT_NON_ATOMIC_CLAIM=, =MUTANT_SKIP_FULL_CHECK=, =MUTANT_BAD_RECYCLE_EPOCH=, =MUTANT_SKIP_STILL_PIN_CHECK= |
 | [[file:cbmc/no_gc_batch_and_futex_wait_pso.c][=no_gc_batch_and_futex_wait_pso.c=]] | 3 threads, 7 PSO fences, atomic CAS | 4 | =MUTANT_DROP_DEKKER_WAIT_FENCE=, =MUTANT_DROP_DEKKER_WAKE_FENCE=, =MUTANT_SKIP_RECHECK_BEFORE_SLEEP=, =MUTANT_BATCH_NON_ATOMIC_CLAIM=, =MUTANT_DROP_BATCH_COMMIT_RELEASE=, =MUTANT_REVERSE_RECYCLE_ORDER=, =MUTANT_SKIP_STILL_PIN_CHECK= |
+| [[file:cbmc/no_gc_spmc_broadcast_pso.c][=no_gc_spmc_broadcast_pso.c=]] | 3 threads, 8 PSO fences, atomic fetch-add | 4 | =MUTANT_DROP_ODD_MARK=, =MUTANT_DROP_ODD_START_FENCE=, =MUTANT_DROP_COMMIT_RELEASE=, =MUTANT_SKIP_V2_VALIDATE=, =MUTANT_DROP_DEKKER_WAKE_ALL_FENCE=, =MUTANT_WAKE_ONE_INSTEAD_OF_ALL=, =MUTANT_SKIP_STILL_PIN_CHECK= |
 
 * Verification Commands
 

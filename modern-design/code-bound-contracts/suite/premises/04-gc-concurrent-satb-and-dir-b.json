@@ -627,6 +627,10 @@
         "##processor-evacuate-unpinned-runq!",
         "macro-processor-runq-remove! self cand",
         "macro-processor-runq-insert! target t",
+        "##toq-remove! cand",
+        "##toq-insert! target t",
+        "no_gc_blocking_wait_",
+        "##vm-work-notify-all!",
         "no_gc_region_active_ == 0 && ___ps->no_gc_region_depth_ == 0"
       ]
     },
@@ -669,6 +673,38 @@
         "___CONC_FUTEX_WAKE_ONE_U32(wp);",
         "___enter_blocking_ffi (___ps);",
         "___leave_blocking_ffi (___ps);"
+      ]
+    },
+    {
+      "name": "gc-no-gc-spmc-broadcast-fanout",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/prologue.h",
+        "lib/_setup/no-gc-broadcast.inc",
+        "lib/_setup/no-gc-broadcast-wait.inc",
+        "lib/_kernel/no-gc-broadcast.scm"
+      ],
+      "suffixes": [
+        ".h",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___conc_release_fence",
+        "___conc_acquire_fence",
+        "___NO_GC_BCAST_MAGIC_HI",
+        "___HD_TYP(head) != ___STILL",
+        "___AW_STORE_RELAXED(ver_box, ___CAST(___WORD, (2 * pos) + 1));",
+        "___AW_STORE_RELEASE(ver_box, ___CAST(___WORD, 2 * (pos + 1)));",
+        "no_gc_bcast_record_overrun",
+        "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 0x10000u)",
+        "___CONC_FUTEX_WAKE_ALL_U32(wp);",
+        "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 1u) + 1u",
+        "___still_obj_refcount_inc (ring);",
+        "___enter_blocking_ffi (___ps);",
+        "(define-prim (##no-gc-broadcast-wait-park! ring cur-pos timeout-us)",
+        "___still_obj_refcount_dec (result);"
       ]
     }
   ]
