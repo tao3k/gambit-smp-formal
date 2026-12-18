@@ -18,6 +18,7 @@ import ZeroGcMpscRingRefinement
 import ZeroGcBatchAndFutexRefinement
 import ZeroGcSpmcBroadcastRefinement
 import ZeroGcSlabPoolRefinement
+import ZeroGcSlabShardedRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -60,6 +61,7 @@ open Gambit.ModernDesign.ZeroGcMpscRingRefinement
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
+open Gambit.ModernDesign.ZeroGcSlabShardedRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -407,6 +409,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_PUSH_BEFORE_GEN" (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets true encodeSlabProbeState encodeSlabProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-skip-gen-release" "backward:MUTANT_ZERO_GC_SLAB_SKIP_GEN_RELEASE" (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets true encodeSlabProbeState encodeSlabProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-unpinned-uaf" "backward:MUTANT_ZERO_GC_SLAB_UNPINNED_UAF" (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-sharded-hardened" "backward:zero-gc-slab-sharded-safe" (mkShardedSlabSys none) shardedAllBadStates false encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-drop-aba" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DROP_ABA" (mkShardedSlabSys (some .mutShardedDropAbaTag)) badShardedDropAbaTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-clamp-delta" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_CLAMP_DELTA" (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-dup-push" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DUP_PUSH" (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_PUSH_BEFORE_GEN" (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets true encodeShardedProbeState encodeShardedProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

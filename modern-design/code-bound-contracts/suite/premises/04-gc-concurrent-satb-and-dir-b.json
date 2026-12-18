@@ -727,11 +727,40 @@
         "zero_gc_slab_next_gen",
         "zero_gc_slab_pack_head (tag + 1u",
         "___conc_release_fence ();",
-        "___AW_CAS(&hdr->line1.f.free_head_",
+        "___AW_CAS(&shard->line.f.free_head_",
         "___AW_CAS(&slot->meta.s.state_",
-        "zero_gc_slab_freelist_push (hdr, slot, idx);",
+        "zero_gc_slab_freelist_push_shard (&shards[home], slot, idx);",
         "(define-prim (##make-zero-gc-slab slot-count slot-bytes)",
         "___still_obj_refcount_dec (result);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-sharded-freelist",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/processor_state.h.in",
+        "lib/_setup/pstate-vmstate-setup.inc",
+        "lib/_zero_gc/region.inc",
+        "lib/_zero_gc/slab.inc",
+        "lib/_kernel/zero-gc-slab.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SLAB_MAX_SHARDS",
+        "zero_gc_home_proc_id_",
+        "hot_ps->zero_gc_home_proc_id_ = outer_ps->zero_gc_home_proc_id_;",
+        "zero_gc_slab_choose_shards",
+        "zero_gc_slab_home_shard",
+        "zero_gc_slab_try_pop_shard",
+        "___AW_FETCH_ADD_ACQ_REL(&shards[sh].line.f.in_use_delta_, 1);",
+        "___AW_FETCH_SUB_ACQ_REL(&shards[home].line.f.in_use_delta_, 1);",
+        "sum += ___AW_LOAD_ACQUIRE(&shards[s].line.f.in_use_delta_);",
+        "(define-prim (##zero-gc-slab-shard-count slab)"
       ]
     }
   ]

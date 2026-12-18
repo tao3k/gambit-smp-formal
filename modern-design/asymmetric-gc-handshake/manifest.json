@@ -31,7 +31,10 @@
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_spmc_broadcast_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcSlabPoolRefinement.lean",
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_pool.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_pool_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_pool_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcSlabShardedRefinement.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_sharded.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_sharded_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",
