@@ -26,7 +26,7 @@
 //   stepMut5: mutStaleGenClobberWake
 //   stepMut6: mutUnpinnedFutexSleepGcMove
 
-module no_gc_batch_and_futex_wait {
+module zero_gc_batch_and_futex_wait {
   val CAP = 4
   val MAX_SEQ = 10
 

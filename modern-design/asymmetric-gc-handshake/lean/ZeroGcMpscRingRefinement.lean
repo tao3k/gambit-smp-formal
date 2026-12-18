@@ -4,7 +4,7 @@ import LeanPoo.Verification.BackwardSearch
 /-!
   Machine-Checked Refinement & Kernel-Verified `BackwardSearch` Refutation for
   Bounded Sequence-Stamped Lock-Free MPSC Fan-In Ring Channels
-  (`Gambit.ModernDesign.NoGcMpscRingRefinement`).
+  (`Gambit.ModernDesign.ZeroGcMpscRingRefinement`).
 
   Provides two complementary kernel-verified proofs (0 `sorryAx`, 0 `native_decide`):
     1. **Unbounded Inductive Safety Proof (`mpsc_safe_reachable`)**:
@@ -28,7 +28,7 @@ import LeanPoo.Verification.BackwardSearch
          - `badUnpinnedMpscGcMove` (GC relocates active unpinned MPSC ring)
 -/
 
-namespace Gambit.ModernDesign.NoGcMpscRingRefinement
+namespace Gambit.ModernDesign.ZeroGcMpscRingRefinement
 
 open LeanPoo.Verification
 
@@ -504,4 +504,4 @@ def encodeMpscState (s : MpscState) : Lean.Json :=
 def encodeMpscAct (a : MpscAct) : Lean.Json :=
   Lean.Json.str (mpscActTag a)
 
-end Gambit.ModernDesign.NoGcMpscRingRefinement
+end Gambit.ModernDesign.ZeroGcMpscRingRefinement

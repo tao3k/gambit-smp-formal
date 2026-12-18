@@ -31,7 +31,7 @@
 //   stepMut5: mutSkipWaitRecheck
 //   stepMut6: mutUnpinnedBroadcastGcMove
 
-module no_gc_spmc_broadcast {
+module zero_gc_spmc_broadcast {
   val CAP = 2
   val MAX_SEQ = 8
 

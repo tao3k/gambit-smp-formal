@@ -20,7 +20,7 @@
 //   stepMut5: mutUnpinnedRingGcMove
 //   stepMut6: mutBadWrapMask
 
-module no_gc_spsc_ring {
+module zero_gc_spsc_ring {
   val CAP = 4
   val MAX_SEQ = 12
 

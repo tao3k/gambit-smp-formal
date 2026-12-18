@@ -12,11 +12,12 @@ import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
 import IncrementalRemarkAsyncSweepRefinement
-import NoGcHotpathIsolationRefinement
-import NoGcSpscRingRefinement
-import NoGcMpscRingRefinement
-import NoGcBatchAndFutexRefinement
-import NoGcSpmcBroadcastRefinement
+import ZeroGcHotpathIsolationRefinement
+import ZeroGcSpscRingRefinement
+import ZeroGcMpscRingRefinement
+import ZeroGcBatchAndFutexRefinement
+import ZeroGcSpmcBroadcastRefinement
+import ZeroGcSlabPoolRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -53,11 +54,12 @@ open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
-open Gambit.ModernDesign.NoGcHotpathIsolationRefinement
-open Gambit.ModernDesign.NoGcSpscRingRefinement
-open Gambit.ModernDesign.NoGcMpscRingRefinement
-open Gambit.ModernDesign.NoGcBatchAndFutexRefinement
-open Gambit.ModernDesign.NoGcSpmcBroadcastRefinement
+open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
+open Gambit.ModernDesign.ZeroGcSpscRingRefinement
+open Gambit.ModernDesign.ZeroGcMpscRingRefinement
+open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
+open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
+open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -375,31 +377,36 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-weak-early" "backward:MUTANT_INC_BOUNCE_WEAK_EARLY" (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak true encodeIncState encodeIncAct,
      runLiveBackwardProbe policy "" exportDir? profile 8 64 "inc-async-fin-dead" "backward:MUTANT_INC_ASYNC_FIN_DEAD" (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead true encodeIncState encodeIncAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-skip-prev-young" "backward:MUTANT_INC_SKIP_PREV_YOUNG" (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung true encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 128 "no-gc-hotpath-hardened" "backward:no-gc-hotpath-safe" (mkNoGcSys none) noGcAllBadStates false encodeNoGcState encodeNoGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "no-gc-unpark-before-tls" "backward:MUTANT_NO_GC_UNPARK_BEFORE_TLS" (mkNoGcSys (some .badUnparkBeforeTlsRestore)) noGcBadUnparkTls true encodeNoGcState encodeNoGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-unpin-before-unpark" "backward:MUTANT_NO_GC_UNPIN_BEFORE_UNPARK" (mkNoGcSys (some .badUnpinBeforeUnpark)) noGcBadUnpinEarly true encodeNoGcState encodeNoGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-ext-store-skip-wb" "backward:MUTANT_NO_GC_EXT_STORE_SKIP_WB" (mkNoGcSys (some .badExternalStoreSkipWbTrap)) noGcBadExtStore true encodeNoGcState encodeNoGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-return-escape" "backward:MUTANT_NO_GC_RETURN_ESCAPE" (mkNoGcSys (some .badReturnScratchEscape)) noGcBadRetEscape true encodeNoGcState encodeNoGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-spsc-ring-hardened" "backward:no-gc-spsc-ring-safe" (mkSpscSys none) spscAllBadStates false encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-tail-before-write" "backward:MUTANT_NO_GC_SPSC_TAIL_BEFORE_WRITE" (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-head-before-read" "backward:MUTANT_NO_GC_SPSC_HEAD_BEFORE_READ" (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-cached-overrun" "backward:MUTANT_NO_GC_SPSC_CACHED_OVERRUN" (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spsc-unpinned-gc" "backward:MUTANT_NO_GC_SPSC_UNPINNED_GC" (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-mpsc-ring-hardened" "backward:no-gc-mpsc-ring-safe" (mkMpscSys none) mpscAllBadStates false encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-mpsc-non-atomic-claim" "backward:MUTANT_NO_GC_MPSC_NON_ATOMIC_CLAIM" (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-mpsc-publish-before-write" "backward:MUTANT_NO_GC_MPSC_PUBLISH_BEFORE_WRITE" (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-mpsc-recycle-before-read" "backward:MUTANT_NO_GC_MPSC_RECYCLE_BEFORE_READ" (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-mpsc-unpinned-gc" "backward:MUTANT_NO_GC_MPSC_UNPINNED_GC" (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-batch-futex-hardened" "backward:no-gc-batch-futex-safe" (mkBatchFutexSys none) batchFutexAllBadStates false encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-batch-exceeds-cap" "backward:MUTANT_NO_GC_BATCH_EXCEEDS_CAP" (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-batch-reverse-recycle" "backward:MUTANT_NO_GC_BATCH_REVERSE_RECYCLE" (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-dekker-lost-wake" "backward:MUTANT_NO_GC_DEKKER_LOST_WAKE" (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-unpinned-futex-uaf" "backward:MUTANT_NO_GC_UNPINNED_FUTEX_UAF" (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "no-gc-spmc-broadcast-hardened" "backward:no-gc-spmc-broadcast-safe" (mkBroadcastSys none) broadcastAllBadStates false encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-skip-v2" "backward:MUTANT_NO_GC_SPMC_SKIP_V2" (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-skip-odd" "backward:MUTANT_NO_GC_SPMC_SKIP_ODD" (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-wake-one" "backward:MUTANT_NO_GC_SPMC_WAKE_ONE" (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "no-gc-spmc-unpinned-uaf" "backward:MUTANT_NO_GC_SPMC_UNPINNED_UAF" (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 128 "zero-gc-hotpath-hardened" "backward:zero-gc-hotpath-safe" (mkZeroGcSys none) zeroGcAllBadStates false encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "zero-gc-unpark-before-tls" "backward:MUTANT_ZERO_GC_UNPARK_BEFORE_TLS" (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-unpin-before-unpark" "backward:MUTANT_ZERO_GC_UNPIN_BEFORE_UNPARK" (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-ext-store-skip-wb" "backward:MUTANT_ZERO_GC_EXT_STORE_SKIP_WB" (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-return-escape" "backward:MUTANT_ZERO_GC_RETURN_ESCAPE" (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-spsc-ring-hardened" "backward:zero-gc-spsc-ring-safe" (mkSpscSys none) spscAllBadStates false encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-tail-before-write" "backward:MUTANT_ZERO_GC_SPSC_TAIL_BEFORE_WRITE" (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-head-before-read" "backward:MUTANT_ZERO_GC_SPSC_HEAD_BEFORE_READ" (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-cached-overrun" "backward:MUTANT_ZERO_GC_SPSC_CACHED_OVERRUN" (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-unpinned-gc" "backward:MUTANT_ZERO_GC_SPSC_UNPINNED_GC" (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-mpsc-ring-hardened" "backward:zero-gc-mpsc-ring-safe" (mkMpscSys none) mpscAllBadStates false encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-non-atomic-claim" "backward:MUTANT_ZERO_GC_MPSC_NON_ATOMIC_CLAIM" (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-publish-before-write" "backward:MUTANT_ZERO_GC_MPSC_PUBLISH_BEFORE_WRITE" (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-recycle-before-read" "backward:MUTANT_ZERO_GC_MPSC_RECYCLE_BEFORE_READ" (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-unpinned-gc" "backward:MUTANT_ZERO_GC_MPSC_UNPINNED_GC" (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-batch-futex-hardened" "backward:zero-gc-batch-futex-safe" (mkBatchFutexSys none) batchFutexAllBadStates false encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-batch-exceeds-cap" "backward:MUTANT_ZERO_GC_BATCH_EXCEEDS_CAP" (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-batch-reverse-recycle" "backward:MUTANT_ZERO_GC_BATCH_REVERSE_RECYCLE" (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-dekker-lost-wake" "backward:MUTANT_ZERO_GC_DEKKER_LOST_WAKE" (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-unpinned-futex-uaf" "backward:MUTANT_ZERO_GC_UNPINNED_FUTEX_UAF" (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-spmc-broadcast-hardened" "backward:zero-gc-spmc-broadcast-safe" (mkBroadcastSys none) broadcastAllBadStates false encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-skip-v2" "backward:MUTANT_ZERO_GC_SPMC_SKIP_V2" (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-skip-odd" "backward:MUTANT_ZERO_GC_SPMC_SKIP_ODD" (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-wake-one" "backward:MUTANT_ZERO_GC_SPMC_WAKE_ONE" (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-unpinned-uaf" "backward:MUTANT_ZERO_GC_SPMC_UNPINNED_UAF" (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-pool-hardened" "backward:zero-gc-slab-pool-safe" (mkSlabSys none) slabAllBadStates false encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-drop-aba-tag" "backward:MUTANT_ZERO_GC_SLAB_DROP_ABA_TAG" (mkSlabSys (some .mutDropAbaTag)) badSlabDropAbaTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_PUSH_BEFORE_GEN" (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-skip-gen-release" "backward:MUTANT_ZERO_GC_SLAB_SKIP_GEN_RELEASE" (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-unpinned-uaf" "backward:MUTANT_ZERO_GC_SLAB_UNPINNED_UAF" (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets true encodeSlabProbeState encodeSlabProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

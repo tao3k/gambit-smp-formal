@@ -4,7 +4,7 @@ import LeanPoo.Verification.BackwardSearch
 /-!
   Machine-Checked Refinement & Kernel-Verified `BackwardSearch` Refutation for
   Off-Heap Wait-Free Cache-Line-Padded SPSC Ring Channels
-  (`Gambit.ModernDesign.NoGcSpscRingRefinement`).
+  (`Gambit.ModernDesign.ZeroGcSpscRingRefinement`).
 
   Provides two complementary kernel-verified proofs (0 `sorryAx`, 0 `native_decide`):
     1. **Unbounded Inductive Safety Proof (`spsc_safe_reachable`)**:
@@ -25,7 +25,7 @@ import LeanPoo.Verification.BackwardSearch
          - `badUnpinnedRingGcMove` (GC relocates/frees active unpinned ring)
 -/
 
-namespace Gambit.ModernDesign.NoGcSpscRingRefinement
+namespace Gambit.ModernDesign.ZeroGcSpscRingRefinement
 
 open LeanPoo.Verification
 
@@ -408,4 +408,4 @@ def encodeSpscState (s : SpscState) : Lean.Json :=
 def encodeSpscAct (a : SpscAct) : Lean.Json :=
   Lean.Json.str (spscActTag a)
 
-end Gambit.ModernDesign.NoGcSpscRingRefinement
+end Gambit.ModernDesign.ZeroGcSpscRingRefinement

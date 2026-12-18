@@ -4,7 +4,7 @@ import LeanPoo.Verification.BackwardSearch
 /-!
   Machine-Checked Refinement & Kernel-Verified `BackwardSearch` Refutation for
   Batched Lock-Free MPSC Fan-In Ring + Generation-Tagged Off-Heap Futex Wait/Wake
-  (`Gambit.ModernDesign.NoGcBatchAndFutexRefinement`).
+  (`Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement`).
 
   Provides two complementary kernel-verified proofs (0 `sorryAx`, 0 `native_decide`):
     1. **Unbounded Inductive Safety Proof (`batch_futex_safe_reachable`)**:
@@ -28,7 +28,7 @@ import LeanPoo.Verification.BackwardSearch
          - `badUnpinnedFutexSleepUaf`
 -/
 
-namespace Gambit.ModernDesign.NoGcBatchAndFutexRefinement
+namespace Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 
 open LeanPoo.Verification
 
@@ -570,4 +570,4 @@ def encodeBatchFutexAct (a : BatchFutexAct) : Lean.Json :=
   | .badDekkerDropFenceLostWake => "badDekkerDropFenceLostWake"
   | .badUnpinnedFutexSleepUaf => "badUnpinnedFutexSleepUaf"
 
-end Gambit.ModernDesign.NoGcBatchAndFutexRefinement
+end Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement

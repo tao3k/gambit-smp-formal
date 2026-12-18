@@ -513,7 +513,7 @@ roots = ["SnapshotAndCapabilityLaws", "MultishotReplaySnapshotImmutabilityRefine
 [[lean_lib]]
 name = "AsymmetricHandshakeLaws"
 srcDir = "modern-design/asymmetric-gc-handshake/lean"
-roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation", "NoGcHotpathIsolationRefinement", "NoGcSpscRingRefinement", "NoGcMpscRingRefinement", "NoGcBatchAndFutexRefinement", "NoGcSpmcBroadcastRefinement"]
+roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation", "ZeroGcHotpathIsolationRefinement", "ZeroGcSpscRingRefinement", "ZeroGcMpscRingRefinement", "ZeroGcBatchAndFutexRefinement", "ZeroGcSpmcBroadcastRefinement", "ZeroGcSlabPoolRefinement"]
 
 [[lean_lib]]
 name = "BindingActivationLaws"

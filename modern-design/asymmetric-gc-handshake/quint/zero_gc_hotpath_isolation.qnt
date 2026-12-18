@@ -19,9 +19,9 @@
 //   stepMut3: mutSkipWbTrapOnExternalStore
 //   stepMut4: mutAllowScratchReturnEscape
 //   stepMut5: mutUnparkSkipSatbReload
-//   stepMut6: mutSilentUnparkInNoGcCRegion
+//   stepMut6: mutSilentUnparkInZeroGcCRegion
 
-module no_gc_hotpath_isolation {
+module zero_gc_hotpath_isolation {
   // Hot core phase:
   //   0 = OUTER_ACTIVE
   //   1 = STILL_PINNED
@@ -35,7 +35,7 @@ module no_gc_hotpath_isolation {
   var outerParked: bool
   var tlsOnEnclave: bool
   var enclaveActive: bool
-  var noGcDepth: int
+  var zeroGcDepth: int
   var ffiParkDepth: int
   var scratchUsed: int
   var gcOpRunning: bool
@@ -59,7 +59,7 @@ module no_gc_hotpath_isolation {
     outerParked' = false,
     tlsOnEnclave' = false,
     enclaveActive' = false,
-    noGcDepth' = 0,
+    zeroGcDepth' = 0,
     ffiParkDepth' = 0,
     scratchUsed' = 0,
     gcOpRunning' = false,
@@ -86,7 +86,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -104,13 +104,13 @@ module no_gc_hotpath_isolation {
   action hotEnterPark = all {
     hotPhase == 1,
     not(gcOpRunning),
-    noGcDepth < MAX_DEPTH,
+    zeroGcDepth < MAX_DEPTH,
     hotPhase' = 2,
     stillRefcount' = stillRefcount,
     outerParked' = true,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth + 1,
+    zeroGcDepth' = zeroGcDepth + 1,
     ffiParkDepth' = ffiParkDepth + 1,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -134,7 +134,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = true,
     enclaveActive' = true,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = 0,
     gcOpRunning' = gcOpRunning,
@@ -158,7 +158,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -182,7 +182,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed + 1,
     gcOpRunning' = gcOpRunning,
@@ -206,7 +206,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = false,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = 0,
     gcOpRunning' = gcOpRunning,
@@ -229,7 +229,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = false,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = 0,
     gcOpRunning' = gcOpRunning,
@@ -253,7 +253,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = false,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -272,14 +272,14 @@ module no_gc_hotpath_isolation {
     hotPhase == 5,
     not(tlsOnEnclave),
     not(gcOpRunning),
-    noGcDepth >= 1,
+    zeroGcDepth >= 1,
     ffiParkDepth >= 1,
     hotPhase' = 6,
     stillRefcount' = stillRefcount,
     outerParked' = (ffiParkDepth > 1),
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth - 1,
+    zeroGcDepth' = zeroGcDepth - 1,
     ffiParkDepth' = ffiParkDepth - 1,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -303,7 +303,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -317,18 +317,18 @@ module no_gc_hotpath_isolation {
     stillUafFault' = stillUafFault,
   }
 
-  // --- Nested C-Level No-GC Region Guard (___BEGIN_NO_GC_REGION / ___END_NO_GC_REGION) ---
+  // --- Nested C-Level Zero-GC Region Guard (___BEGIN_ZERO_GC_REGION / ___END_ZERO_GC_REGION) ---
 
   action cRegionEnterNested = all {
     hotPhase == 2,
     outerParked,
-    noGcDepth < MAX_DEPTH,
+    zeroGcDepth < MAX_DEPTH,
     hotPhase' = hotPhase,
     stillRefcount' = stillRefcount,
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth + 1,
+    zeroGcDepth' = zeroGcDepth + 1,
     ffiParkDepth' = ffiParkDepth + 1,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -345,14 +345,14 @@ module no_gc_hotpath_isolation {
   action cRegionLeaveNested = all {
     hotPhase == 2,
     outerParked,
-    noGcDepth > 1,
+    zeroGcDepth > 1,
     ffiParkDepth > 1,
     hotPhase' = hotPhase,
     stillRefcount' = stillRefcount,
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth - 1,
+    zeroGcDepth' = zeroGcDepth - 1,
     ffiParkDepth' = ffiParkDepth - 1,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -375,7 +375,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = true,
@@ -396,7 +396,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -420,7 +420,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -441,7 +441,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = false,
@@ -486,7 +486,7 @@ module no_gc_hotpath_isolation {
     outerParked' = true, // silently skipped because ps != PSTATE!
     tlsOnEnclave' = false,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth - 1,
+    zeroGcDepth' = zeroGcDepth - 1,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -510,7 +510,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -534,7 +534,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -558,7 +558,7 @@ module no_gc_hotpath_isolation {
     outerParked' = outerParked,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = false,
-    noGcDepth' = noGcDepth,
+    zeroGcDepth' = zeroGcDepth,
     ffiParkDepth' = ffiParkDepth,
     scratchUsed' = 0,
     gcOpRunning' = gcOpRunning,
@@ -578,14 +578,14 @@ module no_gc_hotpath_isolation {
     not(tlsOnEnclave),
     not(gcOpRunning),
     majorPhaseMark,
-    noGcDepth >= 1,
+    zeroGcDepth >= 1,
     ffiParkDepth >= 1,
     hotPhase' = 6,
     stillRefcount' = stillRefcount,
     outerParked' = (ffiParkDepth > 1),
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth - 1,
+    zeroGcDepth' = zeroGcDepth - 1,
     ffiParkDepth' = ffiParkDepth - 1,
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
@@ -600,17 +600,17 @@ module no_gc_hotpath_isolation {
   }
 
   // Mutant 6: Silently unparking inside C-level no-GC region when sync op fires.
-  action mutSilentUnparkInNoGcCRegion = all {
+  action mutSilentUnparkInZeroGcCRegion = all {
     hotPhase == 2,
     outerParked,
-    noGcDepth >= 1,
+    zeroGcDepth >= 1,
     hotPhase' = hotPhase,
     stillRefcount' = stillRefcount,
     outerParked' = false,
     tlsOnEnclave' = tlsOnEnclave,
     enclaveActive' = enclaveActive,
-    noGcDepth' = noGcDepth,
-    ffiParkDepth' = 0, // BUG: ffiParkDepth dropped below noGcDepth!
+    zeroGcDepth' = zeroGcDepth,
+    ffiParkDepth' = 0, // BUG: ffiParkDepth dropped below zeroGcDepth!
     scratchUsed' = scratchUsed,
     gcOpRunning' = gcOpRunning,
     majorPhaseMark' = majorPhaseMark,
@@ -628,23 +628,23 @@ module no_gc_hotpath_isolation {
   action stepMut3 = any { step, mutSkipWbTrapOnExternalStore }
   action stepMut4 = any { step, mutAllowScratchReturnEscape }
   action stepMut5 = any { step, mutUnparkSkipSatbReload }
-  action stepMut6 = any { step, mutSilentUnparkInNoGcCRegion }
+  action stepMut6 = any { step, mutSilentUnparkInZeroGcCRegion }
 
   // --- Safety & Isolation Invariants ---
 
   val invNoStillUaf = (not(enclaveActive) or (stillRefcount >= 1)) and not(stillUafFault)
   val invNoTlsUnparkLeak = not(tlsUnparkLeak)
   val invNoScratchEscape = not(scratchEscaped)
-  val invNoGcHeapCorruption = not(gcHeapCorrupted)
+  val invZeroGcHeapCorruption = not(gcHeapCorrupted)
   val invZeroHotTickStall = not(hotCoreStalledOnGc)
   val invSatbAdoptedOnResume = (outerParked or not(majorPhaseMark) or satbAdopted)
-  val invDepthDiscipline = (ffiParkDepth >= noGcDepth) and (noGcDepth >= 0)
+  val invDepthDiscipline = (ffiParkDepth >= zeroGcDepth) and (zeroGcDepth >= 0)
 
   val invAll = all {
     invNoStillUaf,
     invNoTlsUnparkLeak,
     invNoScratchEscape,
-    invNoGcHeapCorruption,
+    invZeroGcHeapCorruption,
     invZeroHotTickStall,
     invSatbAdoptedOnResume,
     invDepthDiscipline,

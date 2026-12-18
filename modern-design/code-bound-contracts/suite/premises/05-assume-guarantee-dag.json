@@ -204,15 +204,16 @@
             "gc-async-two-handshake-satb-and-ffi-park-reload",
             "gc-word-budgeted-minor-evac-admission",
             "gc-bounded-remark-bounce-and-async-sweep-finalize",
-            "gc-no-gc-hotpath-enclave-isolation",
-            "gc-no-gc-hotpath-wb-and-alloc-guards",
-            "gc-no-gc-hotpath-ffi-depth-guard",
-            "gc-no-gc-spsc-ring-waitfree-channel",
-            "gc-no-gc-mpsc-ring-lockfree-fanin",
-            "gc-no-gc-enclave-runq-evacuation",
-            "gc-no-gc-mpsc-batch-fanin",
-            "gc-no-gc-offheap-futex-wait-wake",
-            "gc-no-gc-spmc-broadcast-fanout"
+            "gc-zero-gc-hotpath-enclave-isolation",
+            "gc-zero-gc-hotpath-wb-and-alloc-guards",
+            "gc-zero-gc-hotpath-ffi-depth-guard",
+            "gc-zero-gc-spsc-ring-waitfree-channel",
+            "gc-zero-gc-mpsc-ring-lockfree-fanin",
+            "gc-zero-gc-enclave-runq-evacuation",
+            "gc-zero-gc-mpsc-batch-fanin",
+            "gc-zero-gc-offheap-futex-wait-wake",
+            "gc-zero-gc-spmc-broadcast-fanout",
+            "gc-zero-gc-slab-pool-zero-copy"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

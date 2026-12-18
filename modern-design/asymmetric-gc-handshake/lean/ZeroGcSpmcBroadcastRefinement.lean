@@ -21,7 +21,7 @@ Unbounded inductive proof + kernel-decided `BackwardSearch` model for:
    adversarial mutants.
 -/
 
-namespace Gambit.ModernDesign.NoGcSpmcBroadcastRefinement
+namespace Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 
 open LeanPoo.Verification
 
@@ -578,4 +578,4 @@ def encodeBroadcastAct (a : BroadcastAct) : Lean.Json :=
   | .badWakeOneInsteadOfAll => "badWakeOneInsteadOfAll"
   | .badUnpinnedBroadcastGcUaf => "badUnpinnedBroadcastGcUaf"
 
-end Gambit.ModernDesign.NoGcSpmcBroadcastRefinement
+end Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement

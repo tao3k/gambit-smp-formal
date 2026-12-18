@@ -22,7 +22,7 @@
 //   stepMut5: mutWrongRecycleEpoch
 //   stepMut6: mutUnpinnedRingGcMove
 
-module no_gc_mpsc_ring {
+module zero_gc_mpsc_ring {
   val CAP = 3
   val MAX_SEQ = 9
 

@@ -14,7 +14,7 @@
  *       4. Unparks outer_ps (`g_outer_parked = 0`) + Dekker `fence_seq_cst()`,
  *          reloads `g_major_phase` into `g_hot_satb_active`, and unpins
  *          `g_still_refcount` strictly AFTER unparking.
- *       5. Verifies C-level `___BEGIN_NO_GC_REGION` depth discipline and
+ *       5. Verifies C-level `___BEGIN_ZERO_GC_REGION` depth discipline and
  *          throw-unwind cleanup.
  *   - Thread 1 (GC Coordinator):
  *       1. Activates Concurrent Major Mark (`g_major_phase = 1`) + Dekker
@@ -28,7 +28,7 @@
  *   -DMUTANT_DROP_UNPARK_DEKKER_FENCE
  *   -DMUTANT_SKIP_WB_CONFINEMENT_TRAP
  *   -DMUTANT_SKIP_RETURN_ESCAPE_CHECK
- *   -DMUTANT_THROW_LEAK_NO_GC_DEPTH
+ *   -DMUTANT_THROW_LEAK_ZERO_GC_DEPTH
  *   -DMUTANT_C_REGION_SILENT_UNPARK
  */
 
@@ -65,7 +65,7 @@ static int g_wb_escape_bug = 0;
 static int g_ret_escape_bug = 0;
 
 static int g_ffi_park_depth = 0;
-static int g_no_gc_depth = 0;
+static int g_zero_gc_depth = 0;
 static int g_c_silent_unpark_bug = 0;
 
 static void gc_coordinator_thread(void) {
@@ -122,7 +122,7 @@ static void check_enclave_confinement(void) {
 #ifdef MUTANT_SKIP_RETURN_ESCAPE_CHECK
     g_ret_escape_bug = 1;
 #else
-    /* Rejected with ___NO_GC_VIOLATION_ESCAPE before exit. */
+    /* Rejected with ___ZERO_GC_VIOLATION_ESCAPE before exit. */
     g_ret_escape_bug = 0;
 #endif
   }
@@ -130,7 +130,7 @@ static void check_enclave_confinement(void) {
   /* 3. C-level no-GC region depth & throw-unwind discipline. */
   {
     int local_ffi_depth = 1;
-    int local_no_gc_depth = 1;
+    int local_zero_gc_depth = 1;
     int unexpected_sync_op = nondet_int();
     int throw_err = nondet_int();
 
@@ -140,18 +140,18 @@ static void check_enclave_confinement(void) {
       g_c_silent_unpark_bug = 1;
 #else
       /* Fail closed: trap/error instead of silently unparking. */
-      assert(local_ffi_depth >= local_no_gc_depth);
+      assert(local_ffi_depth >= local_zero_gc_depth);
 #endif
     }
 
     if (throw_err) {
       local_ffi_depth = 0;
-#ifndef MUTANT_THROW_LEAK_NO_GC_DEPTH
-      local_no_gc_depth = 0;
+#ifndef MUTANT_THROW_LEAK_ZERO_GC_DEPTH
+      local_zero_gc_depth = 0;
 #endif
-      assert(local_no_gc_depth == 0);
+      assert(local_zero_gc_depth == 0);
     }
-    assert(local_ffi_depth >= local_no_gc_depth);
+    assert(local_ffi_depth >= local_zero_gc_depth);
   }
 }
 
@@ -162,7 +162,7 @@ int main(void) {
 
   /* Park outer_ps. */
   g_ffi_park_depth = 1;
-  g_no_gc_depth = 1;
+  g_zero_gc_depth = 1;
   g_outer_parked = 1;
   fence_seq_cst();
 
@@ -202,7 +202,7 @@ int main(void) {
   hot_leave_blocking_ffi_check();
 #endif
 
-  g_no_gc_depth = 0;
+  g_zero_gc_depth = 0;
 
 #ifndef MUTANT_UNPIN_STILL_BEFORE_UNPARK
   /* Hardened: unpin still refcount strictly after unparking outer_ps. */

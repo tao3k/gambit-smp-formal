@@ -526,29 +526,29 @@
       ]
     },
     {
-      "name": "gc-no-gc-hotpath-enclave-isolation",
+      "name": "gc-zero-gc-hotpath-enclave-isolation",
       "domain": "concurrent-major",
       "extends": "c-runtime",
       "roots": [
-        "lib/_setup/no-gc-region.inc"
+        "lib/_zero_gc/region.inc"
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
-        "___call_in_no_gc_region",
-        "___enter_no_gc_region",
-        "___leave_no_gc_region",
-        "___no_gc_region_trap",
-        "no_gc_is_leaf_still_obj",
-        "no_gc_is_valid_boundary_value",
+        "___call_in_zero_gc_region",
+        "___enter_zero_gc_region",
+        "___leave_zero_gc_region",
+        "___zero_gc_region_trap",
+        "zero_gc_is_leaf_still_obj",
+        "zero_gc_is_valid_boundary_value",
         "___still_obj_refcount_inc (args[i])",
         "___thread_set_pstate (hot_ps)",
         "___thread_set_pstate (outer_ps)",
         "___still_obj_refcount_dec (pinned[i])",
-        "___NO_GC_VIOLATION_ESCAPE"
+        "___ZERO_GC_VIOLATION_ESCAPE"
       ]
     },
     {
-      "name": "gc-no-gc-hotpath-wb-and-alloc-guards",
+      "name": "gc-zero-gc-hotpath-wb-and-alloc-guards",
       "domain": "concurrent-major",
       "extends": "c-runtime",
       "roots": [
@@ -558,12 +558,12 @@
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
-        "no_gc_region_active_",
-        "___no_gc_region_trap"
+        "zero_gc_region_active_",
+        "___zero_gc_region_trap"
       ]
     },
     {
-      "name": "gc-no-gc-hotpath-ffi-depth-guard",
+      "name": "gc-zero-gc-hotpath-ffi-depth-guard",
       "domain": "concurrent-major",
       "extends": "c-runtime",
       "roots": [
@@ -571,15 +571,15 @@
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
-        "___ps->ffi_park_depth <= ___ps->no_gc_region_depth_"
+        "___ps->ffi_park_depth <= ___ps->zero_gc_region_depth_"
       ]
     },
     {
-      "name": "gc-no-gc-spsc-ring-waitfree-channel",
+      "name": "gc-zero-gc-spsc-ring-waitfree-channel",
       "domain": "asymmetric-gc-handshake",
       "extends": "c-runtime",
       "roots": [
-        "lib/_setup/no-gc-ring.inc"
+        "lib/_zero_gc/ring.inc"
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
@@ -590,15 +590,15 @@
         "___AW_STORE_RELEASE(&hdr->line2.c.head_, ___CAST(___WORD, h + 1))",
         "hdr->line1.p.cached_head_ = h",
         "hdr->line2.c.cached_tail_ = t",
-        "___make_no_gc_ring"
+        "___make_zero_gc_ring"
       ]
     },
     {
-      "name": "gc-no-gc-mpsc-ring-lockfree-fanin",
+      "name": "gc-zero-gc-mpsc-ring-lockfree-fanin",
       "domain": "asymmetric-gc-handshake",
       "extends": "c-runtime",
       "roots": [
-        "lib/_setup/no-gc-mpsc.inc"
+        "lib/_zero_gc/mpsc.inc"
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
@@ -609,11 +609,11 @@
         "___CAST(___WORD, pos + 1)",
         "___CAST(___WORD, pos + hdr->line0.m.slot_count)",
         "___AW_STORE_RELAXED(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + 1))",
-        "___make_no_gc_mpsc"
+        "___make_zero_gc_mpsc"
       ]
     },
     {
-      "name": "gc-no-gc-enclave-runq-evacuation",
+      "name": "gc-zero-gc-enclave-runq-evacuation",
       "domain": "asymmetric-gc-handshake",
       "extends": "scm-runtime",
       "kind": "requireAllTokens",
@@ -623,45 +623,45 @@
         "lib/_thread/smp-thread-execution.scm"
       ],
       "requiredTokens": [
-        "##no-gc-pre-enter-hook",
+        "##zero-gc-pre-enter-hook",
         "##processor-evacuate-unpinned-runq!",
         "macro-processor-runq-remove! self cand",
         "macro-processor-runq-insert! target t",
         "##toq-remove! cand",
         "##toq-insert! target t",
-        "no_gc_blocking_wait_",
+        "zero_gc_blocking_wait_",
         "##vm-work-notify-all!",
-        "no_gc_region_active_ == 0 && ___ps->no_gc_region_depth_ == 0"
+        "zero_gc_region_active_ == 0 && ___ps->zero_gc_region_depth_ == 0"
       ]
     },
     {
-      "name": "gc-no-gc-mpsc-batch-fanin",
+      "name": "gc-zero-gc-mpsc-batch-fanin",
       "domain": "asymmetric-gc-handshake",
       "extends": "c-runtime",
       "roots": [
-        "lib/_setup/no-gc-wait.inc"
+        "lib/_zero_gc/wait.inc"
       ],
       "kind": "requireAllTokens",
       "requiredTokens": [
-        "no_gc_mpsc_claim_write_batch",
+        "zero_gc_mpsc_claim_write_batch",
         "___UWORD cap_req = (req_count > sc) ? sc : req_count;",
         "___AW_CAS(&hdr->line1.p.enqueue_pos_,",
         "___CAST(___WORD, pos + k)",
         "___AW_STORE_RELEASE(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + drained));",
         "___CAST(___WORD, cur_pos + sc)",
-        "___no_gc_mpsc_try_push_words_batch",
-        "___no_gc_mpsc_try_pop_words_batch"
+        "___zero_gc_mpsc_try_push_words_batch",
+        "___zero_gc_mpsc_try_pop_words_batch"
       ]
     },
     {
-      "name": "gc-no-gc-offheap-futex-wait-wake",
+      "name": "gc-zero-gc-offheap-futex-wait-wake",
       "domain": "asymmetric-gc-handshake",
       "extends": "c-across-files-contract",
       "roots": [
         "lib/_conc/os_futex.h",
-        "lib/_setup/no-gc-ring.inc",
-        "lib/_setup/no-gc-mpsc.inc",
-        "lib/_setup/no-gc-wait.inc"
+        "lib/_zero_gc/ring.inc",
+        "lib/_zero_gc/mpsc.inc",
+        "lib/_zero_gc/wait.inc"
       ],
       "requiredTokens": [
         "___conc_os_futex_wait_timeout_u32",
@@ -676,14 +676,14 @@
       ]
     },
     {
-      "name": "gc-no-gc-spmc-broadcast-fanout",
+      "name": "gc-zero-gc-spmc-broadcast-fanout",
       "domain": "asymmetric-gc-handshake",
       "extends": "c-across-files-contract",
       "roots": [
         "lib/_conc/prologue.h",
-        "lib/_setup/no-gc-broadcast.inc",
-        "lib/_setup/no-gc-broadcast-wait.inc",
-        "lib/_kernel/no-gc-broadcast.scm"
+        "lib/_zero_gc/broadcast.inc",
+        "lib/_zero_gc/broadcast-wait.inc",
+        "lib/_kernel/zero-gc-broadcast.scm"
       ],
       "suffixes": [
         ".h",
@@ -693,17 +693,44 @@
       "requiredTokens": [
         "___conc_release_fence",
         "___conc_acquire_fence",
-        "___NO_GC_BCAST_MAGIC_HI",
+        "___ZERO_GC_BCAST_MAGIC_HI",
         "___HD_TYP(head) != ___STILL",
         "___AW_STORE_RELAXED(ver_box, ___CAST(___WORD, (2 * pos) + 1));",
         "___AW_STORE_RELEASE(ver_box, ___CAST(___WORD, 2 * (pos + 1)));",
-        "no_gc_bcast_record_overrun",
+        "zero_gc_bcast_record_overrun",
         "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 0x10000u)",
         "___CONC_FUTEX_WAKE_ALL_U32(wp);",
         "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 1u) + 1u",
         "___still_obj_refcount_inc (ring);",
         "___enter_blocking_ffi (___ps);",
-        "(define-prim (##no-gc-broadcast-wait-park! ring cur-pos timeout-us)",
+        "(define-prim (##zero-gc-broadcast-wait-park! ring cur-pos timeout-us)",
+        "___still_obj_refcount_dec (result);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-pool-zero-copy",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/slab.inc",
+        "lib/_zero_gc/slab-io.inc",
+        "lib/_kernel/zero-gc-slab.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SLAB_MAGIC_HI",
+        "___HD_TYP(head) != ___STILL",
+        "___HD_TYP(dst_head) == ___PERM",
+        "zero_gc_slab_next_gen",
+        "zero_gc_slab_pack_head (tag + 1u",
+        "___conc_release_fence ();",
+        "___AW_CAS(&hdr->line1.f.free_head_",
+        "___AW_CAS(&slot->meta.s.state_",
+        "zero_gc_slab_freelist_push (hdr, slot, idx);",
+        "(define-prim (##make-zero-gc-slab slot-count slot-bytes)",
         "___still_obj_refcount_dec (result);"
       ]
     }

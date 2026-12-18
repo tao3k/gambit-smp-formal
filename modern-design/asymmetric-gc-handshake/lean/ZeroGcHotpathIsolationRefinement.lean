@@ -4,11 +4,11 @@ import LeanPoo.Verification.BackwardSearch
 /-!
   Machine-Checked Refinement & Kernel-Verified `BackwardSearch` Refutation for
   Deterministic Zero-GC Hot-Path Enclave Isolation
-  (`Gambit.ModernDesign.NoGcHotpathIsolationRefinement`).
+  (`Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement`).
 
   Provides two complementary kernel-verified proofs (0 `sorryAx`, 0 `native_decide`):
     1. **Unbounded Inductive Safety Proof**: Proves that every reachable trace
-       of the hardened protocol preserves `NoGcSafeInv` across arbitrary
+       of the hardened protocol preserves `ZeroGcSafeInv` across arbitrary
        interleavings of leaf-still pinning, cooperative outer parking, shadow
        enclave TLS switching, concurrent GC rounds & Major SATB activation,
        bounded private scratch allocation, clean violation unwind, TLS restore,
@@ -22,7 +22,7 @@ import LeanPoo.Verification.BackwardSearch
          - `badReturnScratchEscape` (returns private scratch pointer without escape check)
 -/
 
-namespace Gambit.ModernDesign.NoGcHotpathIsolationRefinement
+namespace Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 
 open LeanPoo.Verification
 
@@ -45,7 +45,7 @@ def hotPhaseTag : HotPhase → String
   | .tlsRestored    => "tls_restored"
   | .unparkedClean  => "unparked_clean"
 
-structure NoGcState where
+structure ZeroGcState where
   phase          : HotPhase
   stillPinned    : Bool
   outerParked    : Bool
@@ -58,7 +58,7 @@ structure NoGcState where
   bugFlag        : Bool
   deriving DecidableEq, Repr
 
-def noGcInit : NoGcState :=
+def zeroGcInit : ZeroGcState :=
   { phase := .outerActive
     stillPinned := false
     outerParked := false
@@ -70,7 +70,7 @@ def noGcInit : NoGcState :=
     satbAdopted := true
     bugFlag := false }
 
-inductive NoGcAct where
+inductive ZeroGcAct where
   | hotPinStill
   | hotEnterPark
   | hotEnterEnclave
@@ -88,7 +88,7 @@ inductive NoGcAct where
   | badReturnScratchEscape
   deriving DecidableEq, Repr
 
-def noGcActTag : NoGcAct → String
+def zeroGcActTag : ZeroGcAct → String
   | .hotPinStill                => "hot_pin_still"
   | .hotEnterPark               => "hot_enter_park"
   | .hotEnterEnclave            => "hot_enter_enclave"
@@ -105,7 +105,7 @@ def noGcActTag : NoGcAct → String
   | .badExternalStoreSkipWbTrap => "BAD_external_store_skip_wb_trap"
   | .badReturnScratchEscape     => "BAD_return_scratch_escape"
 
-def noGcStep (s : NoGcState) : NoGcAct → Option NoGcState
+def zeroGcStep (s : ZeroGcState) : ZeroGcAct → Option ZeroGcState
   | .hotPinStill =>
       if s.phase == .outerActive && !s.outerParked && !s.gcRunning then
         some { s with phase := .stillPinned, stillPinned := true }
@@ -167,21 +167,21 @@ def noGcStep (s : NoGcState) : NoGcAct → Option NoGcState
         some { s with phase := .enclaveExited, enclaveActive := false, scratchUsed := false, bugFlag := true }
       else none
 
-def noGcSafeActs : List NoGcAct :=
+def zeroGcSafeActs : List ZeroGcAct :=
   [ .hotPinStill, .hotEnterPark, .hotEnterEnclave, .hotTickAndScratch,
     .hotExitOrTrapEnclave, .hotRestoreTls, .hotLeavePark, .hotUnpinStill,
     .gcStartRound, .gcActivateMajorMark, .gcFinishRound ]
 
-def noGcStepList (allowMut : Option NoGcAct) (s : NoGcState) : List (NoGcAct × NoGcState) :=
+def zeroGcStepList (allowMut : Option ZeroGcAct) (s : ZeroGcState) : List (ZeroGcAct × ZeroGcState) :=
   let acts := match allowMut with
-    | none => noGcSafeActs
-    | some m => noGcSafeActs ++ [m]
+    | none => zeroGcSafeActs
+    | some m => zeroGcSafeActs ++ [m]
   acts.filterMap fun a =>
-    match noGcStep s a with
+    match zeroGcStep s a with
     | some s' => some (a, s')
     | none    => none
 
-def NoGcSafeInv (s : NoGcState) : Prop :=
+def ZeroGcSafeInv (s : ZeroGcState) : Prop :=
   s.bugFlag = false ∧
   (s.outerParked = false → s.majorMark = true → s.satbAdopted = true) ∧
   (s.phase = .outerActive → s.stillPinned = false ∧ s.outerParked = false ∧ s.tlsOnEnclave = false ∧ s.enclaveActive = false) ∧
@@ -192,70 +192,70 @@ def NoGcSafeInv (s : NoGcState) : Prop :=
   (s.phase = .tlsRestored → s.stillPinned = true ∧ s.outerParked = true ∧ s.tlsOnEnclave = false ∧ s.enclaveActive = false) ∧
   (s.phase = .unparkedClean → s.stillPinned = true ∧ s.outerParked = false ∧ s.tlsOnEnclave = false ∧ s.enclaveActive = false)
 
-theorem noGc_init_safe : NoGcSafeInv noGcInit := by
-  simp [NoGcSafeInv, noGcInit]
+theorem zeroGc_init_safe : ZeroGcSafeInv zeroGcInit := by
+  simp [ZeroGcSafeInv, zeroGcInit]
 
-theorem noGc_step_preserves
-    {s s' : NoGcState} {a : NoGcAct}
-    (hInv : NoGcSafeInv s)
-    (hSafe : a ∈ noGcSafeActs)
-    (hStep : noGcStep s a = some s') :
-    NoGcSafeInv s' := by
+theorem zeroGc_step_preserves
+    {s s' : ZeroGcState} {a : ZeroGcAct}
+    (hInv : ZeroGcSafeInv s)
+    (hSafe : a ∈ zeroGcSafeActs)
+    (hStep : zeroGcStep s a = some s') :
+    ZeroGcSafeInv s' := by
   rcases hInv with ⟨hBug, hSatb, hP0, hP1, hP2, hP3, hP4, hP5, hP6⟩
-  simp [noGcSafeActs] at hSafe
+  simp [zeroGcSafeActs] at hSafe
   rcases hSafe with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
-    simp [noGcStep] at hStep
+    simp [zeroGcStep] at hStep
     rcases hStep with ⟨hGuard, rfl⟩
   · -- hotPinStill
     have hp := hP0 hGuard.1.1
-    simp only [NoGcSafeInv]
+    simp only [ZeroGcSafeInv]
     refine ⟨hBug, fun _ hm => hSatb hp.2.1 hm, by simp, fun _ => ⟨trivial, hp.2.1, hp.2.2.1, hp.2.2.2⟩, by simp, by simp, by simp, by simp, by simp⟩
   · -- hotEnterPark
     have hp := hP1 hGuard.1
-    simp [NoGcSafeInv, hBug, hp.1, hp.2.2.1, hp.2.2.2]
+    simp [ZeroGcSafeInv, hBug, hp.1, hp.2.2.1, hp.2.2.2]
   · -- hotEnterEnclave
     have hp := hP2 hGuard.1.1
-    simp [NoGcSafeInv, hBug, hp.1, hp.2.1]
+    simp [ZeroGcSafeInv, hBug, hp.1, hp.2.1]
   · -- hotTickAndScratch
     have hp := hP3 hGuard.1.1
     exact ⟨by simp [hBug, hp.1], hSatb, hP0, hP1, hP2, hP3, hP4, hP5, hP6⟩
   · -- hotExitOrTrapEnclave
     have hp := hP3 hGuard.1
-    simp [NoGcSafeInv, hBug, hp.1, hp.2.1, hp.2.2.1]
+    simp [ZeroGcSafeInv, hBug, hp.1, hp.2.1, hp.2.2.1]
   · -- hotRestoreTls
     have hp := hP4 hGuard.1.1
-    simp [NoGcSafeInv, hBug, hp.1, hp.2.1, hp.2.2.2]
+    simp [ZeroGcSafeInv, hBug, hp.1, hp.2.1, hp.2.2.2]
   · -- hotLeavePark
     have hp := hP5 hGuard.1.1
-    simp [NoGcSafeInv, hBug, hp.1, hp.2.2.1, hp.2.2.2]
+    simp [ZeroGcSafeInv, hBug, hp.1, hp.2.2.1, hp.2.2.2]
   · -- hotUnpinStill
     have hp := hP6 hGuard.1.1
-    simp only [NoGcSafeInv]
+    simp only [ZeroGcSafeInv]
     refine ⟨hBug, fun _ hm => hSatb hp.2.1 hm, fun _ => ⟨trivial, hp.2.1, hp.2.2.1, hp.2.2.2⟩, by simp, by simp, by simp, by simp, by simp, by simp⟩
   · -- gcStartRound
     exact ⟨hBug, hSatb, hP0, hP1, hP2, hP3, hP4, hP5, hP6⟩
   · -- gcActivateMajorMark
-    simp only [NoGcSafeInv]
+    simp only [ZeroGcSafeInv]
     refine ⟨hBug, ?_, hP0, hP1, hP2, hP3, hP4, hP5, hP6⟩
     intro hNotParked _
     simp [hNotParked]
   · -- gcFinishRound
     exact ⟨hBug, hSatb, hP0, hP1, hP2, hP3, hP4, hP5, hP6⟩
 
-inductive NoGcReachable : NoGcState → Prop where
-  | init : NoGcReachable noGcInit
-  | step : NoGcReachable s → a ∈ noGcSafeActs → noGcStep s a = some s' → NoGcReachable s'
+inductive ZeroGcReachable : ZeroGcState → Prop where
+  | init : ZeroGcReachable zeroGcInit
+  | step : ZeroGcReachable s → a ∈ zeroGcSafeActs → zeroGcStep s a = some s' → ZeroGcReachable s'
 
-theorem noGc_safe_reachable {s : NoGcState} (h : NoGcReachable s) : NoGcSafeInv s := by
+theorem zeroGc_safe_reachable {s : ZeroGcState} (h : ZeroGcReachable s) : ZeroGcSafeInv s := by
   induction h with
-  | init => exact noGc_init_safe
-  | step _ hSafe hStep ih => exact noGc_step_preserves ih hSafe hStep
+  | init => exact zeroGc_init_safe
+  | step _ hSafe hStep ih => exact zeroGc_step_preserves ih hSafe hStep
 
 /-! ### Part 2: Exhaustive BackwardSearch + Concrete Shortest AttackTrace Synthesis -/
 
-def noGcCandidatePreds (s' : NoGcState) : List NoGcState :=
+def zeroGcCandidatePreds (s' : ZeroGcState) : List ZeroGcState :=
   let cPin :=
     if s'.phase == .stillPinned && s'.stillPinned then
       [{ s' with phase := .outerActive, stillPinned := false, bugFlag := false }]
@@ -296,17 +296,17 @@ def noGcCandidatePreds (s' : NoGcState) : List NoGcState :=
       { s' with majorMark := false, satbAdopted := true } ]
   cPin ++ cPark ++ cEnter ++ cExit ++ cRestore ++ cLeave ++ cUnpin ++ cGc
 
-def noGcPredecessors (allowMut : Option NoGcAct) (target : NoGcState) :
-    List (NoGcAct × NoGcState) :=
-  (noGcCandidatePreds target).flatMap fun s =>
-    (noGcStepList allowMut s).filterMap fun (a, next) =>
+def zeroGcPredecessors (allowMut : Option ZeroGcAct) (target : ZeroGcState) :
+    List (ZeroGcAct × ZeroGcState) :=
+  (zeroGcCandidatePreds target).flatMap fun s =>
+    (zeroGcStepList allowMut s).filterMap fun (a, next) =>
       if next == target then some (a, s) else none
 
-theorem noGcPredecessors_sound (allowMut : Option NoGcAct)
-    (target : NoGcState) (a : NoGcAct) (s : NoGcState)
-    (hMem : (a, s) ∈ noGcPredecessors allowMut target) :
-    (a, target) ∈ noGcStepList allowMut s := by
-  unfold noGcPredecessors at hMem
+theorem zeroGcPredecessors_sound (allowMut : Option ZeroGcAct)
+    (target : ZeroGcState) (a : ZeroGcAct) (s : ZeroGcState)
+    (hMem : (a, s) ∈ zeroGcPredecessors allowMut target) :
+    (a, target) ∈ zeroGcStepList allowMut s := by
+  unfold zeroGcPredecessors at hMem
   rw [List.mem_flatMap] at hMem
   rcases hMem with ⟨s0, _, hFilt⟩
   rw [List.mem_filterMap] at hFilt
@@ -321,77 +321,77 @@ theorem noGcPredecessors_sound (allowMut : Option NoGcAct)
     exact hStep
   · cases hEq
 
-def mkNoGcSys (allowMut : Option NoGcAct) :
-    BackwardSystem NoGcState NoGcAct where
-  isInit := fun s => s == noGcInit
-  stepRel := fun s a s' => (a, s') ∈ noGcStepList allowMut s
-  predecessors := noGcPredecessors allowMut
-  pred_sound := fun s' a s h => noGcPredecessors_sound allowMut s' a s h
+def mkZeroGcSys (allowMut : Option ZeroGcAct) :
+    BackwardSystem ZeroGcState ZeroGcAct where
+  isInit := fun s => s == zeroGcInit
+  stepRel := fun s a s' => (a, s') ∈ zeroGcStepList allowMut s
+  predecessors := zeroGcPredecessors allowMut
+  pred_sound := fun s' a s h => zeroGcPredecessors_sound allowMut s' a s h
 
-def noGcBadUnparkTls : List NoGcState :=
+def zeroGcBadUnparkTls : List ZeroGcState :=
   [ { phase := .unparkedClean, stillPinned := true, outerParked := true, tlsOnEnclave := false,
       enclaveActive := false, scratchUsed := false, gcRunning := false, majorMark := false,
       satbAdopted := true, bugFlag := true } ]
 
-def noGcBadUnpinEarly : List NoGcState :=
+def zeroGcBadUnpinEarly : List ZeroGcState :=
   [ { phase := .enclaveRunning, stillPinned := false, outerParked := true, tlsOnEnclave := true,
       enclaveActive := true, scratchUsed := false, gcRunning := false, majorMark := false,
       satbAdopted := true, bugFlag := true } ]
 
-def noGcBadExtStore : List NoGcState :=
+def zeroGcBadExtStore : List ZeroGcState :=
   [ { phase := .enclaveRunning, stillPinned := true, outerParked := true, tlsOnEnclave := true,
       enclaveActive := true, scratchUsed := true, gcRunning := false, majorMark := false,
       satbAdopted := true, bugFlag := true } ]
 
-def noGcBadRetEscape : List NoGcState :=
+def zeroGcBadRetEscape : List ZeroGcState :=
   [ { phase := .enclaveExited, stillPinned := true, outerParked := true, tlsOnEnclave := true,
       enclaveActive := false, scratchUsed := false, gcRunning := false, majorMark := false,
       satbAdopted := true, bugFlag := true } ]
 
-def noGcAllBadStates : List NoGcState :=
-  noGcBadUnparkTls ++ noGcBadUnpinEarly ++ noGcBadExtStore ++ noGcBadRetEscape
+def zeroGcAllBadStates : List ZeroGcState :=
+  zeroGcBadUnparkTls ++ zeroGcBadUnpinEarly ++ zeroGcBadExtStore ++ zeroGcBadRetEscape
 
-def noGcHardenedResult : BackwardRefuteResult NoGcState NoGcAct :=
-  backwardSearch (mkNoGcSys none) noGcAllBadStates 8 128 256
+def zeroGcHardenedResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
+  backwardSearch (mkZeroGcSys none) zeroGcAllBadStates 8 128 256
 
-def noGcUnparkTlsResult : BackwardRefuteResult NoGcState NoGcAct :=
-  backwardSearch (mkNoGcSys (some .badUnparkBeforeTlsRestore)) noGcBadUnparkTls 8 64 256
+def zeroGcUnparkTlsResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
+  backwardSearch (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls 8 64 256
 
-def noGcUnpinEarlyResult : BackwardRefuteResult NoGcState NoGcAct :=
-  backwardSearch (mkNoGcSys (some .badUnpinBeforeUnpark)) noGcBadUnpinEarly 6 64 256
+def zeroGcUnpinEarlyResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
+  backwardSearch (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly 6 64 256
 
-def noGcExtStoreResult : BackwardRefuteResult NoGcState NoGcAct :=
-  backwardSearch (mkNoGcSys (some .badExternalStoreSkipWbTrap)) noGcBadExtStore 6 64 256
+def zeroGcExtStoreResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
+  backwardSearch (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore 6 64 256
 
-def noGcRetEscapeResult : BackwardRefuteResult NoGcState NoGcAct :=
-  backwardSearch (mkNoGcSys (some .badReturnScratchEscape)) noGcBadRetEscape 6 64 256
+def zeroGcRetEscapeResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
+  backwardSearch (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape 6 64 256
 
 set_option maxRecDepth 2048 in
-theorem noGc_hardened_no_bug :
-    (match noGcHardenedResult with | .exhausted _ => true | _ => false) = true := by
+theorem zeroGc_hardened_no_bug :
+    (match zeroGcHardenedResult with | .exhausted _ => true | _ => false) = true := by
   decide
 
 set_option maxRecDepth 2048 in
-theorem noGc_unpark_before_tls_refuted :
-    (match noGcUnparkTlsResult with | .refuted _ => true | _ => false) = true := by
+theorem zeroGc_unpark_before_tls_refuted :
+    (match zeroGcUnparkTlsResult with | .refuted _ => true | _ => false) = true := by
   decide
 
 set_option maxRecDepth 2048 in
-theorem noGc_unpin_before_unpark_refuted :
-    (match noGcUnpinEarlyResult with | .refuted _ => true | _ => false) = true := by
+theorem zeroGc_unpin_before_unpark_refuted :
+    (match zeroGcUnpinEarlyResult with | .refuted _ => true | _ => false) = true := by
   decide
 
 set_option maxRecDepth 2048 in
-theorem noGc_ext_store_skip_wb_refuted :
-    (match noGcExtStoreResult with | .refuted _ => true | _ => false) = true := by
+theorem zeroGc_ext_store_skip_wb_refuted :
+    (match zeroGcExtStoreResult with | .refuted _ => true | _ => false) = true := by
   decide
 
 set_option maxRecDepth 2048 in
-theorem noGc_return_escape_refuted :
-    (match noGcRetEscapeResult with | .refuted _ => true | _ => false) = true := by
+theorem zeroGc_return_escape_refuted :
+    (match zeroGcRetEscapeResult with | .refuted _ => true | _ => false) = true := by
   decide
 
-def encodeNoGcState (s : NoGcState) : Lean.Json :=
+def encodeZeroGcState (s : ZeroGcState) : Lean.Json :=
   Lean.Json.mkObj
     [ ("phase", Lean.Json.str (hotPhaseTag s.phase))
     , ("stillPinned", Lean.Json.bool s.stillPinned)
@@ -404,7 +404,7 @@ def encodeNoGcState (s : NoGcState) : Lean.Json :=
     , ("satbAdopted", Lean.Json.bool s.satbAdopted)
     , ("bugFlag", Lean.Json.bool s.bugFlag) ]
 
-def encodeNoGcAct (a : NoGcAct) : Lean.Json :=
-  Lean.Json.str (noGcActTag a)
+def encodeZeroGcAct (a : ZeroGcAct) : Lean.Json :=
+  Lean.Json.str (zeroGcActTag a)
 
-end Gambit.ModernDesign.NoGcHotpathIsolationRefinement
+end Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
