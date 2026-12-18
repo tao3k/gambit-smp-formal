@@ -762,6 +762,38 @@
         "sum += ___AW_LOAD_ACQUIRE(&shards[s].line.f.in_use_delta_);",
         "(define-prim (##zero-gc-slab-shard-count slab)"
       ]
+    },
+    {
+      "name": "gc-zero-gc-slab-fd-io-zero-copy",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/slab-fd-io.inc",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_kernel/zero-gc-slab.scm",
+        "lib/setup.c"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in",
+        ".scm",
+        ".c"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/slab-fd-io.inc\"",
+        "zero_gc_slab_fd_pin_slot",
+        "zero_gc_slab_fd_unpin_slot",
+        "___ZERO_GC_VIOLATION_TRAP",
+        "___still_obj_refcount_inc (slab);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);",
+        "___still_obj_refcount_dec (slab);",
+        "O_NONBLOCK",
+        "(define-prim (##zero-gc-slab-fd-try-read! slab handle fd offset max-len)",
+        "(define-prim (##zero-gc-slab-fd-try-write! slab handle fd offset len)",
+        "(define-prim (##zero-gc-slab-fd-read! slab handle fd offset max-len)",
+        "(define-prim (##zero-gc-slab-fd-write! slab handle fd offset len)"
+      ]
     }
   ]
 }

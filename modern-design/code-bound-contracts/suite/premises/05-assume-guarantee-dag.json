@@ -214,7 +214,8 @@
             "gc-zero-gc-offheap-futex-wait-wake",
             "gc-zero-gc-spmc-broadcast-fanout",
             "gc-zero-gc-slab-pool-zero-copy",
-            "gc-zero-gc-slab-sharded-freelist"
+            "gc-zero-gc-slab-sharded-freelist",
+            "gc-zero-gc-slab-fd-io-zero-copy"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

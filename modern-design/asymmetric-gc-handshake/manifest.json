@@ -34,7 +34,10 @@
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_pool_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcSlabShardedRefinement.lean",
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_sharded.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_sharded_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_sharded_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcSlabFdIoRefinement.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_fd_io.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_fd_io_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",
@@ -46,6 +49,7 @@
     "lib/_zero_gc/broadcast-wait.inc",
     "lib/_zero_gc/slab.inc",
     "lib/_zero_gc/slab-io.inc",
+    "lib/_zero_gc/slab-fd-io.inc",
     "lib/_setup/interrupts-and-sync.inc",
     "lib/_setup/global-state-and-vm.inc"
   ],

@@ -19,6 +19,7 @@ import ZeroGcBatchAndFutexRefinement
 import ZeroGcSpmcBroadcastRefinement
 import ZeroGcSlabPoolRefinement
 import ZeroGcSlabShardedRefinement
+import ZeroGcSlabFdIoRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -62,6 +63,7 @@ open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
 open Gambit.ModernDesign.ZeroGcSlabShardedRefinement
+open Gambit.ModernDesign.ZeroGcSlabFdIoRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -414,6 +416,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-clamp-delta" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_CLAMP_DELTA" (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets true encodeShardedProbeState encodeShardedProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-dup-push" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DUP_PUSH" (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets true encodeShardedProbeState encodeShardedProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_PUSH_BEFORE_GEN" (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-fd-io-hardened" "backward:zero-gc-slab-fd-io-safe" (mkFdIoSys none) fdIoAllBadStates false encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-slot-retain" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_SLOT_RETAIN" (mkFdIoSys (some .mutFdIoSkipSlotRetain)) badFdIoSkipSlotRetainTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_STILL_PIN" (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-unpin-still-early" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_UNPIN_STILL_EARLY" (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_ENCLAVE_BLOCK" (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets true encodeFdIoProbeState encodeFdIoProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
