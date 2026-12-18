@@ -207,7 +207,9 @@
             "gc-no-gc-hotpath-enclave-isolation",
             "gc-no-gc-hotpath-wb-and-alloc-guards",
             "gc-no-gc-hotpath-ffi-depth-guard",
-            "gc-no-gc-spsc-ring-waitfree-channel"
+            "gc-no-gc-spsc-ring-waitfree-channel",
+            "gc-no-gc-mpsc-ring-lockfree-fanin",
+            "gc-no-gc-enclave-runq-evacuation"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

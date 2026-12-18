@@ -171,6 +171,7 @@
         "bignum.naive-mul-max-width": "config-hook",
         "build-module-subprocess-default-options": "config-hook",
         "c-return-on-other-processor-hook": "config-hook",
+        "no-gc-pre-enter-hook": "config-hook",
         "cleaning-up?": "mutex-guarded",
         "console-port": "boot-only",
         "container->id-hook": "config-hook",

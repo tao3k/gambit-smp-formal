@@ -592,6 +592,43 @@
         "hdr->line2.c.cached_tail_ = t",
         "___make_no_gc_ring"
       ]
+    },
+    {
+      "name": "gc-no-gc-mpsc-ring-lockfree-fanin",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/no-gc-mpsc.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___HD_TYP(hd) != ___STILL || ___HD_SUBTYPE(hd) != ___sU8VECTOR",
+        "___AW_LOAD_ACQUIRE(seq_box)",
+        "___AW_CAS(&hdr->line1.p.enqueue_pos_",
+        "___AW_STORE_RELEASE(___CAST(___atomic_word_box*, slot_base),",
+        "___CAST(___WORD, pos + 1)",
+        "___CAST(___WORD, pos + hdr->line0.m.slot_count)",
+        "___AW_STORE_RELAXED(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + 1))",
+        "___make_no_gc_mpsc"
+      ]
+    },
+    {
+      "name": "gc-no-gc-enclave-runq-evacuation",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "roots": [
+        "lib/_kernel/gc-and-vm-c.scm",
+        "lib/_thread/smp-thread-execution.scm"
+      ],
+      "requiredTokens": [
+        "##no-gc-pre-enter-hook",
+        "##processor-evacuate-unpinned-runq!",
+        "macro-processor-runq-remove! self cand",
+        "macro-processor-runq-insert! target t",
+        "no_gc_region_active_ == 0 && ___ps->no_gc_region_depth_ == 0"
+      ]
     }
   ]
 }
