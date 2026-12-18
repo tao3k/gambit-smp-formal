@@ -938,7 +938,8 @@
         "lib/_mem/concurrent-satb-handshake.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-card-scan.inc"
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/immix-holes.inc"
       ],
       "suffixes": [
         ".in",
@@ -951,8 +952,11 @@
         "___WORD_LOAD_ACQUIRE(&___vms->mem.major_sweep_limit_)",
         "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_limit_, 0);",
         "___SIZE_TS minor_scan_words;",
+        "unsigned char minor_scan_dirty;",
         "s->minor_scan_words = s->mature_words;",
-        "half_end = half_base + sec->minor_scan_words;"
+        "half_end = half_base + sec->minor_scan_words;",
+        "if (sec->minor_scan_dirty == 0)",
+        "if ((is_evac || s->minor_scan_dirty != 0) &&"
       ]
     }
   ]
