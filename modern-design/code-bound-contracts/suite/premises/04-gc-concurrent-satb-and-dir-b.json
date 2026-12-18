@@ -862,6 +862,98 @@
         "targ-proc-cur-bb-zero-gc?",
         "law-all-primitives-kernel"
       ]
+    },
+    {
+      "name": "gc-zero-gc-poller-reactor-custody",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/poller.inc",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_kernel/zero-gc-poller.scm",
+        "lib/setup.c",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in",
+        ".scm",
+        ".c"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/poller.inc\"",
+        "___ZERO_GC_POLLER_MAGIC",
+        "zero_gc_poller_try_pin",
+        "zero_gc_poller_unpin",
+        "___ZERO_GC_POLLER_STATE_CLOSED",
+        "___still_obj_refcount_inc (poller);",
+        "___still_obj_refcount_inc (out_s64vec);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);",
+        "___still_obj_refcount_dec (out_s64vec);",
+        "___still_obj_refcount_dec (poller);",
+        "___zero_gc_monotonic_ns",
+        "\"##zero-gc-poller-wait!\"",
+        "\"##zero-gc-monotonic-ns\""
+      ]
+    },
+    {
+      "name": "gc-zero-gc-cross-module-linker-witness",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_gvm/bb-and-cfg.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front/module-compilation.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-1/sym-key-glo-dump.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-extern-sym",
+        "zero-gc-export-sym",
+        "(define-namable-boolean-decl zero-gc-extern-sym)",
+        "(define-namable-boolean-decl zero-gc-export-sym)",
+        "proc-obj-zero-gc-export?",
+        "*zero-gc-verified-exports*",
+        "*zero-gc-required-externs*",
+        "zero-gc-record-verified-export!",
+        "zero-gc-record-required-extern!",
+        "const int ___ZGC_VERIFIED_",
+        "extern const int ___ZGC_VERIFIED_",
+        "(void)*(volatile const int *)&___ZGC_VERIFIED_"
+      ]
+    },
+    {
+      "name": "gc-drf0-atomic-satb-idx-sweep-limit-and-minor-scan-words",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "___WORD satb_idx_;",
+        "___WORD_STORE_RELEASE(&___ps->mem.satb_idx_, satb_i + 1);",
+        "___WORD_LOAD_ACQUIRE(&___PSTATE_FROM_PROCESSOR_ID(k, ___vms)->mem.satb_idx_)",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_sweep_limit_)",
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_limit_, 0);",
+        "___SIZE_TS minor_scan_words;",
+        "s->minor_scan_words = s->mature_words;",
+        "half_end = half_base + sec->minor_scan_words;"
+      ]
     }
   ]
 }

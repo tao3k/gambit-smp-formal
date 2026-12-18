@@ -42,7 +42,12 @@
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_fd_iov.qnt",
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_fd_iov_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcStaticAllocSoundness.lean",
-    "modern-design/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt"
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcPollerReactorSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_poller_reactor.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_poller_reactor_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcCrossModuleSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_cross_module_link.qnt"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",
@@ -55,6 +60,8 @@
     "lib/_zero_gc/slab.inc",
     "lib/_zero_gc/slab-io.inc",
     "lib/_zero_gc/slab-fd-io.inc",
+    "lib/_zero_gc/slab-fd-iov.inc",
+    "lib/_zero_gc/poller.inc",
     "lib/_setup/interrupts-and-sync.inc",
     "lib/_setup/global-state-and-vm.inc"
   ],

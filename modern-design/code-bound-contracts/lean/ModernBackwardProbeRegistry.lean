@@ -22,6 +22,8 @@ import ZeroGcSlabShardedRefinement
 import ZeroGcSlabFdIoRefinement
 import ZeroGcSlabFdIovRefinement
 import ZeroGcStaticAllocSoundness
+import ZeroGcPollerReactorSoundness
+import ZeroGcCrossModuleSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -68,6 +70,8 @@ open Gambit.ModernDesign.ZeroGcSlabShardedRefinement
 open Gambit.ModernDesign.ZeroGcSlabFdIoRefinement
 open Gambit.ModernDesign.ZeroGcSlabFdIovRefinement
 open Gambit.ModernDesign.ZeroGcStaticAllocSoundness
+open Gambit.ModernDesign.ZeroGcPollerReactorSoundness
+open Gambit.ModernDesign.ZeroGcCrossModuleSoundness
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -435,6 +439,16 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-escaping-flo" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_ESCAPING_FLO" (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets true encodeStaticProbeState encodeStaticProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-unverified-callee" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_UNVERIFIED_CALLEE" (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets true encodeStaticProbeState encodeStaticProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-blocking-fd-io" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_BLOCKING_FD_IO" (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-poller-reactor-hardened" "backward:zero-gc-poller-reactor-safe" (mkPollerSys none) pollerAllBadStates false encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-close-inflight" "backward:MUTANT_ZERO_GC_POLLER_CLOSE_INFLIGHT" (mkPollerSys (some .mutPollerCloseWhileInflight)) badPollerCloseWhileInflightTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-double-close" "backward:MUTANT_ZERO_GC_POLLER_DOUBLE_CLOSE" (mkPollerSys (some .mutPollerDoubleClose)) badPollerDoubleCloseTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-skip-still-pin" "backward:MUTANT_ZERO_GC_POLLER_SKIP_STILL_PIN" (mkPollerSys (some .mutPollerSkipStillPinOuter)) badPollerSkipStillPinTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-unpinned-poll" "backward:MUTANT_ZERO_GC_POLLER_UNPINNED_POLL" (mkPollerSys (some .mutPollerAllowUnpinnedPoll)) badPollerUnpinnedPollTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-cross-module-hardened" "backward:zero-gc-cross-module-safe" (mkCrossModSys none) crossAllBadStates false encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-skip-link" "backward:MUTANT_ZERO_GC_CROSS_SKIP_LINK" (mkCrossModSys (some .mutCrossSkipLinkerWitness)) badCrossSkipLinkTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-early-witness" "backward:MUTANT_ZERO_GC_CROSS_EARLY_WITNESS" (mkCrossModSys (some .mutCrossEmitWitnessBeforeStageB)) badCrossEarlyWitTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-forged-extern" "backward:MUTANT_ZERO_GC_CROSS_FORGED_EXTERN" (mkCrossModSys (some .mutCrossForgedExternAccepted)) badCrossForgedExtTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-transitive-bad" "backward:MUTANT_ZERO_GC_CROSS_TRANSITIVE_BAD" (mkCrossModSys (some .mutCrossTransitiveUnverifiedCallee)) badCrossTransitiveTargets true encodeCrossModState encodeCrossModAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
