@@ -20,6 +20,7 @@ import ZeroGcSpmcBroadcastRefinement
 import ZeroGcSlabPoolRefinement
 import ZeroGcSlabShardedRefinement
 import ZeroGcSlabFdIoRefinement
+import ZeroGcSlabFdIovRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -64,6 +65,7 @@ open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
 open Gambit.ModernDesign.ZeroGcSlabShardedRefinement
 open Gambit.ModernDesign.ZeroGcSlabFdIoRefinement
+open Gambit.ModernDesign.ZeroGcSlabFdIovRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -421,6 +423,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_STILL_PIN" (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets true encodeFdIoProbeState encodeFdIoProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-unpin-still-early" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_UNPIN_STILL_EARLY" (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets true encodeFdIoProbeState encodeFdIoProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_ENCLAVE_BLOCK" (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 8 128 "zero-gc-slab-fd-iov-hardened" "backward:zero-gc-slab-fd-iov-safe" (mkFdIovSys none) fdIovAllBadStates false encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-rollback" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_ROLLBACK" (mkFdIovSys (some .mutFdIovSkipRollback)) badFdIovSkipRollbackTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 8 64 "zero-gc-slab-fd-iov-dedup-alias" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_DEDUP_ALIAS" (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_STILL_PIN" (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_ENCLAVE_BLOCK" (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets true encodeFdIovProbeState encodeFdIovProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

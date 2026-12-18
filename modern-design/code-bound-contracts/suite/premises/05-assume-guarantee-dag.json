@@ -215,7 +215,8 @@
             "gc-zero-gc-spmc-broadcast-fanout",
             "gc-zero-gc-slab-pool-zero-copy",
             "gc-zero-gc-slab-sharded-freelist",
-            "gc-zero-gc-slab-fd-io-zero-copy"
+            "gc-zero-gc-slab-fd-io-zero-copy",
+            "gc-zero-gc-slab-fd-iov-scatter-gather"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"
