@@ -22,13 +22,17 @@
     "modern-design/asymmetric-gc-handshake/cbmc/no_gc_spsc_ring_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/NoGcMpscRingRefinement.lean",
     "modern-design/asymmetric-gc-handshake/quint/no_gc_mpsc_ring.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_mpsc_ring_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_mpsc_ring_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/NoGcBatchAndFutexRefinement.lean",
+    "modern-design/asymmetric-gc-handshake/quint/no_gc_batch_and_futex_wait.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/no_gc_batch_and_futex_wait_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",
     "lib/_setup/no-gc-region.inc",
     "lib/_setup/no-gc-ring.inc",
     "lib/_setup/no-gc-mpsc.inc",
+    "lib/_setup/no-gc-wait.inc",
     "lib/_setup/interrupts-and-sync.inc",
     "lib/_setup/global-state-and-vm.inc"
   ],

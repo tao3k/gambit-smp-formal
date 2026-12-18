@@ -209,7 +209,9 @@
             "gc-no-gc-hotpath-ffi-depth-guard",
             "gc-no-gc-spsc-ring-waitfree-channel",
             "gc-no-gc-mpsc-ring-lockfree-fanin",
-            "gc-no-gc-enclave-runq-evacuation"
+            "gc-no-gc-enclave-runq-evacuation",
+            "gc-no-gc-mpsc-batch-fanin",
+            "gc-no-gc-offheap-futex-wait-wake"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

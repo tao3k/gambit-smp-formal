@@ -629,6 +629,47 @@
         "macro-processor-runq-insert! target t",
         "no_gc_region_active_ == 0 && ___ps->no_gc_region_depth_ == 0"
       ]
+    },
+    {
+      "name": "gc-no-gc-mpsc-batch-fanin",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/no-gc-wait.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "no_gc_mpsc_claim_write_batch",
+        "___UWORD cap_req = (req_count > sc) ? sc : req_count;",
+        "___AW_CAS(&hdr->line1.p.enqueue_pos_,",
+        "___CAST(___WORD, pos + k)",
+        "___AW_STORE_RELEASE(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + drained));",
+        "___CAST(___WORD, cur_pos + sc)",
+        "___no_gc_mpsc_try_push_words_batch",
+        "___no_gc_mpsc_try_pop_words_batch"
+      ]
+    },
+    {
+      "name": "gc-no-gc-offheap-futex-wait-wake",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/os_futex.h",
+        "lib/_setup/no-gc-ring.inc",
+        "lib/_setup/no-gc-mpsc.inc",
+        "lib/_setup/no-gc-wait.inc"
+      ],
+      "requiredTokens": [
+        "___conc_os_futex_wait_timeout_u32",
+        "___atomic_u32_box wait_word_;",
+        "___conc_full_fence();",
+        "uint32_t sleep_val = ((cur & ~1u) + 2u) | 1u;",
+        "___CONC_U32_CAS_ACQ_REL(wp, &expected, w & ~1u)",
+        "___CONC_FUTEX_WAIT_TIMEOUT_U32(wp, sleep_val,",
+        "___CONC_FUTEX_WAKE_ONE_U32(wp);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);"
+      ]
     }
   ]
 }
