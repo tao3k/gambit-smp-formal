@@ -828,6 +828,40 @@
         "(define-prim (##zero-gc-slab-fd-readv! slab handles offsets lens count fd)",
         "(define-prim (##zero-gc-slab-fd-writev! slab handles offsets lens count fd)"
       ]
+    },
+    {
+      "name": "gc-zero-gc-static-compile-time-verifier",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_ptree1/global-defs-and-env.scm",
+        "gsc/_ptree2/beta-substitution.scm",
+        "gsc/_ptree2/mutable-and-beta.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front/module-compilation.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/switch-and-jumps.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_laws.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define zero-gc-sym",
+        "(define-boolean-decl zero-gc-sym)",
+        "(define (zero-gc? env)",
+        "zero-gc-safe-apply-prims",
+        "zero-gc-safe-callee-names",
+        "zero-gc-mark-reachable-bbs!",
+        "zero-gc-check-instr",
+        "(define (zero-gc-verify-procs! procs)",
+        "(zero-gc-verify-procs!",
+        "targ-proc-zero-gc-allocated?",
+        "targ-proc-cur-bb-zero-gc?",
+        "law-all-primitives-kernel"
+      ]
     }
   ]
 }

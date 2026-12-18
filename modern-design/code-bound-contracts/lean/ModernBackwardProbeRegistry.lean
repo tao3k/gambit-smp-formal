@@ -21,6 +21,7 @@ import ZeroGcSlabPoolRefinement
 import ZeroGcSlabShardedRefinement
 import ZeroGcSlabFdIoRefinement
 import ZeroGcSlabFdIovRefinement
+import ZeroGcStaticAllocSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -66,6 +67,7 @@ open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
 open Gambit.ModernDesign.ZeroGcSlabShardedRefinement
 open Gambit.ModernDesign.ZeroGcSlabFdIoRefinement
 open Gambit.ModernDesign.ZeroGcSlabFdIovRefinement
+open Gambit.ModernDesign.ZeroGcStaticAllocSoundness
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -428,6 +430,11 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 8 64 "zero-gc-slab-fd-iov-dedup-alias" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_DEDUP_ALIAS" (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets true encodeFdIovProbeState encodeFdIovProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_STILL_PIN" (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets true encodeFdIovProbeState encodeFdIovProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_ENCLAVE_BLOCK" (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-static-alloc-hardened" "backward:zero-gc-static-alloc-safe" (mkStaticCheckSys none) staticAllBadStates false encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-skip-cold-branch" "backward:MUTANT_ZERO_GC_STATIC_SKIP_COLD_BRANCH" (mkStaticCheckSys (some .mutStaticSkipColdBranch)) badStaticColdBranchTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-escaping-flo" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_ESCAPING_FLO" (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-unverified-callee" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_UNVERIFIED_CALLEE" (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-blocking-fd-io" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_BLOCKING_FD_IO" (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets true encodeStaticProbeState encodeStaticProbeAction,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,

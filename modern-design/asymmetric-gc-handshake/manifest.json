@@ -40,7 +40,9 @@
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_fd_io_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcSlabFdIovRefinement.lean",
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_fd_iov.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_fd_iov_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_slab_fd_iov_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcStaticAllocSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

@@ -121,6 +121,16 @@
       "simSteps": 50,
       "mutantSimSamples": 5000,
       "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-zero-gc-static-alloc-check",
+      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
     }
   ]
 }
