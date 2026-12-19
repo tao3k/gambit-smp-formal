@@ -30,6 +30,7 @@ REQUIRED_GLOBAL_DOCS = [
     "60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org",
     "60-research-and-catalog/60.02-modern-design-domain-catalog.org",
     "60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org",
+    "60-research-and-catalog/60.04-zero-gc-realtime-robotics-and-embedded.org",
 ]
 
 FORBIDDEN_LOG_PATTERNS = [

@@ -1,0 +1,234 @@
+#+TITLE: 60.04 — Zero-GC Real-Time Robotics, Embedded Systems & Architectural Boundaries
+#+OPTIONS: toc:2 num:nil
+
+* Purpose & Architectural Boundary
+
+A central design question for Gambit's 3-layer Zero-GC subsystem is whether a
+formally verified Scheme runtime can credibly displace C++ in hard real-time
+robotics middleware (such as ROS 2 control stacks) and reach into embedded
+real-time controllers — *and exactly which capabilities belong inside the
+Gambit VM/compiler versus in an upper-layer Scheme-ROS ecosystem*.
+
+This document establishes:
+
+1. *Strict layer separation*: separating low-level VM/GC/compiler primitives
+   that belong in =tao3k/gambit= and =gambit-smp-formal= from distributed
+   middleware, wire protocols, IDL schemas, and robotics benchmark suites that
+   belong in a dedicated upper-layer Scheme-ROS framework.
+2. *Industry benchmark alignment*: mapping Gambit's measured Zero-GC enclave,
+   off-heap messaging triad, sharded zero-copy slab, vectored FD I/O, and
+   poller reactor against standard GitHub/robotics/embedded benchmark suites
+   (=ApexAI/performance_test=, =ros-realtime/reference-system=,
+   =irobot-ros/ros2-performance=, =eclipse-iceoryx/iceoryx2=, =dora-rs/dora=,
+   =copper-rs=, =PREEMPT_RT= / =ros2_control=, =PX4 uORB=, =micro-ROS=,
+   =Zephyr=, and =FreeRTOS=).
+3. *The 1 kHz--10 kHz static zero-allocation frontier*: explaining why
+   static-only allocation checking is necessary but insufficient without
+   STW-decoupled runtime enclaves, and specifying the fundamental compiler
+   optimizations still required in =gsc= so pure static =(declare (zero-gc))=
+   code can express 1 kHz--10 kHz control laws natively without boxing or
+   manual buffer plumbing.
+4. *Bare-metal & RTOS embedded target (Scenario B)*: defining how Gambit's
+   existing =(declare (zero-gc))= static verifier enables a stripped
+   No-GC / Static-Arena C99 backend profile for microcontroller RTOS targets
+   (=Zephyr= / =FreeRTOS= / =NuttX= on ARM Cortex-M4/M7).
+
+* Layer Boundary: Gambit VM/Compiler vs. Upper-Layer Scheme-ROS Ecosystem
+
+Keeping the core VM lean and orthogonal requires a disciplined architectural
+cut. Gambit owns memory management, GC/Zero-GC isolation, OS-level zero-copy
+IPC custody, and static/link-time compiler verification; a separate Scheme-ROS
+layer builds distributed graph orchestration, network transports, and robotics
+tooling on top of those primitives.
+
+#+begin_src mermaid
+flowchart TB
+    subgraph Upper["Upper-Layer Scheme-ROS Ecosystem (Outside Gambit VM)"]
+        R1["Distributed Wire Protocols (Zenoh / DDS / UDP / RDMA Discovery & QoS)"]
+        R2["RT OS Policy & Platform Plumbing (SCHED_FIFO / sched_setaffinity / mlockall / timerfd / shm_open Policy)"]
+        R3["Zero-Copy Binary Schemas, Macro IDL & Node-Graph / Lifecycle / Bagging"]
+        R4["Standard Comparative Benchmarks (ros-realtime/reference-system & perf_test Ports)"]
+    end
+
+    subgraph GambitVM["Inside Gambit VM & gsc Compiler (tao3k/gambit + gambit-smp-formal)"]
+        G1["Hybrid Generational Immix + Concurrent SATB GC (Planning / Symbolic / REPL Cores)"]
+        G2["3-Layer Zero-GC Enclave + 128B Off-Heap SPSC/MPSC/SPMC/Slab/Poller/readv-writev"]
+        G3["VM Next Scope A1: External SHM-Region Attach Custody for zero-gc-slab / ring / broadcast"]
+        G4["Compiler Next Scope C: 1 kHz-10 kHz Static (declare (zero-gc)) Unboxed ABI & Scratch Escape Inference"]
+        G5["Compiler Next Scope B: Bare-Metal / RTOS Static-Arena C99 Profile (Zephyr / FreeRTOS / NuttX MCU)"]
+    end
+
+    Upper -->|"Built strictly atop verified VM & compiler contracts"| GambitVM
+    G1 <-->|"Lock-Free Zero-Copy Off-Heap Ring + Slab"| G2
+    G2 --- G3
+    G2 --- G4
+    G4 -->|"Reuses static (declare (zero-gc)) frontend"| G5
+#+end_src
+
+| Capability | Architectural Owner | Rationale |
+|---|---|---|
+| Hybrid generational Immix + concurrent SATB GC | *Inside Gambit VM* | Core memory manager for high-level planning, symbolic reasoning, supervision, and live REPL cores |
+| 3-layer Zero-GC enclave, 128B SPSC/MPSC/SPMC rings, sharded zero-copy slab, =slab-fd-iov=, off-heap =kqueue=/=epoll= poller | *Inside Gambit VM* | Directly coupled to GC write-barrier traps, =___STILL= refcount pinning, Dekker SeqCst unpark, and =gsc= static/link verification |
+| *Scenario A1*: External shared-memory region attach custody for =zero-gc-slab= / =zero-gc-ring= / =zero-gc-broadcast= | *Inside Gambit VM* | Pure memory-custody and 128B header/ABA layout mechanism; must share the same weak-memory & refcount proofs as =___STILL=-backed channels (while SHM naming/permissions remain outside Gambit) |
+| *Scenario B*: Bare-metal / RTOS No-GC Static-Arena C99 backend profile (=Zephyr= / =FreeRTOS= / =NuttX= Cortex-M4/M7) | *Inside Gambit =gsc=* | Directly reuses =gsc='s =(declare (zero-gc))= reachability + zero-heap-reservation verifier while stripping =mem.c= / =mmap= |
+| *1 kHz--10 kHz Static Zero-Alloc Optimization*: unboxed =f64=/=s64= calling convention & static scratch-escape allocation | *Inside Gambit =gsc=* | Compiler ABI and GVM/C-backend codegen concern; eliminates boxing and manual buffer plumbing across verified control-law helpers |
+| RT OS scheduling & platform policy (=SCHED_FIFO=, =sched_setaffinity=, =mlockall=, Linux =timerfd=, =shm_open= naming/permissions) | *Upper-Layer Scheme-ROS (=gerbil-ros=)* | Thin OS/deployment policy with zero GC or write-barrier coupling; e.g., =timerfd= plugs directly as a regular FD into Gambit's existing off-heap =zero-gc-poller= |
+| Cross-machine network protocols (Zenoh / DDS / UDP / RDMA), discovery, QoS | *Upper-Layer Scheme-ROS (=gerbil-ros=)* | Application/network middleware policy; belongs in modular Scheme libraries over Gambit's zero-copy poller + =slab-fd-iov= |
+| Binary message schemas / IDL / node-graph orchestration / logging / =reference-system= benchmark repo | *Upper-Layer Scheme-ROS (=gerbil-ros=)* | Domain-specific robotics ecosystem; keeps Gambit's core runtime minimal and general-purpose |
+
+* Standard Industry & GitHub Robotics / Embedded Benchmark Landscape
+
+To evaluate whether Scheme + Gambit Zero-GC can credibly compete with C++ ROS 2
+and modern Rust robotics runtimes, measurements must be anchored against the
+benchmark suites recognized by the real-time robotics and embedded communities:
+
+1. =ApexAI/performance_test= (=perf_test=): ROS 2 Real-Time Working Group
+   pub/sub benchmark measuring end-to-end latency (=µs=), jitter, CPU usage,
+   sample loss, and runtime heap allocations across Fast DDS, Cyclone DDS, and
+   Eclipse iceoryx.
+2. =ros-realtime/reference-system=: Autoware-derived synthetic safety-critical
+   multi-node DAG (sensor fusion, perception pipeline, real-time control loop)
+   evaluating end-to-end deadlines and executor jitter under load.
+3. =irobot-ros/ros2-performance=: Topology-level ROS 2 benchmark measuring
+   1 kHz callback timer jitter, executor dispatch overhead, and heap allocation
+   spikes.
+4. =eclipse-iceoryx/iceoryx2= (=benchmarks/benchmark-publish-subscribe=):
+   Automotive/safety-critical zero-copy shared-memory IPC reference achieving
+   $O(1)$ payload-independent pointer/index transfer.
+5. =dora-rs/dora= and =dora-rs/dora-benchmark=: Rust + Apache Arrow + Zenoh/SHM
+   dataflow robotics runtime benchmarked across 0 B--4 MB payloads against
+   ROS 2 C++ and Python.
+6. =copper-rs= (Copper Caterpillar): Data-oriented deterministic Rust robotics
+   runtime benchmarking nanosecond-to-low-microsecond local task scheduling and
+   deterministic linear logging.
+7. Embedded and real-time OS baselines:
+   - =PREEMPT_RT= + =cyclictest= + =ros2_control=: Industrial Linux real-time
+     joint control loops (=1 kHz--10 kHz=). Safety-critical guidelines require
+     worst-case jitter strictly below 5%--10% of loop period (=< 50--100 µs=
+     at 1 kHz; =< 5--10 µs= at 10 kHz).
+   - =PX4 uORB=, =micro-ROS= (XRCE-DDS), =Zephyr=, and =FreeRTOS=
+     (=RTOSBench= / =Thread-Metric=): Microcontroller (ARM Cortex-M4/M7) and
+     ARM64 edge SoC latency and RAM footprint baselines.
+
+* Quantitative Comparison: Industry Baselines vs. Gambit Modern Zero-GC
+
+All Gambit measurements below are 3-run medians compiled with GCC 16 =-O3= on
+Apple Silicon (=aarch64-apple-darwin=) under concurrent =64--128 MiB=
+background Minor + Evacuation + SATB Major GC storms.
+
+| Evaluation Axis | Industry C++ / Rust / Embedded Baseline | Gambit Modern Zero-GC Measured Result | Architectural Assessment |
+|---|---|---|---|
+| 1 kHz control-loop jitter budget (=ros2_control= / =PREEMPT_RT=) | Safety budget: =< 50--100 µs= max jitter; tuned =PREEMPT_RT= kernel dispatch jitter =10--30 µs= (ARM64 typical =30--100 µs=) | Law 1 (=L=128 MiB=, 6 BG GC-storm cores): static-only =10,489 µs=; *static + Enclave =23.2 µs= max (=0= stalls => 1 ms=)* | Meets 1 kHz--4 kHz hard real-time jitter budgets even during heavy concurrent GC on sibling cores |
+| Intra-host small-message pub/sub (=perf_test= / DDS / =dora-rs= / =copper-rs=) | Default ROS 2 DDS inter-process (64 B): =~300 µs=; Cyclone/Fast DDS tuned local: =100k--few M msg/s=; =copper-rs= local task baseline: =~10 ns--low µs= | *SPSC*: =42.6 M msg/s= (=23.5 ns/msg=); *MPSC (batch=64)*: =101.2 M msg/s= (=9.9 ns/msg=); *SPMC 1-to-3*: =306 M msg/s= agg | Operates at lock-free hardware memory-bus speed with zero serialization tax |
+| Large-payload zero-copy fan-out (cameras / LiDAR: =iceoryx2= vs. DDS) | Default ROS 2 DDS (1--16 MB): =10--100+ ms= ($O(N)$ CDR copy); =iceoryx2= SHM: $O(1)$ zero-copy pointer/index handoff | *128B Sharded Zero-Copy Slab + 8B Handle 1-to-3 broadcast*: =4 KiB= =21.4 GB/s=, =16 KiB= =61.4 GB/s=, =64 KiB= =142.4 GB/s= (=0= drops, =166.7 M ops/s=) | Matches =iceoryx2=-class $O(1)$ zero-copy handle fan-out semantics within a single binary |
+| Evented I/O reactor & zero-copy kernel I/O | Standard ROS 2 executor + socket copy vulnerable to =malloc= / page-fault spikes without manual =mlockall= + =cbg_executor= | *8-Socket Off-Heap Poller (=L=128 MiB= storm)*: =p99.9 = 68.0 µs= (=128.7x= lower vs. normal); *=slab-fd-iov= (=readv=/=writev=)*: =7.95 GiB/s= | Direct kernel FD <-> off-heap slab zero-copy path with zero Scheme heap allocation |
+| Low-power event-driven wakeup (=PREEMPT_RT= futex) | =PREEMPT_RT= futex wake typically =5--30 µs= | *Off-Heap Adaptive Futex (=64 MiB= GC storm)*: =0.65%= CPU, =p50 = 4.6 µs=, *=p99 = 22.0 µs=* (=1,975x= lower vs. GC-coupled blocking path) | Avoids 100% busy-spin power burn while keeping microsecond wakeup determinism |
+| Hot-path zero-allocation guarantee (MISRA / RT guidelines) | C++ relies on manual review or runtime =_int_malloc= hooks (cold/error branches frequently leak implicit allocations) | *Compile-time =(declare (zero-gc))= full-CFG check (incl. cold paths) + link witness =___ZGC_VERIFIED_*= + runtime write-barrier trap* | Strictly stronger than C++ discipline: machine-checked at compile, link, and runtime |
+| MCU firmware (=PX4 uORB= / =micro-ROS= / =Zephyr= / =FreeRTOS=) | =PX4 uORB=: =1--3 µs=, tens of bytes metadata; =micro-ROS=: =20--40 KB= Flash / =4--8 KB= RAM; =FreeRTOS=/=Zephyr= ISR =< 1--2 µs=; FOC =20--40 kHz= (=< 5 µs= jitter) | Current Gambit runtime targets 64-bit POSIX/OS SoCs (Jetson Orin, RPi CM4, industrial ARM64/x86_64) via =mmap= 1 MiB msections | *ARM64 Linux robotics hosts*: ready to underpin Scheme-ROS; *Cortex-M4/M7 MCUs*: requires *Scenario B* bare-metal =gsc= profile |
+
+* The 1 kHz--10 kHz Control-Loop Problem & Pure Static Zero-Alloc Optimization
+
+Achieving true 1 kHz (=1,000 µs= period, =< 50--100 µs= max jitter) and 10 kHz
+(=100 µs= period, =< 5--10 µs= max jitter) control loops in Scheme requires
+solving *two orthogonal problems*:
+
+1. *Runtime STW Decoupling (Solved & Verified)*:
+   As proved in =ZeroGcStaticAllocSoundness.lean=
+   (=static_plus_enclave_strictly_dominates_static_only=) and demonstrated
+   empirically in Law 1, pure static zero-allocation checking (whether in
+   OxCaml =zero_alloc= or in Gambit =(declare (zero-gc))= without an enclave)
+   cannot prevent background GC cores from pulling the hot thread into a
+   =10,489 µs= STW safepoint — more than 10x an entire 1 kHz period. Pairing
+   =(declare (zero-gc))= with =##with-zero-gc-region= eliminates GC-induced
+   stalls completely (=23.2 µs= max).
+2. *Pure Static =(declare (zero-gc))= Fundamental Compiler Optimization (Next =gsc= Frontier)*:
+   Even inside an enclave, current static =(declare (zero-gc))= enforcement
+   still imposes ergonomic and codegen friction when writing complex 1 kHz--10 kHz
+   controllers (PID cascades, EKF state estimators, inverse kinematics, MPC
+   inner steps):
+   - *Cross-procedure float/integer boxing boundary*: Gambit's standard GVM
+     calling convention passes tagged =___SCMOBJ= words. Unboxed register-local
+     =f64= math works inside a single function (or when inlined), but passing or
+     returning a =flonum= or 64-bit integer across a non-inlined =zero-gc=
+     procedure boundary would trigger =F64BOX= or bignum allocation and be
+     rejected by Stage B (=targ-heap-reserve == 0=).
+   - *Lack of static escape / scratch-frame allocation*: Small structured
+     intermediates (3D vectors, quaternions, 3x3 rotation matrices, multi-value
+     returns) currently require manually pre-allocated =f64vector= buffers or
+     explicit =##with-zero-gc-scratch-region= byte offsets.
+   - *OS scheduling & timer envelope (configured in =gerbil-ros=)*: Once GC
+     stalls are eliminated by the enclave, OS preemption and minor page faults
+     become the remaining jitter floor; =gerbil-ros= configures =mlockall=,
+     =SCHED_FIFO=, CPU affinity, and periodic Linux =timerfd= FDs (which plug
+     directly into Gambit's existing off-heap =zero-gc-poller= without adding
+     OS-specific RT wrappers to Gambit).
+
+** Fundamental Compiler & Memory-Custody Solutions (Belonging Inside =gsc= & Gambit VM)
+
+- *Unboxed =zero-gc= Procedure ABI (=f64= / =s64= / =u64=)*: Generate
+  specialized unboxed C entry points alongside =___ZGC_VERIFIED_*= link
+  witnesses so =(declare (zero-gc))= functions call each other with raw C
+  =double= / =int64_t= parameters and return values at zero boxing cost,
+  preserving modular control-law decomposition without forced global inlining.
+- *Static Escape Analysis + Deterministic Enclave Scratch Inference*: Lower
+  non-escaping fixed-size tuples, vectors, and small matrices inside
+  =(declare (zero-gc))= bodies directly onto C stack frames or the enclave's
+  bump-reset scratch arena, statically bounding worst-case scratch depth at
+  compile time.
+- *Scenario A1 External SHM-Region Attach*: Allow =zero-gc-slab=,
+  =zero-gc-ring=, and =zero-gc-broadcast= to initialize/attach over an
+  externally mapped shared-memory region (in addition to =___STILL=
+  =u8vector= backing), keeping OS-specific =shm_open=, =SCHED_FIFO=,
+  =mlockall=, and =timerfd= policy strictly in =gerbil-ros=.
+
+* Scenario B: Bare-Metal & RTOS Static-Arena Profile in Gambit =gsc=
+
+Microcontroller robotics firmware (e.g., =PX4= attitude/rate loops at
+1--4 kHz, FOC motor control at 20--40 kHz on STM32H7 / ARM Cortex-M4/M7 with
+64--512 KB SRAM) cannot host a POSIX =mmap= collector. However, Gambit's
+compiler already separates Scheme-to-C compilation (=gsc=) from the runtime
+heap, and =(declare (zero-gc))= already proves zero heap allocation across all
+reachable basic blocks.
+
+This makes a *Scenario B Bare-Metal / RTOS Profile* a clean, natural extension
+directly inside Gambit =gsc=:
+
+#+begin_src mermaid
+flowchart LR
+    Src["Verified (declare (zero-gc)) Scheme Control Law & Message Code"]
+    Check["gsc Stage A+B Verifier (0 Heap Reserve, Unboxed f64/s64 ABI, Bounded Stack/Scratch)"]
+    Host["POSIX SMP Target (ARM64 Linux Jetson/RPi): Full Gambit VM + Zero-GC Enclave + SHM Slab"]
+    MCU["Bare-Metal / RTOS C99 Target (Cortex-M4/M7): No mem.c, No mmap, Static Stack + Fixed Arena -> Zephyr / FreeRTOS / NuttX"]
+
+    Src --> Check
+    Check --> Host
+    Check --> MCU
+#+end_src
+
+- *Zero Heap / Zero =mmap= C99 Emission*: Emit standalone C99 translation
+  units referencing only fixed static buffers, stack frames, and optional
+  compile-time-bounded scratch arenas — zero dependency on =lib/mem.c=,
+  =mmap=, or POSIX pthreads.
+- *Unified Upper/Lower Codebase*: Enables robotics teams to compile the *same*
+  formally verified =(declare (zero-gc))= Scheme control laws, filter math,
+  and binary packet decoders onto both the ARM64 Linux host (running inside
+  =##with-zero-gc-region= alongside concurrent-GC planning cores) and the
+  Cortex-M4/M7 MCU co-processor (linked directly into =Zephyr=, =FreeRTOS=, or
+  =PX4 NuttX=).
+
+* Formal Verification Grounding
+
+Every Zero-GC mechanism cited in the quantitative comparison above is already
+discharged in [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] across Lean 4, Quint, CBMC PSO
+(=--mm pso=), and code-bound premises:
+
+| Real-Time Robotics Guarantee | Lean 4 Proof | Quint Specification | CBMC Weak-Memory PSO Harness |
+|---|---|---|---|
+| Static-only vs. Static+Enclave dominance & STW isolation | =ZeroGcStaticAllocSoundness.lean=, =ZeroGcHotpathIsolationRefinement.lean= | =zero_gc_static_alloc_check.qnt=, =zero_gc_hotpath_isolation.qnt= | =zero_gc_hotpath_enclave_pso.c= |
+| Cross-module link-time witness soundness | =ZeroGcCrossModuleSoundness.lean= | =zero_gc_cross_module_link.qnt= | Code-bound premises + 6/6 adversarial link battery |
+| Wait-free SPSC / batched MPSC / 1-to-N SPMC broadcast + futex wake | =ZeroGcSpscRingRefinement.lean=, =ZeroGcMpscRingRefinement.lean=, =ZeroGcBatchAndFutexRefinement.lean=, =ZeroGcSpmcBroadcastRefinement.lean= | =zero_gc_spsc_ring.qnt=, =zero_gc_mpsc_ring.qnt=, =zero_gc_batch_and_futex_wait.qnt=, =zero_gc_spmc_broadcast.qnt= | =zero_gc_spsc_ring_pso.c=, =zero_gc_mpsc_ring_pso.c=, =zero_gc_batch_and_futex_wait_pso.c=, =zero_gc_spmc_broadcast_pso.c= |
+| 128B sharded zero-copy slab + direct/vectored OS FD I/O | =ZeroGcSlabPoolRefinement.lean=, =ZeroGcSlabShardedRefinement.lean=, =ZeroGcSlabFdIoRefinement.lean=, =ZeroGcSlabFdIovRefinement.lean= | =zero_gc_slab_pool.qnt=, =zero_gc_slab_sharded.qnt=, =zero_gc_slab_fd_io.qnt=, =zero_gc_slab_fd_iov.qnt= | =zero_gc_slab_pool_pso.c=, =zero_gc_slab_sharded_pso.c=, =zero_gc_slab_fd_io_pso.c=, =zero_gc_slab_fd_iov_pso.c= |
+| Off-heap =kqueue=/=epoll= poller reactor custody | =ZeroGcPollerReactorSoundness.lean= | =zero_gc_poller_reactor.qnt= | =zero_gc_poller_reactor_pso.c= |
+| Unboxed =zero-gc= ABI & signature-mangled link witnesses | =ZeroGcUnboxedAbiSoundness.lean= | =zero_gc_unboxed_abi.qnt= | Verified via Lean 4 + Quint aggressive overlay |
+| Static escape analysis, SROA & lexical scratch-frame lifetimes | =ZeroGcEscapeAndScratchSoundness.lean= | =zero_gc_escape_and_scratch.qnt= | =zero_gc_scratch_frame_pso.c= |
+| Freestanding static-arena C99 profile (incl. RTOS ISR->task case) | =ZeroGcBareMetalProfileSoundness.lean= | =zero_gc_bare_metal_profile.qnt= | =zero_gc_bare_metal_arena_pso.c= |

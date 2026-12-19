@@ -47,7 +47,19 @@
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_poller_reactor.qnt",
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_poller_reactor_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcCrossModuleSoundness.lean",
-    "modern-design/asymmetric-gc-handshake/quint/zero_gc_cross_module_link.qnt"
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_cross_module_link.qnt",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcUnboxedAbiSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_unboxed_abi.qnt",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcEscapeAndScratchSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_escape_and_scratch.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_scratch_frame_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcBareMetalProfileSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_bare_metal_profile.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_bare_metal_arena_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcCrossLayerSeamRefutation.lean",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcShmAttachSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_attach.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_shm_attach_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

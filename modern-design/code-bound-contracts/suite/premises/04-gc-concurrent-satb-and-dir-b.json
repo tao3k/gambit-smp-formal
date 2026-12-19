@@ -465,7 +465,9 @@
         "lib/_mem/concurrent-immix-sweep.inc"
       ],
       "requiredTokens": [
-        "if (refcnt > 0 && (base[___STILL_MARK] & ___STILL_MAJOR_MARK_BIT) == 0)",
+        "___WORD cur = ___WORD_LOAD_ACQUIRE(mp);",
+        "if (refcnt > 0 && (cur & ___STILL_MAJOR_MARK_BIT) == 0)",
+        "___WORD_FETCH_OR_RELEASE(mp, ___STILL_MAJOR_MARK_BIT)",
         "if ((base[___STILL_MARK] & ___STILL_MAJOR_MARK_BIT) == 0 && refcnt == 0)"
       ]
     },
@@ -957,6 +959,157 @@
         "half_end = half_base + sec->minor_scan_words;",
         "if (sec->minor_scan_dirty == 0)",
         "if ((is_evac || s->minor_scan_dirty != 0) &&"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-cross-bb-unboxed-f64-and-no-poll",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_gvm/zero-gc-unboxed.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/gvm-instr-gen.scm",
+        "include/_gambit/object_access.h.in"
+      ],
+      "suffixes": [
+        ".scm",
+        ".in"
+      ],
+      "requiredTokens": [
+        "(define (zero-gc-analyze-cross-bb-f64 bbs)",
+        "(define (zero-gc-f64-in-locs analysis lbl)",
+        "(define (zero-gc-f64-carried-loc? analysis lbl loc)",
+        "targ-proc-zgc-f64-analysis",
+        "(let ((eff-poll? (and poll? (not targ-proc-cur-bb-zero-gc?))))",
+        "#define ___D_F64(x)___F64 x=0.0;"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-unboxed-abi-sig-mangle-and-sroa",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_ptree1/define-and-special-forms.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_front/module-compilation.scm",
+        "gsc/_t-c-1/link-file-gen.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define zero-gc-sig-sym",
+        "(define (zero-gc-sig env sym)",
+        "(define (zero-gc-sig-mangle sig)",
+        "\"___ZGC_FN_\"",
+        "\"___ZGC_VERIFIED_\"",
+        "\"##make-f64vector-small\"",
+        "\"##with-zero-gc-frame\"",
+        "(define (zero-gc-c99-compile-program! program)",
+        "(targ-dump-zero-gc-c99-decls)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-bare-metal-dag-and-wc-scratch",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "gsc/_t-c-1/link-file-gen.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define-boolean-decl zero-gc-bare-sym)",
+        "(define-boolean-decl zero-gc-bare-f32-sym)",
+        "(define (zero-gc-bare-verify-dag-and-wc-scratch! bare-mode?)",
+        "(define (targ-dump-zero-gc-bare-unit filename)",
+        "zgc_bare_arena_t",
+        "#define ZGC_MAX_SCRATCH_BYTES_",
+        "_Static_assert(ZGC_MAX_SCRATCH_BYTES_",
+        "(targ-dump-zero-gc-bare-unit filename)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-enclave-c-lambda-bridge-seam8",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_ptree2/c-function-stubs.scm",
+        "gsc/_front/module-compilation.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZGC_ENCLAVE_CHECK_SLICE",
+        "___ZGC_SLICE_PTR",
+        "___ZGC_SLICE_LEN",
+        "(define (zero-gc-c99-make-c-proc scheme-name fn-name sig)",
+        "(zero-gc-c99-make-c-proc",
+        "___zero_gc_region_trap ((ps), 2);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-tier2-arena-lowering-and-header-seam9",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "#include \"_gambit/zero_gc_bare_arena.h.in\"",
+        "zgc_bare_arena_alloc(_zgc_arena_p,",
+        "_zgc_arena_p->hp =",
+        "(define (targ-dump-zero-gc-bare-header c-filename)",
+        "(targ-dump-zero-gc-bare-header filename)",
+        "ZGC_BARE_HOST_BRIDGE_SECTION"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-external-shm-attach-custody-seam10",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/shm-attach.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "lib/setup.c",
+        "include/_gambit/zero_gc_exports.h.in",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm",
+        ".c",
+        ".in"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/shm-attach.inc\"",
+        "___ZERO_GC_SHM_MAGIC_READY",
+        "___ZERO_GC_SHM_DETACHED_BIT",
+        "___AW_STORE_RELEASE(&hdr->line0.m.magic_hi_, ___ZERO_GC_SHM_MAGIC_READY);",
+        "___AW_LOAD_ACQUIRE(&hdr->line0.m.magic_hi_);",
+        "zero_gc_shm_try_pin",
+        "zero_gc_shm_unpin",
+        "___conc_full_fence ();",
+        "___still_obj_refcount_dec (result);",
+        "\"##zero-gc-shm-ring-try-push-u8!\"",
+        "\"##zero-gc-shm-ring-try-pop-u8!\""
       ]
     }
   ]

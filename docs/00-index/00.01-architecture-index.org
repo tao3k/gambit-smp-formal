@@ -25,7 +25,7 @@ flowchart TB
     A30["30-control-and-continuations (30.01 FrameSpec & Segments, 30.02 SRFI-226 & Effects)"]
     A40["40-concurrency-scheduler-and-io (40.01 Substrate/Registry/Reactor, 40.02 Work-Stealing/Parker/Fibers)"]
     A50["50-official-gambit-track (50.01 Common Traits & Official STW-GC Track)"]
-    A60["60-research-and-catalog (60.01 Paper Ledger, 60.02 Domain Catalog, 60.03 Beyond Tokio)"]
+    A60["60-research-and-catalog (60.01 Paper Ledger, 60.02 Domain Catalog, 60.03 Beyond Tokio, 60.04 Zero-GC Robotics & Embedded)"]
 
     Root --> A00 & A10 & A20 & A30 & A40 & A50 & A60
     A60 -.->|"Primary Literature & Runtime Audits"| A20 & A30 & A40
@@ -52,3 +52,4 @@ flowchart TB
 | =60.01= | [[file:../60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org][60.01-literature-synthesis-and-non-imports.org]] | Primary academic paper ledger (Adopted Mechanisms vs Explicit Non-Imports) & primary-source audit (OCaml 5.5.1 vs Chez 10 vs Erlang OTP-28 vs Gambit) |
 | =60.02= | [[file:../60-research-and-catalog/60.02-modern-design-domain-catalog.org][60.02-modern-design-domain-catalog.org]] | Complete catalog of all =modern-design/= domains linking directly to each local =README.org= and =manifest.json= |
 | =60.03= | [[file:../60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org][60.03-beyond-tokio-design-and-evidence.org]] | Beyond Rust Tokio: architectural comparison, 1:1 formal proof mapping, empirical 12-core M2 Pro benchmarks & negative ablations |
+| =60.04= | [[file:../60-research-and-catalog/60.04-zero-gc-realtime-robotics-and-embedded.org][60.04-zero-gc-realtime-robotics-and-embedded.org]] | Zero-GC real-time robotics & embedded systems: Gambit VM vs. Scheme-ROS layer boundary, industry benchmark comparison, 1 kHz--10 kHz static zero-alloc optimization, and bare-metal/RTOS MCU profile |

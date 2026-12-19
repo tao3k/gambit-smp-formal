@@ -220,7 +220,13 @@
             "gc-zero-gc-static-compile-time-verifier",
             "gc-zero-gc-poller-reactor-custody",
             "gc-zero-gc-cross-module-linker-witness",
-            "gc-drf0-atomic-satb-idx-sweep-limit-and-minor-scan-words"
+            "gc-drf0-atomic-satb-idx-sweep-limit-and-minor-scan-words",
+            "gc-zero-gc-cross-bb-unboxed-f64-and-no-poll",
+            "gc-zero-gc-unboxed-abi-sig-mangle-and-sroa",
+            "gc-zero-gc-bare-metal-dag-and-wc-scratch",
+            "gc-zero-gc-enclave-c-lambda-bridge-seam8",
+            "gc-zero-gc-tier2-arena-lowering-and-header-seam9",
+            "gc-zero-gc-external-shm-attach-custody-seam10"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"
