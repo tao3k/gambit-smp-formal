@@ -19,7 +19,11 @@ BINS := \
 	$(OUT_DIR)/test_sync_rc_gcht_asan \
 	$(OUT_DIR)/test_device_borrow_io_asan \
 	$(OUT_DIR)/test_vm_registry_resize_asan \
-	$(OUT_DIR)/test_parker_worksteal_asan
+	$(OUT_DIR)/test_parker_worksteal_asan \
+	$(OUT_DIR)/test_zero_gc_abi_arena_shm_asan \
+	$(OUT_DIR)/test_core_gc_immix_satb_asan \
+	$(OUT_DIR)/test_zero_gc_runtime_asan \
+	$(OUT_DIR)/test_zero_gc_compiler_and_seams_asan
 
 .PHONY: all clean
 

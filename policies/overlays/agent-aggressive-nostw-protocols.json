@@ -191,6 +191,26 @@
       "simSteps": 50,
       "mutantSimSamples": 5000,
       "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-gc-leaf-skip-plab-sweep",
+      "match": "modern-design/asymmetric-gc-handshake/quint/gc_leaf_skip_plab_sweep.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-zero-gc-shm-broadcast-slab",
+      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_broadcast_slab.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
     }
   ]
 }

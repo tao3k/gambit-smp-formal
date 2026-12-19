@@ -29,6 +29,8 @@ import ZeroGcEscapeAndScratchSoundness
 import ZeroGcBareMetalProfileSoundness
 import ZeroGcCrossLayerSeamRefutation
 import ZeroGcShmAttachSoundness
+import GcLeafSkipPlabSweepSoundness
+import ZeroGcShmBroadcastSlabAndReentrantArenaSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -82,6 +84,8 @@ open Gambit.ModernDesign.ZeroGcEscapeAndScratchSoundness
 open Gambit.ModernDesign.ZeroGcBareMetalProfileSoundness
 open Gambit.ModernDesign.ZeroGcCrossLayerSeamRefutation
 open Gambit.ModernDesign.ZeroGcShmAttachSoundness
+open GambitModernDesign.GcLeafSkipPlabSweep
+open GambitModernDesign.ZeroGcShmBroadcastSlabAndReentrantArena
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -339,6 +343,49 @@ private def encodeResizeHandshakeAct : ResizeHandshakeSeamAct → Lean.Json
   | .beginSignal => Lean.Json.str "beginSignal" | .endSignal => Lean.Json.str "endSignal"
   | .commitResize => Lean.Json.str "commitResize" | .finishResize => Lean.Json.str "finishResize"
 
+private def encodeGcOptState (s : GcOptState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("hasPtrsFlag", Lean.Json.bool s.hasPtrsFlag),
+      ("actualPtrs", Lean.Json.bool s.actualPtrs),
+      ("plabCount", Lean.Json.num s.plabCount),
+      ("weakCleared", Lean.Json.bool s.weakCleared),
+      ("sweepStarted", Lean.Json.bool s.sweepStarted) ]
+
+private def encodeGcOptAct : GcOptAct → Lean.Json
+  | .sweepToLeafSafe => Lean.Json.str "sweepToLeafSafe"
+  | .claimHoleSafe => Lean.Json.str "claimHoleSafe"
+  | .acquirePlabDuringSweepSafe => Lean.Json.str "acquirePlabDuringSweepSafe"
+  | .recycleDeadSecSafe => Lean.Json.str "recycleDeadSecSafe"
+  | .parallelWeakClearSafe => Lean.Json.str "parallelWeakClearSafe"
+  | .startSweepSafe => Lean.Json.str "startSweepSafe"
+  | .mutLeafClearWithPtr => Lean.Json.str "mutLeafClearWithPtr"
+  | .mutHoleClaimSkipSetPtrs => Lean.Json.str "mutHoleClaimSkipSetPtrs"
+  | .mutPlabOverlapSweepSnap => Lean.Json.str "mutPlabOverlapSweepSnap"
+  | .mutDeadRecycleWithLive => Lean.Json.str "mutDeadRecycleWithLive"
+  | .mutWeakClearAfterSweep => Lean.Json.str "mutWeakClearAfterSweep"
+
+private def encodeRouteCState (s : RouteCState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("magicReady", Lean.Json.bool s.magicReady), ("attached", Lean.Json.bool s.attached),
+      ("pinned", Lean.Json.bool s.pinned), ("detached", Lean.Json.bool s.detached),
+      ("slotOdd", Lean.Json.bool s.slotOdd), ("fault", Lean.Json.num s.fault) ]
+
+private def encodeRouteCAct : RouteCAct → Lean.Json
+  | .initPublishMagic => Lean.Json.str "initPublishMagic"
+  | .attachSafe => Lean.Json.str "attachSafe"
+  | .pinSafe => Lean.Json.str "pinSafe"
+  | .unpinSafe => Lean.Json.str "unpinSafe"
+  | .markDetachSafe => Lean.Json.str "markDetachSafe"
+  | .unmapSafe => Lean.Json.str "unmapSafe"
+  | .bcastWriteOddSafe => Lean.Json.str "bcastWriteOddSafe"
+  | .bcastCommitEvenSafe => Lean.Json.str "bcastCommitEvenSafe"
+  | .mutBcastSkipOddMark => Lean.Json.str "mutBcastSkipOddMark"
+  | .mutBcastSkipV2Verify => Lean.Json.str "mutBcastSkipV2Verify"
+  | .mutSlabDropAbaTag => Lean.Json.str "mutSlabDropAbaTag"
+  | .mutSlabPushBeforeGenBump => Lean.Json.str "mutSlabPushBeforeGenBump"
+  | .mutShmUnmapWhilePinned => Lean.Json.str "mutShmUnmapWhilePinned"
+  | .mutReentrantSharedStaticRace => Lean.Json.str "mutReentrantSharedStaticRace"
+
 /-! ## All 80 Kernel-Verified BackwardSearch Probes -/
 
 def buildSmpCoreProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
@@ -374,110 +421,117 @@ def buildSmpCoreProbes (policy : GuardPolicy) (exportDir? : Option String) (prof
      runLiveBackwardProbe policy parkerBin exportDir? profile 6 64 "parker-unified-drop-sync" "backward:MUTANT_SYNC_FORGET_NOTIFY" (mkUnifiedB3Sys (some .badSyncForgetNotify)) unifiedB3BadStates true encodeUnifiedB3State encodeUnifiedB3Act,
      runLiveBackwardProbe policy parkerBin exportDir? profile 6 64 "parker-unified-skip-epoch" "backward:MUTANT_COMMIT_SKIP_EPOCH" (mkUnifiedB3Sys (some .badCommitSkipEpoch)) unifiedB3SkipEpochBadStates true encodeUnifiedB3State encodeUnifiedB3Act ]
 
-def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile) :
+def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
+    (coreGcBin zeroGcRtBin zeroGcCompSeamBin : String := "") :
     Array (IO TargetOutcome) :=
-  #[ -- L3 Memory & GC (12 probes)
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-hardened" "backward:nursery-safe" (mkNurserySys none) nurseryAllBadStates false encodeNurseryState encodeNurseryAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-skip-barrier" "backward:MUTANT_NURSERY_SKIP_BARRIER" (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature true encodeNurseryState encodeNurseryAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-ignore-ffi-pin" "backward:MUTANT_NURSERY_IGNORE_FFI_PIN" (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi true encodeNurseryState encodeNurseryAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "nursery-unpromoted-share" "backward:MUTANT_NURSERY_UNPROMOTED_SHARE" (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak true encodeNurseryState encodeNurseryAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-hardened" "backward:eager-escape-safe" (mkEscapeSys none) escapeAllBadStates false encodeEscapeState encodeEscapeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-split-brain" "backward:MUTANT_EAGER_ESCAPE_SPLIT_BRAIN" (mkEscapeSys (some .badPartialCopySplitBrain)) escapeBadSplitBrain true encodeEscapeState encodeEscapeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-satb-b2w" "backward:MUTANT_EAGER_ESCAPE_SATB_B2W" (mkEscapeSys (some .badBlackToWhiteSatb)) escapeBadSatbBlackToWhite true encodeEscapeState encodeEscapeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "eager-escape-local-gc-fallback" "backward:MUTANT_EAGER_ESCAPE_LOCAL_GC_FALLBACK" (mkEscapeSys (some .badLocalGcAfterFallback)) escapeBadLocalGcAfterFallback true encodeEscapeState encodeEscapeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-satb-hardened" "backward:major-satb-safe" (mkMajorSys none) majorAllBadStates false encodeMajorState encodeMajorAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-skip-satb" "backward:MUTANT_MAJOR_SKIP_SATB" (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-sweep-before-remark" "backward:MUTANT_MAJOR_SWEEP_BEFORE_REMARK" (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark true encodeMajorState encodeMajorAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "major-remark-skip-drain" "backward:MUTANT_MAJOR_REMARK_SKIP_DRAIN" (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
-     runLiveBackwardProbe policy "" exportDir? profile 9 128 "dlg-async-hs-hardened" "backward:dlg-async-hs-safe" (mkDlgSys none) dlgAllBadStates false encodeDlgState encodeDlgAct,
-     runLiveBackwardProbe policy "" exportDir? profile 9 64 "dlg-single-hs-im" "backward:MUTANT_DLG_SINGLE_HANDSHAKE_IM" (mkDlgSys (some .badSingleHandshakeIm)) dlgBadSingleHandshake true encodeDlgState encodeDlgAct,
-     runLiveBackwardProbe policy "" exportDir? profile 9 64 "dlg-return-unscanned-cold" "backward:MUTANT_DLG_RETURN_UNSCANNED_COLD" (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark true encodeDlgState encodeDlgAct,
-     runLiveBackwardProbe policy "" exportDir? profile 10 64 "dlg-proxy-stale-park" "backward:MUTANT_DLG_PROXY_STALE_PARK" (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark true encodeDlgState encodeDlgAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "dlg-sweep-before-rm" "backward:MUTANT_DLG_SWEEP_BEFORE_RM" (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm true encodeDlgState encodeDlgAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 128 "inc-remark-sweep-hardened" "backward:inc-remark-sweep-safe" (mkIncSys none) incAllBadStates false encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-disarm-satb" "backward:MUTANT_INC_BOUNCE_DISARM_SATB" (mkIncSys (some .badBounceDisarmsSatb)) incBadBounceDisarm true encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-bounce-weak-early" "backward:MUTANT_INC_BOUNCE_WEAK_EARLY" (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak true encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "inc-async-fin-dead" "backward:MUTANT_INC_ASYNC_FIN_DEAD" (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead true encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "inc-skip-prev-young" "backward:MUTANT_INC_SKIP_PREV_YOUNG" (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung true encodeIncState encodeIncAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 128 "zero-gc-hotpath-hardened" "backward:zero-gc-hotpath-safe" (mkZeroGcSys none) zeroGcAllBadStates false encodeZeroGcState encodeZeroGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "zero-gc-unpark-before-tls" "backward:MUTANT_ZERO_GC_UNPARK_BEFORE_TLS" (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls true encodeZeroGcState encodeZeroGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-unpin-before-unpark" "backward:MUTANT_ZERO_GC_UNPIN_BEFORE_UNPARK" (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly true encodeZeroGcState encodeZeroGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-ext-store-skip-wb" "backward:MUTANT_ZERO_GC_EXT_STORE_SKIP_WB" (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore true encodeZeroGcState encodeZeroGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-return-escape" "backward:MUTANT_ZERO_GC_RETURN_ESCAPE" (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape true encodeZeroGcState encodeZeroGcAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-spsc-ring-hardened" "backward:zero-gc-spsc-ring-safe" (mkSpscSys none) spscAllBadStates false encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-tail-before-write" "backward:MUTANT_ZERO_GC_SPSC_TAIL_BEFORE_WRITE" (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-head-before-read" "backward:MUTANT_ZERO_GC_SPSC_HEAD_BEFORE_READ" (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-cached-overrun" "backward:MUTANT_ZERO_GC_SPSC_CACHED_OVERRUN" (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spsc-unpinned-gc" "backward:MUTANT_ZERO_GC_SPSC_UNPINNED_GC" (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets true encodeSpscState encodeSpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-mpsc-ring-hardened" "backward:zero-gc-mpsc-ring-safe" (mkMpscSys none) mpscAllBadStates false encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-non-atomic-claim" "backward:MUTANT_ZERO_GC_MPSC_NON_ATOMIC_CLAIM" (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-publish-before-write" "backward:MUTANT_ZERO_GC_MPSC_PUBLISH_BEFORE_WRITE" (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-recycle-before-read" "backward:MUTANT_ZERO_GC_MPSC_RECYCLE_BEFORE_READ" (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-mpsc-unpinned-gc" "backward:MUTANT_ZERO_GC_MPSC_UNPINNED_GC" (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets true encodeMpscState encodeMpscAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-batch-futex-hardened" "backward:zero-gc-batch-futex-safe" (mkBatchFutexSys none) batchFutexAllBadStates false encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-batch-exceeds-cap" "backward:MUTANT_ZERO_GC_BATCH_EXCEEDS_CAP" (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-batch-reverse-recycle" "backward:MUTANT_ZERO_GC_BATCH_REVERSE_RECYCLE" (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-dekker-lost-wake" "backward:MUTANT_ZERO_GC_DEKKER_LOST_WAKE" (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-unpinned-futex-uaf" "backward:MUTANT_ZERO_GC_UNPINNED_FUTEX_UAF" (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets true encodeBatchFutexState encodeBatchFutexAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-spmc-broadcast-hardened" "backward:zero-gc-spmc-broadcast-safe" (mkBroadcastSys none) broadcastAllBadStates false encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-skip-v2" "backward:MUTANT_ZERO_GC_SPMC_SKIP_V2" (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-skip-odd" "backward:MUTANT_ZERO_GC_SPMC_SKIP_ODD" (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-wake-one" "backward:MUTANT_ZERO_GC_SPMC_WAKE_ONE" (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-spmc-unpinned-uaf" "backward:MUTANT_ZERO_GC_SPMC_UNPINNED_UAF" (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets true encodeBroadcastState encodeBroadcastAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-pool-hardened" "backward:zero-gc-slab-pool-safe" (mkSlabSys none) slabAllBadStates false encodeSlabProbeState encodeSlabProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-drop-aba-tag" "backward:MUTANT_ZERO_GC_SLAB_DROP_ABA_TAG" (mkSlabSys (some .mutDropAbaTag)) badSlabDropAbaTargets true encodeSlabProbeState encodeSlabProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_PUSH_BEFORE_GEN" (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets true encodeSlabProbeState encodeSlabProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-skip-gen-release" "backward:MUTANT_ZERO_GC_SLAB_SKIP_GEN_RELEASE" (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets true encodeSlabProbeState encodeSlabProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-unpinned-uaf" "backward:MUTANT_ZERO_GC_SLAB_UNPINNED_UAF" (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets true encodeSlabProbeState encodeSlabProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-sharded-hardened" "backward:zero-gc-slab-sharded-safe" (mkShardedSlabSys none) shardedAllBadStates false encodeShardedProbeState encodeShardedProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-drop-aba" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DROP_ABA" (mkShardedSlabSys (some .mutShardedDropAbaTag)) badShardedDropAbaTargets true encodeShardedProbeState encodeShardedProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-clamp-delta" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_CLAMP_DELTA" (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets true encodeShardedProbeState encodeShardedProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-dup-push" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DUP_PUSH" (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets true encodeShardedProbeState encodeShardedProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-sharded-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_PUSH_BEFORE_GEN" (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets true encodeShardedProbeState encodeShardedProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-slab-fd-io-hardened" "backward:zero-gc-slab-fd-io-safe" (mkFdIoSys none) fdIoAllBadStates false encodeFdIoProbeState encodeFdIoProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-slot-retain" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_SLOT_RETAIN" (mkFdIoSys (some .mutFdIoSkipSlotRetain)) badFdIoSkipSlotRetainTargets true encodeFdIoProbeState encodeFdIoProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_STILL_PIN" (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets true encodeFdIoProbeState encodeFdIoProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-unpin-still-early" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_UNPIN_STILL_EARLY" (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets true encodeFdIoProbeState encodeFdIoProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-io-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_ENCLAVE_BLOCK" (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets true encodeFdIoProbeState encodeFdIoProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 8 128 "zero-gc-slab-fd-iov-hardened" "backward:zero-gc-slab-fd-iov-safe" (mkFdIovSys none) fdIovAllBadStates false encodeFdIovProbeState encodeFdIovProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-rollback" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_ROLLBACK" (mkFdIovSys (some .mutFdIovSkipRollback)) badFdIovSkipRollbackTargets true encodeFdIovProbeState encodeFdIovProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "zero-gc-slab-fd-iov-dedup-alias" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_DEDUP_ALIAS" (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets true encodeFdIovProbeState encodeFdIovProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_STILL_PIN" (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets true encodeFdIovProbeState encodeFdIovProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-slab-fd-iov-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_ENCLAVE_BLOCK" (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets true encodeFdIovProbeState encodeFdIovProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-static-alloc-hardened" "backward:zero-gc-static-alloc-safe" (mkStaticCheckSys none) staticAllBadStates false encodeStaticProbeState encodeStaticProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-skip-cold-branch" "backward:MUTANT_ZERO_GC_STATIC_SKIP_COLD_BRANCH" (mkStaticCheckSys (some .mutStaticSkipColdBranch)) badStaticColdBranchTargets true encodeStaticProbeState encodeStaticProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-escaping-flo" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_ESCAPING_FLO" (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets true encodeStaticProbeState encodeStaticProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-unverified-callee" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_UNVERIFIED_CALLEE" (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets true encodeStaticProbeState encodeStaticProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "zero-gc-static-allow-blocking-fd-io" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_BLOCKING_FD_IO" (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets true encodeStaticProbeState encodeStaticProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-poller-reactor-hardened" "backward:zero-gc-poller-reactor-safe" (mkPollerSys none) pollerAllBadStates false encodePollerProbeState encodePollerProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-close-inflight" "backward:MUTANT_ZERO_GC_POLLER_CLOSE_INFLIGHT" (mkPollerSys (some .mutPollerCloseWhileInflight)) badPollerCloseWhileInflightTargets true encodePollerProbeState encodePollerProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-double-close" "backward:MUTANT_ZERO_GC_POLLER_DOUBLE_CLOSE" (mkPollerSys (some .mutPollerDoubleClose)) badPollerDoubleCloseTargets true encodePollerProbeState encodePollerProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-skip-still-pin" "backward:MUTANT_ZERO_GC_POLLER_SKIP_STILL_PIN" (mkPollerSys (some .mutPollerSkipStillPinOuter)) badPollerSkipStillPinTargets true encodePollerProbeState encodePollerProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-poller-unpinned-poll" "backward:MUTANT_ZERO_GC_POLLER_UNPINNED_POLL" (mkPollerSys (some .mutPollerAllowUnpinnedPoll)) badPollerUnpinnedPollTargets true encodePollerProbeState encodePollerProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-cross-module-hardened" "backward:zero-gc-cross-module-safe" (mkCrossModSys none) crossAllBadStates false encodeCrossModState encodeCrossModAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-skip-link" "backward:MUTANT_ZERO_GC_CROSS_SKIP_LINK" (mkCrossModSys (some .mutCrossSkipLinkerWitness)) badCrossSkipLinkTargets true encodeCrossModState encodeCrossModAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-early-witness" "backward:MUTANT_ZERO_GC_CROSS_EARLY_WITNESS" (mkCrossModSys (some .mutCrossEmitWitnessBeforeStageB)) badCrossEarlyWitTargets true encodeCrossModState encodeCrossModAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-forged-extern" "backward:MUTANT_ZERO_GC_CROSS_FORGED_EXTERN" (mkCrossModSys (some .mutCrossForgedExternAccepted)) badCrossForgedExtTargets true encodeCrossModState encodeCrossModAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-cross-transitive-bad" "backward:MUTANT_ZERO_GC_CROSS_TRANSITIVE_BAD" (mkCrossModSys (some .mutCrossTransitiveUnverifiedCallee)) badCrossTransitiveTargets true encodeCrossModState encodeCrossModAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-unboxed-abi-hardened" "backward:zero-gc-unboxed-abi-safe" (mkUnboxedAbiSys none) abiAllBadStates false encodeUnboxedAbiState encodeUnboxedAbiAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-unboxed-drop-sig-mangle" "backward:MUTANT_ZERO_GC_UNBOXED_DROP_SIG_MANGLE" (mkUnboxedAbiSys (some .mutAbiDropSigMangle)) badAbiDriftTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-unboxed-loop-f64box" "backward:MUTANT_ZERO_GC_UNBOXED_LOOP_F64BOX" (mkUnboxedAbiSys (some .mutAbiFlushF64BoxAtLoopEdge)) badAbiLoopBoxTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-unboxed-safepoint" "backward:MUTANT_ZERO_GC_UNBOXED_SAFEPOINT" (mkUnboxedAbiSys (some .mutAbiAllowSafepointWithUnboxedReg)) badAbiSafepointTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-unboxed-signed-ub" "backward:MUTANT_ZERO_GC_UNBOXED_SIGNED_UB" (mkUnboxedAbiSys (some .mutAbiSignedOverflowUb)) badAbiSignedUbTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-escape-scratch-hardened" "backward:zero-gc-escape-scratch-safe" (mkEscapeScratchSys none) escapeAllBadStates false encodeEscapeProbeState encodeEscapeProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-escape-return-scratch" "backward:MUTANT_ZERO_GC_ESCAPE_RETURN_SCRATCH" (mkEscapeScratchSys (some .mutEscapeReturnScratchPtr)) badEscapeReturnTargets true encodeEscapeProbeState encodeEscapeProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-escape-upward-store" "backward:MUTANT_ZERO_GC_ESCAPE_UPWARD_STORE" (mkEscapeScratchSys (some .mutEscapeUpwardStoreToGlobal)) badEscapeStoreTargets true encodeEscapeProbeState encodeEscapeProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-scratch-skip-reset" "backward:MUTANT_ZERO_GC_SCRATCH_SKIP_RESET" (mkEscapeScratchSys (some .mutScratchSkipLoopReset)) badScratchLeakTargets true encodeEscapeProbeState encodeEscapeProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-scratch-exceed-cap" "backward:MUTANT_ZERO_GC_SCRATCH_EXCEED_CAP" (mkEscapeScratchSys (some .mutScratchExceedStaticCap)) badScratchCapTargets true encodeEscapeProbeState encodeEscapeProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 256 "zero-gc-bare-metal-hardened" "backward:zero-gc-bare-metal-safe" (mkBareMetalSys none) bareAllBadStates false encodeBareProbeState encodeBareProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-bare-emit-heap-sym" "backward:MUTANT_ZERO_GC_BARE_EMIT_HEAP_SYM" (mkBareMetalSys (some .mutBareEmitHeapSymbol)) badBareHeapTargets true encodeBareProbeState encodeBareProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-bare-unbounded-rec" "backward:MUTANT_ZERO_GC_BARE_UNBOUNDED_REC" (mkBareMetalSys (some .mutBareAllowUnboundedRecursion)) badBareRecTargets true encodeBareProbeState encodeBareProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-bare-arena-overflow" "backward:MUTANT_ZERO_GC_BARE_ARENA_OVERFLOW" (mkBareMetalSys (some .mutBareStaticArenaOverflow)) badBareArenaTargets true encodeBareProbeState encodeBareProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 128 "zero-gc-bare-soft-double-m4f" "backward:MUTANT_ZERO_GC_BARE_SOFT_DOUBLE_M4F" (mkBareMetalSys (some .mutBareSoftDoubleOnM4F)) badBareSoftF64Targets true encodeBareProbeState encodeBareProbeAction,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "immix-munmap-live-slab" "backward:MUTANT_IMMIX_MUNMAP_LIVE_SLAB" (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap true encodeImmixState encodeImmixAct,
+  #[ -- Core GC & Memory (Nursery, Eager Escape, SATB, DLG, Inc Remark/Sweep, Immix)
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "nursery-hardened" "backward:nursery-safe" (mkNurserySys none) nurseryAllBadStates false encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "nursery-skip-barrier" "backward:MUTANT_NURSERY_SKIP_BARRIER" (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "nursery-ignore-ffi-pin" "backward:MUTANT_NURSERY_IGNORE_FFI_PIN" (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "nursery-unpromoted-share" "backward:MUTANT_NURSERY_UNPROMOTED_SHARE" (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak true encodeNurseryState encodeNurseryAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "eager-escape-hardened" "backward:eager-escape-safe" (mkEscapeSys none) escapeAllBadStates false encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "eager-escape-split-brain" "backward:MUTANT_EAGER_ESCAPE_SPLIT_BRAIN" (mkEscapeSys (some .badPartialCopySplitBrain)) escapeBadSplitBrain true encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "eager-escape-satb-b2w" "backward:MUTANT_EAGER_ESCAPE_SATB_B2W" (mkEscapeSys (some .badBlackToWhiteSatb)) escapeBadSatbBlackToWhite true encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "eager-escape-local-gc-fallback" "backward:MUTANT_EAGER_ESCAPE_LOCAL_GC_FALLBACK" (mkEscapeSys (some .badLocalGcAfterFallback)) escapeBadLocalGcAfterFallback true encodeEscapeState encodeEscapeAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "major-satb-hardened" "backward:major-satb-safe" (mkMajorSys none) majorAllBadStates false encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "major-skip-satb" "backward:MUTANT_MAJOR_SKIP_SATB" (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "major-sweep-before-remark" "backward:MUTANT_MAJOR_SWEEP_BEFORE_REMARK" (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "major-remark-skip-drain" "backward:MUTANT_MAJOR_REMARK_SKIP_DRAIN" (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark true encodeMajorState encodeMajorAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 9 128 "dlg-async-hs-hardened" "backward:dlg-async-hs-safe" (mkDlgSys none) dlgAllBadStates false encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 9 64 "dlg-single-hs-im" "backward:MUTANT_DLG_SINGLE_HANDSHAKE_IM" (mkDlgSys (some .badSingleHandshakeIm)) dlgBadSingleHandshake true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 9 64 "dlg-return-unscanned-cold" "backward:MUTANT_DLG_RETURN_UNSCANNED_COLD" (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 10 64 "dlg-proxy-stale-park" "backward:MUTANT_DLG_PROXY_STALE_PARK" (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 8 64 "dlg-sweep-before-rm" "backward:MUTANT_DLG_SWEEP_BEFORE_RM" (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm true encodeDlgState encodeDlgAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 8 128 "inc-remark-sweep-hardened" "backward:inc-remark-sweep-safe" (mkIncSys none) incAllBadStates false encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "inc-bounce-disarm-satb" "backward:MUTANT_INC_BOUNCE_DISARM_SATB" (mkIncSys (some .badBounceDisarmsSatb)) incBadBounceDisarm true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "inc-bounce-weak-early" "backward:MUTANT_INC_BOUNCE_WEAK_EARLY" (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 8 64 "inc-async-fin-dead" "backward:MUTANT_INC_ASYNC_FIN_DEAD" (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "inc-skip-prev-young" "backward:MUTANT_INC_SKIP_PREV_YOUNG" (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung true encodeIncState encodeIncAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 8 128 "zero-gc-hotpath-hardened" "backward:zero-gc-hotpath-safe" (mkZeroGcSys none) zeroGcAllBadStates false encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 8 64 "zero-gc-unpark-before-tls" "backward:MUTANT_ZERO_GC_UNPARK_BEFORE_TLS" (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-unpin-before-unpark" "backward:MUTANT_ZERO_GC_UNPIN_BEFORE_UNPARK" (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-ext-store-skip-wb" "backward:MUTANT_ZERO_GC_EXT_STORE_SKIP_WB" (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-return-escape" "backward:MUTANT_ZERO_GC_RETURN_ESCAPE" (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape true encodeZeroGcState encodeZeroGcAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-spsc-ring-hardened" "backward:zero-gc-spsc-ring-safe" (mkSpscSys none) spscAllBadStates false encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spsc-tail-before-write" "backward:MUTANT_ZERO_GC_SPSC_TAIL_BEFORE_WRITE" (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spsc-head-before-read" "backward:MUTANT_ZERO_GC_SPSC_HEAD_BEFORE_READ" (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spsc-cached-overrun" "backward:MUTANT_ZERO_GC_SPSC_CACHED_OVERRUN" (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spsc-unpinned-gc" "backward:MUTANT_ZERO_GC_SPSC_UNPINNED_GC" (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets true encodeSpscState encodeSpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-mpsc-ring-hardened" "backward:zero-gc-mpsc-ring-safe" (mkMpscSys none) mpscAllBadStates false encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-mpsc-non-atomic-claim" "backward:MUTANT_ZERO_GC_MPSC_NON_ATOMIC_CLAIM" (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-mpsc-publish-before-write" "backward:MUTANT_ZERO_GC_MPSC_PUBLISH_BEFORE_WRITE" (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-mpsc-recycle-before-read" "backward:MUTANT_ZERO_GC_MPSC_RECYCLE_BEFORE_READ" (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-mpsc-unpinned-gc" "backward:MUTANT_ZERO_GC_MPSC_UNPINNED_GC" (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets true encodeMpscState encodeMpscAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-batch-futex-hardened" "backward:zero-gc-batch-futex-safe" (mkBatchFutexSys none) batchFutexAllBadStates false encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-batch-exceeds-cap" "backward:MUTANT_ZERO_GC_BATCH_EXCEEDS_CAP" (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-batch-reverse-recycle" "backward:MUTANT_ZERO_GC_BATCH_REVERSE_RECYCLE" (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-dekker-lost-wake" "backward:MUTANT_ZERO_GC_DEKKER_LOST_WAKE" (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-unpinned-futex-uaf" "backward:MUTANT_ZERO_GC_UNPINNED_FUTEX_UAF" (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets true encodeBatchFutexState encodeBatchFutexAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-spmc-broadcast-hardened" "backward:zero-gc-spmc-broadcast-safe" (mkBroadcastSys none) broadcastAllBadStates false encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spmc-skip-v2" "backward:MUTANT_ZERO_GC_SPMC_SKIP_V2" (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spmc-skip-odd" "backward:MUTANT_ZERO_GC_SPMC_SKIP_ODD" (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spmc-wake-one" "backward:MUTANT_ZERO_GC_SPMC_WAKE_ONE" (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-spmc-unpinned-uaf" "backward:MUTANT_ZERO_GC_SPMC_UNPINNED_UAF" (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets true encodeBroadcastState encodeBroadcastAct,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-slab-pool-hardened" "backward:zero-gc-slab-pool-safe" (mkSlabSys none) slabAllBadStates false encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-drop-aba-tag" "backward:MUTANT_ZERO_GC_SLAB_DROP_ABA_TAG" (mkSlabSys (some .mutDropAbaTag)) badSlabDropAbaTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_PUSH_BEFORE_GEN" (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-skip-gen-release" "backward:MUTANT_ZERO_GC_SLAB_SKIP_GEN_RELEASE" (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-unpinned-uaf" "backward:MUTANT_ZERO_GC_SLAB_UNPINNED_UAF" (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets true encodeSlabProbeState encodeSlabProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-slab-sharded-hardened" "backward:zero-gc-slab-sharded-safe" (mkShardedSlabSys none) shardedAllBadStates false encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-sharded-drop-aba" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DROP_ABA" (mkShardedSlabSys (some .mutShardedDropAbaTag)) badShardedDropAbaTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-sharded-clamp-delta" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_CLAMP_DELTA" (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-sharded-dup-push" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_DUP_PUSH" (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-sharded-push-before-gen" "backward:MUTANT_ZERO_GC_SLAB_SHARDED_PUSH_BEFORE_GEN" (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets true encodeShardedProbeState encodeShardedProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-slab-fd-io-hardened" "backward:zero-gc-slab-fd-io-safe" (mkFdIoSys none) fdIoAllBadStates false encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-slot-retain" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_SLOT_RETAIN" (mkFdIoSys (some .mutFdIoSkipSlotRetain)) badFdIoSkipSlotRetainTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-io-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_SKIP_STILL_PIN" (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-io-unpin-still-early" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_UNPIN_STILL_EARLY" (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-io-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IO_ENCLAVE_BLOCK" (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets true encodeFdIoProbeState encodeFdIoProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 8 128 "zero-gc-slab-fd-iov-hardened" "backward:zero-gc-slab-fd-iov-safe" (mkFdIovSys none) fdIovAllBadStates false encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-rollback" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_ROLLBACK" (mkFdIovSys (some .mutFdIovSkipRollback)) badFdIovSkipRollbackTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 8 64 "zero-gc-slab-fd-iov-dedup-alias" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_DEDUP_ALIAS" (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-iov-skip-still-pin" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_SKIP_STILL_PIN" (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 64 "zero-gc-slab-fd-iov-enclave-block" "backward:MUTANT_ZERO_GC_SLAB_FD_IOV_ENCLAVE_BLOCK" (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets true encodeFdIovProbeState encodeFdIovProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-static-alloc-hardened" "backward:zero-gc-static-alloc-safe" (mkStaticCheckSys none) staticAllBadStates false encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "zero-gc-static-skip-cold-branch" "backward:MUTANT_ZERO_GC_STATIC_SKIP_COLD_BRANCH" (mkStaticCheckSys (some .mutStaticSkipColdBranch)) badStaticColdBranchTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "zero-gc-static-allow-escaping-flo" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_ESCAPING_FLO" (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "zero-gc-static-allow-unverified-callee" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_UNVERIFIED_CALLEE" (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "zero-gc-static-allow-blocking-fd-io" "backward:MUTANT_ZERO_GC_STATIC_ALLOW_BLOCKING_FD_IO" (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets true encodeStaticProbeState encodeStaticProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 256 "zero-gc-poller-reactor-hardened" "backward:zero-gc-poller-reactor-safe" (mkPollerSys none) pollerAllBadStates false encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-poller-close-inflight" "backward:MUTANT_ZERO_GC_POLLER_CLOSE_INFLIGHT" (mkPollerSys (some .mutPollerCloseWhileInflight)) badPollerCloseWhileInflightTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-poller-double-close" "backward:MUTANT_ZERO_GC_POLLER_DOUBLE_CLOSE" (mkPollerSys (some .mutPollerDoubleClose)) badPollerDoubleCloseTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-poller-skip-still-pin" "backward:MUTANT_ZERO_GC_POLLER_SKIP_STILL_PIN" (mkPollerSys (some .mutPollerSkipStillPinOuter)) badPollerSkipStillPinTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy zeroGcRtBin exportDir? profile 6 128 "zero-gc-poller-unpinned-poll" "backward:MUTANT_ZERO_GC_POLLER_UNPINNED_POLL" (mkPollerSys (some .mutPollerAllowUnpinnedPoll)) badPollerUnpinnedPollTargets true encodePollerProbeState encodePollerProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 256 "zero-gc-cross-module-hardened" "backward:zero-gc-cross-module-safe" (mkCrossModSys none) crossAllBadStates false encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-cross-skip-link" "backward:MUTANT_ZERO_GC_CROSS_SKIP_LINK" (mkCrossModSys (some .mutCrossSkipLinkerWitness)) badCrossSkipLinkTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-cross-early-witness" "backward:MUTANT_ZERO_GC_CROSS_EARLY_WITNESS" (mkCrossModSys (some .mutCrossEmitWitnessBeforeStageB)) badCrossEarlyWitTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-cross-forged-extern" "backward:MUTANT_ZERO_GC_CROSS_FORGED_EXTERN" (mkCrossModSys (some .mutCrossForgedExternAccepted)) badCrossForgedExtTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-cross-transitive-bad" "backward:MUTANT_ZERO_GC_CROSS_TRANSITIVE_BAD" (mkCrossModSys (some .mutCrossTransitiveUnverifiedCallee)) badCrossTransitiveTargets true encodeCrossModState encodeCrossModAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 256 "zero-gc-unboxed-abi-hardened" "backward:zero-gc-unboxed-abi-safe" (mkUnboxedAbiSys none) abiAllBadStates false encodeUnboxedAbiState encodeUnboxedAbiAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-unboxed-drop-sig-mangle" "backward:MUTANT_ZERO_GC_UNBOXED_DROP_SIG_MANGLE" (mkUnboxedAbiSys (some .mutAbiDropSigMangle)) badAbiDriftTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-unboxed-loop-f64box" "backward:MUTANT_ZERO_GC_UNBOXED_LOOP_F64BOX" (mkUnboxedAbiSys (some .mutAbiFlushF64BoxAtLoopEdge)) badAbiLoopBoxTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-unboxed-safepoint" "backward:MUTANT_ZERO_GC_UNBOXED_SAFEPOINT" (mkUnboxedAbiSys (some .mutAbiAllowSafepointWithUnboxedReg)) badAbiSafepointTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-unboxed-signed-ub" "backward:MUTANT_ZERO_GC_UNBOXED_SIGNED_UB" (mkUnboxedAbiSys (some .mutAbiSignedOverflowUb)) badAbiSignedUbTargets true encodeUnboxedAbiState encodeUnboxedAbiAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 256 "zero-gc-escape-scratch-hardened" "backward:zero-gc-escape-scratch-safe" (mkEscapeScratchSys none) escapeAllBadStates false encodeEscapeProbeState encodeEscapeProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-escape-return-scratch" "backward:MUTANT_ZERO_GC_ESCAPE_RETURN_SCRATCH" (mkEscapeScratchSys (some .mutEscapeReturnScratchPtr)) badEscapeReturnTargets true encodeEscapeProbeState encodeEscapeProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-escape-upward-store" "backward:MUTANT_ZERO_GC_ESCAPE_UPWARD_STORE" (mkEscapeScratchSys (some .mutEscapeUpwardStoreToGlobal)) badEscapeStoreTargets true encodeEscapeProbeState encodeEscapeProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-scratch-skip-reset" "backward:MUTANT_ZERO_GC_SCRATCH_SKIP_RESET" (mkEscapeScratchSys (some .mutScratchSkipLoopReset)) badScratchLeakTargets true encodeEscapeProbeState encodeEscapeProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-scratch-exceed-cap" "backward:MUTANT_ZERO_GC_SCRATCH_EXCEED_CAP" (mkEscapeScratchSys (some .mutScratchExceedStaticCap)) badScratchCapTargets true encodeEscapeProbeState encodeEscapeProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 256 "zero-gc-bare-metal-hardened" "backward:zero-gc-bare-metal-safe" (mkBareMetalSys none) bareAllBadStates false encodeBareProbeState encodeBareProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-bare-emit-heap-sym" "backward:MUTANT_ZERO_GC_BARE_EMIT_HEAP_SYM" (mkBareMetalSys (some .mutBareEmitHeapSymbol)) badBareHeapTargets true encodeBareProbeState encodeBareProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-bare-unbounded-rec" "backward:MUTANT_ZERO_GC_BARE_UNBOUNDED_REC" (mkBareMetalSys (some .mutBareAllowUnboundedRecursion)) badBareRecTargets true encodeBareProbeState encodeBareProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-bare-arena-overflow" "backward:MUTANT_ZERO_GC_BARE_ARENA_OVERFLOW" (mkBareMetalSys (some .mutBareStaticArenaOverflow)) badBareArenaTargets true encodeBareProbeState encodeBareProbeAction,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 128 "zero-gc-bare-soft-double-m4f" "backward:MUTANT_ZERO_GC_BARE_SOFT_DOUBLE_M4F" (mkBareMetalSys (some .mutBareSoftDoubleOnM4F)) badBareSoftF64Targets true encodeBareProbeState encodeBareProbeAction,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-hardened" "backward:immix-safe" (mkImmixSys none) immixAllBad false encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-munmap-live-slab" "backward:MUTANT_IMMIX_MUNMAP_LIVE_SLAB" (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap true encodeImmixState encodeImmixAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 256 "gc-opt-hardened" "backward:gc-opt-safe" (mkGcOptSys none) gcOptBadStates false encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-leaf-clear-with-ptr" "backward:MUTANT_GC_OPT_LEAF_CLEAR_WITH_PTR" (mkGcOptSys (some .mutLeafClearWithPtr)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-hole-claim-skip-set-ptrs" "backward:MUTANT_GC_OPT_HOLE_CLAIM_SKIP_SET_PTRS" (mkGcOptSys (some .mutHoleClaimSkipSetPtrs)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-plab-overlap-snap" "backward:MUTANT_GC_OPT_PLAB_OVERLAP_SNAP" (mkGcOptSys (some .mutPlabOverlapSweepSnap)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-dead-recycle-with-live" "backward:MUTANT_GC_OPT_DEAD_RECYCLE_WITH_LIVE" (mkGcOptSys (some .mutDeadRecycleWithLive)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-weak-clear-after-sweep" "backward:MUTANT_GC_OPT_WEAK_CLEAR_AFTER_SWEEP" (mkGcOptSys (some .mutWeakClearAfterSweep)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
      -- L4 Continuations, Effects & Generators (12 probes)
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-hardened" "backward:effect-safe" (mkEffSys none) effAllBad false encodeEffState encodeEffAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-zombie-cap" "backward:MUTANT_EFFECT_ZOMBIE_CAP" (mkEffSys (some .badInvokeZombieCap)) effBadZombie true encodeEffState encodeEffAct,
@@ -506,20 +560,20 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct ]
 
 def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
-    (zeroGcBin : String := "") :
+    (zeroGcBin zeroGcCompSeamBin : String := "") :
     Array (IO TargetOutcome) :=
-  #[ runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam2-satb-weak-hardened" "backward:seam2-safe" safeSatbWeakSys satbWeakBadStates false encodeSatbWeakState encodeSatbWeakAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam2-satb-weak-drop-barrier" "backward:MUTANT_SEAM2_DROP_WEAK_BARRIER" mutantSatbDropWeakBarrierSys satbWeakBadStates true encodeSatbWeakState encodeSatbWeakAct,
+  #[ runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam2-satb-weak-hardened" "backward:seam2-safe" safeSatbWeakSys satbWeakBadStates false encodeSatbWeakState encodeSatbWeakAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam2-satb-weak-drop-barrier" "backward:MUTANT_SEAM2_DROP_WEAK_BARRIER" mutantSatbDropWeakBarrierSys satbWeakBadStates true encodeSatbWeakState encodeSatbWeakAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam3-effect-barrier-hardened" "backward:seam3-safe" safeEffectBarrierSys effectBarrierBadStates false encodeEffectBarrierState encodeEffectBarrierAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam3-effect-barrier-bypass" "backward:MUTANT_SEAM3_BYPASS_BARRIER" mutantEffectBypassBarrierSys effectBarrierBadStates true encodeEffectBarrierState encodeEffectBarrierAct,
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "seam4-ws-parker-hardened" "backward:seam4-safe" safeWsParkerSys wsParkerBadStates false encodeWsParkerState encodeWsParkerAct,
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "seam4-ws-parker-drop-recheck" "backward:MUTANT_SEAM4_DROP_RECHECK" mutantWsParkerDropRecheckSys wsParkerBadStates true encodeWsParkerState encodeWsParkerAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam5-resize-handshake-hardened" "backward:seam5-safe" safeResizeHandshakeSys resizeHandshakeBadStates false encodeResizeHandshakeState encodeResizeHandshakeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam5-resize-handshake-overlap" "backward:MUTANT_SEAM5_RESIZE_OVERLAP" mutantResizeDuringHandshakeSys resizeHandshakeBadStates true encodeResizeHandshakeState encodeResizeHandshakeAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "seam6-satb-shadow-hardened" "backward:seam6-safe" safeSatbShadowStackSys satbShadowStackBadStates false encodeSatbShadowStackState encodeSatbShadowStackAct,
-     runLiveBackwardProbe policy "" exportDir? profile 8 64 "seam6-satb-shadow-drop-pin" "backward:MUTANT_SEAM6_DROP_SHADOW_PIN" mutantSatbDropShadowPinSys satbShadowStackBadStates true encodeSatbShadowStackState encodeSatbShadowStackAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam5-resize-handshake-hardened" "backward:seam5-safe" safeResizeHandshakeSys resizeHandshakeBadStates false encodeResizeHandshakeState encodeResizeHandshakeAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam5-resize-handshake-overlap" "backward:MUTANT_SEAM5_RESIZE_OVERLAP" mutantResizeDuringHandshakeSys resizeHandshakeBadStates true encodeResizeHandshakeState encodeResizeHandshakeAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 8 64 "seam6-satb-shadow-hardened" "backward:seam6-safe" safeSatbShadowStackSys satbShadowStackBadStates false encodeSatbShadowStackState encodeSatbShadowStackAct,
+     runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 8 64 "seam6-satb-shadow-drop-pin" "backward:MUTANT_SEAM6_DROP_SHADOW_PIN" mutantSatbDropShadowPinSys satbShadowStackBadStates true encodeSatbShadowStackState encodeSatbShadowStackAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam7-srfi226-waiter-hardened" "backward:seam7-safe" safeSrfi226WaiterSys srfi226WaiterBadStates false encodeSrfi226WaiterState encodeSrfi226WaiterAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "seam7-srfi226-waiter-drop-cas" "backward:MUTANT_SEAM7_DROP_ONESHOT_CAS" mutantSrfi226DropOneShotCasSys srfi226WaiterBadStates true encodeSrfi226WaiterState encodeSrfi226WaiterAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "seam8-enclave-unboxed-abi-hardened" "backward:seam8-safe" (mkSeam8Sys none) seam8BadStates false encodeSeam8State encodeSeam8Act,
@@ -536,6 +590,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-skip-magic-acq" "backward:MUTANT_SHM_SKIP_MAGIC_ACQ" (mkShmAttachSys (some .mutAttachSkipMagicAcq)) shmAttachBadStates true encodeShmProtoState encodeShmProtoAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-unmap-ignore-pins" "backward:MUTANT_SHM_UNMAP_IGNORE_PINS" (mkShmAttachSys (some .mutUnmapIgnorePins)) shmAttachBadStates true encodeShmProtoState encodeShmProtoAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-pin-after-detach" "backward:MUTANT_SHM_PIN_AFTER_DETACH" (mkShmAttachSys (some .mutPinIgnoreDetached)) shmAttachBadStates true encodeShmProtoState encodeShmProtoAct,
-     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-skip-bounds" "backward:MUTANT_SHM_SKIP_BOUNDS" (mkShmAttachSys (some .mutAttachSkipBounds)) shmAttachBadStates true encodeShmProtoState encodeShmProtoAct ]
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-skip-bounds" "backward:MUTANT_SHM_SKIP_BOUNDS" (mkShmAttachSys (some .mutAttachSkipBounds)) shmAttachBadStates true encodeShmProtoState encodeShmProtoAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-bcast-slab-arena-hardened" "backward:zero-gc-route-c-safe" (mkRouteCSys none) routeCBadStates false encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-bcast-skip-odd" "backward:MUTANT_SHM_BCAST_SKIP_ODD" (mkRouteCSys (some .mutBcastSkipOddMark)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-bcast-skip-v2" "backward:MUTANT_SHM_BCAST_SKIP_V2" (mkRouteCSys (some .mutBcastSkipV2Verify)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-slab-drop-aba" "backward:MUTANT_SHM_SLAB_DROP_ABA" (mkRouteCSys (some .mutSlabDropAbaTag)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-slab-push-before-gen" "backward:MUTANT_SHM_SLAB_PUSH_BEFORE_GEN" (mkRouteCSys (some .mutSlabPushBeforeGenBump)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-bcast-slab-unmap-pinned" "backward:MUTANT_SHM_BCAST_SLAB_UNMAP_PINNED" (mkRouteCSys (some .mutShmUnmapWhilePinned)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-bare-reentrant-static-race" "backward:MUTANT_BARE_REENTRANT_STATIC_RACE" (mkRouteCSys (some .mutReentrantSharedStaticRace)) routeCBadStates true encodeRouteCState encodeRouteCAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

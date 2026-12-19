@@ -190,6 +190,29 @@ static int run_replay_attack(const char *path) {
     } else if (strcmp(act, "mutPinIgnoreDetached") == 0) {
       if (shm.detached) { shm.active_pins++; shm_fault = 1; }
     }
+    /* --- Route C: SHM Broadcast/Slab + Reentrant Bare-Metal Arena --- */
+    else if (strcmp(act, "initPublishMagic") == 0) {
+      shm.header_ready = 1u; shm.magic_ready = 1u;
+    } else if (strcmp(act, "attachSafe") == 0) {
+      if (shm.magic_ready) shm.attached = 1u;
+    } else if (strcmp(act, "pinSafe") == 0) {
+      if (shm.attached && !shm.detached) shm.active_pins++;
+    } else if (strcmp(act, "unpinSafe") == 0) {
+      if (shm.active_pins > 0u) shm.active_pins--;
+    } else if (strcmp(act, "markDetachSafe") == 0) {
+      shm.detached = 1u;
+    } else if (strcmp(act, "unmapSafe") == 0) {
+      if (shm.detached && shm.active_pins == 0u) { shm.unmapped = 1u; shm.attached = 0u; }
+    } else if (strcmp(act, "bcastWriteOddSafe") == 0 || strcmp(act, "bcastCommitEvenSafe") == 0) {
+      shm.base[ZGC_SHM_HDR_BYTES] ^= 0x11u;
+    } else if (strcmp(act, "mutBcastSkipOddMark") == 0 ||
+               strcmp(act, "mutBcastSkipV2Verify") == 0 ||
+               strcmp(act, "mutSlabDropAbaTag") == 0 ||
+               strcmp(act, "mutSlabPushBeforeGenBump") == 0 ||
+               strcmp(act, "mutShmUnmapWhilePinned") == 0 ||
+               strcmp(act, "mutReentrantSharedStaticRace") == 0) {
+      shm_fault = 1;
+    }
   }
 
   int violated = (boxed_alloc || safepoint_hit || stack_overflow || arena_leak ||

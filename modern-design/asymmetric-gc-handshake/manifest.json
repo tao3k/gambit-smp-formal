@@ -59,7 +59,13 @@
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcCrossLayerSeamRefutation.lean",
     "modern-design/asymmetric-gc-handshake/lean/ZeroGcShmAttachSoundness.lean",
     "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_attach.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_shm_attach_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_shm_attach_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/GcLeafSkipPlabSweepSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/gc_leaf_skip_plab_sweep.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/gc_leaf_skip_plab_sweep_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/ZeroGcShmBroadcastSlabAndReentrantArenaSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_broadcast_slab.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_shm_broadcast_slab_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

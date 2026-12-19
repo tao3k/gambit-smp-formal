@@ -79,9 +79,10 @@
         "lib/_mem/concurrent-satb-remark.inc"
       ],
       "startMarker": "major_remark_phase_b_coord",
-      "endMarker": "major_clear_weak_table_body (___vms, base + ___STILL_BODY, words);",
+      "endMarker": "major_clear_weak_stills_for_ps (___vms, ___PSTATE_FROM_PROCESSOR_ID(k, ___vms));",
       "requiredTokens": [
         "major_stw_drain_mark_stack",
+        "major_remark_clear_weak_parallel",
         "major_clear_weak_table_body",
         "satb_active_ = 0"
       ]
@@ -1055,7 +1056,7 @@
         "___ZGC_SLICE_LEN",
         "(define (zero-gc-c99-make-c-proc scheme-name fn-name sig)",
         "(zero-gc-c99-make-c-proc",
-        "___zero_gc_region_trap ((ps), 2);"
+        "___EXT(___zero_gc_region_trap) ((ps), 2);"
       ]
     },
     {
@@ -1110,6 +1111,62 @@
         "___still_obj_refcount_dec (result);",
         "\"##zero-gc-shm-ring-try-push-u8!\"",
         "\"##zero-gc-shm-ring-try-pop-u8!\""
+      ]
+    },
+    {
+      "name": "gc-leaf-skip-multi-plab-inplace-dead-and-parallel-weak",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/local-nursery-plab.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_SEC_HAS_PTRS           8u",
+        "#define ___GC_MAX_LOCAL_PLABS_PER_ROUND      4u",
+        "#define ___GC_MAX_INPLACE_RECYCLED_DEAD_SECS 4",
+        "if ((sec->gc_flags & ___GC_SEC_HAS_PTRS) == 0)",
+        "s->gc_flags |= ___GC_SEC_HAS_PTRS;",
+        "gc_immix_try_recycle_dead_inplace",
+        "major_remark_clear_weak_parallel",
+        "___ps->mem.plab_acquired_this_round_ >= ___GC_MAX_LOCAL_PLABS_PER_ROUND"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-broadcast-slab-and-reentrant-arena",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/shm-broadcast-slab.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_gvm/zero-gc-unboxed.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "include/_gambit/zero_gc_bare_arena.h.in"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm",
+        ".in"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SHM_BCAST_MAGIC_READY",
+        "___ZERO_GC_SHM_SLAB_MAGIC_READY",
+        "___zero_gc_shm_broadcast_publish_u8",
+        "___zero_gc_shm_slab_release",
+        "___EXT(___zero_gc_region_trap) ((ps), 2);",
+        "\"##flatan2\"",
+        "\"##flfma\"",
+        "_arena(zgc_bare_arena_t *"
       ]
     }
   ]

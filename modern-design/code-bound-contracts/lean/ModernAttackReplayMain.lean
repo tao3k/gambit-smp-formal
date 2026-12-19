@@ -138,12 +138,15 @@ def main (args : List String) : IO UInt32 := do
   let registryBin := resolveConcBin cfg.concBinDir "" "test_vm_registry_resize_asan"
   let parkerBin := resolveConcBin cfg.concBinDir cfg.replayBin "test_parker_worksteal_asan"
   let zeroGcBin := resolveConcBin cfg.concBinDir "" "test_zero_gc_abi_arena_shm_asan"
+  let coreGcBin := resolveConcBin cfg.concBinDir "" "test_core_gc_immix_satb_asan"
+  let zeroGcRtBin := resolveConcBin cfg.concBinDir "" "test_zero_gc_runtime_asan"
+  let zeroGcCompSeamBin := resolveConcBin cfg.concBinDir "" "test_zero_gc_compiler_and_seams_asan"
 
   let runAllBackward : Array (IO TargetOutcome) :=
     if filtered then #[] else
     buildSmpCoreProbes policy cfg.exportTracesDir profile concBin syncBin reactorBin registryBin parkerBin
-      ++ buildGcControlFiberProbes policy cfg.exportTracesDir profile
-      ++ buildCrossLayerSeamProbes policy cfg.exportTracesDir profile zeroGcBin
+      ++ buildGcControlFiberProbes policy cfg.exportTracesDir profile coreGcBin zeroGcRtBin zeroGcCompSeamBin
+      ++ buildCrossLayerSeamProbes policy cfg.exportTracesDir profile zeroGcBin zeroGcCompSeamBin
 
   let bResults ← runParallelQueue (min cfg.workers (max 1 runAllBackward.size)) runAllBackward fun _ act => act
 
