@@ -31,6 +31,8 @@ import ZeroGcCrossLayerSeamRefutation
 import ZeroGcShmAttachSoundness
 import GcLeafSkipPlabSweepSoundness
 import ZeroGcShmBroadcastSlabAndReentrantArenaSoundness
+import GcDirtySecHintsAndMaxHeapSoundness
+import ZeroGcStructValuesSroaAndShmTypedSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -86,6 +88,8 @@ open Gambit.ModernDesign.ZeroGcCrossLayerSeamRefutation
 open Gambit.ModernDesign.ZeroGcShmAttachSoundness
 open GambitModernDesign.GcLeafSkipPlabSweep
 open GambitModernDesign.ZeroGcShmBroadcastSlabAndReentrantArena
+open GambitModernDesign.GcDirtySecHintsAndMaxHeap
+open GambitModernDesign.ZeroGcStructValuesShmTyped
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -386,6 +390,40 @@ private def encodeRouteCAct : RouteCAct → Lean.Json
   | .mutShmUnmapWhilePinned => Lean.Json.str "mutShmUnmapWhilePinned"
   | .mutReentrantSharedStaticRace => Lean.Json.str "mutReentrantSharedStaticRace"
 
+private def encodeDirtyHintState (s : DirtyHintMState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("cardDirty", Lean.Json.bool s.cardDirty), ("inHint", Lean.Json.bool s.inHint),
+      ("overflow", Lean.Json.bool s.overflow), ("dupScan", Lean.Json.bool s.dupScan),
+      ("faultKind", Lean.Json.num s.faultKind) ]
+
+private def encodeDirtyHintAct : DirtyHintAct → Lean.Json
+  | .dirtyViaCasSafe => Lean.Json.str "dirtyViaCasSafe"
+  | .snapshotDedupSafe => Lean.Json.str "snapshotDedupSafe"
+  | .contractSafe => Lean.Json.str "contractSafe"
+  | .checkStillSkipSafe => Lean.Json.str "checkStillSkipSafe"
+  | .parallelOverflowDrainSafe => Lean.Json.str "parallelOverflowDrainSafe"
+  | .mutBypassHintOnDirty => Lean.Json.str "mutBypassHintOnDirty"
+  | .mutSkipDedupGuard => Lean.Json.str "mutSkipDedupGuard"
+  | .mutContractNoOverflow => Lean.Json.str "mutContractNoOverflow"
+  | .mutStillSkipNonzero => Lean.Json.str "mutStillSkipNonzero"
+  | .mutOverflowClearWithoutDrain => Lean.Json.str "mutOverflowClearWithoutDrain"
+
+private def encodeR2State (s : R2State) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("structEscaped", Lean.Json.bool s.structEscaped), ("structOob", Lean.Json.bool s.structOob),
+      ("valuesMismatch", Lean.Json.bool s.valuesMismatch), ("shmTypedOob", Lean.Json.bool s.shmTypedOob),
+      ("shmTypedStale", Lean.Json.bool s.shmTypedStale), ("faultKind", Lean.Json.num s.faultKind) ]
+
+private def encodeR2Act : R2Act → Lean.Json
+  | .structSroaSafe => Lean.Json.str "structSroaSafe"
+  | .valuesSroaSafe => Lean.Json.str "valuesSroaSafe"
+  | .shmTypedRwSafe => Lean.Json.str "shmTypedRwSafe"
+  | .mutStructEscapeReturn => Lean.Json.str "mutStructEscapeReturn"
+  | .mutStructOobIndex => Lean.Json.str "mutStructOobIndex"
+  | .mutValuesArityMismatch => Lean.Json.str "mutValuesArityMismatch"
+  | .mutShmTypedOobWrite => Lean.Json.str "mutShmTypedOobWrite"
+  | .mutShmTypedStaleGen => Lean.Json.str "mutShmTypedStaleGen"
+
 /-! ## All 80 Kernel-Verified BackwardSearch Probes -/
 
 def buildSmpCoreProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
@@ -532,6 +570,12 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-plab-overlap-snap" "backward:MUTANT_GC_OPT_PLAB_OVERLAP_SNAP" (mkGcOptSys (some .mutPlabOverlapSweepSnap)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-dead-recycle-with-live" "backward:MUTANT_GC_OPT_DEAD_RECYCLE_WITH_LIVE" (mkGcOptSys (some .mutDeadRecycleWithLive)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-weak-clear-after-sweep" "backward:MUTANT_GC_OPT_WEAK_CLEAR_AFTER_SWEEP" (mkGcOptSys (some .mutWeakClearAfterSweep)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-hardened" "backward:gc-dirty-hint-safe" (mkDirtyHintSys none) dirtyHintBadStates false encodeDirtyHintState encodeDirtyHintAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-bypass" "backward:MUTANT_GC_DIRTY_HINT_BYPASS" (mkDirtyHintSys (some .mutBypassHintOnDirty)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-dup-scan" "backward:MUTANT_GC_DIRTY_HINT_DUP_SCAN" (mkDirtyHintSys (some .mutSkipDedupGuard)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-contract-stale" "backward:MUTANT_GC_DIRTY_HINT_CONTRACT_STALE" (mkDirtyHintSys (some .mutContractNoOverflow)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-still-skip" "backward:MUTANT_GC_DIRTY_HINT_STILL_SKIP" (mkDirtyHintSys (some .mutStillSkipNonzero)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-satb-undrained" "backward:MUTANT_GC_DIRTY_HINT_SATB_UNDRAINED" (mkDirtyHintSys (some .mutOverflowClearWithoutDrain)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
      -- L4 Continuations, Effects & Generators (12 probes)
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-hardened" "backward:effect-safe" (mkEffSys none) effAllBad false encodeEffState encodeEffAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "effect-zombie-cap" "backward:MUTANT_EFFECT_ZOMBIE_CAP" (mkEffSys (some .badInvokeZombieCap)) effBadZombie true encodeEffState encodeEffAct,
@@ -597,6 +641,12 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-slab-drop-aba" "backward:MUTANT_SHM_SLAB_DROP_ABA" (mkRouteCSys (some .mutSlabDropAbaTag)) routeCBadStates true encodeRouteCState encodeRouteCAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-slab-push-before-gen" "backward:MUTANT_SHM_SLAB_PUSH_BEFORE_GEN" (mkRouteCSys (some .mutSlabPushBeforeGenBump)) routeCBadStates true encodeRouteCState encodeRouteCAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-shm-bcast-slab-unmap-pinned" "backward:MUTANT_SHM_BCAST_SLAB_UNMAP_PINNED" (mkRouteCSys (some .mutShmUnmapWhilePinned)) routeCBadStates true encodeRouteCState encodeRouteCAct,
-     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-bare-reentrant-static-race" "backward:MUTANT_BARE_REENTRANT_STATIC_RACE" (mkRouteCSys (some .mutReentrantSharedStaticRace)) routeCBadStates true encodeRouteCState encodeRouteCAct ]
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 7 256 "zero-gc-bare-reentrant-static-race" "backward:MUTANT_BARE_REENTRANT_STATIC_RACE" (mkRouteCSys (some .mutReentrantSharedStaticRace)) routeCBadStates true encodeRouteCState encodeRouteCAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-struct-values-shm-typed-hardened" "backward:zero-gc-r2-safe" (mkR2Sys none) r2BadStates false encodeR2State encodeR2Act,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-struct-escape-return" "backward:MUTANT_ZGC_STRUCT_ESCAPE" (mkR2Sys (some .mutStructEscapeReturn)) r2BadStates true encodeR2State encodeR2Act,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-struct-oob-index" "backward:MUTANT_ZGC_STRUCT_OOB" (mkR2Sys (some .mutStructOobIndex)) r2BadStates true encodeR2State encodeR2Act,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-values-arity-mismatch" "backward:MUTANT_ZGC_VALUES_ARITY" (mkR2Sys (some .mutValuesArityMismatch)) r2BadStates true encodeR2State encodeR2Act,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-shm-typed-oob-write" "backward:MUTANT_ZGC_SHM_TYPED_OOB" (mkR2Sys (some .mutShmTypedOobWrite)) r2BadStates true encodeR2State encodeR2Act,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-shm-typed-stale-gen" "backward:MUTANT_ZGC_SHM_TYPED_STALE_GEN" (mkR2Sys (some .mutShmTypedStaleGen)) r2BadStates true encodeR2State encodeR2Act ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

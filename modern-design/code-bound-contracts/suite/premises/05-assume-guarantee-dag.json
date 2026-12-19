@@ -228,7 +228,9 @@
             "gc-zero-gc-tier2-arena-lowering-and-header-seam9",
             "gc-zero-gc-external-shm-attach-custody-seam10",
             "gc-leaf-skip-multi-plab-inplace-dead-and-parallel-weak",
-            "gc-zero-gc-shm-broadcast-slab-and-reentrant-arena"
+            "gc-zero-gc-shm-broadcast-slab-and-reentrant-arena",
+            "gc-dirty-sec-hints-parallel-overflow-and-tight-max-heap",
+            "gc-zero-gc-struct-values-sroa-and-shm-slab-typed"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

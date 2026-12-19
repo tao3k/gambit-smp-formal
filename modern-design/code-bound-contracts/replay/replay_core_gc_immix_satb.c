@@ -247,6 +247,20 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutWeakClearAfterSweep") == 0) {
       st.violated = 1;
     }
+    /* --- Route 1: Dirty-Section Hints, Parallel SATB Overflow & Tight max_heap --- */
+    else if (strcmp(act, "dirtyViaCasSafe") == 0 ||
+             strcmp(act, "snapshotDedupSafe") == 0 ||
+             strcmp(act, "contractSafe") == 0 ||
+             strcmp(act, "checkStillSkipSafe") == 0 ||
+             strcmp(act, "parallelOverflowDrainSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutBypassHintOnDirty") == 0 ||
+               strcmp(act, "mutSkipDedupGuard") == 0 ||
+               strcmp(act, "mutContractNoOverflow") == 0 ||
+               strcmp(act, "mutStillSkipNonzero") == 0 ||
+               strcmp(act, "mutOverflowClearWithoutDrain") == 0) {
+      st.violated = 1;
+    }
   }
 
   int rc = st.violated ? 1 : 0;

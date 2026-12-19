@@ -211,6 +211,26 @@
       "simSteps": 50,
       "mutantSimSamples": 5000,
       "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-gc-dirty-sec-hints-and-max-heap",
+      "match": "modern-design/asymmetric-gc-handshake/quint/gc_dirty_sec_hints_and_max_heap.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-zero-gc-struct-values-shm-typed",
+      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_struct_values_shm_typed.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
     }
   ]
 }

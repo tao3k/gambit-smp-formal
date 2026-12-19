@@ -4,6 +4,7 @@
 
 CC ?= /usr/bin/clang
 GAMBIT_LIB ?= ../../../../../.data/worktrees/gambit-modern-design/lib
+GAMBIT_INC ?= ../../../../../.data/worktrees/gambit-modern-design/include
 OUT_DIR ?= ../../../../../.cache/tasks/modern-design-c10-conc
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Linux)
@@ -11,7 +12,7 @@ SANITIZE_FLAGS ?= -fsanitize=address,undefined
 else
 SANITIZE_FLAGS ?= -fsanitize=undefined
 endif
-CFLAGS ?= -std=c11 -O1 -g -fno-omit-frame-pointer $(SANITIZE_FLAGS) -Wall -Wextra -Werror -I$(GAMBIT_LIB) -I.
+CFLAGS ?= -std=c11 -O1 -g -fno-omit-frame-pointer $(SANITIZE_FLAGS) -Wall -Wextra -Werror -I$(GAMBIT_LIB) -I$(GAMBIT_INC) -I.
 LDFLAGS ?= $(SANITIZE_FLAGS) -lpthread
 
 BINS := \
@@ -23,7 +24,8 @@ BINS := \
 	$(OUT_DIR)/test_zero_gc_abi_arena_shm_asan \
 	$(OUT_DIR)/test_core_gc_immix_satb_asan \
 	$(OUT_DIR)/test_zero_gc_runtime_asan \
-	$(OUT_DIR)/test_zero_gc_compiler_and_seams_asan
+	$(OUT_DIR)/test_zero_gc_compiler_and_seams_asan \
+	$(OUT_DIR)/test_real_zero_gc_runtime_asan
 
 .PHONY: all clean
 

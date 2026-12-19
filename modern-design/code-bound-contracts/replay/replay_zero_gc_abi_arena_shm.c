@@ -213,6 +213,18 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutReentrantSharedStaticRace") == 0) {
       shm_fault = 1;
     }
+    /* --- Route 2: Struct/Values SROA & Zero-Copy SHM Slab Typed Accessors --- */
+    else if (strcmp(act, "structSroaSafe") == 0 ||
+             strcmp(act, "valuesSroaSafe") == 0 ||
+             strcmp(act, "shmTypedRwSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutStructEscapeReturn") == 0 ||
+               strcmp(act, "mutStructOobIndex") == 0 ||
+               strcmp(act, "mutValuesArityMismatch") == 0 ||
+               strcmp(act, "mutShmTypedOobWrite") == 0 ||
+               strcmp(act, "mutShmTypedStaleGen") == 0) {
+      shm_fault = 1;
+    }
   }
 
   int violated = (boxed_alloc || safepoint_hit || stack_overflow || arena_leak ||

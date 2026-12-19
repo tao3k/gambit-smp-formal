@@ -958,7 +958,7 @@
         "unsigned char minor_scan_dirty;",
         "s->minor_scan_words = s->mature_words;",
         "half_end = half_base + sec->minor_scan_words;",
-        "if (sec->minor_scan_dirty == 0)",
+        "if (sec == 0 || sec->gc_gen != 1 || sec->minor_scan_dirty == 0)",
         "if ((is_evac || s->minor_scan_dirty != 0) &&"
       ]
     },
@@ -995,6 +995,7 @@
         "gsc/_ptree1/define-and-special-forms.scm",
         "gsc/_t-c-1/zero-gc-c99-types.scm",
         "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
         "gsc/_front/module-compilation.scm",
         "gsc/_t-c-1/link-file-gen.scm"
       ],
@@ -1150,6 +1151,7 @@
         "lib/_kernel/zero-gc-shm.scm",
         "gsc/_gvm/zero-gc-unboxed.scm",
         "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
         "gsc/_t-c-1/zero-gc-bare.scm",
         "include/_gambit/zero_gc_bare_arena.h.in"
       ],
@@ -1167,6 +1169,66 @@
         "\"##flatan2\"",
         "\"##flfma\"",
         "_arena(zgc_bare_arena_t *"
+      ]
+    },
+    {
+      "name": "gc-dirty-sec-hints-parallel-overflow-and-tight-max-heap",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_mem/heap-parameters.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_DIRTY_SEC_HINT_CAP 256",
+        "___gc_mark_section_dirty_pstate",
+        "gc_mark_section_dirty_vmstate",
+        "if (s != 0 && s->gc_gen == 1 && s->minor_scan_dirty == 0)",
+        "dirty_sec_scan_[k]",
+        "if (the_msections->nb_sections < prev_nb_sections)",
+        "if (___ps->mem.still_ptr_count_ == 0)",
+        "if (pps->mem.still_weak_count_ == 0)",
+        "drain_budget = 0u;",
+        "if (raw_free >= 0 && heap_msection != 0 && stack_msection != heap_msection)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-struct-values-sroa-and-shm-slab-typed",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".scm",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "(string=? pname \"##structure\")",
+        "\"##unchecked-structure-ref\"",
+        "\"##unchecked-structure-set!\"",
+        "\"##call-with-values\"",
+        "zero-gc-c99-scratch-witness-name",
+        "___ZGC_SCRATCH_",
+        "___zero_gc_shm_slab_write_words",
+        "___zero_gc_shm_slab_read_words",
+        "\"##zero-gc-shm-slab-write-f64!\""
       ]
     }
   ]
