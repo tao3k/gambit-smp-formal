@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -39,6 +40,7 @@ two-pass compile-time `(declare (zero-gc))` verifier (`gsc/_gvm/zero-gc-check.sc
 namespace Gambit.ModernDesign.ZeroGcStaticAllocSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Soundness Proofs -/
 
@@ -55,7 +57,7 @@ inductive GvmInstr where
   | jumpGlobal (allowlisted : Bool) (isBlocking : Bool) (gloAllocBytes : Nat)
   | jumpIndirect (targetAllocBytes : Nat)
   | cProcOpaque (cAllocBytes : Nat)
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Exact worst-case heap bytes allocated by executing a single GVM instruction.
     Allowlisted zero-gc primitives allocate 0 bytes unless an unboxed flonum
@@ -243,7 +245,7 @@ structure ExecutionGuarantee where
   staticVerified   : Bool
   enclaveDecoupled : Bool
   bgGcPauseMs      : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Worst-case STW GC stall experienced by the hot core. -/
 def worstCaseGcStallMs (g : ExecutionGuarantee) : Nat :=
@@ -273,7 +275,7 @@ structure StaticProbeState where
   kind           : Fin 5
   heapAllocated  : Bool
   enclaveBlocked : Bool
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive StaticProbeAction where
   | selectClean
@@ -290,7 +292,7 @@ inductive StaticProbeAction where
   | mutStaticAllowEscapingFlonum
   | mutStaticAllowUnverifiedCallee
   | mutStaticAllowBlockingFdIo
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def staticProbeInit : StaticProbeState :=
   { phase := ⟨0, by decide⟩, kind := ⟨0, by decide⟩,
@@ -451,19 +453,19 @@ def staticAllBadStates : List StaticProbeState :=
   badStaticUnverifiedCalleeTargets ++ badStaticBlockingFdIoTargets
 
 def staticHardenedResult : BackwardRefuteResult StaticProbeState StaticProbeAction :=
-  backwardSearch (mkStaticCheckSys none) staticAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkStaticCheckSys none) staticAllBadStates 6 128 256
 
 def staticSkipColdResult : BackwardRefuteResult StaticProbeState StaticProbeAction :=
-  backwardSearch (mkStaticCheckSys (some .mutStaticSkipColdBranch)) badStaticColdBranchTargets 6 64 256
+  fastBackwardSearchBounded (mkStaticCheckSys (some .mutStaticSkipColdBranch)) badStaticColdBranchTargets 6 64 256
 
 def staticEscapingFloResult : BackwardRefuteResult StaticProbeState StaticProbeAction :=
-  backwardSearch (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets 6 64 256
+  fastBackwardSearchBounded (mkStaticCheckSys (some .mutStaticAllowEscapingFlonum)) badStaticEscapingFloTargets 6 64 256
 
 def staticUnverifiedCalleeResult : BackwardRefuteResult StaticProbeState StaticProbeAction :=
-  backwardSearch (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets 6 64 256
+  fastBackwardSearchBounded (mkStaticCheckSys (some .mutStaticAllowUnverifiedCallee)) badStaticUnverifiedCalleeTargets 6 64 256
 
 def staticBlockingFdIoResult : BackwardRefuteResult StaticProbeState StaticProbeAction :=
-  backwardSearch (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets 6 64 256
+  fastBackwardSearchBounded (mkStaticCheckSys (some .mutStaticAllowBlockingFdIo)) badStaticBlockingFdIoTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem positive_static_zero_gc_exhausted :

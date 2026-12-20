@@ -1,4 +1,5 @@
 import LeanPoo.Verification.BackwardSearch
+import FastBackwardSearch
 
 /-!
   Sync Barrier & Atomic GCHT Rehash
@@ -10,6 +11,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.SyncBarrierBackwardRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 structure C5State where
   cvGen              : Nat   -- 0..2
@@ -20,7 +22,7 @@ structure C5State where
   gchtReaderActive   : Bool
   lostBarrierWakeBug : Bool
   gchtTornClearBug   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive C5Act where
   | workerSetWaiterAndPark
@@ -31,7 +33,7 @@ inductive C5Act where
   | gchtAtomicClearAfterRehash
   | badSkipWaiterBit
   | badPlainGchtClear
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def c5Init : C5State :=
   { cvGen := 0, waiterBit := false, workerParked := false, wakeAllSent := false,
@@ -160,14 +162,14 @@ def badC5GchtTornClear : C5State :=
 def allC5BadStates : List C5State := [badC5LostBarrierWake, badC5GchtTornClear]
 
 def c5HardenedResult : BackwardRefuteResult C5State C5Act :=
-  backwardSearch (mkC5System none) allC5BadStates 8 256
+  fastBackwardSearchBounded (mkC5System none) allC5BadStates 8 64 256
 
 theorem c5_hardened_no_bad_state :
     (match c5HardenedResult with | .exhausted _ => true | _ => false) = true := by
   decide
 
 def c5SkipWaiterBitResult : BackwardRefuteResult C5State C5Act :=
-  backwardSearch (mkC5System (some .badSkipWaiterBit)) [badC5LostBarrierWake] 8 256
+  fastBackwardSearchBounded (mkC5System (some .badSkipWaiterBit)) [badC5LostBarrierWake] 8 64 256
 
 theorem c5_skip_waiter_bit_refuted :
     (match c5SkipWaiterBitResult with
@@ -176,7 +178,7 @@ theorem c5_skip_waiter_bit_refuted :
   decide
 
 def c5PlainGchtClearResult : BackwardRefuteResult C5State C5Act :=
-  backwardSearch (mkC5System (some .badPlainGchtClear)) [badC5GchtTornClear] 8 256
+  fastBackwardSearchBounded (mkC5System (some .badPlainGchtClear)) [badC5GchtTornClear] 8 64 256
 
 theorem c5_plain_gcht_clear_refuted :
     (match c5PlainGchtClearResult with

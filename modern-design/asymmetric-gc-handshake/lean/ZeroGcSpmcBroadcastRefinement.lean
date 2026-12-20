@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -24,6 +25,7 @@ Unbounded inductive proof + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proof (Arbitrary `cap >= 1` & Unbounded Sequence Numbers) -/
 
@@ -326,7 +328,7 @@ structure BroadcastState where
   stillPinned  : Bool    -- Backing leaf ___STILL u8vector refcount-pinned
   gcRunning    : Bool    -- Concurrent GC round active
   fault        : Bool    -- Safety fault latch (torn read / lost wake / UAF)
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive BroadcastAct where
   | prodBegin0
@@ -342,7 +344,7 @@ inductive BroadcastAct where
   | badProducerSkipOddMark
   | badWakeOneInsteadOfAll
   | badUnpinnedBroadcastGcUaf
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def broadcastInit : BroadcastState :=
   { published := ⟨0, by decide⟩
@@ -511,19 +513,19 @@ def broadcastAllBadStates : List BroadcastState :=
   badBroadcastWakeOneTargets ++ badBroadcastUnpinnedUafTargets
 
 def broadcastHardenedResult : BackwardRefuteResult BroadcastState BroadcastAct :=
-  backwardSearch (mkBroadcastSys none) broadcastAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkBroadcastSys none) broadcastAllBadStates 6 128 256
 
 def broadcastSkipV2Result : BackwardRefuteResult BroadcastState BroadcastAct :=
-  backwardSearch (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets 6 64 256
+  fastBackwardSearchBounded (mkBroadcastSys (some .badSeqlockSkipV2Check)) badBroadcastSkipV2Targets 6 64 256
 
 def broadcastSkipOddResult : BackwardRefuteResult BroadcastState BroadcastAct :=
-  backwardSearch (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets 6 64 256
+  fastBackwardSearchBounded (mkBroadcastSys (some .badProducerSkipOddMark)) badBroadcastSkipOddTargets 6 64 256
 
 def broadcastWakeOneResult : BackwardRefuteResult BroadcastState BroadcastAct :=
-  backwardSearch (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets 6 64 256
+  fastBackwardSearchBounded (mkBroadcastSys (some .badWakeOneInsteadOfAll)) badBroadcastWakeOneTargets 6 64 256
 
 def broadcastUnpinnedUafResult : BackwardRefuteResult BroadcastState BroadcastAct :=
-  backwardSearch (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets 6 64 256
+  fastBackwardSearchBounded (mkBroadcastSys (some .badUnpinnedBroadcastGcUaf)) badBroadcastUnpinnedUafTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem broadcast_hardened_no_bug :

@@ -252,7 +252,12 @@
             "gc-unified-single-sentinel-wb-fast-base",
             "gc-two-cycle-evac-tracked-inbound-remset",
             "gc-warm-pool-lazy-os-page-decommit",
-            "zero-gc-direct-ipc-inline-structs-and-multi-module-bare"
+            "zero-gc-direct-ipc-inline-structs-and-multi-module-bare",
+            "gc-lockfree-aba-free-segmented-mark-pool",
+            "gc-parallel-imsync2-refcnt-still-seeding-and-clean-skip",
+            "gc-watermark-lazy-card-reset-and-pure-minor-copy",
+            "zero-gc-safe-bounds-sroa-box-and-switch-lowering",
+            "zero-gc-nested-structs-direct-ipc-bytes-and-bare-reentrant"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

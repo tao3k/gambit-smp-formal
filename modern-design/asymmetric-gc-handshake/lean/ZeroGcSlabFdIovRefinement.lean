@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -27,6 +28,7 @@ Unbounded inductive proofs + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcSlabFdIovRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -91,7 +93,7 @@ structure AliasCustodyState where
   slotFree   : Bool
   peerHolds  : Bool
   ioPins     : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def AliasSafe (s : AliasCustodyState) : Prop :=
   s.slotRefcnt = (if s.peerHolds then 1 else 0) + s.ioPins ∧
@@ -127,7 +129,7 @@ structure FdIovProbeState where
   inEnclave   : Bool
   aliasMode   : Bool
   fault       : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive FdIovProbeAction where
   | pin0Start
@@ -142,7 +144,7 @@ inductive FdIovProbeAction where
   | mutFdIovDedupAliasUnpin
   | mutFdIovSkipStillPin
   | mutFdIovAllowBlockingInEnclave
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def fdIovProbeInit : FdIovProbeState :=
   { phase := ⟨0, by decide⟩,
@@ -314,19 +316,19 @@ def fdIovAllBadStates : List FdIovProbeState :=
   badFdIovAllowBlockingInEnclaveTargets
 
 def fdIovHardenedResult : BackwardRefuteResult FdIovProbeState FdIovProbeAction :=
-  backwardSearch (mkFdIovSys none) fdIovAllBadStates 8 128 256
+  fastBackwardSearchBounded (mkFdIovSys none) fdIovAllBadStates 8 128 256
 
 def fdIovSkipRollbackResult : BackwardRefuteResult FdIovProbeState FdIovProbeAction :=
-  backwardSearch (mkFdIovSys (some .mutFdIovSkipRollback)) badFdIovSkipRollbackTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIovSys (some .mutFdIovSkipRollback)) badFdIovSkipRollbackTargets 6 64 256
 
 def fdIovDedupAliasResult : BackwardRefuteResult FdIovProbeState FdIovProbeAction :=
-  backwardSearch (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets 8 64 256
+  fastBackwardSearchBounded (mkFdIovSys (some .mutFdIovDedupAliasUnpin)) badFdIovDedupAliasTargets 8 64 256
 
 def fdIovSkipStillPinResult : BackwardRefuteResult FdIovProbeState FdIovProbeAction :=
-  backwardSearch (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIovSys (some .mutFdIovSkipStillPin)) badFdIovSkipStillPinTargets 6 64 256
 
 def fdIovEnclaveBlockResult : BackwardRefuteResult FdIovProbeState FdIovProbeAction :=
-  backwardSearch (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIovSys (some .mutFdIovAllowBlockingInEnclave)) badFdIovAllowBlockingInEnclaveTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem positive_fd_iov_exhausted :

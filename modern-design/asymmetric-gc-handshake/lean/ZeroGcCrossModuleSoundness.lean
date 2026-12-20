@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -31,6 +32,7 @@ verified via C linker ABI witness symbols (`___ZGC_VERIFIED_<c-id>`):
 namespace Gambit.ModernDesign.ZeroGcCrossModuleSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -40,7 +42,7 @@ structure ModuleProc where
   stageBOk     : Bool
   heapBytes    : Nat
   callees      : List Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Soundness invariant of a single compiler pass: passing Stage A + Stage B guarantees
     0 local heap allocations. -/
@@ -133,7 +135,7 @@ structure CrossModProbeState where
   callerNeedsWit : Bool
   /-- 0=none, 1=skipLink, 2=earlyWit, 3=forgedExt, 4=transitiveBad -/
   faultKind      : Fin 5
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive CrossModProbeAction where
   | compileCalleeClean
@@ -147,7 +149,7 @@ inductive CrossModProbeAction where
   | mutCrossEmitWitnessBeforeStageB
   | mutCrossForgedExternAccepted
   | mutCrossTransitiveUnverifiedCallee
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def crossModInit : CrossModProbeState :=
   { phase := ⟨0, by decide⟩,
@@ -303,19 +305,19 @@ def crossAllBadStates : List CrossModProbeState :=
     mkCrossFault ⟨3, by decide⟩, mkCrossFault ⟨4, by decide⟩ ]
 
 def crossHardenedResult : BackwardRefuteResult CrossModProbeState CrossModProbeAction :=
-  backwardSearch (mkCrossModSys none) crossAllBadStates 6 256 512
+  fastBackwardSearchBounded (mkCrossModSys none) crossAllBadStates 6 256 512
 
 def crossSkipLinkResult : BackwardRefuteResult CrossModProbeState CrossModProbeAction :=
-  backwardSearch (mkCrossModSys (some .mutCrossSkipLinkerWitness)) badCrossSkipLinkTargets 6 128 256
+  fastBackwardSearchBounded (mkCrossModSys (some .mutCrossSkipLinkerWitness)) badCrossSkipLinkTargets 6 128 256
 
 def crossEarlyWitResult : BackwardRefuteResult CrossModProbeState CrossModProbeAction :=
-  backwardSearch (mkCrossModSys (some .mutCrossEmitWitnessBeforeStageB)) badCrossEarlyWitTargets 6 128 256
+  fastBackwardSearchBounded (mkCrossModSys (some .mutCrossEmitWitnessBeforeStageB)) badCrossEarlyWitTargets 6 128 256
 
 def crossForgedExtResult : BackwardRefuteResult CrossModProbeState CrossModProbeAction :=
-  backwardSearch (mkCrossModSys (some .mutCrossForgedExternAccepted)) badCrossForgedExtTargets 6 128 256
+  fastBackwardSearchBounded (mkCrossModSys (some .mutCrossForgedExternAccepted)) badCrossForgedExtTargets 6 128 256
 
 def crossTransitiveResult : BackwardRefuteResult CrossModProbeState CrossModProbeAction :=
-  backwardSearch (mkCrossModSys (some .mutCrossTransitiveUnverifiedCallee)) badCrossTransitiveTargets 6 128 256
+  fastBackwardSearchBounded (mkCrossModSys (some .mutCrossTransitiveUnverifiedCallee)) badCrossTransitiveTargets 6 128 256
 
 set_option maxRecDepth 2048 in
 theorem positive_cross_module_zero_gc_exhausted :

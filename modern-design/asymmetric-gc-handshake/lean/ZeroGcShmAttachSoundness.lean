@@ -1,4 +1,5 @@
 import LeanPoo.Verification.AdversarialSearch
+import FastBackwardSearch
 
 /-!
   External Shared-Memory Region Attach Custody (`ZeroGcShmAttachSoundness`).
@@ -19,6 +20,7 @@ import LeanPoo.Verification.AdversarialSearch
 namespace Gambit.ModernDesign.ZeroGcShmAttachSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 structure ShmLayout where
   baseAddr    : Nat
@@ -27,7 +29,7 @@ structure ShmLayout where
   slotCount   : Nat
   slotStride  : Nat
   abiVersion  : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def isPow2 (n : Nat) : Bool :=
   n > 0 && (n &&& (n - 1)) == 0
@@ -95,7 +97,7 @@ structure ShmCustody where
   detached   : Bool
   activePins : Nat
   unmapped   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def custodyTryPin (c : ShmCustody) : Option ShmCustody :=
   if !c.detached && !c.unmapped then
@@ -144,7 +146,7 @@ structure ShmProtoState where
   activePins     : Fin 3
   unmapped       : Bool
   fault          : Fin 5 -- 0=ok, 1=initRace, 2=uafUnmap, 3=postDetachPin, 4=abiOob
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive ShmProtoAction where
   | creatorInitFields
@@ -158,7 +160,7 @@ inductive ShmProtoAction where
   | mutUnmapIgnorePins
   | mutPinIgnoreDetached
   | mutAttachSkipBounds
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def shmProtoInit : ShmProtoState :=
   { headerInitDone := false, magicPublished := false, peerAttached := false,
@@ -270,27 +272,27 @@ def shmAttachBadStates : List ShmProtoState :=
 
 set_option maxRecDepth 2048 in
 theorem positive_shm_attach_exhausted :
-    (match backwardSearch (mkShmAttachSys none) shmAttachBadStates 7 128 256 with
+    (match fastBackwardSearchBounded (mkShmAttachSys none) shmAttachBadStates 7 128 256 with
      | .exhausted _ => true | _ => false) = true := by decide
 
 set_option maxRecDepth 2048 in
 theorem mutant_shm_skip_magic_acq_refuted :
-    (match backwardSearch (mkShmAttachSys (some .mutAttachSkipMagicAcq)) shmAttachBadStates 7 128 256 with
+    (match fastBackwardSearchBounded (mkShmAttachSys (some .mutAttachSkipMagicAcq)) shmAttachBadStates 7 128 256 with
      | .refuted _ => true | _ => false) = true := by decide
 
 set_option maxRecDepth 2048 in
 theorem mutant_shm_unmap_ignore_pins_refuted :
-    (match backwardSearch (mkShmAttachSys (some .mutUnmapIgnorePins)) shmAttachBadStates 7 128 256 with
+    (match fastBackwardSearchBounded (mkShmAttachSys (some .mutUnmapIgnorePins)) shmAttachBadStates 7 128 256 with
      | .refuted _ => true | _ => false) = true := by decide
 
 set_option maxRecDepth 2048 in
 theorem mutant_shm_pin_ignore_detached_refuted :
-    (match backwardSearch (mkShmAttachSys (some .mutPinIgnoreDetached)) shmAttachBadStates 7 128 256 with
+    (match fastBackwardSearchBounded (mkShmAttachSys (some .mutPinIgnoreDetached)) shmAttachBadStates 7 128 256 with
      | .refuted _ => true | _ => false) = true := by decide
 
 set_option maxRecDepth 2048 in
 theorem mutant_shm_skip_bounds_refuted :
-    (match backwardSearch (mkShmAttachSys (some .mutAttachSkipBounds)) shmAttachBadStates 7 128 256 with
+    (match fastBackwardSearchBounded (mkShmAttachSys (some .mutAttachSkipBounds)) shmAttachBadStates 7 128 256 with
      | .refuted _ => true | _ => false) = true := by decide
 
 def encodeShmProtoState (s : ShmProtoState) : Lean.Json :=

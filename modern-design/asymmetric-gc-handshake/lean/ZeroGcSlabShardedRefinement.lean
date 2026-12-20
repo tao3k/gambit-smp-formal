@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -30,6 +31,7 @@ Unbounded inductive proof + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcSlabShardedRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proof (Arbitrary `cap >= 1`, `numShards >= 1`) -/
 
@@ -355,7 +357,7 @@ structure ShardedProbeState where
   delta1Shift : Fin 3
   shard1Tag : Fin 3
   fault : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive ShardedProbeAction where
   | homePop
@@ -366,7 +368,7 @@ inductive ShardedProbeAction where
   | mutShardedClampLocalDeltaZero
   | mutShardedDuplicateShardPush
   | mutShardedPushBeforeGenBump
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def shardedProbeInit : ShardedProbeState :=
   { slotLoc := ⟨0, by decide⟩
@@ -526,19 +528,19 @@ def shardedAllBadStates : List ShardedProbeState :=
   badShardedDupPushTargets ++ badShardedPushBeforeGenTargets
 
 def shardedHardenedResult : BackwardRefuteResult ShardedProbeState ShardedProbeAction :=
-  backwardSearch (mkShardedSlabSys none) shardedAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkShardedSlabSys none) shardedAllBadStates 6 128 256
 
 def shardedDropAbaResult : BackwardRefuteResult ShardedProbeState ShardedProbeAction :=
-  backwardSearch (mkShardedSlabSys (some .mutShardedDropAbaTag)) badShardedDropAbaTargets 6 64 256
+  fastBackwardSearchBounded (mkShardedSlabSys (some .mutShardedDropAbaTag)) badShardedDropAbaTargets 6 64 256
 
 def shardedClampDeltaResult : BackwardRefuteResult ShardedProbeState ShardedProbeAction :=
-  backwardSearch (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets 6 64 256
+  fastBackwardSearchBounded (mkShardedSlabSys (some .mutShardedClampLocalDeltaZero)) badShardedClampDeltaTargets 6 64 256
 
 def shardedDupPushResult : BackwardRefuteResult ShardedProbeState ShardedProbeAction :=
-  backwardSearch (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets 6 64 256
+  fastBackwardSearchBounded (mkShardedSlabSys (some .mutShardedDuplicateShardPush)) badShardedDupPushTargets 6 64 256
 
 def shardedPushBeforeGenResult : BackwardRefuteResult ShardedProbeState ShardedProbeAction :=
-  backwardSearch (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets 6 64 256
+  fastBackwardSearchBounded (mkShardedSlabSys (some .mutShardedPushBeforeGenBump)) badShardedPushBeforeGenTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem positive_sharded_slab_exhausted :

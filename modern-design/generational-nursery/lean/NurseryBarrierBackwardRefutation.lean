@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -19,6 +20,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.NurseryBarrierBackwardRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 structure NurseryState where
   youngLive         : Bool
@@ -30,7 +32,7 @@ structure NurseryState where
   danglingMaturePtr : Bool
   danglingFfiPtr    : Bool
   crossCoreLeak     : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def nurseryInit : NurseryState :=
   { youngLive := false, matureEdge := false, remsetLogged := false,
@@ -47,7 +49,7 @@ inductive NurseryAct where
   | badStoreSkipBarrier
   | badMinorGcIgnoreFfiPin
   | badShareWithoutPromote
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def nurseryActTag : NurseryAct → String
   | .allocYoung             => "allocYoung"
@@ -204,16 +206,16 @@ def nurseryAllBadStates : List NurseryState :=
   nurseryBadDanglingMature ++ nurseryBadDanglingFfi ++ nurseryBadCrossCoreLeak
 
 def nurseryHardenedResult : BackwardRefuteResult NurseryState NurseryAct :=
-  backwardSearch (mkNurserySys none) nurseryAllBadStates 6 64 256
+  fastBackwardSearchBounded (mkNurserySys none) nurseryAllBadStates 6 64 256
 
 def nurserySkipBarrierResult : BackwardRefuteResult NurseryState NurseryAct :=
-  backwardSearch (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature 6 64 256
+  fastBackwardSearchBounded (mkNurserySys (some .badStoreSkipBarrier)) nurseryBadDanglingMature 6 64 256
 
 def nurseryIgnoreFfiPinResult : BackwardRefuteResult NurseryState NurseryAct :=
-  backwardSearch (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi 6 64 256
+  fastBackwardSearchBounded (mkNurserySys (some .badMinorGcIgnoreFfiPin)) nurseryBadDanglingFfi 6 64 256
 
 def nurseryUnpromotedShareResult : BackwardRefuteResult NurseryState NurseryAct :=
-  backwardSearch (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak 6 64 256
+  fastBackwardSearchBounded (mkNurserySys (some .badShareWithoutPromote)) nurseryBadCrossCoreLeak 6 64 256
 
 theorem nursery_hardened_no_bad_state :
     (match nurseryHardenedResult with | .exhausted _ => true | _ => false) = true := by

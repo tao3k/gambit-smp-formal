@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -19,6 +20,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ImmixEvacBackwardRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 structure ImmixState where
   pinnedRootScanDone : Bool
@@ -28,7 +30,7 @@ structure ImmixState where
   pinnedMoved        : Bool
   doubleForwarded    : Bool
   liveSlabUnmapped   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def immixInit : ImmixState :=
   { pinnedRootScanDone := false, objPinned := false, objForwarded := false,
@@ -45,7 +47,7 @@ inductive ImmixAct where
   | badEvacPinnedObj
   | badDoubleForward
   | badMunmapLiveSlab
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def immixActTag : ImmixAct → String
   | .pinObjectSafe        => "pinObjectSafe"
@@ -184,16 +186,16 @@ def immixAllBad : List ImmixState :=
   immixBadPinned ++ immixBadDoubleFwd ++ immixBadMunmap
 
 def immixHardenedResult : BackwardRefuteResult ImmixState ImmixAct :=
-  backwardSearch (mkImmixSys none) immixAllBad 6 64 256
+  fastBackwardSearchBounded (mkImmixSys none) immixAllBad 6 64 256
 
 def immixEvacPinnedResult : BackwardRefuteResult ImmixState ImmixAct :=
-  backwardSearch (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned 6 64 256
+  fastBackwardSearchBounded (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned 6 64 256
 
 def immixDoubleFwdResult : BackwardRefuteResult ImmixState ImmixAct :=
-  backwardSearch (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd 6 64 256
+  fastBackwardSearchBounded (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd 6 64 256
 
 def immixMunmapLiveResult : BackwardRefuteResult ImmixState ImmixAct :=
-  backwardSearch (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap 6 64 256
+  fastBackwardSearchBounded (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap 6 64 256
 
 theorem immix_hardened_no_bad_state :
     (match immixHardenedResult with | .exhausted _ => true | _ => false) = true := by

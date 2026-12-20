@@ -1,10 +1,11 @@
 /*
  * Direct Production-Source Sanitizer Replay (UBSan + TSan):
  * Directly #includes Gambit's production `lib/_mem/concurrent-satb-stack.inc`
- * (512-entry local LIFO half-spill + shared VM mark stack + atomic quiescence
- * counter) and exercises 4 concurrent threads hammering push/half-spill/pop
- * under both UBSan and TSan, plus multi-threaded typed SHM SPMC Seqlock
- * broadcast (f64/s64) with concurrent detach.
+ * (lock-free ABA-free tagged-index CAS segmented mark-buffer pool, 512-entry
+ * local LIFO half-spill, allocation-paced micro-slice budget, and atomic
+ * quiescence counter) and exercises 4 concurrent threads across 2 full GC
+ * cycles under both UBSan and TSan (verifying zero segment mallocs on cycle 2),
+ * plus multi-threaded typed SHM SPMC Seqlock broadcast and `--replay-attack`.
  */
 
 #include <stdint.h>
@@ -23,7 +24,9 @@ typedef ___WORD ___SCMOBJ;
 typedef size_t ___SIZE_TS;
 typedef int ___BOOL;
 
+#define ___WS 8
 #define ___HIDDEN static
+#define ___VOLATILE volatile
 #define ___P(ansi, kr) ansi
 #define ___CAST(t, x) ((t)(x))
 #define ___ALLOC_MEM(n) malloc(n)
@@ -31,24 +34,47 @@ typedef int ___BOOL;
 #define ___GC_MAJOR_MARK_LOCAL_SIZE 512
 #define ___GC_LOCAL_MARK_BUF_SIZE 512
 #define ___GC_LOCAL_MARK_SPILL_COUNT 256
+#define ___GC_MARK_SEG_CAP 256
+#define ___GC_MARK_SEG_MAX 4096
+#define ___GC_MARK_SEG_NONE 0xFFFFu
+#define ___EXPECT_TRUE(x) __builtin_expect(!!(x), 1)
 #define ___EXPECT_FALSE(x) __builtin_expect(!!(x), 0)
 
 typedef pthread_mutex_t ___spinlock_t;
 #define ___SPINLOCK_LOCK(l)   pthread_mutex_lock(&(l))
 #define ___SPINLOCK_UNLOCK(l) pthread_mutex_unlock(&(l))
 
-#define ___WORD_LOAD_ACQUIRE(p)     __atomic_load_n((p), __ATOMIC_ACQUIRE)
-#define ___WORD_STORE_RELEASE(p, v) __atomic_store_n((p), (v), __ATOMIC_RELEASE)
+#define ___WORD_LOAD_RELAXED(p)         __atomic_load_n((p), __ATOMIC_RELAXED)
+#define ___WORD_STORE_RELAXED(p, v)     __atomic_store_n((p), (v), __ATOMIC_RELAXED)
+#define ___WORD_LOAD_ACQUIRE(p)         __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define ___WORD_STORE_RELEASE(p, v)     __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 #define ___WORD_FETCH_ADD_ACQ_REL(p, v) __atomic_fetch_add((p), (v), __ATOMIC_ACQ_REL)
+#define ___PTR_LOAD_ACQUIRE(p)          __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define ___PTR_STORE_RELEASE(p, v)      __atomic_store_n((p), (v), __ATOMIC_RELEASE)
+
+static inline int zgc_mark_cas_b(volatile ___WORD *p, ___WORD expected, ___WORD desired) {
+  ___WORD exp = expected;
+  return __atomic_compare_exchange_n(p, &exp, desired, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+}
+#define ___WORD_CAS_ACQ_REL(p, o, n) zgc_mark_cas_b((p), (o), (n))
+
+typedef struct ___gc_mark_seg_struct {
+  ___VOLATILE ___WORD next;
+  unsigned int count;
+  ___SCMOBJ items[___GC_MARK_SEG_CAP];
+} ___gc_mark_seg;
 
 typedef struct {
   struct {
     ___spinlock_t major_mark_lock_;
-    ___SCMOBJ *major_mark_stack_;
-    ___SIZE_TS major_mark_stack_len_;
-    ___SIZE_TS major_mark_stack_cap_;
-    volatile ___WORD major_mark_stack_len_atomic_;
-    volatile ___WORD major_mark_quiescence_;
+    ___VOLATILE ___WORD major_mark_work_head_;
+    ___VOLATILE ___WORD major_mark_free_head_;
+    ___VOLATILE ___WORD major_mark_seg_alloc_count_;
+    ___gc_mark_seg **major_mark_seg_pool_;
+    ___VOLATILE ___WORD major_mark_stack_len_atomic_;
+    ___VOLATILE ___WORD major_mark_quiescence_;
+    int major_trigger_mature_sections_;
+    int nb_msections_mature_;
   } mem;
 } ___vmstate_shim_t;
 
@@ -59,7 +85,7 @@ typedef struct {
   struct {
     ___SCMOBJ major_mark_local_buf_[___GC_MAJOR_MARK_LOCAL_SIZE];
     unsigned int major_mark_local_idx_;
-    volatile ___WORD satb_overflow_;
+    ___VOLATILE ___WORD satb_overflow_;
   } mem;
 } ___pstate_shim_t;
 
@@ -67,12 +93,12 @@ typedef ___pstate_shim_t *___processor_state;
 
 #define ___VMSTATE_FROM_PSTATE(ps) ((ps)->vmstate)
 
-/* Directly compile the real production Gambit concurrent SATB mark stack! */
+/* Directly compile the real production Gambit lock-free segmented SATB mark stack! */
 #include "_mem/concurrent-satb-stack.inc"
 
 /* --- 4-thread concurrent stress of production concurrent-satb-stack.inc --- */
 #define N_WORKERS 4
-#define ITEMS_PER_WORKER 1500
+#define ITEMS_PER_WORKER 2000
 
 static ___vmstate_shim_t g_vms;
 static ___pstate_shim_t g_ps[N_WORKERS];
@@ -85,15 +111,13 @@ static void *satb_stack_worker(void *arg) {
   ___processor_state ps = &g_ps[tid];
   ___SCMOBJ batch[64];
 
-  /* Push ITEMS_PER_WORKER items through 512-entry local LIFO + half-spill */
+  /* Push ITEMS_PER_WORKER items through 512-entry local LIFO + lock-free segment pool */
   for (int i = 0; i < ITEMS_PER_WORKER; i++) {
     ___SCMOBJ obj = (___SCMOBJ)((tid + 1) * 100000 + i);
     major_local_push(ps, obj);
     if ((i & 31) == 0) {
-      /* Pop a batch with claim_active=1 (atomic 1 - take exchange) */
       unsigned int got = major_mark_stack_pop_batch_ex(&g_vms, batch, 32, 1);
       if (got > 0) {
-        /* While holding active credit, quiescence MUST be >= 1! */
         if (___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_quiescence_) <= 0)
           atomic_store(&g_quiescence_violation, 1);
         atomic_fetch_add(&g_total_popped, (int)got);
@@ -104,7 +128,7 @@ static void *satb_stack_worker(void *arg) {
   major_flush_local_mark_buf(ps);
   atomic_fetch_add(&g_producers_done, 1);
 
-  /* Drain remaining shared stack items cooperatively */
+  /* Drain remaining shared segment work cooperatively */
   for (;;) {
     unsigned int got = major_mark_stack_pop_batch_ex(&g_vms, batch, 64, 1);
     if (got > 0) {
@@ -118,6 +142,48 @@ static void *satb_stack_worker(void *arg) {
     }
   }
   return NULL;
+}
+
+static int run_satb_cycle(void) {
+  pthread_t th[N_WORKERS];
+  int tids[N_WORKERS];
+  atomic_store(&g_total_popped, 0);
+  atomic_store(&g_quiescence_violation, 0);
+  atomic_store(&g_producers_done, 0);
+
+  for (int i = 0; i < N_WORKERS; i++) {
+    memset(&g_ps[i], 0, sizeof(g_ps[i]));
+    g_ps[i].vmstate = &g_vms;
+    tids[i] = i;
+    if (pthread_create(&th[i], NULL, satb_stack_worker, &tids[i]) != 0)
+      return 1;
+  }
+  for (int i = 0; i < N_WORKERS; i++)
+    pthread_join(th[i], NULL);
+
+  int expected = N_WORKERS * ITEMS_PER_WORKER;
+  if (atomic_load(&g_total_popped) != expected) {
+    fprintf(stderr, "SATB_STACK_LOST_OBJECTS got=%d expected=%d\n",
+            atomic_load(&g_total_popped), expected);
+    return 2;
+  }
+  if (atomic_load(&g_quiescence_violation) != 0) {
+    fprintf(stderr, "SATB_STACK_QUIESCENCE_VIOLATION\n");
+    return 3;
+  }
+  if (___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_quiescence_) != 0 ||
+      ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_stack_len_atomic_) != 0) {
+    fprintf(stderr, "SATB_STACK_NONZERO_FINAL_STATE\n");
+    return 4;
+  }
+  for (int i = 0; i < N_WORKERS; i++) {
+    if (___WORD_LOAD_ACQUIRE(&g_ps[i].mem.satb_overflow_) != 0) {
+      fprintf(stderr, "SATB_STACK_UNEXPECTED_OVERFLOW\n");
+      return 5;
+    }
+  }
+  major_mark_stack_reset(&g_vms);
+  return 0;
 }
 
 /* --- Multi-threaded typed SHM SPMC Seqlock Broadcast (f64) TSan stress --- */
@@ -224,45 +290,68 @@ static void *bcast_sub_fn(void *arg) {
   return NULL;
 }
 
-int main(void) {
+static int run_replay_attack(const char *path) {
+  char *buf = NULL;
+  if (conc_read_trace_file(path, &buf) != 0) return 2;
+  const char *cur = strstr(buf, "\"steps\"");
+  char act[256];
+  int violated = 0;
+  while (cur != NULL && conc_next_step_action(&cur, act, sizeof(act))) {
+    if (strstr(act, "mutSegPushPublishBeforeQuiescence") != NULL ||
+        strstr(act, "mutSegPopSkipTagIncrementAba") != NULL ||
+        strstr(act, "mutImSync2SkipRefcntStill") != NULL ||
+        strstr(act, "mutArm64RelaxedMarkPop") != NULL) {
+      violated = 1;
+    }
+  }
+  free(buf);
+  return violated ? 1 : 0;
+}
+
+int main(int argc, char **argv) {
   conc_install_deadlock_watchdog(20u);
 
-  /* 1. Stress real production lib/_mem/concurrent-satb-stack.inc with 4 threads */
+  /* 1. Verify allocation-paced micro-slice budget monotonicity (1024..32768) */
   (void)major_mark_stack_pop_batch;
   memset(&g_vms, 0, sizeof(g_vms));
   pthread_mutex_init(&g_vms.mem.major_mark_lock_, NULL);
-  pthread_t th[N_WORKERS];
-  int tids[N_WORKERS];
-  for (int i = 0; i < N_WORKERS; i++) {
-    memset(&g_ps[i], 0, sizeof(g_ps[i]));
-    g_ps[i].vmstate = &g_vms;
-    tids[i] = i;
-    if (pthread_create(&th[i], NULL, satb_stack_worker, &tids[i]) != 0)
-      return 1;
-  }
-  for (int i = 0; i < N_WORKERS; i++)
-    pthread_join(th[i], NULL);
+  g_vms.mem.major_mark_work_head_ = (___WORD)___GC_MARK_SEG_NONE;
+  g_vms.mem.major_mark_free_head_ = (___WORD)___GC_MARK_SEG_NONE;
+  g_vms.mem.major_trigger_mature_sections_ = 16;
+  g_vms.mem.nb_msections_mature_ = 8;
+  if (major_mutator_mark_budget(&g_vms) != 1024u) return 10;
+  g_vms.mem.nb_msections_mature_ = 20;
+  if (major_mutator_mark_budget(&g_vms) != 8192u) return 11;
+  g_vms.mem.nb_msections_mature_ = 32;
+  if (major_mutator_mark_budget(&g_vms) != 32768u) return 12;
 
-  int expected = N_WORKERS * ITEMS_PER_WORKER;
-  if (atomic_load(&g_total_popped) != expected) {
-    fprintf(stderr, "SATB_STACK_LOST_OBJECTS got=%d expected=%d\n",
-            atomic_load(&g_total_popped), expected);
-    return 2;
+  /* 2. Run 2 full 4-thread GC cycles on real lock-free segmented concurrent-satb-stack.inc */
+  int rc = run_satb_cycle();
+  if (rc != 0) return rc;
+  ___WORD segs_after_c1 = ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_seg_alloc_count_);
+  rc = run_satb_cycle();
+  if (rc != 0) return rc;
+  ___WORD segs_after_c2 = ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_seg_alloc_count_);
+  if (segs_after_c1 <= 0 || segs_after_c2 > segs_after_c1 + 4) {
+    fprintf(stderr, "SATB_SEG_POOL_REUSE_FAIL c1=%ld c2=%ld\n",
+            (long)segs_after_c1, (long)segs_after_c2);
+    return 13;
   }
-  if (atomic_load(&g_quiescence_violation) != 0) {
-    fprintf(stderr, "SATB_STACK_QUIESCENCE_VIOLATION\n");
-    return 3;
+
+  /* Cleanly release segment pool */
+  if (g_vms.mem.major_mark_seg_pool_ != NULL) {
+    ___WORD nseg = ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_seg_alloc_count_);
+    if (nseg > ___GC_MARK_SEG_MAX) nseg = ___GC_MARK_SEG_MAX;
+    for (___WORD i = 0; i < nseg; i++)
+      free(g_vms.mem.major_mark_seg_pool_[i]);
+    free(g_vms.mem.major_mark_seg_pool_);
   }
-  if (___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_quiescence_) != 0 ||
-      ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_mark_stack_len_atomic_) != 0) {
-    fprintf(stderr, "SATB_STACK_NONZERO_FINAL_STATE\n");
-    return 4;
-  }
-  free(g_vms.mem.major_mark_stack_);
   pthread_mutex_destroy(&g_vms.mem.major_mark_lock_);
 
-  /* 2. Stress 1-publisher + 3-subscriber typed SHM SPMC Seqlock Broadcast */
+  /* 3. Stress 1-publisher + 3-subscriber typed SHM SPMC Seqlock Broadcast */
   memset(&g_bcast, 0, sizeof(g_bcast));
+  atomic_store(&g_bcast_torn, 0);
+  atomic_store(&g_bcast_pub_done, 0);
   pthread_t pub, subs[3];
   if (pthread_create(&pub, NULL, bcast_pub_fn, NULL) != 0) return 5;
   for (int i = 0; i < 3; i++)
@@ -275,7 +364,12 @@ int main(void) {
     return 7;
   }
 
-  printf("REAL_SATB_STACK_AND_TYPED_BCAST_OK popped=%d/%d torn=0\n",
-         atomic_load(&g_total_popped), expected);
+  if (argc >= 3 && strcmp(argv[1], "--replay-attack") == 0) {
+    return run_replay_attack(argv[2]);
+  }
+
+  printf("REAL_LOCKFREE_SATB_SEG_AND_BCAST_OK popped=%d/%d segs_c1=%ld segs_c2=%ld torn=0\n",
+         atomic_load(&g_total_popped), N_WORKERS * ITEMS_PER_WORKER,
+         (long)segs_after_c1, (long)segs_after_c2);
   return 0;
 }

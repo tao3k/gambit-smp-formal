@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -28,6 +29,7 @@ Unbounded inductive proof + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcSlabFdIoRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -52,7 +54,7 @@ structure UnboundedFdIoState where
   ioBlocking  : Bool
   ioHandleGen : Nat
   peerHolds   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Safety invariant for off-heap slab FD I/O pin custody and enclave isolation. -/
 def CustodySafe (s : UnboundedFdIoState) : Prop :=
@@ -173,7 +175,7 @@ structure FdIoProbeState where
   inEnclave   : Bool
   peerHolds   : Bool
   fault       : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive FdIoProbeAction where
   | startBlockingNormal
@@ -187,7 +189,7 @@ inductive FdIoProbeAction where
   | mutFdIoSkipStillPin
   | mutFdIoUnpinStillBeforeRelease
   | mutFdIoAllowBlockingInEnclave
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def fdIoProbeInit : FdIoProbeState :=
   { phase := ⟨0, by decide⟩,
@@ -347,19 +349,19 @@ def fdIoAllBadStates : List FdIoProbeState :=
   badFdIoUnpinStillBeforeReleaseTargets ++ badFdIoAllowBlockingInEnclaveTargets
 
 def fdIoHardenedResult : BackwardRefuteResult FdIoProbeState FdIoProbeAction :=
-  backwardSearch (mkFdIoSys none) fdIoAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkFdIoSys none) fdIoAllBadStates 6 128 256
 
 def fdIoSkipSlotRetainResult : BackwardRefuteResult FdIoProbeState FdIoProbeAction :=
-  backwardSearch (mkFdIoSys (some .mutFdIoSkipSlotRetain)) badFdIoSkipSlotRetainTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIoSys (some .mutFdIoSkipSlotRetain)) badFdIoSkipSlotRetainTargets 6 64 256
 
 def fdIoSkipStillPinResult : BackwardRefuteResult FdIoProbeState FdIoProbeAction :=
-  backwardSearch (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIoSys (some .mutFdIoSkipStillPin)) badFdIoSkipStillPinTargets 6 64 256
 
 def fdIoUnpinStillResult : BackwardRefuteResult FdIoProbeState FdIoProbeAction :=
-  backwardSearch (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIoSys (some .mutFdIoUnpinStillBeforeRelease)) badFdIoUnpinStillBeforeReleaseTargets 6 64 256
 
 def fdIoEnclaveBlockResult : BackwardRefuteResult FdIoProbeState FdIoProbeAction :=
-  backwardSearch (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets 6 64 256
+  fastBackwardSearchBounded (mkFdIoSys (some .mutFdIoAllowBlockingInEnclave)) badFdIoAllowBlockingInEnclaveTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem positive_fd_io_exhausted :

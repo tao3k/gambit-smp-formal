@@ -39,6 +39,7 @@ import GcSweepMarkBitPreclearAndShmRingSpanSoundness
 import GcHoleHintsO1FinalizeAndTypedShmBcastSoundness
 import GcEvacHintsYoungWatermarkAndMvSubsliceSoundness
 import GcSentinelWbEvacRemsetAndDirectIpcSoundness
+import UnifiedGcHeapRefinement
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -102,6 +103,7 @@ open GambitModernDesign.GcSweepPreclearAndShmRingSpan
 open GambitModernDesign.GcHoleHintsO1FinalizeAndTypedShmBcast
 open GambitModernDesign.GcEvacHintsYoungWatermarkAndMvSubslice
 open GambitModernDesign.GcSentinelWbEvacRemsetAndDirectIpc
+open GambitModernDesign.UnifiedGcHeapRefinement
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -687,8 +689,21 @@ private def encodeSentinelEvacIpcState (s : SentinelEvacIpcState) : Lean.Json :=
 private def encodeSentinelEvacIpcAct (a : SentinelEvacIpcAction) : Lean.Json :=
   Lean.Json.str (reprStr a)
 
+private def encodeUnifiedProbeState (s : UnifiedProbeState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("markActive", Lean.toJson s.markActive)
+    , ("cardDirty", Lean.toJson s.cardDirty)
+    , ("enclaveActive", Lean.toJson s.enclaveActive)
+    , ("fault", Lean.toJson s.fault) ]
+
+private def encodeUnifiedProbeAct (a : UnifiedProbeAction) : Lean.Json :=
+  Lean.Json.str (reprStr a)
+
+private def unifiedBadFor (f : Nat) : List UnifiedProbeState :=
+  unifiedBadStates.filter (fun s => s.fault == f)
+
 def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
-    (zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin : String := "") :
+    (zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin realSatbBcastBin : String := "") :
     Array (IO TargetOutcome) :=
   #[ runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
      runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
@@ -765,6 +780,15 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-evac-skip-dirty-clear-inbound" "backward:MUTANT_EVAC_SKIP_DIRTY_CLEAR_INBOUND" sentinelEvacIpcMut3Sys (sentinelBadStatesForFault 3) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
      runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-warm-decommit-after-push" "backward:MUTANT_WARM_DECOMMIT_AFTER_PUSH" sentinelEvacIpcMut4Sys (sentinelBadStatesForFault 4) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
      runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "zero-gc-ipc-bcast-skip-release-fence" "backward:MUTANT_IPC_BCAST_SKIP_RELEASE_FENCE" sentinelEvacIpcMut5Sys (sentinelBadStatesForFault 5) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
-     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "zero-gc-struct-ref-allow-return" "backward:MUTANT_STRUCT_REF_ALLOW_RETURN" sentinelEvacIpcMut6Sys (sentinelBadStatesForFault 6) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct ]
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "zero-gc-struct-ref-allow-return" "backward:MUTANT_STRUCT_REF_ALLOW_RETURN" sentinelEvacIpcMut6Sys (sentinelBadStatesForFault 6) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-gc-heap-hardened" "backward:unified-gc-heap-safe" (mkUnifiedProbeSys 0) unifiedBadStates false encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-seg-push-before-quiescence" "backward:MUTANT_SEG_PUSH_BEFORE_QUIESCENCE" (mkUnifiedProbeSys 1) (unifiedBadFor 1) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-seg-pop-skip-tag-aba" "backward:MUTANT_SEG_POP_SKIP_TAG_ABA" (mkUnifiedProbeSys 2) (unifiedBadFor 2) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-lazy-card-reset-ignore-dirty" "backward:MUTANT_LAZY_CARD_RESET_IGNORE_DIRTY" (mkUnifiedProbeSys 3) (unifiedBadFor 3) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-bounds-elide-mutated-counter" "backward:MUTANT_BOUNDS_ELIDE_MUTATED_COUNTER" (mkUnifiedProbeSys 4) (unifiedBadFor 4) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-reentrant-emit-static-scratch" "backward:MUTANT_REENTRANT_EMIT_STATIC_SCRATCH" (mkUnifiedProbeSys 5) (unifiedBadFor 5) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-struct-ipc-skip-release-seq" "backward:MUTANT_STRUCT_IPC_SKIP_RELEASE_SEQ" (mkUnifiedProbeSys 6) (unifiedBadFor 6) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-imsync2-skip-refcnt-still" "backward:MUTANT_IMSYNC2_SKIP_REFCNT_STILL" (mkUnifiedProbeSys 7) (unifiedBadFor 7) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-arm64-relaxed-mark-pop" "backward:MUTANT_ARM64_RELAXED_MARK_POP" (mkUnifiedProbeSys 8) (unifiedBadFor 8) true encodeUnifiedProbeState encodeUnifiedProbeAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

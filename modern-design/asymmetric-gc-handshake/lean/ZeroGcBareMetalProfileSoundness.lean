@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -28,6 +29,7 @@ and RTOS targets such as Zephyr / FreeRTOS / PX4 NuttX on ARM Cortex-M4F / M7):
 namespace Gambit.ModernDesign.ZeroGcBareMetalProfileSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -101,7 +103,7 @@ structure BareProbeState where
   usesF64       : Bool
   /-- 0=none, 1=heapSym, 2=recCycle, 3=arenaOverflow, 4=softDoubleM4F -/
   faultKind     : Fin 5
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive BareProbeAction where
   | checkFrontendM4FF32
@@ -112,7 +114,7 @@ inductive BareProbeAction where
   | mutBareAllowUnboundedRecursion
   | mutBareStaticArenaOverflow
   | mutBareSoftDoubleOnM4F
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def bareProbeInit : BareProbeState :=
   { phase := ⟨0, by decide⟩,
@@ -235,19 +237,19 @@ def badBareArenaTargets : List BareProbeState := [ mkBareFault ⟨3, by decide�
 def badBareSoftF64Targets : List BareProbeState := [ mkBareFault ⟨4, by decide⟩ ]
 
 def bareHardenedResult : BackwardRefuteResult BareProbeState BareProbeAction :=
-  backwardSearch (mkBareMetalSys none) bareAllBadStates 6 256 512
+  fastBackwardSearchBounded (mkBareMetalSys none) bareAllBadStates 6 256 512
 
 def bareHeapMutResult : BackwardRefuteResult BareProbeState BareProbeAction :=
-  backwardSearch (mkBareMetalSys (some .mutBareEmitHeapSymbol)) badBareHeapTargets 6 128 256
+  fastBackwardSearchBounded (mkBareMetalSys (some .mutBareEmitHeapSymbol)) badBareHeapTargets 6 128 256
 
 def bareRecMutResult : BackwardRefuteResult BareProbeState BareProbeAction :=
-  backwardSearch (mkBareMetalSys (some .mutBareAllowUnboundedRecursion)) badBareRecTargets 6 128 256
+  fastBackwardSearchBounded (mkBareMetalSys (some .mutBareAllowUnboundedRecursion)) badBareRecTargets 6 128 256
 
 def bareArenaMutResult : BackwardRefuteResult BareProbeState BareProbeAction :=
-  backwardSearch (mkBareMetalSys (some .mutBareStaticArenaOverflow)) badBareArenaTargets 6 128 256
+  fastBackwardSearchBounded (mkBareMetalSys (some .mutBareStaticArenaOverflow)) badBareArenaTargets 6 128 256
 
 def bareSoftF64MutResult : BackwardRefuteResult BareProbeState BareProbeAction :=
-  backwardSearch (mkBareMetalSys (some .mutBareSoftDoubleOnM4F)) badBareSoftF64Targets 6 128 256
+  fastBackwardSearchBounded (mkBareMetalSys (some .mutBareSoftDoubleOnM4F)) badBareSoftF64Targets 6 128 256
 
 set_option maxRecDepth 2048 in
 theorem positive_bare_metal_profile_exhausted :

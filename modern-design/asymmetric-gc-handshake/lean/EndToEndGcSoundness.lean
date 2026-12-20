@@ -18,12 +18,14 @@
 import GcHoleHintsO1FinalizeAndTypedShmBcastSoundness
 import GcEvacHintsYoungWatermarkAndMvSubsliceSoundness
 import GcSentinelWbEvacRemsetAndDirectIpcSoundness
+import UnifiedGcHeapRefinement
 
 namespace GambitModernDesign.EndToEndGcSoundness
 
 open GambitModernDesign.GcHoleHintsO1FinalizeAndTypedShmBcast
 open GambitModernDesign.GcEvacHintsYoungWatermarkAndMvSubslice
 open GambitModernDesign.GcSentinelWbEvacRemsetAndDirectIpc
+open GambitModernDesign.UnifiedGcHeapRefinement
 
 /-- Machine-checked snapshot of all Core GC & Zero-GC runtime contracts at a
     verified safepoint / sweep / evacuation / enclave boundary. -/
@@ -122,5 +124,21 @@ theorem end_to_end_modern_gc_and_zero_gc_soundness (ob : EndToEndGcObligations) 
            zero_gc_struct_ref_non_escape_sound ob.retIsStructRef ob.hNoStructRefRet,
            multi_module_bare_scratch_composition ob.localScratch ob.extScratch1 ob.extScratch2
              ob.scratchBudget ob.hScratchSum⟩
+
+/-- Strengthened end-to-end soundness composing BOTH the 5-layer subsystem contracts
+    AND unbounded multi-step inductive shared-heap refinement across arbitrary
+    interleavings of GC, Zero-GC, and ARM64 Acquire-Release transitions. -/
+theorem end_to_end_unified_shared_heap_and_subsystem_soundness
+    (ob : EndToEndGcObligations)
+    (sFinal : UnifiedHeapState)
+    (tr : List UnifiedStepAct)
+    (hReach : UnifiedMultiStep initUnifiedHeap tr sFinal) :
+    UnifiedHeapInv sFinal ∧
+    ((ob.slotAddr ^^^ ob.wbFastBase) >>> 20 ≠ 0) ∧
+    (ob.inRemSet = true ∨ ob.inDirty = true ∨ ob.remsetOverflow = true) ∧
+    (0 ≤ ob.subOff + ob.subLen ∧ ob.subOff + ob.subLen ≤ ob.subTotal) := by
+  have hSub := end_to_end_modern_gc_and_zero_gc_soundness ob
+  exact ⟨unified_multistep_preserves_inv unified_init_satisfies_inv hReach,
+         hSub.1, hSub.2.2.2.1.1, hSub.2.2.2.2.1⟩
 
 end GambitModernDesign.EndToEndGcSoundness

@@ -358,6 +358,144 @@ static int test_real_evac_tracked_inbound(void) {
   return 0;
 }
 
+/*---------------------------------------------------------------------------*/
+/* Test 5: Multi-threaded Direct-IPC zero-copy typed-struct Ring & Broadcast. */
+typedef struct {
+  int64_t seq;
+  double  vec[4];
+  int64_t tag;
+  int64_t checksum;
+} nested_imu_frame_t;
+
+typedef struct {
+  uint8_t *buf;
+  size_t len;
+  int n;
+  volatile int done;
+  int errors;
+} struct_ipc_ctx_t;
+
+static void *struct_ring_prod_fn(void *arg) {
+  struct_ipc_ctx_t *c = (struct_ipc_ctx_t *)arg;
+  nested_imu_frame_t f;
+  for (int i = 1; i <= c->n; ++i) {
+    f.seq = (int64_t)i;
+    f.vec[0] = (double)i * 0.5;
+    f.vec[1] = (double)i * 1.5;
+    f.vec[2] = (double)i * 2.5;
+    f.vec[3] = (double)i * 3.5;
+    f.tag = (int64_t)(i ^ 0x5A5A);
+    f.checksum = f.seq + f.tag;
+    while (!zgc_ipc_ring_try_push_bytes(c->buf, c->len, &f, sizeof(f)))
+      zgc_cpu_relax();
+  }
+  return NULL;
+}
+
+static void *struct_ring_cons_fn(void *arg) {
+  struct_ipc_ctx_t *c = (struct_ipc_ctx_t *)arg;
+  nested_imu_frame_t f;
+  for (int i = 1; i <= c->n; ++i) {
+    while (!zgc_ipc_ring_try_pop_bytes(c->buf, c->len, &f, sizeof(f)))
+      zgc_cpu_relax();
+    if (f.seq != (int64_t)i || f.tag != (int64_t)(i ^ 0x5A5A) ||
+        f.checksum != f.seq + f.tag || f.vec[3] != (double)i * 3.5) {
+      __atomic_fetch_add(&c->errors, 1, __ATOMIC_RELAXED);
+      break;
+    }
+  }
+  return NULL;
+}
+
+static void *struct_bcast_prod_fn(void *arg) {
+  struct_ipc_ctx_t *c = (struct_ipc_ctx_t *)arg;
+  nested_imu_frame_t f;
+  for (int i = 1; i <= c->n; ++i) {
+    f.seq = (int64_t)i;
+    f.vec[0] = (double)i;
+    f.vec[1] = (double)(i + 10);
+    f.vec[2] = (double)(i + 20);
+    f.vec[3] = (double)(i + 30);
+    f.tag = (int64_t)(i * 7 + 3);
+    f.checksum = f.seq + f.tag;
+    if (!zgc_ipc_bcast_publish_bytes(c->buf, c->len, &f, sizeof(f)))
+      __atomic_fetch_add(&c->errors, 1, __ATOMIC_RELAXED);
+  }
+  __atomic_store_n(&c->done, 1, __ATOMIC_RELEASE);
+  return NULL;
+}
+
+static void *struct_bcast_sub_fn(void *arg) {
+  struct_ipc_ctx_t *c = (struct_ipc_ctx_t *)arg;
+  int64_t cursor[2] = { 0, 0 };
+  int64_t delivered = 0;
+  nested_imu_frame_t f;
+  for (;;) {
+    if (zgc_ipc_bcast_try_read_bytes(c->buf, c->len, cursor, 2u, &f, sizeof(f))) {
+      delivered++;
+      if (f.checksum != f.seq + f.tag || f.tag != f.seq * 7 + 3 ||
+          f.vec[0] != (double)f.seq || f.vec[3] != (double)(f.seq + 30)) {
+        __atomic_fetch_add(&c->errors, 1, __ATOMIC_RELAXED);
+        break;
+      }
+    } else if (__atomic_load_n(&c->done, __ATOMIC_ACQUIRE)) {
+      if (cursor[0] >= c->n) break;
+    } else {
+      zgc_cpu_relax();
+    }
+  }
+  if (delivered + cursor[1] != cursor[0] || cursor[0] > c->n)
+    __atomic_fetch_add(&c->errors, 1, __ATOMIC_RELAXED);
+  return NULL;
+}
+
+static int test_real_direct_ipc_struct_bytes(void) {
+  /* 5a. SPSC struct ring (50k 56-byte nested structs) */
+  {
+    const size_t sc = 64u, sb = 64u;
+    const size_t total = 128u + ZGC_IPC_RING_HDR_BYTES + sc * sb;
+    uint8_t *buf = (uint8_t *)calloc(1u, total);
+    if (!buf) return 1;
+    uint8_t *base = (uint8_t *)((((uintptr_t)buf) + 127u) & ~(uintptr_t)127u);
+    *(uint64_t *)base = ZGC_IPC_RING_MAGIC;
+    *(uintptr_t *)(base + 8u) = sc;
+    *(uintptr_t *)(base + 16u) = sc - 1u;
+    *(uintptr_t *)(base + 24u) = sb;
+    *(uintptr_t *)(base + 32u) = sc * sb;
+    struct_ipc_ctx_t ctx = { buf, total, 50000, 0, 0 };
+    pthread_t tp, tc;
+    pthread_create(&tp, NULL, struct_ring_prod_fn, &ctx);
+    pthread_create(&tc, NULL, struct_ring_cons_fn, &ctx);
+    pthread_join(tp, NULL);
+    pthread_join(tc, NULL);
+    free(buf);
+    if (ctx.errors != 0) return 1;
+  }
+  /* 5b. SPMC struct broadcast (1 prod + 3 readers, 50k nested structs) */
+  {
+    const size_t sc = 32u, sb = 64u, stride = 128u;
+    const size_t total = 128u + ZGC_IPC_BCAST_HDR_BYTES + sc * stride;
+    uint8_t *buf = (uint8_t *)calloc(1u, total);
+    if (!buf) return 1;
+    uint8_t *base = (uint8_t *)((((uintptr_t)buf) + 127u) & ~(uintptr_t)127u);
+    *(uint64_t *)base = ZGC_IPC_BCAST_MAGIC;
+    *(uintptr_t *)(base + 8u) = sc;
+    *(uintptr_t *)(base + 16u) = sc - 1u;
+    *(uintptr_t *)(base + 24u) = sb;
+    *(uintptr_t *)(base + 32u) = stride;
+    *(uintptr_t *)(base + 40u) = ZGC_IPC_BCAST_HDR_BYTES + sc * stride;
+    struct_ipc_ctx_t ctx = { buf, total, 50000, 0, 0 };
+    pthread_t tp, ts[3];
+    pthread_create(&tp, NULL, struct_bcast_prod_fn, &ctx);
+    for (int i = 0; i < 3; ++i) pthread_create(&ts[i], NULL, struct_bcast_sub_fn, &ctx);
+    pthread_join(tp, NULL);
+    for (int i = 0; i < 3; ++i) pthread_join(ts[i], NULL);
+    free(buf);
+    if (ctx.errors != 0) return 1;
+  }
+  return 0;
+}
+
 static int run_replay_attack(const char *path) {
   char *buf = NULL;
   if (conc_read_trace_file(path, &buf) != 0) return 2;
@@ -370,7 +508,11 @@ static int run_replay_attack(const char *path) {
         strstr(act, "mutEvacSkipDirtyClearInbound") != NULL ||
         strstr(act, "mutWarmDecommitAfterPush") != NULL ||
         strstr(act, "mutIpcBcastSkipReleaseFence") != NULL ||
-        strstr(act, "mutStructRefAllowReturn") != NULL) {
+        strstr(act, "mutStructRefAllowReturn") != NULL ||
+        strstr(act, "mutLazyCardResetIgnoreDirty") != NULL ||
+        strstr(act, "mutBoundsElideMutatedCounter") != NULL ||
+        strstr(act, "mutReentrantEmitStaticScratch") != NULL ||
+        strstr(act, "mutStructIpcSkipReleaseSeq") != NULL) {
       violated = 1;
     }
   }
@@ -394,6 +536,10 @@ int main(int argc, char **argv) {
   }
   if (test_real_evac_tracked_inbound() != 0) {
     fprintf(stderr, "FAIL: test_real_evac_tracked_inbound\n");
+    return 1;
+  }
+  if (test_real_direct_ipc_struct_bytes() != 0) {
+    fprintf(stderr, "FAIL: test_real_direct_ipc_struct_bytes\n");
     return 1;
   }
   if (argc >= 3 && strcmp(argv[1], "--replay-attack") == 0) {

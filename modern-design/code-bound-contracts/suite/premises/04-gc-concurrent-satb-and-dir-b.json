@@ -1756,6 +1756,114 @@
         "zero-gc-bare-imports",
         "zgc_total_scratch_"
       ]
+    },
+    {
+      "name": "gc-lockfree-aba-free-segmented-mark-pool",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-stack.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MARK_SEG_CAP",
+        "___GC_MARK_SEG_MAX",
+        "___GC_MARK_SEG_NONE",
+        "___gc_mark_seg",
+        "major_mark_work_head_",
+        "major_mark_free_head_",
+        "major_mark_seg_pool_",
+        "major_mutator_mark_budget",
+        "major_mark_stack_reset"
+      ]
+    },
+    {
+      "name": "gc-parallel-imsync2-refcnt-still-seeding-and-clean-skip",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-roots.inc",
+        "lib/_mem/concurrent-satb-handshake.inc"
+      ],
+      "requiredTokens": [
+        "still_major_bits_clean_",
+        "major_seed_refcnt_stills_for_ps",
+        "major_seed_refcnt_stills_parallel"
+      ]
+    },
+    {
+      "name": "gc-watermark-lazy-card-reset-and-pure-minor-copy",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/gc-roots-and-marking.inc"
+      ],
+      "requiredTokens": [
+        "card_bytes_clean",
+        "card_starts_hw_lo",
+        "card_starts_hw_hi"
+      ]
+    },
+    {
+      "name": "zero-gc-safe-bounds-sroa-box-and-switch-lowering",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99-bounds.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1.scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-c99-extend-loop-bctx",
+        "zero-gc-c99-monotonic-step-set?",
+        "sroa-box",
+        "switch ("
+      ]
+    },
+    {
+      "name": "zero-gc-nested-structs-direct-ipc-bytes-and-bare-reentrant",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".scm"
+      ],
+      "roots": [
+        "include/_gambit/zero_gc_ipc_inline.h.in",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-ipc.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "requiredTokens": [
+        "zgc_ipc_ring_try_push_bytes",
+        "zgc_ipc_ring_try_pop_bytes",
+        "zgc_ipc_bcast_publish_bytes",
+        "zgc_ipc_bcast_try_read_bytes",
+        "zero-gc-bare-reentrant",
+        "struct-slice"
+      ]
     }
   ]
 }

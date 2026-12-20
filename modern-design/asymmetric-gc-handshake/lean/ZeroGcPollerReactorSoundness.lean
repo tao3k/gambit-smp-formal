@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -29,6 +30,7 @@ Unbounded inductive proofs + kernel-decided `BackwardSearch` model for
 namespace Gambit.ModernDesign.ZeroGcPollerReactorSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -90,7 +92,7 @@ structure ReactorWaitProfile where
   enclaveActive : Bool
   busySpin      : Bool
   gcStalls      : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Enclave `poller-wait!` achieves zero GC stalls AND zero busy-spin CPU burn,
     strictly dominating both normal GC-coupled `blocking_ffi` poll and busy-spin loops. -/
@@ -122,7 +124,7 @@ structure PollerProbeState where
   outerMode   : Bool
   /-- Fault category: 0=none, 1=closeWhileInflight, 2=doubleClose, 3=gcUaf, 4=unpinnedPoll -/
   faultKind   : Fin 5
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive PollerProbeAction where
   | enterEnclavePin
@@ -136,7 +138,7 @@ inductive PollerProbeAction where
   | mutPollerDoubleClose
   | mutPollerSkipStillPinOuter
   | mutPollerAllowUnpinnedPoll
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def pollerProbeInit : PollerProbeState :=
   { phase := ⟨0, by decide⟩,
@@ -293,19 +295,19 @@ def pollerAllBadStates : List PollerProbeState :=
   badPollerSkipStillPinTargets ++ badPollerUnpinnedPollTargets
 
 def pollerHardenedResult : BackwardRefuteResult PollerProbeState PollerProbeAction :=
-  backwardSearch (mkPollerSys none) pollerAllBadStates 6 256 512
+  fastBackwardSearchBounded (mkPollerSys none) pollerAllBadStates 6 256 512
 
 def pollerCloseInflightResult : BackwardRefuteResult PollerProbeState PollerProbeAction :=
-  backwardSearch (mkPollerSys (some .mutPollerCloseWhileInflight)) badPollerCloseWhileInflightTargets 6 128 256
+  fastBackwardSearchBounded (mkPollerSys (some .mutPollerCloseWhileInflight)) badPollerCloseWhileInflightTargets 6 128 256
 
 def pollerDoubleCloseResult : BackwardRefuteResult PollerProbeState PollerProbeAction :=
-  backwardSearch (mkPollerSys (some .mutPollerDoubleClose)) badPollerDoubleCloseTargets 6 128 256
+  fastBackwardSearchBounded (mkPollerSys (some .mutPollerDoubleClose)) badPollerDoubleCloseTargets 6 128 256
 
 def pollerSkipStillPinResult : BackwardRefuteResult PollerProbeState PollerProbeAction :=
-  backwardSearch (mkPollerSys (some .mutPollerSkipStillPinOuter)) badPollerSkipStillPinTargets 6 128 256
+  fastBackwardSearchBounded (mkPollerSys (some .mutPollerSkipStillPinOuter)) badPollerSkipStillPinTargets 6 128 256
 
 def pollerUnpinnedPollResult : BackwardRefuteResult PollerProbeState PollerProbeAction :=
-  backwardSearch (mkPollerSys (some .mutPollerAllowUnpinnedPoll)) badPollerUnpinnedPollTargets 6 128 256
+  fastBackwardSearchBounded (mkPollerSys (some .mutPollerAllowUnpinnedPoll)) badPollerUnpinnedPollTargets 6 128 256
 
 set_option maxRecDepth 2048 in
 theorem positive_poller_reactor_exhausted :

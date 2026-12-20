@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -29,6 +30,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 inductive DlgPhase where
   | idle
@@ -36,7 +38,7 @@ inductive DlgPhase where
   | marking
   | rmDone
   | sweeping
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def dlgPhaseTag : DlgPhase → String
   | .idle     => "idle"
@@ -58,7 +60,7 @@ structure DlgState where
   xMarked          : Bool
   xSwept           : Bool
   lostLiveObjBug   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def dlgInit : DlgState :=
   { coordPhase := .idle
@@ -89,7 +91,7 @@ inductive DlgAct where
   | badReturnUnscannedColdFrame
   | badProxyStaleParkExit
   | badSweepBeforeRmFlush
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def dlgActTag : DlgAct → String
   | .p1EnterPark                 => "p1EnterPark"
@@ -479,19 +481,19 @@ def dlgAllBadStates : List DlgState :=
   dlgBadSingleHandshake ++ dlgBadReturnWatermark ++ dlgBadProxyStalePark ++ dlgBadSweepBeforeRm
 
 def dlgHardenedResult : BackwardRefuteResult DlgState DlgAct :=
-  backwardSearch (mkDlgSys none) dlgAllBadStates 9 128 256
+  fastBackwardSearchBounded (mkDlgSys none) dlgAllBadStates 9 128 256
 
 def dlgSingleHandshakeResult : BackwardRefuteResult DlgState DlgAct :=
-  backwardSearch (mkDlgSys (some .badSingleHandshakeIm)) dlgBadSingleHandshake 9 64 256
+  fastBackwardSearchBounded (mkDlgSys (some .badSingleHandshakeIm)) dlgBadSingleHandshake 9 64 256
 
 def dlgReturnWatermarkResult : BackwardRefuteResult DlgState DlgAct :=
-  backwardSearch (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark 9 64 256
+  fastBackwardSearchBounded (mkDlgSys (some .badReturnUnscannedColdFrame)) dlgBadReturnWatermark 9 64 256
 
 def dlgProxyStaleParkResult : BackwardRefuteResult DlgState DlgAct :=
-  backwardSearch (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark 10 64 256
+  fastBackwardSearchBounded (mkDlgSys (some .badProxyStaleParkExit)) dlgBadProxyStalePark 10 64 256
 
 def dlgSweepBeforeRmResult : BackwardRefuteResult DlgState DlgAct :=
-  backwardSearch (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm 8 64 256
+  fastBackwardSearchBounded (mkDlgSys (some .badSweepBeforeRmFlush)) dlgBadSweepBeforeRm 8 64 256
 
 set_option maxRecDepth 2048 in
 theorem dlg_hardened_no_lost_object :

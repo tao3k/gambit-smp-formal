@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -24,17 +25,18 @@ Unbounded inductive proofs + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcUnboxedAbiSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
 inductive ScalarTy where
   | f32 | f64 | s32 | u32 | s64 | u64
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 structure UnboxedSig where
   params : List ScalarTy
   ret    : ScalarTy
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 structure UnboxedProc where
   name         : Nat
@@ -133,7 +135,7 @@ structure UnboxedAbiState where
   mangledWitOk  : Bool
   /-- 0=none, 1=abiDrift, 2=loopF64Box, 3=safepointExposed, 4=signedUb -/
   faultKind     : Fin 5
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive UnboxedAbiAction where
   | compileCalleeF64
@@ -148,7 +150,7 @@ inductive UnboxedAbiAction where
   | mutAbiFlushF64BoxAtLoopEdge
   | mutAbiAllowSafepointWithUnboxedReg
   | mutAbiSignedOverflowUb
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def unboxedAbiInit : UnboxedAbiState :=
   { phase := ⟨0, by decide⟩,
@@ -292,19 +294,19 @@ def badAbiSafepointTargets : List UnboxedAbiState := [ mkAbiFault ⟨3, by decid
 def badAbiSignedUbTargets : List UnboxedAbiState := [ mkAbiFault ⟨4, by decide⟩ ]
 
 def abiHardenedResult : BackwardRefuteResult UnboxedAbiState UnboxedAbiAction :=
-  backwardSearch (mkUnboxedAbiSys none) abiAllBadStates 6 256 512
+  fastBackwardSearchBounded (mkUnboxedAbiSys none) abiAllBadStates 6 256 512
 
 def abiDriftMutResult : BackwardRefuteResult UnboxedAbiState UnboxedAbiAction :=
-  backwardSearch (mkUnboxedAbiSys (some .mutAbiDropSigMangle)) badAbiDriftTargets 6 128 256
+  fastBackwardSearchBounded (mkUnboxedAbiSys (some .mutAbiDropSigMangle)) badAbiDriftTargets 6 128 256
 
 def abiLoopBoxMutResult : BackwardRefuteResult UnboxedAbiState UnboxedAbiAction :=
-  backwardSearch (mkUnboxedAbiSys (some .mutAbiFlushF64BoxAtLoopEdge)) badAbiLoopBoxTargets 6 128 256
+  fastBackwardSearchBounded (mkUnboxedAbiSys (some .mutAbiFlushF64BoxAtLoopEdge)) badAbiLoopBoxTargets 6 128 256
 
 def abiSafepointMutResult : BackwardRefuteResult UnboxedAbiState UnboxedAbiAction :=
-  backwardSearch (mkUnboxedAbiSys (some .mutAbiAllowSafepointWithUnboxedReg)) badAbiSafepointTargets 6 128 256
+  fastBackwardSearchBounded (mkUnboxedAbiSys (some .mutAbiAllowSafepointWithUnboxedReg)) badAbiSafepointTargets 6 128 256
 
 def abiSignedUbMutResult : BackwardRefuteResult UnboxedAbiState UnboxedAbiAction :=
-  backwardSearch (mkUnboxedAbiSys (some .mutAbiSignedOverflowUb)) badAbiSignedUbTargets 6 128 256
+  fastBackwardSearchBounded (mkUnboxedAbiSys (some .mutAbiSignedOverflowUb)) badAbiSignedUbTargets 6 128 256
 
 set_option maxRecDepth 2048 in
 theorem positive_unboxed_abi_exhausted :

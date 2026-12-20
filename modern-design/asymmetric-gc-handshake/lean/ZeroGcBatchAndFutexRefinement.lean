@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -31,6 +32,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ### Part 1: Unbounded Inductive Safety Proof (Arbitrary `cap >= 1`, `1 <= k <= cap`) -/
 
@@ -52,7 +54,7 @@ structure UnboundedBatchState where
   stillPinned   : Bool
   gcRunning     : Bool
   bugFlag       : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def unboundedInit (cap : Nat) : UnboundedBatchState :=
   { cap := cap
@@ -340,7 +342,7 @@ structure BatchFutexState where
   stillPinned  : Bool    -- Backing leaf ___STILL u8vector pinned
   gcRunning    : Bool    -- Concurrent GC running
   fault        : Bool    -- Safety fault latch
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive BatchFutexAct where
   | p1ClaimBatch2
@@ -355,7 +357,7 @@ inductive BatchFutexAct where
   | badReverseRecycleOrder
   | badDekkerDropFenceLostWake
   | badUnpinnedFutexSleepUaf
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def batchFutexInit : BatchFutexState :=
   { occ := ⟨0, by decide⟩
@@ -505,19 +507,19 @@ def batchFutexAllBadStates : List BatchFutexState :=
   badDekkerLostWakeTargets ++ badUnpinnedFutexUafTargets
 
 def batchFutexHardenedResult : BackwardRefuteResult BatchFutexState BatchFutexAct :=
-  backwardSearch (mkBatchFutexSys none) batchFutexAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkBatchFutexSys none) batchFutexAllBadStates 6 128 256
 
 def batchExceedsCapResult : BackwardRefuteResult BatchFutexState BatchFutexAct :=
-  backwardSearch (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets 6 64 256
+  fastBackwardSearchBounded (mkBatchFutexSys (some .badBatchExceedsCap)) badBatchExceedsCapTargets 6 64 256
 
 def reverseRecycleResult : BackwardRefuteResult BatchFutexState BatchFutexAct :=
-  backwardSearch (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets 6 64 256
+  fastBackwardSearchBounded (mkBatchFutexSys (some .badReverseRecycleOrder)) badReverseRecycleTargets 6 64 256
 
 def dekkerLostWakeResult : BackwardRefuteResult BatchFutexState BatchFutexAct :=
-  backwardSearch (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets 6 64 256
+  fastBackwardSearchBounded (mkBatchFutexSys (some .badDekkerDropFenceLostWake)) badDekkerLostWakeTargets 6 64 256
 
 def unpinnedFutexUafResult : BackwardRefuteResult BatchFutexState BatchFutexAct :=
-  backwardSearch (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets 6 64 256
+  fastBackwardSearchBounded (mkBatchFutexSys (some .badUnpinnedFutexSleepUaf)) badUnpinnedFutexUafTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem batch_futex_hardened_no_bug :

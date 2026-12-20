@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -24,13 +25,14 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 inductive IncPhase where
   | idle
   | marking
   | remark
   | sweeping
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def incPhaseTag : IncPhase → String
   | .idle     => "idle"
@@ -50,7 +52,7 @@ structure IncState where
   sweepDone     : Bool
   deadSecExists : Bool
   bugFlag       : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def incInit : IncState :=
   { phase := .marking
@@ -80,7 +82,7 @@ inductive IncAct where
   | badBounceClearsWeakEarly
   | badAsyncFinalizeWithDeadSecs
   | badSkipPrevYoungPostSnapSeed
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def incActTag : IncAct → String
   | .markStep                    => "markStep"
@@ -440,19 +442,19 @@ def incAllBadStates : List IncState :=
   incBadBounceDisarm ++ incBadBounceWeak ++ incBadAsyncDead ++ incBadSkipPrevYoung
 
 def incHardenedResult : BackwardRefuteResult IncState IncAct :=
-  backwardSearch (mkIncSys none) incAllBadStates 8 128 256
+  fastBackwardSearchBounded (mkIncSys none) incAllBadStates 8 128 256
 
 def incBounceDisarmResult : BackwardRefuteResult IncState IncAct :=
-  backwardSearch (mkIncSys (some .badBounceDisarmsSatb)) incBadBounceDisarm 6 64 256
+  fastBackwardSearchBounded (mkIncSys (some .badBounceDisarmsSatb)) incBadBounceDisarm 6 64 256
 
 def incBounceWeakResult : BackwardRefuteResult IncState IncAct :=
-  backwardSearch (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak 6 64 256
+  fastBackwardSearchBounded (mkIncSys (some .badBounceClearsWeakEarly)) incBadBounceWeak 6 64 256
 
 def incAsyncDeadResult : BackwardRefuteResult IncState IncAct :=
-  backwardSearch (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead 8 64 256
+  fastBackwardSearchBounded (mkIncSys (some .badAsyncFinalizeWithDeadSecs)) incBadAsyncDead 8 64 256
 
 def incSkipPrevYoungResult : BackwardRefuteResult IncState IncAct :=
-  backwardSearch (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung 6 64 256
+  fastBackwardSearchBounded (mkIncSys (some .badSkipPrevYoungPostSnapSeed)) incBadSkipPrevYoung 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem inc_hardened_no_bug :

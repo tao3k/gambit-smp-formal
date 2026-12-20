@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -31,6 +32,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ZeroGcMpscRingRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ### Part 1: Unbounded Inductive Safety Proof (Arbitrary `cap >= 1` and Sequence Length) -/
 
@@ -46,7 +48,7 @@ structure UnboundedMpscState where
   stillPinned : Bool
   gcRunning   : Bool
   bugFlag     : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def unboundedInit (cap : Nat) : UnboundedMpscState :=
   { cap := cap
@@ -277,7 +279,7 @@ structure MpscState where
   stillPinned : Bool    -- leaf ___STILL u8vector refcount pinned
   gcRunning   : Bool    -- concurrent GC active
   fault       : Bool    -- slot collision / torn data / UAF fault
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def mpscInit : MpscState :=
   { occ := ⟨0, by decide⟩
@@ -300,7 +302,7 @@ inductive MpscAct where
   | badPublishSeqBeforeWrite
   | badRecycleSeqBeforeRead
   | badUnpinnedMpscGcMove
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def mpscActTag : MpscAct → String
   | .p1Claim                  => "p1_claim"
@@ -452,19 +454,19 @@ def mpscAllBadStates : List MpscState :=
   badMpscRecycleBeforeReadTargets ++ badMpscUnpinnedGcTargets
 
 def mpscHardenedResult : BackwardRefuteResult MpscState MpscAct :=
-  backwardSearch (mkMpscSys none) mpscAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkMpscSys none) mpscAllBadStates 6 128 256
 
 def mpscNonAtomicResult : BackwardRefuteResult MpscState MpscAct :=
-  backwardSearch (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets 6 64 256
+  fastBackwardSearchBounded (mkMpscSys (some .badNonAtomicClaim)) badMpscNonAtomicTargets 6 64 256
 
 def mpscPublishBeforeWriteResult : BackwardRefuteResult MpscState MpscAct :=
-  backwardSearch (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets 6 64 256
+  fastBackwardSearchBounded (mkMpscSys (some .badPublishSeqBeforeWrite)) badMpscPublishBeforeWriteTargets 6 64 256
 
 def mpscRecycleBeforeReadResult : BackwardRefuteResult MpscState MpscAct :=
-  backwardSearch (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets 6 64 256
+  fastBackwardSearchBounded (mkMpscSys (some .badRecycleSeqBeforeRead)) badMpscRecycleBeforeReadTargets 6 64 256
 
 def mpscUnpinnedGcResult : BackwardRefuteResult MpscState MpscAct :=
-  backwardSearch (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets 6 64 256
+  fastBackwardSearchBounded (mkMpscSys (some .badUnpinnedMpscGcMove)) badMpscUnpinnedGcTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem mpsc_hardened_no_bug :

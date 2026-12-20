@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -27,6 +28,7 @@ region lifetimes and bump-reset scratch frames inside `(declare (zero-gc))`:
 namespace Gambit.ModernDesign.ZeroGcEscapeAndScratchSoundness
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proofs -/
 
@@ -115,7 +117,7 @@ structure EscapeProbeState where
   wm1          : Fin 4
   /-- 0=none, 1=returnScratchUaf, 2=upwardStoreUaf, 3=loopLeak, 4=capOverflow -/
   faultKind    : Fin 5
-  deriving DecidableEq, Repr, Hashable
+  deriving DecidableEq, Repr, Ord
 
 inductive EscapeProbeAction where
   | enterFrame
@@ -125,7 +127,7 @@ inductive EscapeProbeAction where
   | mutEscapeUpwardStoreToGlobal
   | mutScratchSkipLoopReset
   | mutScratchExceedStaticCap
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def escapeProbeInit : EscapeProbeState :=
   { depth := ⟨0, by decide⟩,
@@ -247,19 +249,19 @@ def badScratchLeakTargets : List EscapeProbeState := [ mkEscapeFault ⟨3, by de
 def badScratchCapTargets : List EscapeProbeState := [ mkEscapeFault ⟨4, by decide⟩ ]
 
 def escapeHardenedResult : BackwardRefuteResult EscapeProbeState EscapeProbeAction :=
-  backwardSearch (mkEscapeScratchSys none) escapeAllBadStates 6 256 512
+  fastBackwardSearchBounded (mkEscapeScratchSys none) escapeAllBadStates 6 256 512
 
 def escapeReturnMutResult : BackwardRefuteResult EscapeProbeState EscapeProbeAction :=
-  backwardSearch (mkEscapeScratchSys (some .mutEscapeReturnScratchPtr)) badEscapeReturnTargets 6 128 256
+  fastBackwardSearchBounded (mkEscapeScratchSys (some .mutEscapeReturnScratchPtr)) badEscapeReturnTargets 6 128 256
 
 def escapeStoreMutResult : BackwardRefuteResult EscapeProbeState EscapeProbeAction :=
-  backwardSearch (mkEscapeScratchSys (some .mutEscapeUpwardStoreToGlobal)) badEscapeStoreTargets 6 128 256
+  fastBackwardSearchBounded (mkEscapeScratchSys (some .mutEscapeUpwardStoreToGlobal)) badEscapeStoreTargets 6 128 256
 
 def scratchLeakMutResult : BackwardRefuteResult EscapeProbeState EscapeProbeAction :=
-  backwardSearch (mkEscapeScratchSys (some .mutScratchSkipLoopReset)) badScratchLeakTargets 6 128 256
+  fastBackwardSearchBounded (mkEscapeScratchSys (some .mutScratchSkipLoopReset)) badScratchLeakTargets 6 128 256
 
 def scratchCapMutResult : BackwardRefuteResult EscapeProbeState EscapeProbeAction :=
-  backwardSearch (mkEscapeScratchSys (some .mutScratchExceedStaticCap)) badScratchCapTargets 6 128 256
+  fastBackwardSearchBounded (mkEscapeScratchSys (some .mutScratchExceedStaticCap)) badScratchCapTargets 6 128 256
 
 set_option maxRecDepth 2048 in
 theorem positive_escape_scratch_exhausted :

@@ -1,4 +1,5 @@
 import LeanPoo.Verification.AdversarialSearch
+import FastBackwardSearch
 
 /-!
   Cross-Layer Zero-GC Seams (`seam8`–`seam10`) with kernel-verified
@@ -16,6 +17,7 @@ import LeanPoo.Verification.AdversarialSearch
 namespace Gambit.ModernDesign.ZeroGcCrossLayerSeamRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ### Generic Finite-State Predecessor Soundness Helper -/
 
@@ -75,7 +77,7 @@ structure EnclaveAbiSeamState where
   inEnclave : Bool
   usedBridge : Bool
   faultKind : Fin 3 -- 0=ok, 1=boxedFallback, 2=safepointOrUnpinned
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive EnclaveAbiSeamAct where
   | enterEnclave
@@ -83,7 +85,7 @@ inductive EnclaveAbiSeamAct where
   | exitEnclave
   | mutFallbackBoxedGvm
   | mutSkipStillVecCheck
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def enclaveAbiInit : EnclaveAbiSeamState :=
   { inEnclave := false, usedBridge := false, faultKind := ⟨0, by decide⟩ }
@@ -123,15 +125,15 @@ def seam8BadStates : List EnclaveAbiSeamState :=
   [mkSeam8Fault ⟨1, by decide⟩, mkSeam8Fault ⟨2, by decide⟩]
 
 theorem seam8_hardened_exhausted :
-    (match backwardSearch (mkSeam8Sys none) seam8BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam8Sys none) seam8BadStates 6 64 128 with
      | .exhausted _ => true | _ => false) = true := by decide
 
 theorem seam8_mutant_fallback_boxed_refuted :
-    (match backwardSearch (mkSeam8Sys (some .mutFallbackBoxedGvm)) seam8BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam8Sys (some .mutFallbackBoxedGvm)) seam8BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 theorem seam8_mutant_skip_still_vec_refuted :
-    (match backwardSearch (mkSeam8Sys (some .mutSkipStillVecCheck)) seam8BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam8Sys (some .mutSkipStillVecCheck)) seam8BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 def encodeSeam8State (s : EnclaveAbiSeamState) : Lean.Json :=
@@ -155,7 +157,7 @@ structure ScratchArenaSeamState where
   arenaHp    : Fin 4
   savedHp    : Fin 4
   faultKind  : Fin 3 -- 0=ok, 1=tier2StackOverflow, 2=arenaLeak
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive ScratchArenaSeamAct where
   | enterFrame
@@ -164,7 +166,7 @@ inductive ScratchArenaSeamAct where
   | exitFrameRestoreHp
   | mutTier2ToRawStack
   | mutExitSkipHpRestore
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def scratchArenaInit : ScratchArenaSeamState :=
   { frameDepth := ⟨0, by decide⟩, arenaHp := ⟨0, by decide⟩,
@@ -219,15 +221,15 @@ def seam9BadStates : List ScratchArenaSeamState :=
   [mkSeam9Fault ⟨1, by decide⟩, mkSeam9Fault ⟨2, by decide⟩]
 
 theorem seam9_hardened_exhausted :
-    (match backwardSearch (mkSeam9Sys none) seam9BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam9Sys none) seam9BadStates 6 64 128 with
      | .exhausted _ => true | _ => false) = true := by decide
 
 theorem seam9_mutant_tier2_raw_stack_refuted :
-    (match backwardSearch (mkSeam9Sys (some .mutTier2ToRawStack)) seam9BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam9Sys (some .mutTier2ToRawStack)) seam9BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 theorem seam9_mutant_skip_hp_restore_refuted :
-    (match backwardSearch (mkSeam9Sys (some .mutExitSkipHpRestore)) seam9BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam9Sys (some .mutExitSkipHpRestore)) seam9BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 def encodeSeam9State (s : ScratchArenaSeamState) : Lean.Json :=
@@ -254,7 +256,7 @@ structure ShmAttachSeamState where
   attached   : Bool
   activePins : Fin 3
   faultKind  : Fin 4 -- 0=ok, 1=oobOrAlign, 2=uafDetach, 3=staleMagic
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive ShmAttachSeamAct where
   | mapAndInitShm
@@ -265,7 +267,7 @@ inductive ShmAttachSeamAct where
   | mutAttachSkipBoundsAlign
   | mutDetachWhilePinned
   | mutAttachBeforeMagicRelease
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def shmAttachSeamInit : ShmAttachSeamState :=
   { mapped := false, magicReady := false, attached := false,
@@ -321,19 +323,19 @@ def seam10BadStates : List ShmAttachSeamState :=
   [mkSeam10Fault ⟨1, by decide⟩, mkSeam10Fault ⟨2, by decide⟩, mkSeam10Fault ⟨3, by decide⟩]
 
 theorem seam10_hardened_exhausted :
-    (match backwardSearch (mkSeam10Sys none) seam10BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam10Sys none) seam10BadStates 6 64 128 with
      | .exhausted _ => true | _ => false) = true := by decide
 
 theorem seam10_mutant_skip_bounds_align_refuted :
-    (match backwardSearch (mkSeam10Sys (some .mutAttachSkipBoundsAlign)) seam10BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam10Sys (some .mutAttachSkipBoundsAlign)) seam10BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 theorem seam10_mutant_detach_while_pinned_refuted :
-    (match backwardSearch (mkSeam10Sys (some .mutDetachWhilePinned)) seam10BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam10Sys (some .mutDetachWhilePinned)) seam10BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 theorem seam10_mutant_before_magic_refuted :
-    (match backwardSearch (mkSeam10Sys (some .mutAttachBeforeMagicRelease)) seam10BadStates 6 64 128 with
+    (match fastBackwardSearchBounded (mkSeam10Sys (some .mutAttachBeforeMagicRelease)) seam10BadStates 6 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
 def encodeSeam10State (s : ShmAttachSeamState) : Lean.Json :=

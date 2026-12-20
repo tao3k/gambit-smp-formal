@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -25,6 +26,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 inductive HotPhase where
   | outerActive
@@ -34,7 +36,7 @@ inductive HotPhase where
   | enclaveExited
   | tlsRestored
   | unparkedClean
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def hotPhaseTag : HotPhase → String
   | .outerActive    => "outer_active"
@@ -56,7 +58,7 @@ structure ZeroGcState where
   majorMark      : Bool
   satbAdopted    : Bool
   bugFlag        : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def zeroGcInit : ZeroGcState :=
   { phase := .outerActive
@@ -86,7 +88,7 @@ inductive ZeroGcAct where
   | badUnpinBeforeUnpark
   | badExternalStoreSkipWbTrap
   | badReturnScratchEscape
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def zeroGcActTag : ZeroGcAct → String
   | .hotPinStill                => "hot_pin_still"
@@ -352,19 +354,19 @@ def zeroGcAllBadStates : List ZeroGcState :=
   zeroGcBadUnparkTls ++ zeroGcBadUnpinEarly ++ zeroGcBadExtStore ++ zeroGcBadRetEscape
 
 def zeroGcHardenedResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
-  backwardSearch (mkZeroGcSys none) zeroGcAllBadStates 8 128 256
+  fastBackwardSearchBounded (mkZeroGcSys none) zeroGcAllBadStates 8 128 256
 
 def zeroGcUnparkTlsResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
-  backwardSearch (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls 8 64 256
+  fastBackwardSearchBounded (mkZeroGcSys (some .badUnparkBeforeTlsRestore)) zeroGcBadUnparkTls 8 64 256
 
 def zeroGcUnpinEarlyResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
-  backwardSearch (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly 6 64 256
+  fastBackwardSearchBounded (mkZeroGcSys (some .badUnpinBeforeUnpark)) zeroGcBadUnpinEarly 6 64 256
 
 def zeroGcExtStoreResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
-  backwardSearch (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore 6 64 256
+  fastBackwardSearchBounded (mkZeroGcSys (some .badExternalStoreSkipWbTrap)) zeroGcBadExtStore 6 64 256
 
 def zeroGcRetEscapeResult : BackwardRefuteResult ZeroGcState ZeroGcAct :=
-  backwardSearch (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape 6 64 256
+  fastBackwardSearchBounded (mkZeroGcSys (some .badReturnScratchEscape)) zeroGcBadRetEscape 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem zeroGc_hardened_no_bug :

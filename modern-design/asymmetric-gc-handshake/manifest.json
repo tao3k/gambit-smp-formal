@@ -88,9 +88,12 @@
     "modern-design/asymmetric-gc-handshake/quint/gc_evac_hints_young_watermark_and_mv_subslice.qnt",
     "modern-design/asymmetric-gc-handshake/cbmc/gc_evac_hints_young_watermark_and_mv_subslice_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/GcSentinelWbEvacRemsetAndDirectIpcSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/lean/UnifiedGcHeapRefinement.lean",
     "modern-design/asymmetric-gc-handshake/lean/EndToEndGcSoundness.lean",
     "modern-design/asymmetric-gc-handshake/quint/gc_sentinel_wb_evac_remset_and_direct_ipc.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/gc_sentinel_wb_evac_remset_and_direct_ipc_pso.c"
+    "modern-design/asymmetric-gc-handshake/quint/gc_lockfree_mark_seg_lazy_cards_and_bounds.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/gc_sentinel_wb_evac_remset_and_direct_ipc_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/gc_lockfree_mark_seg_lazy_cards_and_bounds_arm64_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

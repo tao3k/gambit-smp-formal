@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -23,6 +24,7 @@ Unbounded inductive proof + kernel-decided `BackwardSearch` model for:
 namespace Gambit.ModernDesign.ZeroGcSlabPoolRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Part 1: Unbounded Inductive Proof (Arbitrary `cap >= 1` & Unbounded Generations) -/
 
@@ -206,7 +208,7 @@ structure SlabProbeState where
   stillPinned : Bool     -- ___STILL pin status
   gcRunning : Bool       -- concurrent GC active
   fault : Bool           -- safety fault (ABA / UAF / double-free / GC move)
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 inductive SlabProbeAction where
   | p1Peek
@@ -221,7 +223,7 @@ inductive SlabProbeAction where
   | mutPushBeforeGenBump
   | mutSkipGenCheckOnRelease
   | mutUnpinnedSlabGcUaf
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def probeInit : SlabProbeState :=
   { onFreelist := true
@@ -392,19 +394,19 @@ def slabAllBadStates : List SlabProbeState :=
   badSlabSkipGenReleaseTargets ++ badSlabUnpinnedGcTargets
 
 def slabHardenedResult : BackwardRefuteResult SlabProbeState SlabProbeAction :=
-  backwardSearch (mkSlabSys none) slabAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkSlabSys none) slabAllBadStates 6 128 256
 
 def slabDropAbaResult : BackwardRefuteResult SlabProbeState SlabProbeAction :=
-  backwardSearch (mkSlabSys (some .mutDropAbaTag)) badSlabDropAbaTargets 6 64 256
+  fastBackwardSearchBounded (mkSlabSys (some .mutDropAbaTag)) badSlabDropAbaTargets 6 64 256
 
 def slabPushBeforeGenResult : BackwardRefuteResult SlabProbeState SlabProbeAction :=
-  backwardSearch (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets 6 64 256
+  fastBackwardSearchBounded (mkSlabSys (some .mutPushBeforeGenBump)) badSlabPushBeforeGenTargets 6 64 256
 
 def slabSkipGenReleaseResult : BackwardRefuteResult SlabProbeState SlabProbeAction :=
-  backwardSearch (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets 6 64 256
+  fastBackwardSearchBounded (mkSlabSys (some .mutSkipGenCheckOnRelease)) badSlabSkipGenReleaseTargets 6 64 256
 
 def slabUnpinnedGcResult : BackwardRefuteResult SlabProbeState SlabProbeAction :=
-  backwardSearch (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets 6 64 256
+  fastBackwardSearchBounded (mkSlabSys (some .mutUnpinnedSlabGcUaf)) badSlabUnpinnedGcTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem positive_slab_exhausted :

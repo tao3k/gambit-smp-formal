@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -28,6 +29,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ZeroGcSpscRingRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ### Part 1: Unbounded Inductive Safety Proof (Arbitrary `cap >= 1` and Sequence Length) -/
 
@@ -42,7 +44,7 @@ structure UnboundedSpscState where
   stillPinned : Bool
   gcRunning   : Bool
   bugFlag     : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def unboundedInit (cap : Nat) : UnboundedSpscState :=
   { cap := cap
@@ -183,7 +185,7 @@ inductive RingPhase where
   | published
   | reading
   | consumed
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def ringPhaseTag : RingPhase → String
   | .idle      => "idle"
@@ -200,7 +202,7 @@ structure SpscState where
   stillPinned  : Bool
   gcRunning    : Bool
   bugFlag      : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def spscInit : SpscState :=
   { phase := .idle
@@ -221,7 +223,7 @@ inductive SpscAct where
   | badReleaseHeadBeforeRead
   | badCachedHeadOverrun
   | badUnpinnedRingGcMove
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def spscActTag : SpscAct → String
   | .prodWritePayload          => "prod_write_payload"
@@ -356,19 +358,19 @@ def spscAllBadStates : List SpscState :=
   badTailBeforeWriteTargets ++ badHeadBeforeReadTargets ++ badCachedOverrunTargets ++ badUnpinnedGcTargets
 
 def spscHardenedResult : BackwardRefuteResult SpscState SpscAct :=
-  backwardSearch (mkSpscSys none) spscAllBadStates 6 128 256
+  fastBackwardSearchBounded (mkSpscSys none) spscAllBadStates 6 128 256
 
 def spscTailBeforeWriteResult : BackwardRefuteResult SpscState SpscAct :=
-  backwardSearch (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets 6 64 256
+  fastBackwardSearchBounded (mkSpscSys (some .badPublishTailBeforeWrite)) badTailBeforeWriteTargets 6 64 256
 
 def spscHeadBeforeReadResult : BackwardRefuteResult SpscState SpscAct :=
-  backwardSearch (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets 6 64 256
+  fastBackwardSearchBounded (mkSpscSys (some .badReleaseHeadBeforeRead)) badHeadBeforeReadTargets 6 64 256
 
 def spscCachedOverrunResult : BackwardRefuteResult SpscState SpscAct :=
-  backwardSearch (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets 6 64 256
+  fastBackwardSearchBounded (mkSpscSys (some .badCachedHeadOverrun)) badCachedOverrunTargets 6 64 256
 
 def spscUnpinnedGcResult : BackwardRefuteResult SpscState SpscAct :=
-  backwardSearch (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets 6 64 256
+  fastBackwardSearchBounded (mkSpscSys (some .badUnpinnedRingGcMove)) badUnpinnedGcTargets 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem spsc_hardened_no_bug :

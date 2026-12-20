@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -25,13 +26,14 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.EagerEscapePromotionRefinement
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 inductive ObjLoc where
   | none
   | localNursery
   | maturePlab
   | matureGlobal
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def objLocTag : ObjLoc → String
   | .none         => "none"
@@ -52,7 +54,7 @@ structure EscapeState where
   splitBrainBug        : Bool
   satbLostChildBug     : Bool
   danglingLocalGcBug   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def escapeInit : EscapeState :=
   { objLoc := .none
@@ -79,7 +81,7 @@ inductive EscapeAct where
   | badPartialCopySplitBrain
   | badBlackToWhiteSatb
   | badLocalGcAfterFallback
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def escapeActTag : EscapeAct → String
   | .startSatb                => "startSatb"
@@ -389,16 +391,16 @@ def escapeAllBadStates : List EscapeState :=
   escapeBadSplitBrain ++ escapeBadSatbBlackToWhite ++ escapeBadLocalGcAfterFallback
 
 def escapeHardenedResult : BackwardRefuteResult EscapeState EscapeAct :=
-  backwardSearch (mkEscapeSys none) escapeAllBadStates 6 64 256
+  fastBackwardSearchBounded (mkEscapeSys none) escapeAllBadStates 6 64 256
 
 def escapeSplitBrainResult : BackwardRefuteResult EscapeState EscapeAct :=
-  backwardSearch (mkEscapeSys (some .badPartialCopySplitBrain)) escapeBadSplitBrain 6 64 256
+  fastBackwardSearchBounded (mkEscapeSys (some .badPartialCopySplitBrain)) escapeBadSplitBrain 6 64 256
 
 def escapeSatbBlackToWhiteResult : BackwardRefuteResult EscapeState EscapeAct :=
-  backwardSearch (mkEscapeSys (some .badBlackToWhiteSatb)) escapeBadSatbBlackToWhite 6 64 256
+  fastBackwardSearchBounded (mkEscapeSys (some .badBlackToWhiteSatb)) escapeBadSatbBlackToWhite 6 64 256
 
 def escapeLocalGcAfterFallbackResult : BackwardRefuteResult EscapeState EscapeAct :=
-  backwardSearch (mkEscapeSys (some .badLocalGcAfterFallback)) escapeBadLocalGcAfterFallback 6 64 256
+  fastBackwardSearchBounded (mkEscapeSys (some .badLocalGcAfterFallback)) escapeBadLocalGcAfterFallback 6 64 256
 
 theorem escape_hardened_no_bad_state :
     (match escapeHardenedResult with | .exhausted _ => true | _ => false) = true := by

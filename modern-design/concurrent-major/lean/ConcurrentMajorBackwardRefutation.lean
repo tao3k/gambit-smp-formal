@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import FastBackwardSearch
 import LeanPoo.Verification.BackwardSearch
 
 /-!
@@ -18,6 +19,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 structure MajorState where
   cycleActive   : Bool
@@ -27,7 +29,7 @@ structure MajorState where
   remarkDone    : Bool
   lineSwept     : Bool
   liveDangling  : Bool  -- swept while logically reachable in snapshot
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def majorInit : MajorState :=
   { cycleActive := false, edgeLive := true, objMarked := false,
@@ -44,7 +46,7 @@ inductive MajorAct where
   | badOverwriteSkipSatb
   | badSweepBeforeRemark
   | badRemarkSkipSatbDrain
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 def majorActTag : MajorAct → String
   | .startMajorCycle        => "startMajorCycle"
@@ -188,16 +190,16 @@ def majorAllBadStates : List MajorState :=
   majorBadAfterRemark ++ majorBadBeforeRemark
 
 def majorHardenedResult : BackwardRefuteResult MajorState MajorAct :=
-  backwardSearch (mkMajorSys none) majorAllBadStates 6 64 256
+  fastBackwardSearchBounded (mkMajorSys none) majorAllBadStates 6 64 256
 
 def majorSkipSatbResult : BackwardRefuteResult MajorState MajorAct :=
-  backwardSearch (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark 6 64 256
+  fastBackwardSearchBounded (mkMajorSys (some .badOverwriteSkipSatb)) majorBadAfterRemark 6 64 256
 
 def majorSweepBeforeRemarkResult : BackwardRefuteResult MajorState MajorAct :=
-  backwardSearch (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark 6 64 256
+  fastBackwardSearchBounded (mkMajorSys (some .badSweepBeforeRemark)) majorBadBeforeRemark 6 64 256
 
 def majorRemarkSkipDrainResult : BackwardRefuteResult MajorState MajorAct :=
-  backwardSearch (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark 6 64 256
+  fastBackwardSearchBounded (mkMajorSys (some .badRemarkSkipSatbDrain)) majorBadAfterRemark 6 64 256
 
 theorem major_hardened_no_bad_state :
     (match majorHardenedResult with | .exhausted _ => true | _ => false) = true := by

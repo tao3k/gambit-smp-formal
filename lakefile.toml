@@ -513,7 +513,7 @@ roots = ["SnapshotAndCapabilityLaws", "MultishotReplaySnapshotImmutabilityRefine
 [[lean_lib]]
 name = "AsymmetricHandshakeLaws"
 srcDir = "modern-design/asymmetric-gc-handshake/lean"
-roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation", "ZeroGcHotpathIsolationRefinement", "ZeroGcSpscRingRefinement", "ZeroGcMpscRingRefinement", "ZeroGcBatchAndFutexRefinement", "ZeroGcSpmcBroadcastRefinement", "ZeroGcSlabPoolRefinement", "ZeroGcSlabShardedRefinement", "ZeroGcSlabFdIoRefinement", "ZeroGcSlabFdIovRefinement", "ZeroGcStaticAllocSoundness", "ZeroGcPollerReactorSoundness", "ZeroGcCrossModuleSoundness", "ZeroGcUnboxedAbiSoundness", "ZeroGcEscapeAndScratchSoundness", "ZeroGcBareMetalProfileSoundness", "ZeroGcCrossLayerSeamRefutation", "ZeroGcShmAttachSoundness", "GcLeafSkipPlabSweepSoundness", "ZeroGcShmBroadcastSlabAndReentrantArenaSoundness", "GcDirtySecHintsAndMaxHeapSoundness", "ZeroGcStructValuesSroaAndShmTypedSoundness", "GcCleanupBarrierRemarkHintsAndLocalLifoSoundness", "ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness", "GcSweepMarkBitPreclearAndShmRingSpanSoundness", "GcHoleHintsO1FinalizeAndTypedShmBcastSoundness", "GcEvacHintsYoungWatermarkAndMvSubsliceSoundness", "GcSentinelWbEvacRemsetAndDirectIpcSoundness", "EndToEndGcSoundness"]
+roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation", "ZeroGcHotpathIsolationRefinement", "ZeroGcSpscRingRefinement", "ZeroGcMpscRingRefinement", "ZeroGcBatchAndFutexRefinement", "ZeroGcSpmcBroadcastRefinement", "ZeroGcSlabPoolRefinement", "ZeroGcSlabShardedRefinement", "ZeroGcSlabFdIoRefinement", "ZeroGcSlabFdIovRefinement", "ZeroGcStaticAllocSoundness", "ZeroGcPollerReactorSoundness", "ZeroGcCrossModuleSoundness", "ZeroGcUnboxedAbiSoundness", "ZeroGcEscapeAndScratchSoundness", "ZeroGcBareMetalProfileSoundness", "ZeroGcCrossLayerSeamRefutation", "ZeroGcShmAttachSoundness", "GcLeafSkipPlabSweepSoundness", "ZeroGcShmBroadcastSlabAndReentrantArenaSoundness", "GcDirtySecHintsAndMaxHeapSoundness", "ZeroGcStructValuesSroaAndShmTypedSoundness", "GcCleanupBarrierRemarkHintsAndLocalLifoSoundness", "ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness", "GcSweepMarkBitPreclearAndShmRingSpanSoundness", "GcHoleHintsO1FinalizeAndTypedShmBcastSoundness", "GcEvacHintsYoungWatermarkAndMvSubsliceSoundness", "GcSentinelWbEvacRemsetAndDirectIpcSoundness", "UnifiedGcHeapRefinement", "EndToEndGcSoundness"]
 
 [[lean_lib]]
 name = "BindingActivationLaws"
@@ -708,7 +708,7 @@ roots = ["ModernSurfaceReuse", "VerifyModernDesign"]
 [[lean_lib]]
 name = "GambitAdversarial"
 srcDir = "common/lean"
-roots = ["PooAdversarialMixins", "CrossLayerSeamRefutation", "RuntimeLayerSeamRefutation"]
+roots = ["FastBackwardSearch", "PooAdversarialMixins", "CrossLayerSeamRefutation", "RuntimeLayerSeamRefutation"]
 
 # Modern-design unified concurrency substrate (generational handles, ranked tiers, reap, promises)
 [[lean_lib]]
