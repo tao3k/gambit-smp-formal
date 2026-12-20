@@ -99,7 +99,8 @@
     "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_zero_gc_ipc_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_minor_order_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_wb_bit0_and_contraction_pso.c",
-    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_im_sync1_bloom_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_im_sync1_bloom_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_bare_isr_spsc_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

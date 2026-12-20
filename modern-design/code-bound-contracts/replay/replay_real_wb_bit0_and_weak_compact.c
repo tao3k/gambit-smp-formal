@@ -121,6 +121,7 @@ typedef struct vm_state {
 struct pstate_mem {
   ___UWORD alloc_msection_base_;
   ___UWORD wb_fast_base_;
+  ___UWORD wb_hot_card_;
   ___UWORD wb_young_sec_cache_[___GC_WB_YOUNG_SEC_CACHE_SIZE];
   ___UWORD wb_card_cache_[___GC_WB_CARD_CACHE_SIZE];
   unsigned char satb_active_;
@@ -135,35 +136,21 @@ static _Atomic int g_imm_traps = 0;
 static _Atomic int g_always_traps = 0;
 static _Atomic int g_same3_traps = 0;
 
-static void ___gc_satb_barrier_val(___processor_state ps, ___SCMOBJ val) { (void)ps; (void)val; }
-static void ___gc_write_barrier_slow_val(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val) {
+static void ___gc_store_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val) {
   (void)ps; (void)obj; (void)slot; (void)val;
-}
-static void ___gc_write_barrier_slow(___processor_state ps, ___SCMOBJ obj, ___WORD *slot) {
-  (void)ps; (void)obj; (void)slot;
-}
-static void ___gc_store_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val,
-                                     void (*satb)(___processor_state, ___SCMOBJ),
-                                     void (*wb)(___processor_state, ___SCMOBJ, ___WORD *, ___SCMOBJ)) {
-  (void)ps; (void)obj; (void)slot; (void)val; (void)satb; (void)wb;
   atomic_fetch_add_explicit(&g_store_traps, 1, memory_order_relaxed);
 }
-static void ___gc_satb_imm_trap(___processor_state ps, ___WORD *slot,
-                                void (*satb)(___processor_state, ___SCMOBJ)) {
-  (void)ps; (void)slot; (void)satb;
+static void ___gc_satb_imm_trap(___processor_state ps, ___WORD *slot) {
+  (void)ps; (void)slot;
   atomic_fetch_add_explicit(&g_imm_traps, 1, memory_order_relaxed);
 }
-static void ___gc_always_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val,
-                                      void (*satb)(___processor_state, ___SCMOBJ),
-                                      void (*wb)(___processor_state, ___SCMOBJ, ___WORD *)) {
-  (void)ps; (void)obj; (void)slot; (void)val; (void)satb; (void)wb;
+static void ___gc_always_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val) {
+  (void)ps; (void)obj; (void)slot; (void)val;
   atomic_fetch_add_explicit(&g_always_traps, 1, memory_order_relaxed);
 }
 static void ___gc_store_same3_trap(___processor_state ps, ___SCMOBJ obj,
-                                   ___WORD *s1, ___WORD *s2, ___WORD *s3, ___SCMOBJ val,
-                                   void (*satb)(___processor_state, ___SCMOBJ),
-                                   void (*wb)(___processor_state, ___SCMOBJ, ___WORD *, ___SCMOBJ)) {
-  (void)ps; (void)obj; (void)s1; (void)s2; (void)s3; (void)val; (void)satb; (void)wb;
+                                   ___WORD *s1, ___WORD *s2, ___WORD *s3, ___SCMOBJ val) {
+  (void)ps; (void)obj; (void)s1; (void)s2; (void)s3; (void)val;
   atomic_fetch_add_explicit(&g_same3_traps, 1, memory_order_relaxed);
 }
 
@@ -206,11 +193,12 @@ static void test_real_wb_bit0_and_tsan_pub(void) {
   }
   assert(pthread_join(th, NULL) == 0);
 
-  /* 2. SATB + SMP bit-0 folding traps BOTH immediate and allocated stores */
+  /* 2. SATB + SMP bit-0 folding traps BOTH immediate and allocated stores (wb_hot_card_ MUST be 0) */
   ___WORD s[3] = { 0x11, 0x21, 0x31 };
   st.mem.satb_active_ = 1;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = 1u;
+  st.mem.wb_hot_card_ = 0u;
   atomic_store(&g_store_traps, 0);
   atomic_store(&g_imm_traps, 0);
   atomic_store(&g_always_traps, 0);
@@ -231,12 +219,20 @@ static void test_real_wb_bit0_and_tsan_pub(void) {
   st.mem.smp_active_ = 0;
   st.mem.alloc_msection_base_ = ((___UWORD)&s[0]) & ~___GC_MSECTION_ALIGN_MASK;
   st.mem.wb_fast_base_ = st.mem.alloc_msection_base_;
+  st.mem.wb_hot_card_ = 0u;
   atomic_store(&g_store_traps, 0);
   atomic_store(&g_imm_traps, 0);
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &s[0], (___SCMOBJ)0x701);
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &s[1], (___SCMOBJ)0x700);
   assert(atomic_load(&g_store_traps) == 0);
   assert(atomic_load(&g_imm_traps) == 0);
+
+  /* 4. Cross-section hot-card elision when SATB idle */
+  st.mem.wb_fast_base_ = st.mem.alloc_msection_base_ ^ ___GC_MSECTION_ALIGN_BYTES;
+  st.mem.wb_hot_card_ = ((___UWORD)&s[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+  atomic_store(&g_store_traps, 0);
+  ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &s[0], (___SCMOBJ)0x705);
+  assert(atomic_load(&g_store_traps) == 0);
 }
 
 static void test_real_weak_and_hole_hint_compaction(void) {

@@ -192,6 +192,7 @@ roots = [
   "ShardedQuiescenceRefinement",
   "DlgAsyncHandshakeRefinement",
   "IncrementalRemarkAsyncSweepRefinement",
+  "ImSync1BloomAndHotCardRefinement",
 ]
 
 [[lean_lib]]

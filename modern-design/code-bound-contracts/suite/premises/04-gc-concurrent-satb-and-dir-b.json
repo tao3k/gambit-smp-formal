@@ -2062,6 +2062,56 @@
         "pbt-bit-dma-c99",
         "pbt-multi-grammar-c99"
       ]
+    },
+    {
+      "name": "gc-single-frame-wb-hot-card-and-full-eden-copy-reserve",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/heap-parameters.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/heap-verify.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "wb_hot_card_",
+        "gc_wb_maybe_cache_hot_card",
+        "___EXP_FUNC(void,___gc_store_barrier_trap)",
+        "compute_full_eden_copy_reserve",
+        "nb_msections_full_eden_",
+        "major_wills_idle_streak_",
+        "wb_hot_card_not_reset",
+        "nb_msections_full_eden_not_reset"
+      ]
+    },
+    {
+      "name": "zgc-bare-isr-spsc-ring-primitives",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_bare_atomic_load_acq_u32",
+        "zgc_bare_atomic_store_rel_u32",
+        "zgc_bare_spsc_try_push_u32",
+        "zgc_bare_spsc_try_pop_u32",
+        "zgc_bare_spsc_try_push_u64",
+        "zgc_bare_spsc_try_pop_u64",
+        "pbt-bare-spsc-step-c99"
+      ]
     }
   ]
 }

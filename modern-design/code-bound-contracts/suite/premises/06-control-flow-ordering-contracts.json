@@ -174,6 +174,42 @@
         "if (phase == ___GC_MAJOR_IM_SYNC1)",
         "major_im_publish_still_bloom_for_ps"
       ]
+    },
+    {
+      "name": "ord15-sync-wb-flags-clears-wb-hot-card-when-satb-active",
+      "domain": "lxr-immix",
+      "file": "include/_gambit/memory_state.h.in",
+      "startMarker": "#define ___GC_SYNC_WB_FLAGS(ps)",
+      "endMarker": "#define ___GC_SET_ALLOC_MSECTION_BASE",
+      "tokenSequence": [
+        "wb_fast_base_",
+        "if (___gsw_p->mem.satb_active_ != 0)",
+        "___gsw_p->mem.wb_hot_card_ = 0;"
+      ]
+    },
+    {
+      "name": "ord16-store-barrier-trap-checks-satb-before-gen-hot-card",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/write-barrier.inc",
+      "startMarker": "___EXP_FUNC(void,___gc_store_barrier_trap)",
+      "endMarker": "___EXP_FUNC(void,___gc_always_barrier_trap)",
+      "tokenSequence": [
+        "if (___EXPECT_FALSE(___ps->mem.satb_active_ != 0))",
+        "___gc_satb_slot_cold",
+        "gc_wb_gen_cached_inline"
+      ]
+    },
+    {
+      "name": "ord17-resize-heap-resets-full-eden-counter-before-adjust",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/continuation-and-resize.inc",
+      "startMarker": "determine_occupied_words (___vms);",
+      "endMarker": "adjust_msections (&the_msections, target_nb_sections);",
+      "tokenSequence": [
+        "___WORD_STORE_RELAXED(&___vms->mem.nb_msections_full_eden_, 0);",
+        "recent_history = max_target_heap_space_in_recent_history",
+        "target_nb_sections"
+      ]
     }
   ]
 }

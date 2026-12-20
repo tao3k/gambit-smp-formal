@@ -71,6 +71,7 @@ typedef int ___BOOL;
 struct pstate_mem {
   ___UWORD alloc_msection_base_;
   ___UWORD wb_fast_base_;
+  ___UWORD wb_hot_card_;
   ___UWORD wb_young_sec_cache_[___GC_WB_YOUNG_SEC_CACHE_SIZE];
   ___UWORD wb_card_cache_[___GC_WB_CARD_CACHE_SIZE];
   unsigned char satb_active_;
@@ -99,28 +100,21 @@ static void ___gc_gen_barrier_cold(___processor_state ps, ___SCMOBJ obj, ___WORD
                                    void (*fn)(___processor_state, ___SCMOBJ, ___WORD *, ___SCMOBJ)) {
   (void)ps; (void)obj; (void)slot; (void)val; (void)fn;
 }
-static void ___gc_store_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val,
-                                     void (*satb)(___processor_state, ___SCMOBJ),
-                                     void (*wb)(___processor_state, ___SCMOBJ, ___WORD *, ___SCMOBJ)) {
-  (void)ps; (void)obj; (void)slot; (void)val; (void)satb; (void)wb;
+static void ___gc_store_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val) {
+  (void)ps; (void)obj; (void)slot; (void)val;
   g_store_trap_cnt++;
 }
-static void ___gc_satb_imm_trap(___processor_state ps, ___WORD *slot,
-                                void (*satb)(___processor_state, ___SCMOBJ)) {
-  (void)ps; (void)slot; (void)satb;
+static void ___gc_satb_imm_trap(___processor_state ps, ___WORD *slot) {
+  (void)ps; (void)slot;
   g_imm_trap_cnt++;
 }
-static void ___gc_always_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val,
-                                      void (*satb)(___processor_state, ___SCMOBJ),
-                                      void (*wb)(___processor_state, ___SCMOBJ, ___WORD *)) {
-  (void)ps; (void)obj; (void)slot; (void)val; (void)satb; (void)wb;
+static void ___gc_always_barrier_trap(___processor_state ps, ___SCMOBJ obj, ___WORD *slot, ___SCMOBJ val) {
+  (void)ps; (void)obj; (void)slot; (void)val;
   g_always_trap_cnt++;
 }
 static void ___gc_store_same3_trap(___processor_state ps, ___SCMOBJ obj,
-                                   ___WORD *s1, ___WORD *s2, ___WORD *s3, ___SCMOBJ val,
-                                   void (*satb)(___processor_state, ___SCMOBJ),
-                                   void (*wb)(___processor_state, ___SCMOBJ, ___WORD *, ___SCMOBJ)) {
-  (void)ps; (void)obj; (void)s1; (void)s2; (void)s3; (void)val; (void)satb; (void)wb;
+                                   ___WORD *s1, ___WORD *s2, ___WORD *s3, ___SCMOBJ val) {
+  (void)ps; (void)obj; (void)s1; (void)s2; (void)s3; (void)val;
   g_same3_trap_cnt++;
 }
 
@@ -166,11 +160,12 @@ int main_direct(void) {
   ___WORD slots[3] = { 0x11, 0x21, 0x31 };
   ___UWORD sec_base = ((___UWORD)&slots[0]) & ~___GC_MSECTION_ALIGN_MASK;
 
-  /* 1. SATB=1, SMP=1 -> wb_fast_base_=1u MUST trap BOTH imm and alloc stores */
+  /* 1. SATB=1, SMP=1 -> wb_fast_base_=1u, wb_hot_card_=0 MUST trap BOTH imm and alloc stores */
   st.mem.alloc_msection_base_ = sec_base;
   st.mem.satb_active_ = 1;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = 1u;
+  st.mem.wb_hot_card_ = 0u;
   g_store_trap_cnt = 0;
   g_imm_trap_cnt = 0;
   g_always_trap_cnt = 0;
@@ -190,6 +185,7 @@ int main_direct(void) {
   st.mem.satb_active_ = 0;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = sec_base | 1u;
+  st.mem.wb_hot_card_ = 0u;
   g_store_trap_cnt = 0;
   g_imm_trap_cnt = 0;
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x701);
@@ -197,34 +193,52 @@ int main_direct(void) {
   assert(g_store_trap_cnt == 0);
   assert(g_imm_trap_cnt == 0);
 
-  /* 3. SATB=0, SMP=1, cross-section store -> MUST trap */
+  /* 3. SATB=0, SMP=1, cross-section store with wb_hot_card_=0 -> MUST trap */
   st.mem.wb_fast_base_ = (sec_base ^ ___GC_MSECTION_ALIGN_BYTES) | 1u;
+  st.mem.wb_hot_card_ = 0u;
   g_store_trap_cnt = 0;
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x801);
   assert(g_store_trap_cnt == 1);
+
+  /* 4. SATB=0, cross-section store matching settled wb_hot_card_ -> elides trap */
+  st.mem.wb_hot_card_ = ((___UWORD)&slots[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+  g_store_trap_cnt = 0;
+  ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x805);
+  assert(g_store_trap_cnt == 0);
   return 0;
 }
 
 int main(void) {
-  /* 1. Exhaustive symbolic check of bit-0 wb_fast_base_ trap predicate */
+  /* 1. Exhaustive symbolic check of bit-0 wb_fast_base_ + wb_hot_card_ trap predicate */
   int satb = nondet_int() & 1;
   int smp = nondet_int() & 1;
   int in_young = nondet_int() & 1;
+  int hot_card_match = nondet_int() & 1;
   int val_alloc = nondet_int() & 1;
 
   ___UWORD young_base = (___UWORD)0x00100000u;
   ___UWORD mature_base = (___UWORD)0x00200000u;
   ___UWORD fb = (satb == 0 ? young_base : (___UWORD)0u) | (___UWORD)smp;
   ___UWORD fake_slot_addr = (in_young ? young_base : mature_base) + 64u;
+  ___UWORD slot_card = fake_slot_addr & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+#ifdef MUTANT_STALE_HOT_CARD_UNDER_SATB
+  ___UWORD hot_card = hot_card_match ? slot_card : (___UWORD)0u;
+#else
+  ___UWORD hot_card = (satb == 0 && hot_card_match) ? slot_card : (___UWORD)0u;
+#endif
 
-  int trapped_alloc = (((fake_slot_addr ^ fb) >> (___LWS + 17)) != 0);
+  int trapped_alloc =
+    ((((fake_slot_addr ^ fb) >> (___LWS + 17)) != 0) &&
+     (((fake_slot_addr ^ hot_card) >> (___GC_CARD_SHIFT_WORDS + ___LWS)) != 0));
 #ifdef MUTANT_WB_BIT0_CORRUPTS_TRAP
   int trapped_imm = (fb == 0u);
 #else
   int trapped_imm = (fb <= 1u);
 #endif
   if (val_alloc) {
-    if (satb || !in_young)
+    if (satb)
+      assert(trapped_alloc);
+    else if (!in_young && !hot_card_match)
       assert(trapped_alloc);
     else
       assert(!trapped_alloc);

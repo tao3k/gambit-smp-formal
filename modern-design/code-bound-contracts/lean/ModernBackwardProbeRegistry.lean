@@ -11,6 +11,7 @@ import NurseryBarrierBackwardRefutation
 import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
+import ImSync1BloomAndHotCardRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import ZeroGcHotpathIsolationRefinement
 import ZeroGcSpscRingRefinement
@@ -75,6 +76,7 @@ open Gambit.ModernDesign.NurseryBarrierBackwardRefutation
 open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
+open Gambit.ModernDesign.ImSync1BloomAndHotCardRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -795,6 +797,11 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-leaf-still-wrong-escape" "backward:MUTANT_LEAF_STILL_WRONG_ESCAPE" (mkUnifiedProbeSys 11) (unifiedBadFor 11) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-const-rodata-mutation" "backward:MUTANT_CONST_RODATA_MUTATION" (mkUnifiedProbeSys 12) (unifiedBadFor 12) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-static-stack-budget-overflow" "backward:MUTANT_STATIC_STACK_BUDGET_OVERFLOW" (mkUnifiedProbeSys 13) (unifiedBadFor 13) true encodeUnifiedProbeState encodeUnifiedProbeAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-wire-codec-oob-unchecked" "backward:MUTANT_WIRE_CODEC_OOB_UNCHECKED" (mkUnifiedProbeSys 14) (unifiedBadFor 14) true encodeUnifiedProbeState encodeUnifiedProbeAct ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-wire-codec-oob-unchecked" "backward:MUTANT_WIRE_CODEC_OOB_UNCHECKED" (mkUnifiedProbeSys 14) (unifiedBadFor 14) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-bloom-and-hot-card-hardened" "backward:gc-im-sync1-bloom-hot-card-safe" (mkBloomWbSys none) bloomWbBadStates false encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-skip-parked-ack-stamp" "backward:MUTANT_IM_SYNC1_SKIP_PARKED_ACK" (mkBloomWbSys (some .mutSkipParkedAckStamp)) (bloomWbBadFor 1) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-memset-before-ready-clear" "backward:MUTANT_IM_SYNC1_MEMSET_BEFORE_CLEAR" (mkBloomWbSys (some .mutMemsetBeforeReadyClear)) (bloomWbBadFor 2) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-ignore-torn-target-tag" "backward:MUTANT_IM_SYNC1_IGNORE_TORN_TAG" (mkBloomWbSys (some .mutIgnoreTornTargetTag)) (bloomWbBadFor 3) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
