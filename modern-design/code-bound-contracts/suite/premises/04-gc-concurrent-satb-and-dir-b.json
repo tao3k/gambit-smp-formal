@@ -2000,7 +2000,7 @@
       "domain": "zero-gc-compiler",
       "extends": "c-across-files-contract",
       "roots": [
-        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_bare_ipc.h.in",
         "gsc/_t-c-1/zero-gc-c99-sroa.scm",
         "gsc/_t-c-1/zero-gc-c99.scm"
       ],
@@ -2044,7 +2044,7 @@
       "domain": "zero-gc-compiler",
       "extends": "c-across-files-contract",
       "roots": [
-        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_bare_ipc.h.in",
         "gsc/_t-c-1/zero-gc-c99-sroa.scm",
         "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
       ],
@@ -2095,7 +2095,7 @@
       "domain": "zero-gc-compiler",
       "extends": "c-across-files-contract",
       "roots": [
-        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_bare_ipc.h.in",
         "gsc/_t-c-1/zero-gc-c99-sroa.scm",
         "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
       ],
@@ -2111,6 +2111,80 @@
         "zgc_bare_spsc_try_push_u64",
         "zgc_bare_spsc_try_pop_u64",
         "pbt-bare-spsc-step-c99"
+      ]
+    },
+    {
+      "name": "gc-opaque-atomic-wrappers-enforced",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in"
+      ],
+      "suffixes": [
+        ".in"
+      ],
+      "requiredTokens": [
+        "typedef struct ___gc_atomic_word_struct",
+        "typedef struct ___gc_atomic_u64_struct",
+        "___gc_atomic_word_t evac_tracked_state_;",
+        "___gc_atomic_word_t major_phase_;",
+        "___gc_atomic_word_t major_sweep_active_;",
+        "___gc_atomic_word_t major_still_bloom_ready_;",
+        "___gc_atomic_u64_t major_mature_bloom_[64];",
+        "___gc_atomic_u64_t major_still_bloom_[64];",
+        "___gc_atomic_word_t major_hs_target_;",
+        "___gc_atomic_u64_load_relaxed",
+        "___gc_atomic_u64_fetch_or_release",
+        "___gc_atomic_u64_zero_array"
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-atomic-field-escape",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem",
+        "lib/_setup/ffi-park.inc",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in"
+      ],
+      "requiredTokens": [
+        "___GC_ATOMIC_LOAD_ACQUIRE",
+        "___GC_ATOMIC_STORE_RELEASE"
+      ],
+      "forbiddenTokens": [
+        ".raw_",
+        "->raw_"
+      ]
+    },
+    {
+      "name": "zgc-bare-isr-spmc-seqlock-and-ast-fuzzer",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_ipc.h.in",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_bare_spmc_init",
+        "zgc_bare_spmc_seq",
+        "zgc_bare_spmc_publish_u64",
+        "zgc_bare_spmc_try_read_u64",
+        "zero_gc_bare_ipc.h.in",
+        "strip-outer-parens",
+        "pbt-ast-fuzz-vm-c99",
+        "pbt-bare-spmc-step-c99"
       ]
     }
   ]

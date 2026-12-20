@@ -46,6 +46,26 @@ typedef int ___BOOL;
 #define ___WORD_FETCH_OR_RELEASE(p, m) __atomic_fetch_or((p), (___WORD)(m), __ATOMIC_RELEASE)
 #define ___SHARED_MEMORY_BARRIER()     __atomic_thread_fence(__ATOMIC_SEQ_CST)
 
+typedef struct { ___VOLATILE ___WORD raw_; } ___gc_atomic_word_t;
+typedef struct { ___U64 raw_; } ___gc_atomic_u64_t;
+#define ___GC_ATOMIC_LOAD_RELAXED(p)        ___WORD_LOAD_RELAXED(&(p)->raw_)
+#define ___GC_ATOMIC_LOAD_ACQUIRE(p)        ___WORD_LOAD_ACQUIRE(&(p)->raw_)
+#define ___GC_ATOMIC_STORE_RELEASE(p,v)     ___WORD_STORE_RELEASE(&(p)->raw_, (v))
+static inline ___U64 ___gc_atomic_u64_load_relaxed(___gc_atomic_u64_t *p)
+{
+  return (___U64)___WORD_LOAD_RELAXED((___VOLATILE ___WORD *)&p->raw_);
+}
+static inline void ___gc_atomic_u64_fetch_or_release(___gc_atomic_u64_t *p, ___U64 m)
+{
+  (void)___WORD_FETCH_OR_RELEASE((___VOLATILE ___WORD *)&p->raw_, (___WORD)m);
+}
+static inline void ___gc_atomic_u64_zero_array(___gc_atomic_u64_t *arr, size_t n)
+{
+  size_t k;
+  for (k = 0; k < n; k++)
+    ___WORD_STORE_RELEASE((___VOLATILE ___WORD *)&arr[k].raw_, 0);
+}
+
 static inline uint64_t ___conc_still_bloom_hash(uint64_t addr)
 {
   uint64_t h = addr >> 5;
@@ -95,12 +115,12 @@ struct mock_ps {
 typedef struct mock_ps *___processor_state;
 
 struct mock_vms_mem {
-  ___VOLATILE ___WORD major_phase_;
-  ___VOLATILE ___WORD major_hs_target_;
-  ___VOLATILE ___WORD major_still_bloom_ready_;
+  ___gc_atomic_word_t major_phase_;
+  ___gc_atomic_word_t major_hs_target_;
+  ___gc_atomic_word_t major_still_bloom_ready_;
   ___UWORD major_still_lo_;
   ___UWORD major_still_span_;
-  ___U64 major_still_bloom_[64];
+  ___gc_atomic_u64_t major_still_bloom_[64];
   int nb_msections_mature_;
   struct mock_msections *the_msections_;
 };
@@ -137,8 +157,7 @@ static void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 static inline uint64_t major_still_bloom_load_relaxed(
   ___virtual_machine_state vms, unsigned int word_idx)
 {
-  return (uint64_t)___WORD_LOAD_RELAXED(
-    (___VOLATILE ___WORD *)&vms->mem.major_still_bloom_[word_idx]);
+  return (uint64_t)___gc_atomic_u64_load_relaxed(&vms->mem.major_still_bloom_[word_idx]);
 }
 
 static inline ___WORD major_hs_make_token(___UWORD epoch, ___WORD tag)
@@ -166,7 +185,7 @@ static void *mutator_bloom_reader(void *arg)
   (void)arg;
   while (!atomic_load_explicit(&g_stop, memory_order_acquire))
     {
-      if (___WORD_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) != 0)
+      if (___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) != 0)
         {
           int p, j;
           for (p = 0; p < 2; p++)
@@ -191,15 +210,15 @@ static void *waking_p0_poller(void *arg)
   while (!atomic_load_explicit(&g_stop, memory_order_acquire))
     {
       pthread_mutex_lock(&g_park_mu);
-      ___WORD ph = ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_phase_);
-      ___WORD tgt = ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_hs_target_);
+      ___WORD ph = ___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_phase_);
+      ___WORD tgt = ___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_hs_target_);
       if ((tgt & 7) == major_hs_phase_expected_tag(ph) &&
-          ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_phase_) == ph &&
+          ___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_phase_) == ph &&
           ph == ___GC_MAJOR_IM_SYNC1 &&
           ___WORD_LOAD_ACQUIRE(&g_ps[0].mem.major_hs_ack_) != tgt)
         {
           if (g_ps[0].mem.still_objs_ != 0 &&
-              ___WORD_LOAD_ACQUIRE(&g_vms.mem.major_phase_) == ___GC_MAJOR_IM_SYNC1)
+              ___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_phase_) == ___GC_MAJOR_IM_SYNC1)
             major_im_publish_still_bloom_for_ps(&g_vms, &g_ps[0]);
           ___SHARED_MEMORY_BARRIER();
           ___WORD_STORE_RELEASE(&g_ps[0].mem.major_hs_ack_, tgt);
@@ -255,12 +274,11 @@ int main(int argc, char **argv)
       ___WORD tok2 = major_hs_make_token((___UWORD)i, 2);
 
       /* 1. Disarm ready BEFORE clearing bloom array (atomic clear for TSan DRF-0). */
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_still_bloom_ready_, 0);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_still_bloom_ready_, 0);
       ___SHARED_MEMORY_BARRIER();
-      for (j = 0; j < 64; j++)
-        ___WORD_STORE_RELEASE((___VOLATILE ___WORD *)&g_vms.mem.major_still_bloom_[j], 0);
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_hs_target_, tok1);
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IM_SYNC1);
+      ___gc_atomic_u64_zero_array(g_vms.mem.major_still_bloom_, 64);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_hs_target_, tok1);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IM_SYNC1);
 
       /* 2. P1 publishes its own still list. */
       major_im_publish_still_bloom_for_ps(&g_vms, &g_ps[1]);
@@ -278,12 +296,14 @@ int main(int argc, char **argv)
 
       /* 4. Finalize Bloom and advance to IM_SYNC2. */
       major_im_finalize_still_bloom_coord(&g_vms);
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_hs_target_, tok2);
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IM_SYNC2);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_hs_target_, tok2);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IM_SYNC2);
+      if ((i & 63) == 0)
+        sched_yield();
 
       /* 5. End cycle: disarm ready before transitioning to IDLE. */
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_still_bloom_ready_, 0);
-      ___WORD_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IDLE);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_still_bloom_ready_, 0);
+      ___GC_ATOMIC_STORE_RELEASE(&g_vms.mem.major_phase_, ___GC_MAJOR_IDLE);
     }
 
   atomic_store_explicit(&g_stop, 1, memory_order_release);

@@ -34,7 +34,8 @@ BINS := \
 	$(OUT_DIR)/test_real_wb_bit0_and_weak_compact_asan \
 	$(OUT_DIR)/test_real_im_sync1_bloom_tsan_asan \
 	$(OUT_DIR)/test_real_immix_holes_and_poller_asan \
-	$(OUT_DIR)/test_real_satb_stack_direct_asan
+	$(OUT_DIR)/test_real_satb_stack_direct_asan \
+	$(OUT_DIR)/test_real_concurrent_sweep_direct_asan
 
 .PHONY: all clean
 

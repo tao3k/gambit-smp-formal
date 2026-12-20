@@ -193,6 +193,7 @@ roots = [
   "DlgAsyncHandshakeRefinement",
   "IncrementalRemarkAsyncSweepRefinement",
   "ImSync1BloomAndHotCardRefinement",
+  "ConcurrentSweepTeardownRefinement",
 ]
 
 [[lean_lib]]

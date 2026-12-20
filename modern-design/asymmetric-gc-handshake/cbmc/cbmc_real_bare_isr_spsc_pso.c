@@ -21,7 +21,7 @@
 
 #define ZGC_BARE_NO_MATH_H
 #define ZGC_BARE_CBMC_PSO
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/zero_gc_bare_arena.h.in"
+#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/zero_gc_bare_ipc.h.in"
 
 /* Direct production-function verification (--function main_direct) */
 int main_direct(void) {

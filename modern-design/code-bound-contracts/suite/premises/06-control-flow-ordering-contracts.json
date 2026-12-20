@@ -146,9 +146,9 @@
       "startMarker": "major_sweep_recycled_dead_",
       "endMarker": "s = ___vms->mem.the_msections_->head;",
       "tokenSequence": [
-        "___WORD_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
         "___SHARED_MEMORY_BARRIER();",
-        "memset (___vms->mem.major_still_bloom_, 0,"
+        "___gc_atomic_u64_zero_array (___vms->mem.major_still_bloom_, 64);"
       ]
     },
     {
@@ -158,16 +158,16 @@
       "startMarker": "major_sweep_recycled_dead_",
       "endMarker": "if (___vms->mem.the_msections_ != 0)",
       "tokenSequence": [
-        "___WORD_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
         "___SHARED_MEMORY_BARRIER();",
-        "memset (___vms->mem.major_still_bloom_, 0,"
+        "___gc_atomic_u64_zero_array (___vms->mem.major_still_bloom_, 64);"
       ]
     },
     {
       "name": "ord14-im-sync1-validates-target-tag-before-bloom-publish",
       "domain": "concurrent-major",
       "file": "lib/_mem/concurrent-satb-handshake.inc",
-      "startMarker": "target = ___WORD_LOAD_ACQUIRE(&___vms->mem.major_hs_target_);",
+      "startMarker": "target = ___GC_ATOMIC_LOAD_ACQUIRE(&___vms->mem.major_hs_target_);",
       "endMarker": "else if (phase == ___GC_MAJOR_IM_SYNC2)",
       "tokenSequence": [
         "major_hs_phase_expected_tag (phase)",
@@ -209,6 +209,20 @@
         "___WORD_STORE_RELAXED(&___vms->mem.nb_msections_full_eden_, 0);",
         "recent_history = max_target_heap_space_in_recent_history",
         "target_nb_sections"
+      ]
+    },
+    {
+      "name": "ord18-async-sweep-teardown-zeros-limit-and-drains-active-before-cursor",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "startMarker": "___HIDDEN ___BOOL major_async_try_finalize_sweep",
+      "endMarker": "___HIDDEN ___BOOL major_sweep_step",
+      "tokenSequence": [
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_limit_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "while (___GC_ATOMIC_LOAD_ACQUIRE(&___vms->mem.major_sweep_active_) != 0)",
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_phase_, ___GC_MAJOR_IDLE);",
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_cursor_, 0);"
       ]
     }
   ]

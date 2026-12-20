@@ -12,6 +12,7 @@ import EagerEscapePromotionRefinement
 import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
 import ImSync1BloomAndHotCardRefinement
+import ConcurrentSweepTeardownRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import ZeroGcHotpathIsolationRefinement
 import ZeroGcSpscRingRefinement
@@ -77,6 +78,7 @@ open Gambit.ModernDesign.EagerEscapePromotionRefinement
 open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.ImSync1BloomAndHotCardRefinement
+open Gambit.ModernDesign.ConcurrentSweepTeardownRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -802,6 +804,9 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-skip-parked-ack-stamp" "backward:MUTANT_IM_SYNC1_SKIP_PARKED_ACK" (mkBloomWbSys (some .mutSkipParkedAckStamp)) (bloomWbBadFor 1) true encodeBloomWbState encodeBloomWbAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-memset-before-ready-clear" "backward:MUTANT_IM_SYNC1_MEMSET_BEFORE_CLEAR" (mkBloomWbSys (some .mutMemsetBeforeReadyClear)) (bloomWbBadFor 2) true encodeBloomWbState encodeBloomWbAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-ignore-torn-target-tag" "backward:MUTANT_IM_SYNC1_IGNORE_TORN_TAG" (mkBloomWbSys (some .mutIgnoreTornTargetTag)) (bloomWbBadFor 3) true encodeBloomWbState encodeBloomWbAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-concurrent-sweep-teardown-hardened" "backward:gc-concurrent-sweep-teardown-safe" (mkSweepTeardownSys none) sweepTeardownBadStates false encodeSweepTeardownState encodeSweepTeardownAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-skip-limit-zero-before-drain" "backward:MUTANT_SWEEP_SKIP_LIMIT_ZERO_DRAIN" (mkSweepTeardownSys (some .mutSkipLimitZeroBeforeDrain)) (sweepTeardownBadFor 1) true encodeSweepTeardownState encodeSweepTeardownAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-reset-cursor-while-active" "backward:MUTANT_SWEEP_RESET_CURSOR_ACTIVE" (mkSweepTeardownSys (some .mutResetCursorWhileActive)) (sweepTeardownBadFor 2) true encodeSweepTeardownState encodeSweepTeardownAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

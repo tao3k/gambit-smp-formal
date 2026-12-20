@@ -66,9 +66,21 @@ static inline uint64_t ___conc_bloom_mask(uint64_t h) {
   return (1ULL << ((h >> 6) & 63u)) | (1ULL << ((h >> 12) & 63u));
 }
 
+#define ___WORD_LOAD_RELAXED(p)         __atomic_load_n((p), __ATOMIC_RELAXED)
 #define ___WORD_LOAD_ACQUIRE(p)         __atomic_load_n((p), __ATOMIC_ACQUIRE)
 #define ___WORD_STORE_RELEASE(p, v)     __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 #define ___WORD_FETCH_OR_RELEASE(p, v)  __atomic_fetch_or((p), (v), __ATOMIC_RELEASE)
+typedef uint64_t ___U64;
+typedef struct { ___VOLATILE ___WORD raw_; } ___gc_atomic_word_t;
+typedef struct { ___U64 raw_; } ___gc_atomic_u64_t;
+#define ___GC_ATOMIC_LOAD_ACQUIRE(p)    ___WORD_LOAD_ACQUIRE(&(p)->raw_)
+#define ___GC_ATOMIC_STORE_RELEASE(p,v) ___WORD_STORE_RELEASE(&(p)->raw_, (v))
+static inline ___U64 ___gc_atomic_u64_load_relaxed(___gc_atomic_u64_t *p) {
+  return (___U64)___WORD_LOAD_RELAXED((___VOLATILE ___WORD *)&p->raw_);
+}
+static inline void ___gc_atomic_u64_fetch_or_release(___gc_atomic_u64_t *p, ___U64 m) {
+  (void)___WORD_FETCH_OR_RELEASE((___VOLATILE ___WORD *)&p->raw_, (___WORD)m);
+}
 static inline int zgc_still_cas_b(volatile ___WORD *p, ___WORD expected, ___WORD desired) {
   ___WORD exp = expected;
   return __atomic_compare_exchange_n(p, &exp, desired, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
@@ -90,10 +102,10 @@ typedef struct {
   int processor_count;
   struct ___pstate_shim *pstates;
   struct {
-    uint64_t major_still_bloom_[___GC_MAJOR_STILL_BLOOM_WORDS];
+    ___gc_atomic_u64_t major_still_bloom_[___GC_MAJOR_STILL_BLOOM_WORDS];
     ___UWORD major_still_lo_;
     ___UWORD major_still_span_;
-    ___VOLATILE ___WORD major_still_bloom_ready_;
+    ___gc_atomic_word_t major_still_bloom_ready_;
     int nb_msections_mature_;
     ___msections_shim *the_msections_;
   } mem;
@@ -252,7 +264,7 @@ static int run_normal_self_test(void) {
     pthread_join(th[p], NULL);
   major_im_finalize_still_bloom_coord(&g_vms);
 
-  if (___WORD_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) != 1) {
+  if (___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) != 1) {
     fprintf(stderr, "FAIL: major_still_bloom_ready_ not published\n");
     return 1;
   }
@@ -266,7 +278,7 @@ static int run_normal_self_test(void) {
       }
       uint64_t sh = ___conc_still_bloom_hash((uint64_t)ba);
       uint64_t mask = ___conc_bloom_mask(sh);
-      if ((g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(sh)] & mask) != mask) {
+      if ((___gc_atomic_u64_load_relaxed(&g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(sh)]) & mask) != mask) {
         fprintf(stderr, "FAIL: still missing from parallel Bloom filter\n");
         return 1;
       }

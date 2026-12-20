@@ -277,6 +277,7 @@
       "kind": "forbidPattern",
       "allowlist": [
         "include/_gambit/activity_log.h.in",
+        "include/_gambit/memory_state.h.in",
         "include/gambit.h"
       ],
       "$variants": [

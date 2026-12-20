@@ -104,6 +104,20 @@ static inline ___WORD ___WORD_FETCH_OR_RELEASE(___VOLATILE ___WORD *p, ___WORD m
 
 #define ___SHARED_MEMORY_BARRIER() __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence")
 
+typedef struct { ___VOLATILE ___WORD raw_; } ___gc_atomic_word_t;
+typedef struct { ___U64 raw_; } ___gc_atomic_u64_t;
+#define ___GC_ATOMIC_LOAD_RELAXED(p)        ___WORD_LOAD_RELAXED(&(p)->raw_)
+#define ___GC_ATOMIC_LOAD_ACQUIRE(p)        ___WORD_LOAD_ACQUIRE(&(p)->raw_)
+#define ___GC_ATOMIC_STORE_RELEASE(p,v)     ___WORD_STORE_RELEASE(&(p)->raw_, (v))
+static inline ___U64 ___gc_atomic_u64_load_relaxed(___gc_atomic_u64_t *p)
+{
+  return (___U64)___WORD_LOAD_RELAXED((___VOLATILE ___WORD *)&p->raw_);
+}
+static inline void ___gc_atomic_u64_fetch_or_release(___gc_atomic_u64_t *p, ___U64 m)
+{
+  (void)___WORD_FETCH_OR_RELEASE((___VOLATILE ___WORD *)&p->raw_, (___WORD)m);
+}
+
 struct mock_msection {
   struct mock_msection *next;
   int major_mark_bits_clean;
@@ -127,12 +141,12 @@ struct mock_ps {
 typedef struct mock_ps *___processor_state;
 
 struct mock_vms_mem {
-  ___VOLATILE ___WORD major_phase_;
-  ___VOLATILE ___WORD major_hs_target_;
-  ___VOLATILE ___WORD major_still_bloom_ready_;
+  ___gc_atomic_word_t major_phase_;
+  ___gc_atomic_word_t major_hs_target_;
+  ___gc_atomic_word_t major_still_bloom_ready_;
   ___UWORD major_still_lo_;
   ___UWORD major_still_span_;
-  ___U64 major_still_bloom_[64];
+  ___gc_atomic_u64_t major_still_bloom_[64];
   int nb_msections_mature_;
   struct mock_msections *the_msections_;
 };
@@ -195,7 +209,7 @@ int main_direct(void)
   major_im_publish_still_bloom_for_ps(&g_vms, &g_ps0);
   major_im_finalize_still_bloom_coord(&g_vms);
 
-  assert(___WORD_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) == 1);
+  assert(___GC_ATOMIC_LOAD_ACQUIRE(&g_vms.mem.major_still_bloom_ready_) == 1);
   {
     ___UWORD a0 = ___CAST(___UWORD, still_node0);
     ___UWORD a1 = ___CAST(___UWORD, still_node1);
@@ -204,10 +218,10 @@ int main_direct(void)
     assert((a0 - g_vms.mem.major_still_lo_) < g_vms.mem.major_still_span_);
     assert((a1 - g_vms.mem.major_still_lo_) < g_vms.mem.major_still_span_);
     assert(___conc_bloom_may_contain(
-      (uint64_t)___WORD_LOAD_RELAXED((___VOLATILE ___WORD *)&g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(h0)]),
+      (uint64_t)___gc_atomic_u64_load_relaxed(&g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(h0)]),
       ___conc_bloom_mask(h0)));
     assert(___conc_bloom_may_contain(
-      (uint64_t)___WORD_LOAD_RELAXED((___VOLATILE ___WORD *)&g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(h1)]),
+      (uint64_t)___gc_atomic_u64_load_relaxed(&g_vms.mem.major_still_bloom_[___conc_bloom_word_idx(h1)]),
       ___conc_bloom_mask(h1)));
   }
   return 0;

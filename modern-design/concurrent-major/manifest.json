@@ -29,7 +29,9 @@
     "modern-design/concurrent-major/cbmc/incremental_remark_and_async_sweep_finalize_pso.c",
     "modern-design/concurrent-major/lean/IncrementalRemarkAsyncSweepRefinement.lean",
     "modern-design/concurrent-major/quint/im_sync1_still_bloom_and_hot_card.qnt",
-    "modern-design/concurrent-major/lean/ImSync1BloomAndHotCardRefinement.lean"
+    "modern-design/concurrent-major/lean/ImSync1BloomAndHotCardRefinement.lean",
+    "modern-design/concurrent-major/quint/concurrent_sweep_teardown.qnt",
+    "modern-design/concurrent-major/lean/ConcurrentSweepTeardownRefinement.lean"
   ],
   "scan_files": [
     "lib/_mem/concurrent-satb-mark.inc",
