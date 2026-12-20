@@ -238,7 +238,12 @@
             "gc-zero-gc-restrict-nomath-and-shm-ring-span",
             "gc-forbid-raw-satb-active-without-sync",
             "gc-forbid-unconditional-zgc-restrict-in-c99",
-            "gc-forbid-stray-mark-bits-clear"
+            "gc-forbid-stray-mark-bits-clear",
+            "gc-hole-sec-hints-o1-finalize-and-remark-still-skip",
+            "gc-zero-gc-shm-bcast-typed-6dof-nomath-and-boxed-bridge-reject",
+            "gc-forbid-raw-libm-in-zero-gc-c99",
+            "gc-forbid-unprotected-hole-hint-reset",
+            "gc-forbid-unqualified-zero-gc-sig-beta-inline"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

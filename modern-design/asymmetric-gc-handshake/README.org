@@ -133,6 +133,7 @@ sequenceDiagram
 | [[file:cbmc/gc_cleanup_barrier_remark_hints_lifo_pso.c][=gc_cleanup_barrier_remark_hints_lifo_pso.c=]] | STW cleanup barrier between weak hash tables and still sweep, 512-entry local mark LIFO half-spill quiescence, post-snapshot/weak hint uniqueness, tight max_heap survivor fallback under PSO | 6 | =MUT_*= (6/6 killed rc=10) |
 | [[file:cbmc/zero_gc_shm_span_borrow_and_arena_pso.c][=zero_gc_shm_span_borrow_and_arena_pso.c=]] | zero-copy leaf-still SHM slab span borrow custody, multi-span partial-failure rollback, cross-module shared bare arena overflow early return & nested define-type SROA under PSO | 6 | =MUT_*= (6/6 killed rc=10) |
 | [[file:cbmc/gc_sweep_preclear_and_shm_ring_span_pso.c][=gc_sweep_preclear_and_shm_ring_span_pso.c=]] | parallel sweep mark-bit pre-clear across normal & FULL-abort cycles, single-pass zero-STW sweep finalize, safe ZGC_RESTRICT aliasing discipline & zero-copy SHM SPSC ring span reserve/commit/peek/release custody under PSO | 6 | =MUTANT_*= (6/6 killed rc=10) |
+| [[file:cbmc/gc_hole_hints_o1_finalize_and_typed_bcast_pso.c][=gc_hole_hints_o1_finalize_and_typed_bcast_pso.c=]] | lock-free Immix hole_sec_hints_[] publication, true O(1) zero-STW sweep finalization live/reclaim accounting, Remark leaf-still fast-skip, typed SHM SPMC Seqlock broadcast & compile-time boxed-return bridge rejection under PSO | 6 | =MUTANT_*= (6/6 killed rc=10) |
 
 * Verification Commands
 

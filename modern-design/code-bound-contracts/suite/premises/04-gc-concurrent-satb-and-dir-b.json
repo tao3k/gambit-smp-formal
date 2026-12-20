@@ -1346,7 +1346,7 @@
         "sec->major_mark_bits_clean = 1;",
         "if (s->major_mark_bits_clean == 0)",
         "if (sec->major_mark_bits_clean == 0)",
-        "Single-pass O(M) live/evac aggregation",
+        "True O(1) Zero-STW finalization",
         "hdr_a & ~___GC_MSECTION_ALIGN_MASK"
       ]
     },
@@ -1438,6 +1438,102 @@
         "lib/_mem/immix-holes.inc",
         "lib/_mem/concurrent-satb-handshake.inc",
         "lib/_mem/concurrent-satb-mark.inc"
+      ]
+    },
+    {
+      "name": "gc-hole-sec-hints-o1-finalize-and-remark-still-skip",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/activity_log.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "hole_hinted",
+        "hole_sec_hints_",
+        "gc_record_hole_sec_vmstate",
+        "gc_compact_hole_sec_hints_vmstate",
+        "___U8_LOAD_ACQUIRE",
+        "major_sweep_queued_reclaim_",
+        "still_ptr_count_"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-bcast-typed-6dof-nomath-and-boxed-bridge-reject",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in",
+        ".scm"
+      ],
+      "roots": [
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_ptree2/beta-substitution.scm"
+      ],
+      "requiredTokens": [
+        "___zero_gc_shm_broadcast_publish_words",
+        "___zero_gc_shm_broadcast_try_read_words",
+        "zgc_sin",
+        "zgc_atan2",
+        "zgc_exp",
+        "zgc_log",
+        "zero-gc-sig-boxed-bridge-return?",
+        "(not (zero-gc-sig "
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-libm-in-zero-gc-c99",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "gsc/_t-c-1"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "\"atan2f\"",
+      "allowlist": []
+    },
+    {
+      "name": "gc-forbid-unprotected-hole-hint-reset",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "hole_sec_hint_count_ = 0",
+      "allowlist": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ]
+    },
+    {
+      "name": "gc-forbid-unqualified-zero-gc-sig-beta-inline",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-tokens-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_ptree2/beta-substitution.scm"
+      ],
+      "startMarker": "(define (br-app-inline",
+      "endMarker": "(if (and (bound? var)",
+      "requiredTokens": [
+        "(not (zero-gc-sig (node-env val) (var-name var)))",
+        "(not (zero-gc-sig (node-env ptree) (var-name var)))"
       ]
     }
   ]

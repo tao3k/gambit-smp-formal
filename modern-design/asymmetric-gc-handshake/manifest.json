@@ -80,7 +80,10 @@
     "modern-design/asymmetric-gc-handshake/cbmc/zero_gc_shm_span_borrow_and_arena_pso.c",
     "modern-design/asymmetric-gc-handshake/lean/GcSweepMarkBitPreclearAndShmRingSpanSoundness.lean",
     "modern-design/asymmetric-gc-handshake/quint/gc_sweep_preclear_and_shm_ring_span.qnt",
-    "modern-design/asymmetric-gc-handshake/cbmc/gc_sweep_preclear_and_shm_ring_span_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/gc_sweep_preclear_and_shm_ring_span_pso.c",
+    "modern-design/asymmetric-gc-handshake/lean/GcHoleHintsO1FinalizeAndTypedShmBcastSoundness.lean",
+    "modern-design/asymmetric-gc-handshake/quint/gc_hole_hints_o1_finalize_and_typed_bcast.qnt",
+    "modern-design/asymmetric-gc-handshake/cbmc/gc_hole_hints_o1_finalize_and_typed_bcast_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

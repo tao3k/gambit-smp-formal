@@ -36,6 +36,7 @@ import ZeroGcStructValuesSroaAndShmTypedSoundness
 import GcCleanupBarrierRemarkHintsAndLocalLifoSoundness
 import ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness
 import GcSweepMarkBitPreclearAndShmRingSpanSoundness
+import GcHoleHintsO1FinalizeAndTypedShmBcastSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -96,6 +97,7 @@ open GambitModernDesign.ZeroGcStructValuesShmTyped
 open GambitModernDesign.GcCleanupBarrierRemarkHintsAndLocalLifo
 open GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena
 open GambitModernDesign.GcSweepPreclearAndShmRingSpan
+open GambitModernDesign.GcHoleHintsO1FinalizeAndTypedShmBcast
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -707,6 +709,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zgc-restrict-same-type-alias" "backward:MUTANT_RESTRICT_SAME_TYPE_ALIAS" (mkSweepPreclearRingSys (some .mutRestrictOnSameTypeAlias)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-double-reserve-leak" "backward:MUTANT_RING_DOUBLE_RESERVE_LEAK" (mkSweepPreclearRingSys (some .mutRingDoubleReserveLeakPin)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-commit-skip-unpin" "backward:MUTANT_RING_COMMIT_SKIP_UNPIN" (mkSweepPreclearRingSys (some .mutRingCommitSkipUnpin)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
-     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-unmap-while-reserved" "backward:MUTANT_RING_UNMAP_WHILE_RESERVED" (mkSweepPreclearRingSys (some .mutRingUnmapWhileReserved)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct ]
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-unmap-while-reserved" "backward:MUTANT_RING_UNMAP_WHILE_RESERVED" (mkSweepPreclearRingSys (some .mutRingUnmapWhileReserved)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-hole-hints-o1-finalize-bcast-hardened" "backward:gc-hole-o1-bcast-safe" (mkHoleO1BcastSys none) holeO1BcastBadStates false encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-hole-hint-skip-publish" "backward:MUTANT_HOLE_HINT_SKIP_PUBLISH" (mkHoleO1BcastSys (some .mutHoleHintSkipPublish)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-hole-hint-dangling-contract" "backward:MUTANT_HOLE_HINT_DANGLING_CONTRACT" (mkHoleO1BcastSys (some .mutHoleHintDanglingAfterContract)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-o1-finalize-drop-promo" "backward:MUTANT_O1_FINALIZE_DROP_PROMO" (mkHoleO1BcastSys (some .mutO1FinalizeDropSweepPromo)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-remark-skip-ptr-stills" "backward:MUTANT_REMARK_SKIP_PTR_STILLS" (mkHoleO1BcastSys (some .mutRemarkSkipWithPtrStills)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-bcast-typed-skip-recheck" "backward:MUTANT_BCAST_TYPED_SKIP_RECHECK" (mkHoleO1BcastSys (some .mutBcastTypedSkipSeqlockRecheck)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-bridge-allow-boxed-ret" "backward:MUTANT_BRIDGE_ALLOW_BOXED_RET" (mkHoleO1BcastSys (some .mutBridgeAllowBoxedReturn)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

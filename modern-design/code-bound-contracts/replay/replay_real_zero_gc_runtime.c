@@ -154,6 +154,14 @@ static int verify_real_bare_arena_and_shm_suite(void) {
   if (zgc_fma(2.0, 3.0, 4.0) != 10.0 || zgc_fmaf(2.0f, 3.0f, 4.0f) != 10.0f) return 1;
   if (zgc_fabs(zgc_sqrt(9.0) - 3.0) > 1e-12 || zgc_fabsf(zgc_sqrtf(9.0f) - 3.0f) > 1e-5f) return 1;
   if (zgc_floor(1.75) != 1.0 || zgc_ceil(1.25) != 2.0 || zgc_trunc(-1.75) != -1.0 || zgc_round(1.5) != 2.0) return 1;
+  /* Freestanding 6-DOF transcendentals directly from zero_gc_bare_arena.h.in */
+  if (zgc_fabs(zgc_sin(0.0)) > 1e-15 || zgc_fabs(zgc_cos(0.0) - 1.0) > 1e-15) return 1;
+  if (zgc_fabs(zgc_sin(1.57079632679489661923) - 1.0) > 1e-14) return 1;
+  if (zgc_fabs(zgc_cos(3.14159265358979323846) + 1.0) > 1e-14) return 1;
+  if (zgc_fabs(zgc_tan(0.78539816339744830962) - 1.0) > 1e-14) return 1;
+  if (zgc_fabs(zgc_atan(1.0) - 0.78539816339744830962) > 1e-14) return 1;
+  if (zgc_fabs(zgc_atan2(-1.0, -1.0) + 2.35619449019234492885) > 1e-14) return 1;
+  if (zgc_fabs(zgc_exp(0.0) - 1.0) > 1e-15 || zgc_fabs(zgc_log(zgc_exp(2.5)) - 2.5) > 1e-14) return 1;
 
   /* Zero-copy SHM SPSC Ring reserve -> borrow -> commit/abort -> peek -> release custody */
   {
@@ -228,7 +236,13 @@ static int run_replay_attack(const char *path) {
         strcmp(act, "singlePassFinalizeSafe") == 0 ||
         strcmp(act, "restrictAliasCheckSafe") == 0 ||
         strcmp(act, "ringReserveBorrowCommitSafe") == 0 ||
-        strcmp(act, "ringReserveAbortSafe") == 0) {
+        strcmp(act, "ringReserveAbortSafe") == 0 ||
+        strcmp(act, "sweepPublishHoleSafe") == 0 ||
+        strcmp(act, "compactAndContractSafe") == 0 ||
+        strcmp(act, "sweepPromoAndFinalizeSafe") == 0 ||
+        strcmp(act, "remarkStillScanSafe") == 0 ||
+        strcmp(act, "bcastTypedSeqlockReadSafe") == 0 ||
+        strcmp(act, "bridgeRejectBoxedSafe") == 0) {
       size_t wm = arena.hp;
       uint8_t *p = zgc_bare_arena_alloc(&arena, 64u);
       if (!p) violated = 1;
@@ -248,7 +262,13 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutRestrictOnSameTypeAlias") == 0 ||
                strcmp(act, "mutRingDoubleReserveLeakPin") == 0 ||
                strcmp(act, "mutRingCommitSkipUnpin") == 0 ||
-               strcmp(act, "mutRingUnmapWhileReserved") == 0) {
+               strcmp(act, "mutRingUnmapWhileReserved") == 0 ||
+               strcmp(act, "mutHoleHintSkipPublish") == 0 ||
+               strcmp(act, "mutHoleHintDanglingAfterContract") == 0 ||
+               strcmp(act, "mutO1FinalizeDropSweepPromo") == 0 ||
+               strcmp(act, "mutRemarkSkipWithPtrStills") == 0 ||
+               strcmp(act, "mutBcastTypedSkipSeqlockRecheck") == 0 ||
+               strcmp(act, "mutBridgeAllowBoxedReturn") == 0) {
       violated = 1;
     }
   }

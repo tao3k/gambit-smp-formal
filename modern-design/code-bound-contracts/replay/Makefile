@@ -25,7 +25,8 @@ BINS := \
 	$(OUT_DIR)/test_core_gc_immix_satb_asan \
 	$(OUT_DIR)/test_zero_gc_runtime_asan \
 	$(OUT_DIR)/test_zero_gc_compiler_and_seams_asan \
-	$(OUT_DIR)/test_real_zero_gc_runtime_asan
+	$(OUT_DIR)/test_real_zero_gc_runtime_asan \
+	$(OUT_DIR)/test_real_satb_stack_and_bcast_asan
 
 .PHONY: all clean
 

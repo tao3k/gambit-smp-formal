@@ -253,6 +253,22 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutRingUnmapWhileReserved") == 0) {
       shm_fault = 1;
     }
+    /* --- Hole Hints, True O(1) Sweep Finalize, Remark Leaf Skip & Typed Bcast --- */
+    else if (strcmp(act, "sweepPublishHoleSafe") == 0 ||
+             strcmp(act, "compactAndContractSafe") == 0 ||
+             strcmp(act, "sweepPromoAndFinalizeSafe") == 0 ||
+             strcmp(act, "remarkStillScanSafe") == 0 ||
+             strcmp(act, "bcastTypedSeqlockReadSafe") == 0 ||
+             strcmp(act, "bridgeRejectBoxedSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutHoleHintSkipPublish") == 0 ||
+               strcmp(act, "mutHoleHintDanglingAfterContract") == 0 ||
+               strcmp(act, "mutO1FinalizeDropSweepPromo") == 0 ||
+               strcmp(act, "mutRemarkSkipWithPtrStills") == 0 ||
+               strcmp(act, "mutBcastTypedSkipSeqlockRecheck") == 0 ||
+               strcmp(act, "mutBridgeAllowBoxedReturn") == 0) {
+      shm_fault = 1;
+    }
   }
 
   int violated = (boxed_alloc || safepoint_hit || stack_overflow || arena_leak ||
