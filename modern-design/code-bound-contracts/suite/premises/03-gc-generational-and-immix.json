@@ -185,6 +185,7 @@
         "include/_gambit/memory_state.h.in",
         "include/_gambit/gvm_operations_sync.h.in",
         "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
         "lib/_mem/continuation-and-resize.inc",
         "lib/_kernel/handlers.scm"
       ],
@@ -201,7 +202,8 @@
       "extends": "c-across-files-contract",
       "roots": [
         "lib/_mem/heap-sections.inc",
-        "lib/_mem/gc-roots-and-marking.inc"
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc"
       ],
       "requiredTokens": [
         "publish_heap_chunk",
@@ -251,6 +253,7 @@
         "include/_gambit/memory_state.h.in",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/immix-holes.inc"
       ],
       "requiredTokens": [
@@ -341,6 +344,7 @@
       "roots": [
         "lib/_mem/immix-holes.inc",
         "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
         "lib/_mem/heap-sections.inc"
       ],
       "requiredTokens": [
@@ -356,7 +360,8 @@
       "roots": [
         "lib/_mem/immix-holes.inc",
         "lib/_mem/heap-sections.inc",
-        "lib/_mem/gc-roots-and-marking.inc"
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc"
       ],
       "requiredTokens": [
         "min_words",
@@ -430,6 +435,7 @@
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-card-scan.inc",
         "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
         "lib/_mem/object-scanning.inc",
         "lib/_mem/weak-table-sweep.inc",
         "lib/_mem/wills-and-weak-tables.inc",
@@ -456,6 +462,7 @@
       "roots": [
         "lib/_mem/concurrent-satb-remark.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/continuation-and-resize.inc"
       ],
@@ -495,6 +502,7 @@
         "include/_gambit/memory_state.h.in",
         "lib/_mem/generational-survivor.inc",
         "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
         "lib/_mem/aligned-and-rc-allocation.inc",
         "lib/_mem/continuation-and-resize.inc",
         "lib/_mem/mem-setup-cleanup.inc"
@@ -518,6 +526,7 @@
         "include/_gambit/runtime_mem_setup_exports.h.in",
         "lib/_mem/heap-sections.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/generational-card-scan.inc"
       ],
       "requiredTokens": [
@@ -592,6 +601,7 @@
         "lib/_mem/concurrent-satb-roots.inc",
         "lib/_mem/concurrent-satb-handshake.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/heap-limits-and-stats.inc",
         "lib/_mem/collection-round.inc",
         "lib/_setup/ffi-park.inc",

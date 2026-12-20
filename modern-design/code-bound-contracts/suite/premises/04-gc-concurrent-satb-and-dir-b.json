@@ -92,7 +92,7 @@
       "domain": "concurrent-major",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/concurrent-immix-sweep.inc"
+        "lib/_mem/concurrent-immix-piggyback.inc"
       ],
       "startMarker": "___HIDDEN void major_gc_piggyback_at_minor_end",
       "endMarker": "/*---------------------------------------------------------------------------*/",
@@ -110,6 +110,7 @@
       "roots": [
         "lib/_mem/concurrent-satb-remark.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_setup/global-state-and-vm.inc"
       ],
       "requiredTokens": [
@@ -141,6 +142,7 @@
       "roots": [
         "lib/_mem/collection-round.inc",
         "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
         "lib/_mem/weak-table-sweep.inc"
       ],
       "requiredTokens": [
@@ -172,6 +174,7 @@
         "include/_gambit/memory_state.h.in",
         "lib/_mem/concurrent-satb-mark.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/local-nursery.inc"
       ],
       "requiredTokens": [
@@ -202,7 +205,8 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "lib/_mem/concurrent-satb-mark.inc",
-        "lib/_mem/concurrent-immix-sweep.inc"
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
       ],
       "requiredTokens": [
         "major_mark_stack_len_atomic_",
@@ -287,7 +291,8 @@
         "lib/_mem/continuation-and-resize.inc",
         "lib/_mem/concurrent-satb-mark.inc",
         "lib/_mem/concurrent-satb-remark.inc",
-        "lib/_mem/concurrent-immix-sweep.inc"
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
       ],
       "requiredTokens": [
         "___sync_coordinator_id",
@@ -463,7 +468,8 @@
       "extends": "c-across-files-contract",
       "roots": [
         "lib/_mem/concurrent-satb-remark.inc",
-        "lib/_mem/concurrent-immix-sweep.inc"
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
       ],
       "requiredTokens": [
         "___WORD cur = ___WORD_LOAD_ACQUIRE(mp);",
@@ -513,6 +519,7 @@
         "lib/_mem/write-barrier.inc",
         "lib/_mem/concurrent-satb-remark.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/local-nursery.inc",
         "lib/_mem/heap-limits-and-stats.inc"
       ],
@@ -940,6 +947,7 @@
         "lib/_mem/write-barrier.inc",
         "lib/_mem/concurrent-satb-handshake.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-card-scan.inc",
         "lib/_mem/immix-holes.inc"
@@ -1125,7 +1133,8 @@
         "lib/_mem/generational-card-scan.inc",
         "lib/_mem/local-nursery-plab.inc",
         "lib/_mem/concurrent-satb-remark.inc",
-        "lib/_mem/concurrent-immix-sweep.inc"
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
       ],
       "suffixes": [
         ".in",
@@ -1313,6 +1322,122 @@
         "\"##structure-direct-instance-of?\"",
         "int _zgc_ext_arena = (_zgc_arena_p != NULL);",
         "global_state_runtime_table.h.in"
+      ]
+    },
+    {
+      "name": "gc-sweep-preclear-single-pass-finalize-and-satb-align",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/write-barrier.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "unsigned char major_mark_bits_clean;",
+        "sec->major_mark_bits_clean = 1;",
+        "if (s->major_mark_bits_clean == 0)",
+        "if (sec->major_mark_bits_clean == 0)",
+        "Single-pass O(M) live/evac aggregation",
+        "hdr_a & ~___GC_MSECTION_ALIGN_MASK"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-restrict-nomath-and-shm-ring-span",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-c99-slice-restrict-safe?",
+        "zgc_fma",
+        "zgc_sqrt",
+        "___zero_gc_shm_ring_reserve_span",
+        "___zero_gc_shm_ring_commit_span",
+        "___zero_gc_shm_ring_peek_span",
+        "___zero_gc_shm_ring_release_span",
+        "\"##zero-gc-shm-ring-reserve-span!\"",
+        "gvm_registers_low.h.in",
+        "gvm_registers_high.h.in"
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-satb-active-without-sync",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem",
+        "lib/_setup"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "satb_active_ = ",
+      "allowlist": [
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_setup/ffi-park.inc"
+      ]
+    },
+    {
+      "name": "gc-forbid-unconditional-zgc-restrict-in-c99",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "gsc/_t-c-1",
+        "gsc/_ptree2"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "\" ZGC_RESTRICT \"",
+      "allowlist": [
+        "gsc/_t-c-1/zero-gc-c99-types.scm"
+      ]
+    },
+    {
+      "name": "gc-forbid-stray-mark-bits-clear",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "gc_major_mark_bits_clear",
+      "allowlist": [
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc"
       ]
     }
   ]

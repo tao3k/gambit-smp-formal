@@ -233,7 +233,12 @@
             "gc-zero-gc-struct-values-sroa-and-shm-slab-typed",
             "gc-forbid-direct-card-dirty-any-bypass",
             "gc-cleanup-barrier-lifo-half-spill-and-remark-hints",
-            "gc-zero-gc-shm-span-borrow-cross-module-arena-and-nested-sroa"
+            "gc-zero-gc-shm-span-borrow-cross-module-arena-and-nested-sroa",
+            "gc-sweep-preclear-single-pass-finalize-and-satb-align",
+            "gc-zero-gc-restrict-nomath-and-shm-ring-span",
+            "gc-forbid-raw-satb-active-without-sync",
+            "gc-forbid-unconditional-zgc-restrict-in-c99",
+            "gc-forbid-stray-mark-bits-clear"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

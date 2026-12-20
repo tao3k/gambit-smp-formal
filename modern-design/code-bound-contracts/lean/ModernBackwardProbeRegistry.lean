@@ -35,6 +35,7 @@ import GcDirtySecHintsAndMaxHeapSoundness
 import ZeroGcStructValuesSroaAndShmTypedSoundness
 import GcCleanupBarrierRemarkHintsAndLocalLifoSoundness
 import ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness
+import GcSweepMarkBitPreclearAndShmRingSpanSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -94,6 +95,7 @@ open GambitModernDesign.GcDirtySecHintsAndMaxHeap
 open GambitModernDesign.ZeroGcStructValuesShmTyped
 open GambitModernDesign.GcCleanupBarrierRemarkHintsAndLocalLifo
 open GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena
+open GambitModernDesign.GcSweepPreclearAndShmRingSpan
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -698,6 +700,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-shm-span-skip-gen" "backward:MUTANT_ZGC_SPAN_SKIP_GEN" (mkShmSpanArenaSys (some .mutSpanSkipGenCheck)) shmSpanArenaBadStates true encodeShmSpanArenaState encodeShmSpanArenaAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-shm-span-oob" "backward:MUTANT_ZGC_SPAN_OOB" (mkShmSpanArenaSys (some .mutSpanOobOverflow)) shmSpanArenaBadStates true encodeShmSpanArenaState encodeShmSpanArenaAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-bare-arena-null-deref" "backward:MUTANT_ZGC_ARENA_NULL_DEREF" (mkShmSpanArenaSys (some .mutArenaDerefAfterNull)) shmSpanArenaBadStates true encodeShmSpanArenaState encodeShmSpanArenaAct,
-     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-nested-sroa-escape" "backward:MUTANT_ZGC_NESTED_SROA_ESCAPE" (mkShmSpanArenaSys (some .mutNestedSroaEscapeReturn)) shmSpanArenaBadStates true encodeShmSpanArenaState encodeShmSpanArenaAct ]
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-nested-sroa-escape" "backward:MUTANT_ZGC_NESTED_SROA_ESCAPE" (mkShmSpanArenaSys (some .mutNestedSroaEscapeReturn)) shmSpanArenaBadStates true encodeShmSpanArenaState encodeShmSpanArenaAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-sweep-preclear-shm-ring-hardened" "backward:gc-sweep-preclear-ring-safe" (mkSweepPreclearRingSys none) sweepPreclearRingBadStates false encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-sweep-skip-clean-reset" "backward:MUTANT_SWEEP_SKIP_CLEAN_RESET" (mkSweepPreclearRingSys (some .mutSkipCleanResetAtSnapshot)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-finalize-ignore-dead-secs" "backward:MUTANT_FINALIZE_IGNORE_DEAD_SECS" (mkSweepPreclearRingSys (some .mutFinalizeIgnoreDeadSecs)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zgc-restrict-same-type-alias" "backward:MUTANT_RESTRICT_SAME_TYPE_ALIAS" (mkSweepPreclearRingSys (some .mutRestrictOnSameTypeAlias)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-double-reserve-leak" "backward:MUTANT_RING_DOUBLE_RESERVE_LEAK" (mkSweepPreclearRingSys (some .mutRingDoubleReserveLeakPin)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-commit-skip-unpin" "backward:MUTANT_RING_COMMIT_SKIP_UNPIN" (mkSweepPreclearRingSys (some .mutRingCommitSkipUnpin)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct,
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-ring-unmap-while-reserved" "backward:MUTANT_RING_UNMAP_WHILE_RESERVED" (mkSweepPreclearRingSys (some .mutRingUnmapWhileReserved)) sweepPreclearRingBadStates true encodeSweepPreclearRingState encodeSweepPreclearRingAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

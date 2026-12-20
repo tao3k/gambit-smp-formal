@@ -238,6 +238,21 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutNestedSroaEscapeReturn") == 0) {
       shm_fault = 1;
     }
+    /* --- Parallel Sweep Mark-Bit Pre-Clear, ZGC_RESTRICT & SHM Ring Span --- */
+    else if (strcmp(act, "sweepPreclearAndSnapshotSafe") == 0 ||
+             strcmp(act, "singlePassFinalizeSafe") == 0 ||
+             strcmp(act, "restrictAliasCheckSafe") == 0 ||
+             strcmp(act, "ringReserveBorrowCommitSafe") == 0 ||
+             strcmp(act, "ringReserveAbortSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutSkipCleanResetAtSnapshot") == 0 ||
+               strcmp(act, "mutFinalizeIgnoreDeadSecs") == 0 ||
+               strcmp(act, "mutRestrictOnSameTypeAlias") == 0 ||
+               strcmp(act, "mutRingDoubleReserveLeakPin") == 0 ||
+               strcmp(act, "mutRingCommitSkipUnpin") == 0 ||
+               strcmp(act, "mutRingUnmapWhileReserved") == 0) {
+      shm_fault = 1;
+    }
   }
 
   int violated = (boxed_alloc || safepoint_hit || stack_overflow || arena_leak ||

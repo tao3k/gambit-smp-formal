@@ -251,6 +251,16 @@
       "simSteps": 50,
       "mutantSimSamples": 5000,
       "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "agent-ultra-aggressive-gc-sweep-preclear-and-shm-ring-span",
+      "match": "modern-design/asymmetric-gc-handshake/quint/gc_sweep_preclear_and_shm_ring_span.qnt",
+      "profile": "aggressive",
+      "simSamples": 25000,
+      "simSteps": 50,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
     }
   ]
 }

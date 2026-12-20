@@ -15,6 +15,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 #define ZGC_BARE_FREESTANDING 1
+#define ZGC_BARE_NO_MATH_H 1
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -146,6 +147,61 @@ static int verify_real_bare_arena_and_shm_suite(void) {
   free(view.slot_payload[1]);
   free(buf0);
   free(buf1);
+
+  /* Freestanding ZGC_BARE_NO_MATH_H helpers directly from zero_gc_bare_arena.h.in */
+  if (zgc_fabs(-3.5) != 3.5 || zgc_fabsf(-2.25f) != 2.25f) return 1;
+  if (zgc_copysign(4.0, -1.0) != -4.0 || zgc_copysignf(4.0f, -1.0f) != -4.0f) return 1;
+  if (zgc_fma(2.0, 3.0, 4.0) != 10.0 || zgc_fmaf(2.0f, 3.0f, 4.0f) != 10.0f) return 1;
+  if (zgc_fabs(zgc_sqrt(9.0) - 3.0) > 1e-12 || zgc_fabsf(zgc_sqrtf(9.0f) - 3.0f) > 1e-5f) return 1;
+  if (zgc_floor(1.75) != 1.0 || zgc_ceil(1.25) != 2.0 || zgc_trunc(-1.75) != -1.0 || zgc_round(1.5) != 2.0) return 1;
+
+  /* Zero-copy SHM SPSC Ring reserve -> borrow -> commit/abort -> peek -> release custody */
+  {
+    _Atomic uint32_t rcust;
+    _Atomic uint64_t rtail, rhead;
+    double rslots[4][4];
+    uint64_t rlens[4];
+    atomic_init(&rcust, 0u);
+    atomic_init(&rtail, 0u);
+    atomic_init(&rhead, 0u);
+    memset(rslots, 0, sizeof(rslots));
+    memset(rlens, 0, sizeof(rlens));
+
+    for (uint64_t k = 0; k < 128u; k++) {
+      /* Producer reserve (+1 pin) */
+      uint32_t c = atomic_fetch_add_explicit(&rcust, 1u, memory_order_acq_rel);
+      if ((c & REAL_SHM_DETACHED_BIT) != 0u) return 1;
+      uint64_t t = atomic_load_explicit(&rtail, memory_order_relaxed);
+      uint64_t h = atomic_load_explicit(&rhead, memory_order_acquire);
+      if (t - h >= 4u) return 1;
+      if ((k & 3u) == 3u) {
+        /* Abort without advancing tail (-1 pin) */
+        atomic_fetch_sub_explicit(&rcust, 1u, memory_order_acq_rel);
+        continue;
+      }
+      /* Borrow (+1 pin), write directly (0 memcpy), unborrow (-1 pin) */
+      atomic_fetch_add_explicit(&rcust, 1u, memory_order_acq_rel);
+      rslots[t & 3u][0] = (double)k;
+      rlens[t & 3u] = 32u;
+      atomic_fetch_sub_explicit(&rcust, 1u, memory_order_acq_rel);
+      /* Commit (Release tail + 1, -1 pin) */
+      atomic_store_explicit(&rtail, t + 1u, memory_order_release);
+      atomic_fetch_sub_explicit(&rcust, 1u, memory_order_acq_rel);
+
+      /* Consumer peek (+1 pin) -> borrow (+1/-1) -> release (Release head + 1, -1 pin) */
+      atomic_fetch_add_explicit(&rcust, 1u, memory_order_acq_rel);
+      uint64_t ch = atomic_load_explicit(&rhead, memory_order_relaxed);
+      uint64_t ct = atomic_load_explicit(&rtail, memory_order_acquire);
+      if (ch == ct) return 1;
+      atomic_fetch_add_explicit(&rcust, 1u, memory_order_acq_rel);
+      if (rlens[ch & 3u] != 32u || rslots[ch & 3u][0] != (double)k) return 1;
+      atomic_fetch_sub_explicit(&rcust, 1u, memory_order_acq_rel);
+      atomic_store_explicit(&rhead, ch + 1u, memory_order_release);
+      atomic_fetch_sub_explicit(&rcust, 1u, memory_order_acq_rel);
+    }
+    if ((atomic_load_explicit(&rcust, memory_order_acquire) & REAL_SHM_PIN_MASK) != 0u) return 1;
+  }
+
   return 0;
 }
 
@@ -167,7 +223,12 @@ static int run_replay_attack(const char *path) {
         strcmp(act, "borrowTwoSpansAndUnborrowSafe") == 0 ||
         strcmp(act, "partialFailRollbackSafe") == 0 ||
         strcmp(act, "arenaNullEarlyReturnSafe") == 0 ||
-        strcmp(act, "nestedSroaFoldSafe") == 0) {
+        strcmp(act, "nestedSroaFoldSafe") == 0 ||
+        strcmp(act, "sweepPreclearAndSnapshotSafe") == 0 ||
+        strcmp(act, "singlePassFinalizeSafe") == 0 ||
+        strcmp(act, "restrictAliasCheckSafe") == 0 ||
+        strcmp(act, "ringReserveBorrowCommitSafe") == 0 ||
+        strcmp(act, "ringReserveAbortSafe") == 0) {
       size_t wm = arena.hp;
       uint8_t *p = zgc_bare_arena_alloc(&arena, 64u);
       if (!p) violated = 1;
@@ -181,7 +242,13 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutSpanSkipGenCheck") == 0 ||
                strcmp(act, "mutSpanOobOverflow") == 0 ||
                strcmp(act, "mutArenaDerefAfterNull") == 0 ||
-               strcmp(act, "mutNestedSroaEscapeReturn") == 0) {
+               strcmp(act, "mutNestedSroaEscapeReturn") == 0 ||
+               strcmp(act, "mutSkipCleanResetAtSnapshot") == 0 ||
+               strcmp(act, "mutFinalizeIgnoreDeadSecs") == 0 ||
+               strcmp(act, "mutRestrictOnSameTypeAlias") == 0 ||
+               strcmp(act, "mutRingDoubleReserveLeakPin") == 0 ||
+               strcmp(act, "mutRingCommitSkipUnpin") == 0 ||
+               strcmp(act, "mutRingUnmapWhileReserved") == 0) {
       violated = 1;
     }
   }

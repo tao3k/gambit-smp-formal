@@ -63,6 +63,7 @@ import GcDirtySecHintsAndMaxHeapSoundness
 import ZeroGcStructValuesSroaAndShmTypedSoundness
 import GcCleanupBarrierRemarkHintsAndLocalLifoSoundness
 import ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness
+import GcSweepMarkBitPreclearAndShmRingSpanSoundness
 import FiberBatchedIoWakeFusedDekkerProof
 import FiberDecoupledIoHarvestChDqWakeProof
 import FiberDriverSleepGatedNowaitPreblockYieldProof
@@ -255,7 +256,7 @@ import FiberChannelBackwardRefutation
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
--- Beyond Rust Tokio core refinement proofs (batch steal, P+E straggler, SATB watermark, circular rewind, remark quiescence)
+-- Core scheduler refinement proofs (batch steal, P+E straggler, SATB watermark, circular rewind, remark quiescence)
 import TokioBatchStealNurseryRefinement
 import HeterogeneousWorkStealingRefinement
 import HeteroStragglerParkerTxfastRefinement
@@ -528,7 +529,7 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms Gambit.ModernDesign.EffectHandlersAndDynwindBarriers.winding_landing_restores_barrier_and_blocks_bypass
 #print axioms Gambit.ModernDesign.EffectHandlersAndDynwindBarriers.winding_after_throw_preserves_caller_state
 
--- Modern Design: Adaptive heap scaling, thrash breaker & bounded Vyukov safepoints
+-- Modern Design: Adaptive heap scaling, thrash breaker & bounded asymmetric safepoints
 #print axioms Gambit.ModernDesign.AdaptiveHeapScalingAndSafepoints.smp_headroom_strictly_below_linear_from_p4
 #print axioms Gambit.ModernDesign.AdaptiveHeapScalingAndSafepoints.smp_headroom_p64_bound
 #print axioms Gambit.ModernDesign.AdaptiveHeapScalingAndSafepoints.smp_headroom_nonempty_for_active_vm
@@ -606,7 +607,7 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.steal_then_spill_resource_budget_exact
 #print axioms Gambit.ModernDesign.HeterogeneousSchedulingLaws.sched_policy_patch_reuses_untouched_certificate
 
--- Modern Design: Old-gen Chez/Immix partitioning, reclaim alignment & worker prefix laws
+-- Modern Design: Old-gen Immix partitioning, reclaim alignment & worker prefix laws
 #print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.chez_owner_routing_disjoint
 #print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.multi_hole_immix_disjoint
 #print axioms Gambit.ModernDesign.OldGenPartitionAndReclaimLaws.parallel_init_mark_partition_complete
@@ -961,7 +962,7 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms Gambit.ModernDesign.GeneratorUnwindBackwardRefutation.gen_reentrant_resume_refuted
 #print axioms Gambit.ModernDesign.GeneratorUnwindBackwardRefutation.gen_lifo_reverse_refuted
 #print axioms Gambit.ModernDesign.GeneratorUnwindBackwardRefutation.gen_guard_leak_refuted
--- Beyond Rust Tokio core refinement proofs
+-- Core scheduler refinement proofs
 #print axioms GambitSMP.PhaseC13.tokio_queue_cas_disjoint_ranges
 #print axioms GambitSMP.PhaseC13.tokio_queue_no_overwrite_live_slot
 #print axioms GambitSMP.PhaseC13.batched_nursery_no_premature_zero
@@ -2529,3 +2530,12 @@ import Srfi230AtomicsChaseLevRefinement
 #print axioms GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena.bare_arena_null_early_return_no_deref
 #print axioms GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena.cross_module_shared_arena_budget_sufficient
 #print axioms GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena.nested_sroa_type_id_fold_exact
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.mark_bits_preclear_sound
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.abort_after_snapshot_preserves_clean_inv
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.single_pass_finalize_zero_dead_secs
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.satb_align_mask_recovers_base
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.zgc_restrict_forbids_same_type_alias
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.zgc_restrict_forbids_u8_alias
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.shm_ring_span_pin_conservation
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.shm_ring_span_abort_conserves_pins_and_tail
+#print axioms GambitModernDesign.GcSweepPreclearAndShmRingSpan.shm_ring_span_bounds_sound
