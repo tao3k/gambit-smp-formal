@@ -1961,6 +1961,63 @@
         "##zero-gc-u8-set-f64-be!",
         "##zero-gc-struct-array-elem-addr"
       ]
+    },
+    {
+      "name": "gc-deep-verify-non-ratchet-collapse-and-weak-hint-compaction",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/local-nursery.inc",
+        ".github/workflows/ci-macos.yml",
+        ".github/workflows/ci-linux.yml"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".yml"
+      ],
+      "requiredTokens": [
+        "pre_gc_nb_sections_",
+        "major_sweep_collapsed_",
+        "trim_warm_msection_pool",
+        "gc_compact_weak_sec_hints_vmstate",
+        "post_gc_deep",
+        "wb_fast_base_bit0_desync",
+        "radix_lookup_mismatch",
+        "weak_hint_entry_corrupt",
+        "GAMBIT_GC_VERIFY=1"
+      ]
+    },
+    {
+      "name": "zgc-bare-dsp-mmio-ivdep-and-narrow-hint-safety",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "ZGC_LOOP_IVDEP",
+        "zgc_q15_mul_sat",
+        "zgc_q31_mul_sat",
+        "zgc_mmio_read_u32",
+        "zgc_mmio_write_u32",
+        "zero-gc-c99-dsp-mmio-spec",
+        "int-fits-ty?",
+        "widen-int-hint"
+      ]
     }
   ]
 }

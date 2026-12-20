@@ -81,8 +81,10 @@
       "endMarker": "(define (emit-cmp-int",
       "tokenSequence": [
         "(define (promote-int-ty",
+        "(define (widen-int-hint",
+        "(define (int-fits-ty?",
         "(define (emit-binop-int",
-        "(promote-int-ty (car ra) (car rb) hint)"
+        "(promote-int-ty (car ra) (car rb) safe-hint)"
       ]
     },
     {
@@ -96,6 +98,45 @@
         "___gc_store_barrier_trap",
         "___gc_satb_imm_trap",
         "___WORD_STORE_RELAXED"
+      ]
+    },
+    {
+      "name": "ord09-resize-heap-compacts-all-four-hint-tables-before-adjust",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/continuation-and-resize.inc",
+      "startMarker": "if (target_nb_sections < prev_nb_sections)",
+      "endMarker": "gc_radix_rebuild (___vms);",
+      "tokenSequence": [
+        "gc_compact_hole_sec_hints_vmstate",
+        "gc_compact_evac_cand_hints_vmstate",
+        "gc_compact_evac_tracked_vmstate",
+        "gc_compact_weak_sec_hints_vmstate",
+        "adjust_msections",
+        "trim_warm_msection_pool"
+      ]
+    },
+    {
+      "name": "ord10-sweep-phase-d-compacts-weak-hints-and-sets-collapse",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "startMarker": "major_remark_phase_d_coord",
+      "endMarker": "major_mark_stack_reset",
+      "tokenSequence": [
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_weak_sec_hints_vmstate",
+        "major_sweep_collapsed_"
+      ]
+    },
+    {
+      "name": "ord11-seal-compacts-evac-and-weak-hints-unconditionally",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/generational-minor-finalize.inc",
+      "startMarker": "gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
+      "tokenSequence": [
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_evac_tracked_vmstate",
+        "gc_compact_weak_sec_hints_vmstate"
       ]
     }
   ]

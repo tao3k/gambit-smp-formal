@@ -144,6 +144,7 @@ sequenceDiagram
 | [[file:cbmc/cbmc_real_satb_mark_seg_pool_pso.c][=cbmc_real_satb_mark_seg_pool_pso.c=]] | direct `#include` of production `lib/_mem/concurrent-satb-stack.inc` verifying real `major_mutator_mark_budget`/`major_local_push`/`major_mark_stack_pop_batch_ex` (`main_direct`) + 2-thread tagged CAS stack & quiescence under PSO | 12 | =MUTANT_REAL_SATB_*= (3/3 killed rc=10) |
 | [[file:cbmc/cbmc_real_zero_gc_ipc_pso.c][=cbmc_real_zero_gc_ipc_pso.c=]] | direct `#include` of production `include/_gambit/zero_gc_ipc_inline.h.in` verifying real `zgc_ipc_ring_*`/`zgc_ipc_bcast_resolve` (`main_direct`) + 2-thread SPSC ring & SPMC seqlock under PSO | 11 | =MUTANT_REAL_IPC_*= (3/3 killed rc=10) |
 | [[file:cbmc/cbmc_real_minor_order_pso.c][=cbmc_real_minor_order_pso.c=]] | direct `#include` of production `lib/_mem/generational-minor-order.inc` proving exhaustive virgin-rotation + gc_role==8 tail quarantine before stack assignment | 12 | =MUTANT_SKIP_QUARANTINE_BEFORE_STACK=, =MUTANT_DROP_PREV_BACKLINK= (2/2 killed rc=10) |
+| [[file:cbmc/cbmc_real_wb_bit0_and_contraction_pso.c][=cbmc_real_wb_bit0_and_contraction_pso.c=]] | direct `#include` of production `include/_gambit/gc_write_barrier_inline.h.in` proving bit-0 `smp_active_` folding, SATB imm/alloc trap soundness, 2-thread PSO release publication & non-ratcheting contraction | 10 | =MUTANT_WB_BIT0_CORRUPTS_TRAP=, =MUTANT_WB_DROP_SMP_RELEASE=, =MUTANT_CONTRACTION_RATCHET= (3/3 killed rc=10) |
 
 * Verification Commands
 
