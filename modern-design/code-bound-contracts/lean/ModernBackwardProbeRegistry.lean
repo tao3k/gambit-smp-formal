@@ -703,7 +703,7 @@ private def unifiedBadFor (f : Nat) : List UnifiedProbeState :=
   unifiedBadStates.filter (fun s => s.fault == f)
 
 def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
-    (zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin realSatbBcastBin : String := "") :
+    (zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin realSatbBcastBin realStillSweepBin : String := "") :
     Array (IO TargetOutcome) :=
   #[ runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
      runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
@@ -789,6 +789,12 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-reentrant-emit-static-scratch" "backward:MUTANT_REENTRANT_EMIT_STATIC_SCRATCH" (mkUnifiedProbeSys 5) (unifiedBadFor 5) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realWbIpcBin exportDir? profile 8 256 "unified-struct-ipc-skip-release-seq" "backward:MUTANT_STRUCT_IPC_SKIP_RELEASE_SEQ" (mkUnifiedProbeSys 6) (unifiedBadFor 6) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-imsync2-skip-refcnt-still" "backward:MUTANT_IMSYNC2_SKIP_REFCNT_STILL" (mkUnifiedProbeSys 7) (unifiedBadFor 7) true encodeUnifiedProbeState encodeUnifiedProbeAct,
-     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-arm64-relaxed-mark-pop" "backward:MUTANT_ARM64_RELAXED_MARK_POP" (mkUnifiedProbeSys 8) (unifiedBadFor 8) true encodeUnifiedProbeState encodeUnifiedProbeAct ]
+     runLiveBackwardProbe policy realSatbBcastBin exportDir? profile 8 256 "unified-arm64-relaxed-mark-pop" "backward:MUTANT_ARM64_RELAXED_MARK_POP" (mkUnifiedProbeSys 8) (unifiedBadFor 8) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-double-sweep-still-uaf" "backward:MUTANT_DOUBLE_SWEEP_STILL_UAF" (mkUnifiedProbeSys 9) (unifiedBadFor 9) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-full-eden-stack-clobber" "backward:MUTANT_FULL_EDEN_STACK_CLOBBER" (mkUnifiedProbeSys 10) (unifiedBadFor 10) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-leaf-still-wrong-escape" "backward:MUTANT_LEAF_STILL_WRONG_ESCAPE" (mkUnifiedProbeSys 11) (unifiedBadFor 11) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-const-rodata-mutation" "backward:MUTANT_CONST_RODATA_MUTATION" (mkUnifiedProbeSys 12) (unifiedBadFor 12) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-static-stack-budget-overflow" "backward:MUTANT_STATIC_STACK_BUDGET_OVERFLOW" (mkUnifiedProbeSys 13) (unifiedBadFor 13) true encodeUnifiedProbeState encodeUnifiedProbeAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-wire-codec-oob-unchecked" "backward:MUTANT_WIRE_CODEC_OOB_UNCHECKED" (mkUnifiedProbeSys 14) (unifiedBadFor 14) true encodeUnifiedProbeState encodeUnifiedProbeAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

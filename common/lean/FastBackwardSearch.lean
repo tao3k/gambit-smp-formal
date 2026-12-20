@@ -328,4 +328,14 @@ theorem fastBackwardSearchBounded_refutes_invariant {S A : Type} [Ord S]
   rcases fastBackwardSearchBounded_sound sys badStates maxDepth maxQueue maxNodes tr hRef with ⟨hInit, hVal, hMem⟩
   exact ⟨hInit, hVal, hBad tr.finalState hMem⟩
 
+theorem fastBackwardSearchBounded_refutes_reachable {S A : Type} [Ord S]
+    (sys : BackwardSystem S A) (badStates : List S) (inv : S → Prop)
+    (maxDepth maxQueue maxNodes : Nat) (tr : AttackTrace S A)
+    (hBad : ∀ s ∈ badStates, ¬ inv s)
+    (hRef : fastBackwardSearchBounded sys badStates maxDepth maxQueue maxNodes = .refuted tr) :
+    ¬ (∀ s, Reachable sys.isInit sys.stepRel s → inv s) := by
+  intro hAll
+  rcases fastBackwardSearchBounded_sound sys badStates maxDepth maxQueue maxNodes tr hRef with ⟨hInit, hVal, hMem⟩
+  exact hBad tr.finalState hMem (hAll tr.finalState (tr.valid_reachable sys.isInit sys.stepRel hInit hVal))
+
 end GambitModernDesign.FastBackwardSearch

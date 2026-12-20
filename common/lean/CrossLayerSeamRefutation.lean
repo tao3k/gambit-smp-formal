@@ -1,4 +1,5 @@
 import LeanPoo.Verification.BackwardSearch
+import FastBackwardSearch
 
 /-!
   Cross-Layer Seam Unbounded Theorems & Kernel-Verified `BackwardSearch` Refutations
@@ -27,6 +28,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.Common.CrossLayerSeamRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 private def incFin3 (x : Fin 3) : Fin 3 :=
   match x.val with
@@ -46,7 +48,7 @@ structure GcIoSeamState where
   fdBorrows      : Fin 3
   reactorParked  : Bool
   gcSafepoint    : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant (zero `*_bug` flags):
     a parked reactor MUST hold a live borrow on an open FD. -/
@@ -166,10 +168,10 @@ def mutantGcIoDropBorrowGuardSys : BackwardSystem GcIoSeamState GcIoSeamAct :=
   BackwardSystem.ofForwardStep (· == gcIoSeamInit) gcIoUniverse (gcIoSeamStep false)
 
 def safeGcIoSearch : BackwardRefuteResult GcIoSeamState GcIoSeamAct :=
-  backwardSearch safeGcIoSys gcIoBadStates 6 64 256
+  fastBackwardSearchBounded safeGcIoSys gcIoBadStates 6 64 256
 
 def mutantGcIoSearch : BackwardRefuteResult GcIoSeamState GcIoSeamAct :=
-  backwardSearch mutantGcIoDropBorrowGuardSys gcIoBadStates 6 64 256
+  fastBackwardSearchBounded mutantGcIoDropBorrowGuardSys gcIoBadStates 6 64 256
 
 theorem seam1_gc_io_safe_exhausted :
     safeGcIoSearch.isRefuted = false ∧
@@ -182,7 +184,7 @@ theorem seam1_gc_io_mutant_refuted :
             gcIoSeamSafe s) := by
   cases h : mutantGcIoSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantGcIoDropBorrowGuardSys gcIoBadStates
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantGcIoDropBorrowGuardSys gcIoBadStates
         gcIoSeamSafe 6 64 256 tr gcIoBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantGcIoSearch.isRefuted = true := by decide
@@ -195,7 +197,7 @@ theorem seam1_gc_io_mutant_refuted :
 
 inductive SatbPhase where
   | idle | marking | remarkDone
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 structure SatbWeakSeamState where
   phase       : SatbPhase
@@ -203,7 +205,7 @@ structure SatbWeakSeamState where
   entryShaded : Bool
   willCutDone : Bool
   willDrained : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant: after SATB remark completes, any live exposed
     weak-table entry MUST be shaded, and will draining cannot precede the SATB will cut. -/
@@ -280,10 +282,10 @@ def mutantSatbDropWeakBarrierSys : BackwardSystem SatbWeakSeamState SatbWeakSeam
   BackwardSystem.ofForwardStep (· == satbWeakSeamInit) satbWeakUniverse (satbWeakSeamStep false)
 
 def safeSatbWeakSearch : BackwardRefuteResult SatbWeakSeamState SatbWeakSeamAct :=
-  backwardSearch safeSatbWeakSys satbWeakBadStates 6 64 256
+  fastBackwardSearchBounded safeSatbWeakSys satbWeakBadStates 6 64 256
 
 def mutantSatbWeakSearch : BackwardRefuteResult SatbWeakSeamState SatbWeakSeamAct :=
-  backwardSearch mutantSatbDropWeakBarrierSys satbWeakBadStates 6 64 256
+  fastBackwardSearchBounded mutantSatbDropWeakBarrierSys satbWeakBadStates 6 64 256
 
 theorem seam2_satb_weak_safe_exhausted :
     safeSatbWeakSearch.isRefuted = false ∧
@@ -296,7 +298,7 @@ theorem seam2_satb_weak_mutant_refuted :
             satbWeakSeamSafe s) := by
   cases h : mutantSatbWeakSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantSatbDropWeakBarrierSys satbWeakBadStates
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantSatbDropWeakBarrierSys satbWeakBadStates
         satbWeakSeamSafe 6 64 256 tr satbWeakBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantSatbWeakSearch.isRefuted = true := by decide
@@ -312,7 +314,7 @@ structure EffectBarrierSeamState where
   dynwindDepth      : Fin 3
   paramRebound      : Bool
   directTailResumed : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant: direct zero-allocation tail-resume is ONLY valid
     when no SRFI-226 continuation barrier, dynamic-wind guard, or parameter rebind
@@ -386,10 +388,10 @@ def mutantEffectBypassBarrierSys : BackwardSystem EffectBarrierSeamState EffectB
   BackwardSystem.ofForwardStep (· == effectBarrierSeamInit) effectBarrierUniverse (effectBarrierSeamStep false)
 
 def safeEffectBarrierSearch : BackwardRefuteResult EffectBarrierSeamState EffectBarrierSeamAct :=
-  backwardSearch safeEffectBarrierSys effectBarrierBadStates 6 64 256
+  fastBackwardSearchBounded safeEffectBarrierSys effectBarrierBadStates 6 64 256
 
 def mutantEffectBarrierSearch : BackwardRefuteResult EffectBarrierSeamState EffectBarrierSeamAct :=
-  backwardSearch mutantEffectBypassBarrierSys effectBarrierBadStates 6 64 256
+  fastBackwardSearchBounded mutantEffectBypassBarrierSys effectBarrierBadStates 6 64 256
 
 theorem seam3_effect_barrier_safe_exhausted :
     safeEffectBarrierSearch.isRefuted = false ∧
@@ -402,7 +404,7 @@ theorem seam3_effect_barrier_mutant_refuted :
             effectBarrierSeamSafe s) := by
   cases h : mutantEffectBarrierSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantEffectBypassBarrierSys
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantEffectBypassBarrierSys
         effectBarrierBadStates effectBarrierSeamSafe 6 64 256 tr effectBarrierBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantEffectBarrierSearch.isRefuted = true := by decide
@@ -419,7 +421,7 @@ structure WsParkerNurseryState where
   workerParked    : Bool
   wakePending     : Bool
   nurseryStopped  : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural Dekker & shutdown joint invariant:
     if a worker is parked while work exists in the deque, a wakeup MUST be pending;
@@ -501,10 +503,10 @@ def mutantWsParkerDropRecheckSys : BackwardSystem WsParkerNurseryState WsParkerN
   BackwardSystem.ofForwardStep (· == wsParkerNurseryInit) wsParkerUniverse (wsParkerNurseryStep false)
 
 def safeWsParkerSearch : BackwardRefuteResult WsParkerNurseryState WsParkerNurseryAct :=
-  backwardSearch safeWsParkerSys wsParkerBadStates 5 64 256
+  fastBackwardSearchBounded safeWsParkerSys wsParkerBadStates 5 64 256
 
 def mutantWsParkerSearch : BackwardRefuteResult WsParkerNurseryState WsParkerNurseryAct :=
-  backwardSearch mutantWsParkerDropRecheckSys wsParkerBadStates 5 64 256
+  fastBackwardSearchBounded mutantWsParkerDropRecheckSys wsParkerBadStates 5 64 256
 
 theorem seam4_ws_parker_safe_exhausted :
     safeWsParkerSearch.isRefuted = false ∧
@@ -517,7 +519,7 @@ theorem seam4_ws_parker_mutant_refuted :
             wsParkerNurserySafe s) := by
   cases h : mutantWsParkerSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantWsParkerDropRecheckSys
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantWsParkerDropRecheckSys
         wsParkerBadStates wsParkerNurserySafe 5 64 256 tr wsParkerBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantWsParkerSearch.isRefuted = true := by decide
@@ -533,7 +535,7 @@ structure ResizeHandshakeSeamState where
   gcHandshakeActive : Bool
   resizeCommitting  : Bool
   signalInFlight    : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant: VM resize table commit MUST NOT overlap with
     an active asymmetric GC handshake or unclosed member admission gate, and signal
@@ -611,10 +613,10 @@ def mutantResizeDuringHandshakeSys : BackwardSystem ResizeHandshakeSeamState Res
   BackwardSystem.ofForwardStep (· == resizeHandshakeSeamInit) resizeHandshakeUniverse (resizeHandshakeSeamStep false)
 
 def safeResizeHandshakeSearch : BackwardRefuteResult ResizeHandshakeSeamState ResizeHandshakeSeamAct :=
-  backwardSearch safeResizeHandshakeSys resizeHandshakeBadStates 6 64 256
+  fastBackwardSearchBounded safeResizeHandshakeSys resizeHandshakeBadStates 6 64 256
 
 def mutantResizeHandshakeSearch : BackwardRefuteResult ResizeHandshakeSeamState ResizeHandshakeSeamAct :=
-  backwardSearch mutantResizeDuringHandshakeSys resizeHandshakeBadStates 6 64 256
+  fastBackwardSearchBounded mutantResizeDuringHandshakeSys resizeHandshakeBadStates 6 64 256
 
 theorem seam5_resize_handshake_safe_exhausted :
     safeResizeHandshakeSearch.isRefuted = false ∧
@@ -627,7 +629,7 @@ theorem seam5_resize_handshake_mutant_refuted :
             resizeHandshakeSeamSafe s) := by
   cases h : mutantResizeHandshakeSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantResizeDuringHandshakeSys
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantResizeDuringHandshakeSys
         resizeHandshakeBadStates resizeHandshakeSeamSafe 6 64 256 tr resizeHandshakeBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantResizeHandshakeSearch.isRefuted = true := by decide

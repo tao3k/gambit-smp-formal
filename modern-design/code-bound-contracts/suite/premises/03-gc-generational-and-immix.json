@@ -51,9 +51,10 @@
     {
       "name": "p14a-gc-immix-holes-and-sublinear-cap",
       "domain": "lxr-immix",
-      "extends": "c-tokens-contract",
+      "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/immix-holes.inc"
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/immix-pacing.inc"
       ],
       "requiredTokens": [
         "gc_gen_nursery_cap_sections",
@@ -219,7 +220,8 @@
         "lib/_mem/immix-holes.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-survivor.inc",
-        "lib/_mem/still-and-object-allocation.inc"
+        "lib/_mem/still-and-object-allocation.inc",
+        "lib/_mem/immix-pacing.inc"
       ],
       "requiredTokens": [
         "gc_high_survival_nursery_cap_sections",

@@ -1,4 +1,5 @@
 import LeanPoo.Verification.BackwardSearch
+import FastBackwardSearch
 
 /-!
   Runtime Layer Cross-Layer Seam Unbounded Theorems & Kernel-Verified
@@ -19,6 +20,7 @@ import LeanPoo.Verification.BackwardSearch
 namespace Gambit.Common.RuntimeLayerSeamRefutation
 
 open LeanPoo.Verification
+open GambitModernDesign.FastBackwardSearch
 
 /-! ## Seam 6: L3 SATB / Immix Evacuation <-> L4 Shadow Mark Stack & Stack Wrap -/
 
@@ -29,7 +31,7 @@ structure SatbShadowStackState where
   slabPinned   : Bool
   slabSwept    : Bool
   contResumed  : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant (zero `*_bug` flags):
     a live wrapped continuation chunk (or resumed continuation) MUST NOT
@@ -182,10 +184,10 @@ def mutantSatbDropShadowPinSys : BackwardSystem SatbShadowStackState SatbShadowS
   BackwardSystem.ofForwardStep (· == satbShadowStackInit) satbShadowStackUniverse (satbShadowStackStep false)
 
 def safeSatbShadowStackSearch : BackwardRefuteResult SatbShadowStackState SatbShadowStackAct :=
-  backwardSearch safeSatbShadowStackSys satbShadowStackBadStates 8 64 256
+  fastBackwardSearchBounded safeSatbShadowStackSys satbShadowStackBadStates 8 64 256
 
 def mutantSatbDropShadowPinSearch : BackwardRefuteResult SatbShadowStackState SatbShadowStackAct :=
-  backwardSearch mutantSatbDropShadowPinSys satbShadowStackBadStates 8 64 256
+  fastBackwardSearchBounded mutantSatbDropShadowPinSys satbShadowStackBadStates 8 64 256
 
 theorem seam6_satb_shadow_stack_safe_exhausted :
     safeSatbShadowStackSearch.isRefuted = false ∧
@@ -198,7 +200,7 @@ theorem seam6_satb_shadow_stack_mutant_refuted :
             satbShadowStackSafe s) := by
   cases h : mutantSatbDropShadowPinSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantSatbDropShadowPinSys
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantSatbDropShadowPinSys
         satbShadowStackBadStates satbShadowStackSafe 8 64 256 tr satbShadowStackBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantSatbDropShadowPinSearch.isRefuted = true := by decide
@@ -213,7 +215,7 @@ inductive CarrierRunCount where
   | zero
   | one
   | two
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 private def incCarriers : CarrierRunCount → CarrierRunCount
   | .zero => .one
@@ -230,7 +232,7 @@ structure Srfi226WaiterSeamState where
   activeCarriers  : CarrierRunCount
   channelReady    : Bool
   cancelPending   : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq, Repr, Ord
 
 /-- Purely structural joint invariant (zero `*_bug` flags):
     at most one carrier executes the one-shot fiber continuation at any time,
@@ -392,10 +394,10 @@ def mutantSrfi226DropOneShotCasSys : BackwardSystem Srfi226WaiterSeamState Srfi2
   BackwardSystem.ofForwardStep (· == srfi226WaiterSeamInit) srfi226WaiterUniverse (srfi226WaiterSeamStep false)
 
 def safeSrfi226WaiterSearch : BackwardRefuteResult Srfi226WaiterSeamState Srfi226WaiterSeamAct :=
-  backwardSearch safeSrfi226WaiterSys srfi226WaiterBadStates 6 64 256
+  fastBackwardSearchBounded safeSrfi226WaiterSys srfi226WaiterBadStates 6 64 256
 
 def mutantSrfi226DropOneShotCasSearch : BackwardRefuteResult Srfi226WaiterSeamState Srfi226WaiterSeamAct :=
-  backwardSearch mutantSrfi226DropOneShotCasSys srfi226WaiterBadStates 6 64 256
+  fastBackwardSearchBounded mutantSrfi226DropOneShotCasSys srfi226WaiterBadStates 6 64 256
 
 theorem seam7_srfi226_waiter_safe_exhausted :
     safeSrfi226WaiterSearch.isRefuted = false ∧
@@ -408,7 +410,7 @@ theorem seam7_srfi226_waiter_mutant_refuted :
             srfi226WaiterSeamSafe s) := by
   cases h : mutantSrfi226DropOneShotCasSearch with
   | refuted tr =>
-      exact ⟨tr, rfl, backwardSearch_refutes_invariant mutantSrfi226DropOneShotCasSys
+      exact ⟨tr, rfl, fastBackwardSearchBounded_refutes_reachable mutantSrfi226DropOneShotCasSys
         srfi226WaiterBadStates srfi226WaiterSeamSafe 6 64 256 tr srfi226WaiterBadStates_violate_safe h⟩
   | exhausted _ =>
       have : mutantSrfi226DropOneShotCasSearch.isRefuted = true := by decide

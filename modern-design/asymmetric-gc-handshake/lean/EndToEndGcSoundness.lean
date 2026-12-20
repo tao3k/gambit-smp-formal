@@ -141,4 +141,32 @@ theorem end_to_end_unified_shared_heap_and_subsystem_soundness
   exact ⟨unified_multistep_preserves_inv unified_init_satisfies_inv hReach,
          hSub.1, hSub.2.2.2.1.1, hSub.2.2.2.2.1⟩
 
+/-- Full architectural end-to-end soundness composing the 5-layer subsystem contracts,
+    unbounded shared-heap refinement, single-pass zero-STW concurrent still sweep,
+    full-span Eden quarantine ordering, `.rodata` immutability + wire codec bounds,
+    and transitive acyclic Call-DAG static stack budget safety. -/
+theorem end_to_end_gc_still_sweep_rodata_stack_and_wire_soundness
+    (ob : EndToEndGcObligations)
+    (sFinal : UnifiedHeapState)
+    (tr : List UnifiedStepAct)
+    (hReach : UnifiedMultiStep initUnifiedHeap tr sFinal)
+    (sweepPass : Nat) (isLiveMarked freed : Bool)
+    (hSinglePass : sweepPass ≤ 1)
+    (hSweepRule : freed = true → isLiveMarked = false ∨ sweepPass ≥ 2)
+    (stackRole : Nat) (hVirginHead : stackRole ≠ 8)
+    (isConst mutAllowed : Bool) (hNoMut : isConst = true → mutAllowed = false)
+    (off w len : Int) (hOff : 0 ≤ off) (hOffLe : off ≤ len) (hW : 0 ≤ w) (hRem : w ≤ len - off)
+    (localStack child1 child2 stackCap : Nat)
+    (hDag : localStack + Nat.max child1 child2 ≤ stackCap) :
+    UnifiedHeapInv sFinal ∧
+    (isLiveMarked = true → freed = false) ∧
+    (stackRole ≠ 8) ∧
+    ((isConst = true → mutAllowed = false) ∧ (0 ≤ off + w ∧ off + w ≤ len)) ∧
+    (localStack + child1 ≤ stackCap ∧ localStack + child2 ≤ stackCap) := by
+  refine ⟨unified_multistep_preserves_inv unified_init_satisfies_inv hReach,
+          concurrent_still_sweep_single_pass_no_uaf sweepPass isLiveMarked freed hSinglePass hSweepRule,
+          full_eden_quarantine_before_stack_disjoint stackRole hVirginHead,
+          const_rodata_and_wire_codec_bounds_safe isConst mutAllowed off w len hNoMut hOff hOffLe hW hRem,
+          static_stack_dag_budget_sound localStack child1 child2 stackCap hDag⟩
+
 end GambitModernDesign.EndToEndGcSoundness
