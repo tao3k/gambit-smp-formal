@@ -138,6 +138,42 @@
         "gc_compact_evac_tracked_vmstate",
         "gc_compact_weak_sec_hints_vmstate"
       ]
+    },
+    {
+      "name": "ord12-async-cycle-clears-bloom-ready-before-memset",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "major_sweep_recycled_dead_",
+      "endMarker": "s = ___vms->mem.the_msections_->head;",
+      "tokenSequence": [
+        "___WORD_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "memset (___vms->mem.major_still_bloom_, 0,"
+      ]
+    },
+    {
+      "name": "ord13-stw-cycle-clears-bloom-ready-before-memset",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "startMarker": "major_sweep_recycled_dead_",
+      "endMarker": "if (___vms->mem.the_msections_ != 0)",
+      "tokenSequence": [
+        "___WORD_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "memset (___vms->mem.major_still_bloom_, 0,"
+      ]
+    },
+    {
+      "name": "ord14-im-sync1-validates-target-tag-before-bloom-publish",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "target = ___WORD_LOAD_ACQUIRE(&___vms->mem.major_hs_target_);",
+      "endMarker": "else if (phase == ___GC_MAJOR_IM_SYNC2)",
+      "tokenSequence": [
+        "major_hs_phase_expected_tag (phase)",
+        "if (phase == ___GC_MAJOR_IM_SYNC1)",
+        "major_im_publish_still_bloom_for_ps"
+      ]
     }
   ]
 }

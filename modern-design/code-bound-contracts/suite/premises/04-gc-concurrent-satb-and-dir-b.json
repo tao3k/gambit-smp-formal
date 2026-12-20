@@ -2018,6 +2018,50 @@
         "int-fits-ty?",
         "widen-int-hint"
       ]
+    },
+    {
+      "name": "gc-im-sync1-bloom-protocol-and-mature-survivor-dirty-card-verify",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/heap-verify.inc"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "requiredTokens": [
+        "major_hs_phase_expected_tag",
+        "major_still_bloom_load_relaxed",
+        "mature_to_survivor_card_clean",
+        "mature_to_survivor_sec_not_dirty"
+      ]
+    },
+    {
+      "name": "zgc-bare-dma-barrier-and-bitops-primitives",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_compiler_barrier",
+        "zgc_dma_fence",
+        "zgc_bfx_u32",
+        "zgc_bfi_u32",
+        "zgc_clz_u32",
+        "zgc_popcount_u32",
+        "pbt-bit-dma-c99",
+        "pbt-multi-grammar-c99"
+      ]
     }
   ]
 }
