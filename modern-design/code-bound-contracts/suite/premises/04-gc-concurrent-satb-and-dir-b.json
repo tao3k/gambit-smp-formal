@@ -1587,6 +1587,7 @@
       ],
       "roots": [
         "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-minor-order.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-minor-finalize.inc",
         "lib/_mem/generational-survivor.inc",
@@ -1886,6 +1887,7 @@
         "lib/_mem/still-and-object-allocation.inc",
         "lib/_mem/concurrent-satb-stills.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor-order.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/immix-pacing.inc"
       ],
@@ -1929,6 +1931,35 @@
         "zero-gc-c99-compile-const!",
         "zero-gc-bare-add-local-stack!",
         "ZGC_MAX_STACK_BYTES_"
+      ]
+    },
+    {
+      "name": "gc-heap-verify-bit0-wb-fast-base-and-aos-be-wire-codecs",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99-ipc.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "gc_verify_heap_setup_post",
+        "gc_verify_heap_seal_post",
+        "gc_verify_heap_post_gc",
+        "gc_compact_evac_tracked_vmstate",
+        "___gss_fb & 1u",
+        "___gss_fb <= 1u",
+        "##zero-gc-u8-ref-f64-be",
+        "##zero-gc-u8-set-f64-be!",
+        "##zero-gc-struct-array-elem-addr"
       ]
     }
   ]

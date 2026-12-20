@@ -96,7 +96,8 @@
     "modern-design/asymmetric-gc-handshake/cbmc/gc_lockfree_mark_seg_lazy_cards_and_bounds_arm64_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_bare_arena_pso.c",
     "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_satb_mark_seg_pool_pso.c",
-    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_zero_gc_ipc_pso.c"
+    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_zero_gc_ipc_pso.c",
+    "modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_minor_order_pso.c"
   ],
   "scan_files": [
     "lib/_setup/ffi-park.inc",

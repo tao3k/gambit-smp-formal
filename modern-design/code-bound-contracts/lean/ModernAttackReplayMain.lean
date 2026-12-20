@@ -81,6 +81,86 @@ private def runManifestQuintTarget
       timing := { target := e.name, cached := false, elapsedMs := elapsed, peakRssMb := rss },
       findings := findings, stdoutLines := #[line], stderrLines := logs }
 
+private def findSubstrFrom (hay needle : String) (startByte : Nat) : Option Nat :=
+  if needle.isEmpty then some startByte
+  else
+    let hb := hay.toUTF8
+    let nb := needle.toUTF8
+    if nb.size == 0 || startByte + nb.size > hb.size then none
+    else Id.run do
+      for i in [startByte : hb.size - nb.size + 1] do
+        let mut ok := true
+        for j in [0 : nb.size] do
+          if hb.get! (i + j) != nb.get! j then
+            ok := false
+            break
+        if ok then return some i
+      return none
+
+private def runControlFlowOrderPremisesIO (rootDir : System.FilePath) (manifestPath : String) : IO Bool := do
+  let mfp := if manifestPath.startsWith "/" then System.FilePath.mk manifestPath else rootDir / manifestPath
+  let mRaw ← IO.FS.readFile mfp
+  let codeRoot : System.FilePath :=
+    match Lean.Json.parse mRaw with
+    | .ok mj =>
+        match (mj.getObjValAs? String "premiseRoot").toOption with
+        | some pr => if pr.startsWith "/" then System.FilePath.mk pr else rootDir / pr
+        | none => rootDir
+    | .error _ => rootDir
+  let orderFp := (mfp.parent.getD rootDir) / "premises" / "06-control-flow-ordering-contracts.json"
+  if !(← orderFp.pathExists) then
+    IO.eprintln s!"[ORDER-PREMISE-FAIL] missing ordering contract file: {orderFp}"
+    return false
+  let raw ← IO.FS.readFile orderFp
+  let j ← match Lean.Json.parse raw with
+    | .ok v => pure v
+    | .error err => IO.eprintln s!"[ORDER-PREMISE-FAIL] json parse: {err}"; return false
+  let rules ← match j.getObjVal? "orderPremiseRules" with
+    | .ok (.arr arr) => pure arr
+    | _ => IO.eprintln "[ORDER-PREMISE-FAIL] missing orderPremiseRules array"; return false
+  let mut violations : Nat := 0
+  let mut checked : Nat := 0
+  for r in rules do
+    checked := checked + 1
+    let name := (r.getObjValAs? String "name").toOption.getD s!"rule-{checked}"
+    let relFile := (r.getObjValAs? String "file").toOption.getD ""
+    let startM := (r.getObjValAs? String "startMarker").toOption.getD ""
+    let endM := (r.getObjValAs? String "endMarker").toOption.getD ""
+    let seq : Array String := match r.getObjVal? "tokenSequence" with
+      | .ok (.arr ts) => ts.filterMap (fun t => t.getStr?.toOption)
+      | _ => #[]
+    let srcFp := codeRoot / relFile
+    if !(← srcFp.pathExists) then
+      IO.eprintln s!"[ORDER-PREMISE-FAIL] {name}: missing source {srcFp}"
+      violations := violations + 1
+    else
+      let src ← IO.FS.readFile srcFp
+      match findSubstrFrom src startM 0 with
+      | none =>
+          IO.eprintln s!"[ORDER-PREMISE-FAIL] {name}: startMarker not found in {relFile}"
+          violations := violations + 1
+      | some sIdx =>
+          let eIdx := match findSubstrFrom src endM (sIdx + startM.toUTF8.size) with
+            | some ei => ei
+            | none => src.toUTF8.size
+          let mut cursor := sIdx
+          let mut ok := true
+          for tok in seq do
+            match findSubstrFrom src tok cursor with
+            | some ti =>
+                if ti > eIdx then
+                  IO.eprintln s!"[ORDER-PREMISE-FAIL] {name}: token '{tok}' appears AFTER endMarker in {relFile}"
+                  ok := false
+                  break
+                cursor := ti + tok.toUTF8.size
+            | none =>
+                IO.eprintln s!"[ORDER-PREMISE-FAIL] {name}: token '{tok}' out-of-order or missing after byte {cursor} in {relFile}"
+                ok := false
+                break
+          if !ok then violations := violations + 1
+  IO.println s!"[ORDER-PREMISE-SUMMARY] ok={violations == 0} rules={checked - violations}/{checked} violations={violations}"
+  return violations == 0
+
 private def resolveConcBin (dir fallback fileName : String) : String :=
   if !dir.isEmpty then s!"{dir}/{fileName}" else fallback
 
@@ -112,6 +192,10 @@ def main (args : List String) : IO UInt32 := do
       let premisesOk ← runUnifiedSuitePremisesIO rootDir manifest
       if !premisesOk then
         IO.eprintln "[GAMBIT-MODERN-PREMISE-FAIL] whole-codebase refinement premises failed"
+        return 1
+      let orderOk ← runControlFlowOrderPremisesIO rootDir cfg.manifestPath
+      if !orderOk then
+        IO.eprintln "[GAMBIT-MODERN-ORDER-PREMISE-FAIL] control-flow ordering premises failed"
         return 1
       let chosenProfileName := cfg.profileName.getD manifest.defaultProfile
       let allProfiles := manifest.profiles ++ modernAdaptiveProfiles
@@ -145,12 +229,13 @@ def main (args : List String) : IO UInt32 := do
   let realWbIpcBin := resolveConcBin cfg.concBinDir "" "test_real_wb_sentinel_and_direct_ipc_asan"
   let realSatbBcastBin := resolveConcBin cfg.concBinDir "" "test_real_satb_stack_and_bcast_asan"
   let realStillSweepBin := resolveConcBin cfg.concBinDir "" "test_real_concurrent_still_sweep_asan"
+  let realMinorOrderBin := resolveConcBin cfg.concBinDir "" "test_real_minor_order_and_evac_compact_asan"
 
   let runAllBackward : Array (IO TargetOutcome) :=
     if filtered then #[] else
     buildSmpCoreProbes policy cfg.exportTracesDir profile concBin syncBin reactorBin registryBin parkerBin
       ++ buildGcControlFiberProbes policy cfg.exportTracesDir profile coreGcBin zeroGcRtBin zeroGcCompSeamBin
-      ++ buildCrossLayerSeamProbes policy cfg.exportTracesDir profile zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin realSatbBcastBin realStillSweepBin
+      ++ buildCrossLayerSeamProbes policy cfg.exportTracesDir profile zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin realSatbBcastBin realStillSweepBin realMinorOrderBin
 
   let bResults ← runParallelQueue (min cfg.workers (max 1 runAllBackward.size)) runAllBackward fun _ act => act
 

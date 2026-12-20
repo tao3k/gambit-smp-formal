@@ -143,6 +143,7 @@ sequenceDiagram
 | [[file:cbmc/cbmc_real_bare_arena_pso.c][=cbmc_real_bare_arena_pso.c=]] | direct `#include` of production `include/_gambit/zero_gc_bare_arena.h.in` verifying real `zgc_bare_arena_init`/`alloc` overflow immunity, alignment padding, watermark restore & reentrant multi-thread isolation under PSO | 14 | =MUTANT_REAL_BARE_*= (3/3 killed rc=10) |
 | [[file:cbmc/cbmc_real_satb_mark_seg_pool_pso.c][=cbmc_real_satb_mark_seg_pool_pso.c=]] | direct `#include` of production `lib/_mem/concurrent-satb-stack.inc` verifying real `major_mutator_mark_budget`/`major_local_push`/`major_mark_stack_pop_batch_ex` (`main_direct`) + 2-thread tagged CAS stack & quiescence under PSO | 12 | =MUTANT_REAL_SATB_*= (3/3 killed rc=10) |
 | [[file:cbmc/cbmc_real_zero_gc_ipc_pso.c][=cbmc_real_zero_gc_ipc_pso.c=]] | direct `#include` of production `include/_gambit/zero_gc_ipc_inline.h.in` verifying real `zgc_ipc_ring_*`/`zgc_ipc_bcast_resolve` (`main_direct`) + 2-thread SPSC ring & SPMC seqlock under PSO | 11 | =MUTANT_REAL_IPC_*= (3/3 killed rc=10) |
+| [[file:cbmc/cbmc_real_minor_order_pso.c][=cbmc_real_minor_order_pso.c=]] | direct `#include` of production `lib/_mem/generational-minor-order.inc` proving exhaustive virgin-rotation + gc_role==8 tail quarantine before stack assignment | 12 | =MUTANT_SKIP_QUARANTINE_BEFORE_STACK=, =MUTANT_DROP_PREV_BACKLINK= (2/2 killed rc=10) |
 
 * Verification Commands
 

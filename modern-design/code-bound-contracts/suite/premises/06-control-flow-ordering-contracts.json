@@ -1,0 +1,102 @@
+{
+  "orderPremiseRules": [
+    {
+      "name": "ord01-minor-reorder-before-stack-and-promo-assign",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-minor.inc",
+      "startMarker": "setup_stack_heap_vmstate_minor",
+      "endMarker": "prepare_heap_msection",
+      "tokenSequence": [
+        "gc_reorder_young_tail_before_stacks",
+        "set_stack_msection",
+        "set_promo_heap_msection"
+      ]
+    },
+    {
+      "name": "ord02-minor-order-virgin-rotate-before-quarantine",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-minor-order.inc",
+      "startMarker": "gc_reorder_young_tail_before_stacks",
+      "endMarker": "return yh;",
+      "tokenSequence": [
+        "old_alloc->next",
+        "cur->gc_role == 8",
+        "*out_quar_head = quar_head;"
+      ]
+    },
+    {
+      "name": "ord03-collection-round-gc-and-heap-verify-sequence",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/collection-round.inc",
+      "startMarker": "retry_gc:",
+      "endMarker": "gc_reset_wb_caches",
+      "tokenSequence": [
+        "garbage_collect_setup_phase",
+        "gc_verify_heap_setup_post",
+        "gc_seal_and_promote_sections_vmstate",
+        "gc_verify_heap_seal_post",
+        "gc_assign_post_gc_young_heaps_vmstate",
+        "gc_verify_heap_post_gc"
+      ]
+    },
+    {
+      "name": "ord04-seal-unlinks-dead-then-compacts-evac-tracked",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/generational-minor-finalize.inc",
+      "startMarker": "gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
+      "tokenSequence": [
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_evac_tracked_vmstate"
+      ]
+    },
+    {
+      "name": "ord05-im-sync1-bloom-publish-before-finalize",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "major_im_publish_still_bloom_for_ps",
+      "endMarker": "major_arm_evac_tracked",
+      "tokenSequence": [
+        "major_im_publish_still_bloom_for_ps",
+        "major_im_finalize_still_bloom_coord"
+      ]
+    },
+    {
+      "name": "ord06-wb-leaf-still-no-escape-before-escaped-slowpath",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/write-barrier.inc",
+      "startMarker": "___subtype_has_scmobj_ptrs(___HD_SUBTYPE(vhead))",
+      "endMarker": "___gc_write_barrier_range",
+      "tokenSequence": [
+        "___subtype_has_scmobj_ptrs(___HD_SUBTYPE(vhead))",
+        "gc_write_barrier_slow_ex (___ps, obj, slot_ptr, 0);",
+        "gc_write_barrier_slow_ex (___ps, obj, slot_ptr, 1);"
+      ]
+    },
+    {
+      "name": "ord07-zgc-c99-binop-promotes-narrow-ints",
+      "domain": "zero-gc-compiler",
+      "file": "gsc/_t-c-1/zero-gc-c99.scm",
+      "startMarker": "(define (promote-int-ty",
+      "endMarker": "(define (emit-cmp-int",
+      "tokenSequence": [
+        "(define (promote-int-ty",
+        "(define (emit-binop-int",
+        "(promote-int-ty (car ra) (car rb) hint)"
+      ]
+    },
+    {
+      "name": "ord08-wb-bit0-smp-folding-preserves-trap-before-release-store",
+      "domain": "generational-nursery",
+      "file": "include/_gambit/gc_write_barrier_inline.h.in",
+      "startMarker": "#define ___GC_STORE_SLOT(ps, obj, slot_ptr, val)",
+      "endMarker": "#define ___GC_STORE_SLOT_ALWAYS",
+      "tokenSequence": [
+        "wb_fast_base_",
+        "___gc_store_barrier_trap",
+        "___gc_satb_imm_trap",
+        "___WORD_STORE_RELAXED"
+      ]
+    }
+  ]
+}

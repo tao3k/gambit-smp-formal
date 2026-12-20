@@ -29,7 +29,8 @@ BINS := \
 	$(OUT_DIR)/test_real_satb_stack_and_bcast_asan \
 	$(OUT_DIR)/test_real_gc_hints_and_shm_ring_asan \
 	$(OUT_DIR)/test_real_wb_sentinel_and_direct_ipc_asan \
-	$(OUT_DIR)/test_real_concurrent_still_sweep_asan
+	$(OUT_DIR)/test_real_concurrent_still_sweep_asan \
+	$(OUT_DIR)/test_real_minor_order_and_evac_compact_asan
 
 .PHONY: all clean
 
