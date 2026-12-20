@@ -1192,6 +1192,8 @@
         "lib/_mem/generational-card-scan.inc",
         "lib/_mem/concurrent-satb-remark.inc",
         "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/write-barrier.inc",
         "lib/_mem/mem-setup-cleanup.inc",
         "lib/_mem/heap-parameters.inc"
       ],
@@ -1255,6 +1257,7 @@
       "kind": "forbidPattern",
       "pattern": "card_dirty_any = 1",
       "allowlist": [
+        "lib/_mem/hint-tables.inc",
         "lib/_mem/write-barrier.inc",
         "include/_gambit/runtime_mem_setup_exports.h.in"
       ]
@@ -1270,6 +1273,7 @@
         "lib/_mem/concurrent-satb-mark.inc",
         "lib/_mem/concurrent-satb-remark.inc",
         "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/hint-tables.inc",
         "lib/_mem/write-barrier.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-survivor.inc"
@@ -1447,6 +1451,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/activity_log.h.in",
+        "lib/_mem/hint-tables.inc",
         "lib/_mem/write-barrier.inc",
         "lib/_mem/immix-holes.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
@@ -1473,6 +1478,7 @@
         ".scm"
       ],
       "roots": [
+        "lib/_zero_gc/shm-broadcast-typed.inc",
         "lib/_zero_gc/shm-slab-typed.inc",
         "include/_gambit/zero_gc_bare_arena.h.in",
         "gsc/_gvm/zero-gc-check.scm",
@@ -1534,6 +1540,119 @@
       "requiredTokens": [
         "(not (zero-gc-sig (node-env val) (var-name var)))",
         "(not (zero-gc-sig (node-env ptree) (var-name var)))"
+      ]
+    },
+    {
+      "name": "gc-evac-cand-hints-o1-idle-and-oe-batch",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "evac_hinted",
+        "evac_cand_hints_",
+        "evac_active_batch_",
+        "gc_record_evac_cand_vmstate",
+        "gc_compact_evac_cand_hints_vmstate",
+        "gc_reset_evac_cand_hints_vmstate"
+      ]
+    },
+    {
+      "name": "gc-young-virgin-watermark-oy-used-and-perm-bypass",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc"
+      ],
+      "requiredTokens": [
+        "young_tail_needs_virgin_sweep_",
+        "young_quar_head_",
+        "quar_count > 0",
+        "perm_eden_surv",
+        "perm_build_streak_ < 2u"
+      ]
+    },
+    {
+      "name": "zero-gc-mv-struct-return-and-bridge-reject",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front/module-compilation.scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-sig-valid-mv-ret?",
+        "zero-gc-c99-mv-struct-def-str",
+        "zero-gc-c99-mv-ret?",
+        "zero-gc-sig-boxed-bridge-return?"
+      ]
+    },
+    {
+      "name": "zero-gc-subslice-bounds-and-arena-elision",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm"
+      ],
+      "requiredTokens": [
+        "\"##zero-gc-subslice\"",
+        "zero-gc-c99-compute-arena-map!",
+        "zero-gc-c99-callee-uses-arena?"
+      ]
+    },
+    {
+      "name": "zero-gc-bare-freestanding-asin-acos-hypot-and-gstate",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/global_state_core.h.in",
+        "lib/_setup/runtime-options.inc",
+        "gsc/_t-c-1/zero-gc-c99.scm"
+      ],
+      "requiredTokens": [
+        "zgc_asin",
+        "zgc_acos",
+        "zgc_hypot",
+        "___GSTATE->hypot = hypot;",
+        "\"##flasin\"",
+        "\"##flacos\"",
+        "\"##flhypot\""
       ]
     }
   ]

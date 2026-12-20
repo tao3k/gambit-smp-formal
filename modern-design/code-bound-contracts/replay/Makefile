@@ -13,7 +13,7 @@ else
 SANITIZE_FLAGS ?= -fsanitize=undefined
 endif
 CFLAGS ?= -std=c11 -O1 -g -fno-omit-frame-pointer $(SANITIZE_FLAGS) -Wall -Wextra -Werror -I$(GAMBIT_LIB) -I$(GAMBIT_INC) -I.
-LDFLAGS ?= $(SANITIZE_FLAGS) -lpthread
+LDFLAGS ?= $(SANITIZE_FLAGS) -lm -lpthread
 
 BINS := \
 	$(OUT_DIR)/test_conc_substrate_asan \
@@ -26,7 +26,8 @@ BINS := \
 	$(OUT_DIR)/test_zero_gc_runtime_asan \
 	$(OUT_DIR)/test_zero_gc_compiler_and_seams_asan \
 	$(OUT_DIR)/test_real_zero_gc_runtime_asan \
-	$(OUT_DIR)/test_real_satb_stack_and_bcast_asan
+	$(OUT_DIR)/test_real_satb_stack_and_bcast_asan \
+	$(OUT_DIR)/test_real_gc_hints_and_shm_ring_asan
 
 .PHONY: all clean
 

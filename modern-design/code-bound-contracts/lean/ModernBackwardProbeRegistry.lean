@@ -37,6 +37,7 @@ import GcCleanupBarrierRemarkHintsAndLocalLifoSoundness
 import ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness
 import GcSweepMarkBitPreclearAndShmRingSpanSoundness
 import GcHoleHintsO1FinalizeAndTypedShmBcastSoundness
+import GcEvacHintsYoungWatermarkAndMvSubsliceSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -98,6 +99,7 @@ open GambitModernDesign.GcCleanupBarrierRemarkHintsAndLocalLifo
 open GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena
 open GambitModernDesign.GcSweepPreclearAndShmRingSpan
 open GambitModernDesign.GcHoleHintsO1FinalizeAndTypedShmBcast
+open GambitModernDesign.GcEvacHintsYoungWatermarkAndMvSubslice
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -467,6 +469,27 @@ private def encodeR2Act : R2Act → Lean.Json
   | .mutShmTypedOobWrite => Lean.Json.str "mutShmTypedOobWrite"
   | .mutShmTypedStaleGen => Lean.Json.str "mutShmTypedStaleGen"
 
+private def encodeEvacWatermarkMvState (s : EvacWatermarkMvState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("evacQueued", Lean.Json.bool s.evacQueued),
+      ("virginClean", Lean.Json.bool s.virginClean),
+      ("subsliceValid", Lean.Json.bool s.subsliceValid),
+      ("fault", Lean.Json.num s.fault) ]
+
+private def encodeEvacWatermarkMvAct : EvacWatermarkMvAction → Lean.Json
+  | .sweepQueueEvacSafe => Lean.Json.str "sweepQueueEvacSafe"
+  | .compactAndContractSafe => Lean.Json.str "compactAndContractSafe"
+  | .rotateAndSweepVirginSafe => Lean.Json.str "rotateAndSweepVirginSafe"
+  | .subsliceBoundsCheckSafe => Lean.Json.str "subsliceBoundsCheckSafe"
+  | .mvBridgeRejectSafe => Lean.Json.str "mvBridgeRejectSafe"
+  | .arenaElideSafe => Lean.Json.str "arenaElideSafe"
+  | .mutEvacHintDanglingAfterContract => Lean.Json.str "mutEvacHintDanglingAfterContract"
+  | .mutEvacIdleSkipWithPending => Lean.Json.str "mutEvacIdleSkipWithPending"
+  | .mutRotateSkipVirginSweepFlag => Lean.Json.str "mutRotateSkipVirginSweepFlag"
+  | .mutSubsliceOobNoClamp => Lean.Json.str "mutSubsliceOobNoClamp"
+  | .mutMvBridgeAllowBoxedEscape => Lean.Json.str "mutMvBridgeAllowBoxedEscape"
+  | .mutArenaElideWithScratchCallee => Lean.Json.str "mutArenaElideWithScratchCallee"
+
 /-! ## All 80 Kernel-Verified BackwardSearch Probes -/
 
 def buildSmpCoreProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
@@ -653,7 +676,7 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct ]
 
 def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
-    (zeroGcBin zeroGcCompSeamBin : String := "") :
+    (zeroGcBin zeroGcCompSeamBin realGcHintsBin : String := "") :
     Array (IO TargetOutcome) :=
   #[ runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
      runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
@@ -716,6 +739,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-o1-finalize-drop-promo" "backward:MUTANT_O1_FINALIZE_DROP_PROMO" (mkHoleO1BcastSys (some .mutO1FinalizeDropSweepPromo)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "gc-remark-skip-ptr-stills" "backward:MUTANT_REMARK_SKIP_PTR_STILLS" (mkHoleO1BcastSys (some .mutRemarkSkipWithPtrStills)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
      runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "shm-bcast-typed-skip-recheck" "backward:MUTANT_BCAST_TYPED_SKIP_RECHECK" (mkHoleO1BcastSys (some .mutBcastTypedSkipSeqlockRecheck)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
-     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-bridge-allow-boxed-ret" "backward:MUTANT_BRIDGE_ALLOW_BOXED_RET" (mkHoleO1BcastSys (some .mutBridgeAllowBoxedReturn)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct ]
+     runLiveBackwardProbe policy zeroGcBin exportDir? profile 6 128 "zero-gc-bridge-allow-boxed-ret" "backward:MUTANT_BRIDGE_ALLOW_BOXED_RET" (mkHoleO1BcastSys (some .mutBridgeAllowBoxedReturn)) holeO1BcastBadStates true encodeHoleO1BcastState encodeHoleO1BcastAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "gc-evac-watermark-mv-subslice-hardened" "backward:gc-evac-watermark-mv-safe" evacWatermarkMvSafeSys allBadStates false encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "gc-evac-hint-dangling-contract" "backward:MUTANT_EVAC_HINT_DANGLING" evacWatermarkMvMut1Sys (badStatesForFault 1) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "gc-evac-idle-skip-pending" "backward:MUTANT_EVAC_IDLE_SKIP_PENDING" evacWatermarkMvMut2Sys (badStatesForFault 2) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "gc-young-rotate-skip-virgin-flag" "backward:MUTANT_YOUNG_ROTATE_SKIP_VIRGIN" evacWatermarkMvMut3Sys (badStatesForFault 3) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-subslice-oob-no-clamp" "backward:MUTANT_SUBSLICE_OOB_NO_CLAMP" evacWatermarkMvMut4Sys (badStatesForFault 4) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-mv-bridge-boxed-escape" "backward:MUTANT_MV_BRIDGE_BOXED_ESCAPE" evacWatermarkMvMut5Sys (badStatesForFault 5) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-arena-elide-with-scratch" "backward:MUTANT_ARENA_ELIDE_WITH_SCRATCH" evacWatermarkMvMut6Sys (badStatesForFault 6) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

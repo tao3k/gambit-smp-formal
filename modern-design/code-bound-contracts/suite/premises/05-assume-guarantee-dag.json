@@ -243,7 +243,12 @@
             "gc-zero-gc-shm-bcast-typed-6dof-nomath-and-boxed-bridge-reject",
             "gc-forbid-raw-libm-in-zero-gc-c99",
             "gc-forbid-unprotected-hole-hint-reset",
-            "gc-forbid-unqualified-zero-gc-sig-beta-inline"
+            "gc-forbid-unqualified-zero-gc-sig-beta-inline",
+            "gc-evac-cand-hints-o1-idle-and-oe-batch",
+            "gc-young-virgin-watermark-oy-used-and-perm-bypass",
+            "zero-gc-mv-struct-return-and-bridge-reject",
+            "zero-gc-subslice-bounds-and-arena-elision",
+            "zero-gc-bare-freestanding-asin-acos-hypot-and-gstate"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

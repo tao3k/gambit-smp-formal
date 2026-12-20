@@ -82,7 +82,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/generational-minor-finalize.inc"
       ],
       "startMarker": "___HIDDEN void gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_update_major_trigger_vmstate",
@@ -252,6 +252,7 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
         "lib/_mem/concurrent-immix-sweep.inc",
         "lib/_mem/concurrent-immix-piggyback.inc",
         "lib/_mem/immix-holes.inc"
@@ -482,7 +483,8 @@
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
         "lib/_mem/write-barrier.inc",
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc"
       ],
       "requiredTokens": [
         "___GC_WB_CARD_CACHE_SIZE",
