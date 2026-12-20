@@ -248,7 +248,11 @@
             "gc-young-virgin-watermark-oy-used-and-perm-bypass",
             "zero-gc-mv-struct-return-and-bridge-reject",
             "zero-gc-subslice-bounds-and-arena-elision",
-            "zero-gc-bare-freestanding-asin-acos-hypot-and-gstate"
+            "zero-gc-bare-freestanding-asin-acos-hypot-and-gstate",
+            "gc-unified-single-sentinel-wb-fast-base",
+            "gc-two-cycle-evac-tracked-inbound-remset",
+            "gc-warm-pool-lazy-os-page-decommit",
+            "zero-gc-direct-ipc-inline-structs-and-multi-module-bare"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

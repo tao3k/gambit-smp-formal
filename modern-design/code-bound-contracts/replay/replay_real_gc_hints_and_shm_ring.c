@@ -39,6 +39,7 @@ typedef int ___BOOL;
 #define ___GC_WEAK_SEC_HINT_CAP 128
 #define ___GC_HOLE_SEC_HINT_CAP 256
 #define ___GC_EVAC_CAND_HINT_CAP 256
+#define ___GC_EVAC_TRACKED_CAP 16
 
 #define ___WORD_LOAD_RELAXED(p)        __atomic_load_n((p), __ATOMIC_RELAXED)
 #define ___WORD_LOAD_ACQUIRE(p)        __atomic_load_n((p), __ATOMIC_ACQUIRE)
@@ -52,7 +53,12 @@ static inline ___WORD zgc_cas_word(volatile ___WORD *p, ___WORD expected, ___WOR
   __atomic_compare_exchange_n(p, &exp, desired, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
   return exp;
 }
+static inline int zgc_cas_word_bool(volatile ___WORD *p, ___WORD expected, ___WORD desired) {
+  ___WORD exp = expected;
+  return __atomic_compare_exchange_n(p, &exp, desired, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+}
 #define ___COMPARE_AND_SWAP_WORD(p, oldv, newv) zgc_cas_word((p), (oldv), (newv))
+#define ___WORD_CAS_ACQ_REL(p, oldv, newv)      zgc_cas_word_bool((p), (oldv), (newv))
 
 typedef struct ___msect {
   volatile ___WORD card_dirty_any;
@@ -64,12 +70,15 @@ typedef struct ___msect {
   unsigned char weak_hinted;
   unsigned char hole_hinted;
   unsigned char evac_hinted;
+  unsigned char evac_tracked;
+  volatile ___WORD evac_inbound_hinted;
 } ___msection;
 
 typedef struct {
   struct {
     volatile ___WORD major_phase_;
     ___UWORD major_epoch_;
+    unsigned char custom_msection_alloc_;
     ___msection *dirty_sec_hints_[___GC_DIRTY_SEC_HINT_CAP];
     volatile ___WORD dirty_sec_hint_count_;
     volatile ___WORD dirty_sec_hint_overflow_;
@@ -85,6 +94,14 @@ typedef struct {
     ___msection *evac_cand_hints_[___GC_EVAC_CAND_HINT_CAP];
     volatile ___WORD evac_cand_hint_count_;
     volatile ___WORD evac_cand_hint_overflow_;
+    volatile ___WORD evac_tracked_state_;
+    ___msection *evac_tracked_secs_[___GC_EVAC_TRACKED_CAP];
+    int evac_tracked_count_;
+    unsigned char evac_use_inbound_remset_;
+    ___msection *evac_inbound_hints_[___GC_EVAC_CAND_HINT_CAP];
+    volatile ___WORD evac_inbound_count_;
+    volatile ___WORD evac_inbound_overflow_;
+    volatile ___WORD evac_inbound_still_dirty_;
   } mem;
 } ___vmstate_shim_t;
 

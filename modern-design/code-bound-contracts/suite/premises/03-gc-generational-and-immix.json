@@ -533,9 +533,10 @@
       ],
       "requiredTokens": [
         "alloc_msection_base_",
+        "wb_fast_base_",
         "ov_base != ps->mem.alloc_msection_base_",
         "ms->gc_gen == 0",
-        "___ps->mem.alloc_msection_base_ = 0;",
+        "___GC_SET_ALLOC_MSECTION_BASE (___ps, 0);",
         "has_wills",
         "has_still_pressure",
         "scan_dirty_mature_cards",

@@ -38,6 +38,7 @@ import ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness
 import GcSweepMarkBitPreclearAndShmRingSpanSoundness
 import GcHoleHintsO1FinalizeAndTypedShmBcastSoundness
 import GcEvacHintsYoungWatermarkAndMvSubsliceSoundness
+import GcSentinelWbEvacRemsetAndDirectIpcSoundness
 import ImmixEvacBackwardRefutation
 import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
@@ -100,6 +101,7 @@ open GambitModernDesign.ZeroGcShmSpanBorrowAndCrossModuleArena
 open GambitModernDesign.GcSweepPreclearAndShmRingSpan
 open GambitModernDesign.GcHoleHintsO1FinalizeAndTypedShmBcast
 open GambitModernDesign.GcEvacHintsYoungWatermarkAndMvSubslice
+open GambitModernDesign.GcSentinelWbEvacRemsetAndDirectIpc
 open Gambit.ModernDesign.ImmixEvacBackwardRefutation
 open Gambit.ModernDesign.EffectHandlerBackwardRefutation
 open Gambit.ModernDesign.GeneratorUnwindBackwardRefutation
@@ -675,8 +677,18 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-double-wake" "backward:MUTANT_WAITER_DOUBLE_WAKE" (mkWaiterSys (some .badDoubleClaimWake)) waiterBadDoubleWake true encodeWaiterState encodeWaiterAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct ]
 
+private def encodeSentinelEvacIpcState (s : SentinelEvacIpcState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("satbActive", Lean.toJson s.satbActive)
+    , ("evacTracked", Lean.toJson s.evacTracked)
+    , ("warmPublished", Lean.toJson s.warmPublished)
+    , ("fault", Lean.toJson s.fault) ]
+
+private def encodeSentinelEvacIpcAct (a : SentinelEvacIpcAction) : Lean.Json :=
+  Lean.Json.str (reprStr a)
+
 def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String) (profile : RefutationProfile)
-    (zeroGcBin zeroGcCompSeamBin realGcHintsBin : String := "") :
+    (zeroGcBin zeroGcCompSeamBin realGcHintsBin realWbIpcBin : String := "") :
     Array (IO TargetOutcome) :=
   #[ runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-hardened" "backward:seam1-safe" safeGcIoSys gcIoBadStates false encodeGcIoSeamState encodeGcIoSeamAct,
      runLiveBackwardProbe policy zeroGcCompSeamBin exportDir? profile 6 64 "seam1-gc-io-drop-borrow" "backward:MUTANT_SEAM1_DROP_BORROW" mutantGcIoDropBorrowGuardSys gcIoBadStates true encodeGcIoSeamState encodeGcIoSeamAct,
@@ -746,6 +758,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "gc-young-rotate-skip-virgin-flag" "backward:MUTANT_YOUNG_ROTATE_SKIP_VIRGIN" evacWatermarkMvMut3Sys (badStatesForFault 3) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
      runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-subslice-oob-no-clamp" "backward:MUTANT_SUBSLICE_OOB_NO_CLAMP" evacWatermarkMvMut4Sys (badStatesForFault 4) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
      runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-mv-bridge-boxed-escape" "backward:MUTANT_MV_BRIDGE_BOXED_ESCAPE" evacWatermarkMvMut5Sys (badStatesForFault 5) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
-     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-arena-elide-with-scratch" "backward:MUTANT_ARENA_ELIDE_WITH_SCRATCH" evacWatermarkMvMut6Sys (badStatesForFault 6) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct ]
+     runLiveBackwardProbe policy realGcHintsBin exportDir? profile 6 256 "zero-gc-arena-elide-with-scratch" "backward:MUTANT_ARENA_ELIDE_WITH_SCRATCH" evacWatermarkMvMut6Sys (badStatesForFault 6) true encodeEvacWatermarkMvState encodeEvacWatermarkMvAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-sentinel-wb-evac-remset-direct-ipc-hardened" "backward:gc-sentinel-wb-evac-remset-safe" sentinelEvacIpcSafeSys allSentinelBadStates false encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-wb-forget-zero-fast-base" "backward:MUTANT_WB_FORGET_ZERO_FAST_BASE" sentinelEvacIpcMut1Sys (sentinelBadStatesForFault 1) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-evac-skip-wb-inbound" "backward:MUTANT_EVAC_SKIP_WB_INBOUND" sentinelEvacIpcMut2Sys (sentinelBadStatesForFault 2) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-evac-skip-dirty-clear-inbound" "backward:MUTANT_EVAC_SKIP_DIRTY_CLEAR_INBOUND" sentinelEvacIpcMut3Sys (sentinelBadStatesForFault 3) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "gc-warm-decommit-after-push" "backward:MUTANT_WARM_DECOMMIT_AFTER_PUSH" sentinelEvacIpcMut4Sys (sentinelBadStatesForFault 4) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "zero-gc-ipc-bcast-skip-release-fence" "backward:MUTANT_IPC_BCAST_SKIP_RELEASE_FENCE" sentinelEvacIpcMut5Sys (sentinelBadStatesForFault 5) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct,
+     runLiveBackwardProbe policy realWbIpcBin exportDir? profile 6 256 "zero-gc-struct-ref-allow-return" "backward:MUTANT_STRUCT_REF_ALLOW_RETURN" sentinelEvacIpcMut6Sys (sentinelBadStatesForFault 6) true encodeSentinelEvacIpcState encodeSentinelEvacIpcAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
