@@ -230,7 +230,10 @@
             "gc-leaf-skip-multi-plab-inplace-dead-and-parallel-weak",
             "gc-zero-gc-shm-broadcast-slab-and-reentrant-arena",
             "gc-dirty-sec-hints-parallel-overflow-and-tight-max-heap",
-            "gc-zero-gc-struct-values-sroa-and-shm-slab-typed"
+            "gc-zero-gc-struct-values-sroa-and-shm-slab-typed",
+            "gc-forbid-direct-card-dirty-any-bypass",
+            "gc-cleanup-barrier-lifo-half-spill-and-remark-hints",
+            "gc-zero-gc-shm-span-borrow-cross-module-arena-and-nested-sroa"
           ],
           "guarantees": [
             "non-moving-immix-and-concurrent-satb-closure"

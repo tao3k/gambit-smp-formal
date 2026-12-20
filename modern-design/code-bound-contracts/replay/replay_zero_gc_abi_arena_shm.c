@@ -225,6 +225,19 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutShmTypedStaleGen") == 0) {
       shm_fault = 1;
     }
+    /* --- Zero-Copy SHM Span Borrow, Multi-Span Rollback & Cross-Module Arena --- */
+    else if (strcmp(act, "borrowTwoSpansAndUnborrowSafe") == 0 ||
+             strcmp(act, "partialFailRollbackSafe") == 0 ||
+             strcmp(act, "arenaNullEarlyReturnSafe") == 0 ||
+             strcmp(act, "nestedSroaFoldSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutSpanLeakPinOnPartialFail") == 0 ||
+               strcmp(act, "mutSpanSkipGenCheck") == 0 ||
+               strcmp(act, "mutSpanOobOverflow") == 0 ||
+               strcmp(act, "mutArenaDerefAfterNull") == 0 ||
+               strcmp(act, "mutNestedSroaEscapeReturn") == 0) {
+      shm_fault = 1;
+    }
   }
 
   int violated = (boxed_alloc || safepoint_hit || stack_overflow || arena_leak ||

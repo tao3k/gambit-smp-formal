@@ -130,6 +130,8 @@ sequenceDiagram
 | [[file:cbmc/zero_gc_shm_broadcast_slab_pso.c][=zero_gc_shm_broadcast_slab_pso.c=]] | external SHM SPMC seqlock broadcast, ABA-tagged slab freelist + gen-before-push, detach pin custody & reentrant bare-metal arenas under PSO | 8 | =MUTANT_ID=1..6= (6/6 killed rc=10) |
 | [[file:cbmc/gc_dirty_sec_hints_and_max_heap_pso.c][=gc_dirty_sec_hints_and_max_heap_pso.c=]] | CAS-deduplicated dirty_sec_hints_[], minor_scan_dirty dedup guard, contraction overflow invalidation, parallel SATB overflow drain & tight max_heap conservation under PSO | 7 | =MUTANT_ID=1..6= (6/6 killed rc=10) |
 | [[file:cbmc/zero_gc_struct_values_shm_typed_pso.c][=zero_gc_struct_values_shm_typed_pso.c=]] | heterogeneous struct SROA bounds/non-escape, multi-value arity, overflow-free typed SHM slab range & gen custody, cross-module scratch ceiling under PSO | 6 | =MUTANT_ID=1..6= (6/6 killed rc=10) |
+| [[file:cbmc/gc_cleanup_barrier_remark_hints_lifo_pso.c][=gc_cleanup_barrier_remark_hints_lifo_pso.c=]] | STW cleanup barrier between weak hash tables and still sweep, 512-entry local mark LIFO half-spill quiescence, post-snapshot/weak hint uniqueness, tight max_heap survivor fallback under PSO | 6 | =MUT_*= (6/6 killed rc=10) |
+| [[file:cbmc/zero_gc_shm_span_borrow_and_arena_pso.c][=zero_gc_shm_span_borrow_and_arena_pso.c=]] | zero-copy leaf-still SHM slab span borrow custody, multi-span partial-failure rollback, cross-module shared bare arena overflow early return & nested define-type SROA under PSO | 6 | =MUT_*= (6/6 killed rc=10) |
 
 * Verification Commands
 

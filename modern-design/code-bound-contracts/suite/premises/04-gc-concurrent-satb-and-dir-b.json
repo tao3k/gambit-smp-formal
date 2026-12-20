@@ -1230,6 +1230,90 @@
         "___zero_gc_shm_slab_read_words",
         "\"##zero-gc-shm-slab-write-f64!\""
       ]
+    },
+    {
+      "name": "gc-forbid-direct-card-dirty-any-bypass",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem",
+        "include/_gambit"
+      ],
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "card_dirty_any = 1",
+      "allowlist": [
+        "lib/_mem/write-barrier.inc",
+        "include/_gambit/runtime_mem_setup_exports.h.in"
+      ]
+    },
+    {
+      "name": "gc-cleanup-barrier-lifo-half-spill-and-remark-hints",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/concurrent-satb-stack.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-survivor.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_LOCAL_MARK_BUF_SIZE    512",
+        "#define ___GC_LOCAL_MARK_SPILL_COUNT 256",
+        "#define ___GC_POST_SNAP_HINT_CAP 256",
+        "#define ___GC_WEAK_SEC_HINT_CAP 128",
+        "unsigned char weak_hinted;",
+        "major_spill_local_mark_buf",
+        "gc_record_post_snap_sec_vmstate",
+        "gc_mark_section_has_weak_vmstate",
+        "gc_compact_weak_sec_hints_vmstate",
+        "want_surv = 0;"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-span-borrow-cross-module-arena-and-nested-sroa",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/global_state_runtime_table.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_ptree2/c-function-stubs.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___zero_gc_shm_slab_make_span",
+        "___zero_gc_shm_slab_span_bind",
+        "___zero_gc_shm_slab_borrow_span",
+        "___zero_gc_shm_slab_unborrow_span",
+        "___ZGC_RESOLVE_SLICE",
+        "___ZGC_UNBORROW_SLICE",
+        "\"##zero-gc-shm-slab-span-bind!\"",
+        "\"##structure-direct-instance-of?\"",
+        "int _zgc_ext_arena = (_zgc_arena_p != NULL);",
+        "global_state_runtime_table.h.in"
+      ]
     }
   ]
 }

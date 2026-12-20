@@ -261,6 +261,21 @@ static int run_replay_attack(const char *path) {
                strcmp(act, "mutOverflowClearWithoutDrain") == 0) {
       st.violated = 1;
     }
+    /* --- Cleanup Barrier, Local LIFO Half-Spill & Remark Hints --- */
+    else if (strcmp(act, "finishWeakAndBarrierSafe") == 0 ||
+             strcmp(act, "startStillFreeSafe") == 0 ||
+             strcmp(act, "lifoHalfSpillSafe") == 0 ||
+             strcmp(act, "recordPostSnapSafe") == 0 ||
+             strcmp(act, "recordWeakHintSafe") == 0 ||
+             strcmp(act, "tightMaxHeapFallbackSafe") == 0) {
+      /* benign hardened transitions */
+    } else if (strcmp(act, "mutSkipCleanupBarrier") == 0 ||
+               strcmp(act, "mutSpillWithoutQuiescenceBump") == 0 ||
+               strcmp(act, "mutDropPostSnapOverflow") == 0 ||
+               strcmp(act, "mutAllowDuplicateWeakHint") == 0 ||
+               strcmp(act, "mutSurvFallbackUnderReserve") == 0) {
+      st.violated = 1;
+    }
   }
 
   int rc = st.violated ? 1 : 0;
