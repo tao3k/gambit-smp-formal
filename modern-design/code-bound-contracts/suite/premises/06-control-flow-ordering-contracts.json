@@ -40,14 +40,14 @@
       ]
     },
     {
-      "name": "ord04-seal-unlinks-dead-then-compacts-evac-tracked",
+      "name": "ord04-seal-unlinks-dead-then-compacts-all-mature-hints",
       "domain": "lxr-immix",
       "file": "lib/_mem/generational-minor-finalize.inc",
       "startMarker": "gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
       "tokenSequence": [
         "gc_immix_unlink_dead_mature_section",
-        "gc_compact_evac_tracked_vmstate"
+        "gc_compact_all_mature_hint_tables_vmstate"
       ]
     },
     {
@@ -114,7 +114,7 @@
       ]
     },
     {
-      "name": "ord09b-hint-table-barrier-compacts-all-four-tables",
+      "name": "ord09b-hint-table-barrier-compacts-all-six-tables",
       "domain": "lxr-immix",
       "file": "lib/_mem/hint-tables.inc",
       "startMarker": "gc_compact_all_mature_hint_tables_vmstate",
@@ -123,7 +123,9 @@
         "gc_compact_hole_sec_hints_vmstate",
         "gc_compact_evac_cand_hints_vmstate",
         "gc_compact_evac_tracked_vmstate",
-        "gc_compact_weak_sec_hints_vmstate"
+        "gc_compact_weak_sec_hints_vmstate",
+        "gc_compact_post_snap_sec_hints_vmstate",
+        "gc_compact_dirty_sec_hints_vmstate"
       ]
     },
     {
@@ -139,15 +141,16 @@
       ]
     },
     {
-      "name": "ord11-seal-compacts-evac-and-weak-hints-unconditionally",
+      "name": "ord11-seal-unlinks-survivor-and-dead-then-compacts-all-hints",
       "domain": "lxr-immix",
       "file": "lib/_mem/generational-minor-finalize.inc",
       "startMarker": "gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
       "tokenSequence": [
+        "gc_unlink_dying_survivor_section",
         "gc_immix_unlink_dead_mature_section",
-        "gc_compact_evac_tracked_vmstate",
-        "gc_compact_weak_sec_hints_vmstate"
+        "gc_compact_all_mature_hint_tables_vmstate",
+        "free_deferred_old_msections_vmstate"
       ]
     },
     {
@@ -392,6 +395,20 @@
         "___sync_processor_active(___vms, k)",
         "___PROCESSOR_CURRENT_THREAD_FIELD(___PROCESSOR_SCMOBJ(pk)) != ___FAL",
         "___raise_interrupt_pstate (intr_ps, ___INTR_GC);"
+      ]
+    },
+    {
+      "name": "ord31-unlink-dead-mature-resets-minor-scan-dirty-and-cards",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/immix-holes.inc",
+      "startMarker": "gc_immix_unlink_dead_mature_section",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "tokenSequence": [
+        "s->gc_gen = 0;",
+        "s->minor_scan_words = 0;",
+        "s->minor_scan_dirty = 0;",
+        "gc_section_reset_cards (s);",
+        "gc_section_reset_card_starts (s);"
       ]
     }
   ]

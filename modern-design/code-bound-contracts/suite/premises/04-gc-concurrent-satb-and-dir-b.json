@@ -1943,6 +1943,7 @@
         "include/_gambit/memory_state.h.in",
         "include/_gambit/gc_write_barrier_inline.h.in",
         "lib/_mem/heap-verify.inc",
+        "lib/_mem/hint-tables.inc",
         "lib/_mem/generational-minor-finalize.inc",
         "gsc/_t-c-1/zero-gc-c99-sroa.scm",
         "gsc/_t-c-1/zero-gc-c99-ipc.scm"
@@ -2294,6 +2295,34 @@
         "free_deferred_old_msections_vmstate",
         "___PTR_STORE_RELEASE",
         "ALLOC_MEM_LOCK()"
+      ]
+    },
+    {
+      "name": "p-drf0-stw-gc-satb-continuation-and-hint-coherence",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-roots.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/local-nursery-plab.inc"
+      ],
+      "requiredTokens": [
+        "___U8_STORE_RELEASE(&ms->gc_role",
+        "___U8_LOAD_ACQUIRE(&sec->gc_role)",
+        "major_scan_captured_stack_chain_stw",
+        "major_saw_stack_cont_",
+        "plab_retired_count_",
+        "gc_compact_post_snap_sec_hints_vmstate",
+        "gc_compact_dirty_sec_hints_vmstate",
+        "minor_scan_dirty_leaked",
+        "dirty_sec_hint_missing"
       ]
     }
   ]
