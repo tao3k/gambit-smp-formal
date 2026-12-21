@@ -13,6 +13,8 @@ import ConcurrentMajorBackwardRefutation
 import DlgAsyncHandshakeRefinement
 import ImSync1BloomAndHotCardRefinement
 import ConcurrentSweepTeardownRefinement
+import GcPolicyAndCompactionRefinement
+import IdleEnlistCrossoverAndBarrierRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import ZeroGcHotpathIsolationRefinement
 import ZeroGcSpscRingRefinement
@@ -79,6 +81,8 @@ open Gambit.ModernDesign.ConcurrentMajorBackwardRefutation
 open Gambit.ModernDesign.DlgAsyncHandshakeRefinement
 open Gambit.ModernDesign.ImSync1BloomAndHotCardRefinement
 open Gambit.ModernDesign.ConcurrentSweepTeardownRefinement
+open Gambit.ModernDesign.GcPolicyAndCompactionRefinement
+open Gambit.ModernDesign.IdleEnlistCrossoverAndBarrierRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -807,6 +811,18 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-concurrent-sweep-teardown-hardened" "backward:gc-concurrent-sweep-teardown-safe" (mkSweepTeardownSys none) sweepTeardownBadStates false encodeSweepTeardownState encodeSweepTeardownAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-skip-limit-zero-before-drain" "backward:MUTANT_SWEEP_SKIP_LIMIT_ZERO_DRAIN" (mkSweepTeardownSys (some .mutSkipLimitZeroBeforeDrain)) (sweepTeardownBadFor 1) true encodeSweepTeardownState encodeSweepTeardownAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-reset-cursor-while-active" "backward:MUTANT_SWEEP_RESET_CURSOR_ACTIVE" (mkSweepTeardownSys (some .mutResetCursorWhileActive)) (sweepTeardownBadFor 2) true encodeSweepTeardownState encodeSweepTeardownAct ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-reset-cursor-while-active" "backward:MUTANT_SWEEP_RESET_CURSOR_ACTIVE" (mkSweepTeardownSys (some .mutResetCursorWhileActive)) (sweepTeardownBadFor 2) true encodeSweepTeardownState encodeSweepTeardownAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-policy-and-compaction-hardened" "backward:gc-policy-and-compaction-safe" (mkPolicyCompactionSys none) policyCompactionBadStates false encodePolicyCompactionState encodePolicyCompactionAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-policy-arm-satb-on-single-core" "backward:MUTANT_POLICY_P1_SATB" (mkPolicyCompactionSys (some .mutArmSatbOnSingleCore)) (policyBadFor 1) true encodePolicyCompactionState encodePolicyCompactionAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-compact-skip-full-span-quarantine" "backward:MUTANT_COMPACT_SKIP_FULL_SPAN_QUAR" (mkPolicyCompactionSys (some .mutCompactSkipFullSpanQuar)) (policyBadFor 2) true encodePolicyCompactionState encodePolicyCompactionAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-full-fromspace-misclassify-tospace" "backward:MUTANT_FULL_FROMSPACE_MISCLASSIFY_TOSPACE" (mkPolicyCompactionSys (some .mutFullFromspaceMisclassifyTospace)) (policyBadFor 3) true encodePolicyCompactionState encodePolicyCompactionAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-beltway-skip-surv-card-scan" "backward:MUTANT_BELTWAY_SKIP_SURV_CARD_SCAN" (mkPolicyCompactionSys (some .mutBeltwaySkipSurvCardScan)) (policyBadFor 4) true encodePolicyCompactionState encodePolicyCompactionAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-idle-enlist-crossover-barrier-hardened" "backward:gc-idle-enlist-crossover-barrier-safe" (mkEnlistBarrierSys none) enlistAllBadStates false encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-satb-arm-one-active-mutator" "backward:MUTANT_SATB_ONE_ACTIVE_MUTATOR" (mkEnlistBarrierSys (some .mutArmSatbOneActive)) (enlistBadFor 1) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-enlist-protected-ffi-or-enclave" "backward:MUTANT_ENLIST_PROTECTED_CORE" (mkEnlistBarrierSys (some .mutEnlistProtectedCore)) (enlistBadFor 2) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-enlist-concurrent-stw-race" "backward:MUTANT_ENLIST_CONCURRENT_STW_RACE" (mkEnlistBarrierSys (some .mutConcurrentStwDuringEnlist)) (enlistBadFor 3) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-crossover-skip-double-copy" "backward:MUTANT_CROSSOVER_SKIP_DOUBLE_COPY" (mkEnlistBarrierSys (some .mutSkipCrossoverDoubleCopy)) (enlistBadFor 4) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-hysteresis-premature-unmap" "backward:MUTANT_HYSTERESIS_PREMATURE_UNMAP" (mkEnlistBarrierSys (some .mutPrematureUnmapTrough)) (enlistBadFor 5) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-hot-card-cache-during-satb-or-evac" "backward:MUTANT_HOT_CARD_DURING_SATB_OR_EVAC" (mkEnlistBarrierSys (some .mutHotCardDuringSatbOrEvac)) (enlistBadFor 6) true encodeEnlistBarrierState encodeEnlistBarrierAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

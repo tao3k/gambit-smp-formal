@@ -68,10 +68,14 @@ typedef int ___BOOL;
     __CPROVER_fence("RRfence", "RWfence", "RRcumul", "WWcumul", "WRfence"); \
   } while (0)
 
+#define ___GC_WB_HOT_CARDS_SIZE 8
+#define ___GC_WB_HOT_CARD_IDX(addr) \
+  ((___CAST(___UWORD, (addr)) >> (___GC_CARD_SHIFT_WORDS + ___LWS)) & (___GC_WB_HOT_CARDS_SIZE - 1))
+
 struct pstate_mem {
   ___UWORD alloc_msection_base_;
   ___UWORD wb_fast_base_;
-  ___UWORD wb_hot_card_;
+  ___UWORD wb_hot_cards_[___GC_WB_HOT_CARDS_SIZE];
   ___UWORD wb_young_sec_cache_[___GC_WB_YOUNG_SEC_CACHE_SIZE];
   ___UWORD wb_card_cache_[___GC_WB_CARD_CACHE_SIZE];
   unsigned char satb_active_;
@@ -165,7 +169,7 @@ int main_direct(void) {
   st.mem.satb_active_ = 1;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = 1u;
-  st.mem.wb_hot_card_ = 0u;
+  for (int h = 0; h < ___GC_WB_HOT_CARDS_SIZE; h++) st.mem.wb_hot_cards_[h] = 0u;
   g_store_trap_cnt = 0;
   g_imm_trap_cnt = 0;
   g_always_trap_cnt = 0;
@@ -185,7 +189,7 @@ int main_direct(void) {
   st.mem.satb_active_ = 0;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = sec_base | 1u;
-  st.mem.wb_hot_card_ = 0u;
+  for (int h = 0; h < ___GC_WB_HOT_CARDS_SIZE; h++) st.mem.wb_hot_cards_[h] = 0u;
   g_store_trap_cnt = 0;
   g_imm_trap_cnt = 0;
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x701);
@@ -195,13 +199,16 @@ int main_direct(void) {
 
   /* 3. SATB=0, SMP=1, cross-section store with wb_hot_card_=0 -> MUST trap */
   st.mem.wb_fast_base_ = (sec_base ^ ___GC_MSECTION_ALIGN_BYTES) | 1u;
-  st.mem.wb_hot_card_ = 0u;
+  for (int h = 0; h < ___GC_WB_HOT_CARDS_SIZE; h++) st.mem.wb_hot_cards_[h] = 0u;
   g_store_trap_cnt = 0;
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x801);
   assert(g_store_trap_cnt == 1);
 
-  /* 4. SATB=0, cross-section store matching settled wb_hot_card_ -> elides trap */
-  st.mem.wb_hot_card_ = ((___UWORD)&slots[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+  /* 4. SATB=0, cross-section store matching settled wb_hot_cards_[idx] -> elides trap */
+  {
+    ___UWORD c0 = ((___UWORD)&slots[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+    st.mem.wb_hot_cards_[___GC_WB_HOT_CARD_IDX(c0)] = c0;
+  }
   g_store_trap_cnt = 0;
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &slots[0], (___SCMOBJ)0x805);
   assert(g_store_trap_cnt == 0);

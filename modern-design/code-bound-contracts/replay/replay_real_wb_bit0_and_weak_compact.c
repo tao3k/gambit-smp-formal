@@ -118,10 +118,16 @@ typedef struct vm_state {
   vm_mem_t mem;
 } *___virtual_machine_state;
 
+#define ___GC_WB_HOT_CARDS_SIZE 8
+#define ___GC_WB_HOT_CARD_IDX(addr) \
+  ((___CAST(___UWORD, (addr)) >> (___GC_CARD_SHIFT_WORDS + ___LWS)) & (___GC_WB_HOT_CARDS_SIZE - 1))
+#define ___GC_ATOMIC_LOAD_ACQUIRE(p) atomic_load_explicit((_Atomic ___WORD *)(p), memory_order_acquire)
+#define ___GC_ATOMIC_STORE_RELEASE(p, v) atomic_store_explicit((_Atomic ___WORD *)(p), (v), memory_order_release)
+
 struct pstate_mem {
   ___UWORD alloc_msection_base_;
   ___UWORD wb_fast_base_;
-  ___UWORD wb_hot_card_;
+  ___UWORD wb_hot_cards_[___GC_WB_HOT_CARDS_SIZE];
   ___UWORD wb_young_sec_cache_[___GC_WB_YOUNG_SEC_CACHE_SIZE];
   ___UWORD wb_card_cache_[___GC_WB_CARD_CACHE_SIZE];
   unsigned char satb_active_;
@@ -198,7 +204,7 @@ static void test_real_wb_bit0_and_tsan_pub(void) {
   st.mem.satb_active_ = 1;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = 1u;
-  st.mem.wb_hot_card_ = 0u;
+  memset(st.mem.wb_hot_cards_, 0, sizeof(st.mem.wb_hot_cards_));
   atomic_store(&g_store_traps, 0);
   atomic_store(&g_imm_traps, 0);
   atomic_store(&g_always_traps, 0);
@@ -219,7 +225,7 @@ static void test_real_wb_bit0_and_tsan_pub(void) {
   st.mem.smp_active_ = 0;
   st.mem.alloc_msection_base_ = ((___UWORD)&s[0]) & ~___GC_MSECTION_ALIGN_MASK;
   st.mem.wb_fast_base_ = st.mem.alloc_msection_base_;
-  st.mem.wb_hot_card_ = 0u;
+  memset(st.mem.wb_hot_cards_, 0, sizeof(st.mem.wb_hot_cards_));
   atomic_store(&g_store_traps, 0);
   atomic_store(&g_imm_traps, 0);
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &s[0], (___SCMOBJ)0x701);
@@ -229,7 +235,10 @@ static void test_real_wb_bit0_and_tsan_pub(void) {
 
   /* 4. Cross-section hot-card elision when SATB idle */
   st.mem.wb_fast_base_ = st.mem.alloc_msection_base_ ^ ___GC_MSECTION_ALIGN_BYTES;
-  st.mem.wb_hot_card_ = ((___UWORD)&s[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+  {
+    ___UWORD c0 = ((___UWORD)&s[0]) & ~(___UWORD)((___GC_CARD_WORDS * ___WS) - 1);
+    st.mem.wb_hot_cards_[___GC_WB_HOT_CARD_IDX(c0)] = c0;
+  }
   atomic_store(&g_store_traps, 0);
   ___GC_STORE_SLOT(&st, (___SCMOBJ)0, &s[0], (___SCMOBJ)0x705);
   assert(atomic_load(&g_store_traps) == 0);

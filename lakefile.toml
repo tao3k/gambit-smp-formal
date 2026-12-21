@@ -194,6 +194,8 @@ roots = [
   "IncrementalRemarkAsyncSweepRefinement",
   "ImSync1BloomAndHotCardRefinement",
   "ConcurrentSweepTeardownRefinement",
+  "GcPolicyAndCompactionRefinement",
+  "IdleEnlistCrossoverAndBarrierRefinement",
 ]
 
 [[lean_lib]]

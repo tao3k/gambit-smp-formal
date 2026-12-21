@@ -68,13 +68,16 @@
     {
       "name": "p14a2-gc-resize-wires-sublinear-nursery-cap",
       "domain": "lxr-immix",
-      "extends": "c-tokens-contract",
+      "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/continuation-and-resize.inc"
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/gc-policy-controller.inc"
       ],
-      "startMarker": "___HIDDEN ___BOOL resize_heap",
-      "endMarker": "return overflow;",
+      "suffixes": [
+        ".inc"
+      ],
       "requiredTokens": [
+        "gc_policy_bound_target_heap_words",
         "gc_high_survival_nursery_cap_sections"
       ]
     },
@@ -157,7 +160,7 @@
       "endMarker": "upper_bound_nb_sections = target_nb_sections;",
       "requiredTokens": [
         "min_heap_explicit",
-        "gc_high_survival_nursery_cap_sections",
+        "gc_policy_bound_target_heap_words",
         "live_percent_explicit",
         "high_survival_streak_"
       ]

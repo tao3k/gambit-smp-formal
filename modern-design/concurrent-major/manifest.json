@@ -31,7 +31,12 @@
     "modern-design/concurrent-major/quint/im_sync1_still_bloom_and_hot_card.qnt",
     "modern-design/concurrent-major/lean/ImSync1BloomAndHotCardRefinement.lean",
     "modern-design/concurrent-major/quint/concurrent_sweep_teardown.qnt",
-    "modern-design/concurrent-major/lean/ConcurrentSweepTeardownRefinement.lean"
+    "modern-design/concurrent-major/lean/ConcurrentSweepTeardownRefinement.lean",
+    "modern-design/concurrent-major/quint/gc_policy_and_compaction.qnt",
+    "modern-design/concurrent-major/lean/GcPolicyAndCompactionRefinement.lean",
+    "modern-design/concurrent-major/quint/idle_enlist_crossover_and_barrier.qnt",
+    "modern-design/concurrent-major/lean/IdleEnlistCrossoverAndBarrierRefinement.lean",
+    "modern-design/concurrent-major/quint/cross_subsystem_gc_robustness.qnt"
   ],
   "scan_files": [
     "lib/_mem/concurrent-satb-mark.inc",
