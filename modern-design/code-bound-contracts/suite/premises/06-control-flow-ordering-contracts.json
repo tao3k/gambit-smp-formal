@@ -218,7 +218,7 @@
       "domain": "lxr-immix",
       "file": "lib/_mem/continuation-and-resize.inc",
       "startMarker": "determine_occupied_words (___vms);",
-      "endMarker": "adjust_msections (&the_msections, target_nb_sections);",
+      "endMarker": "adjust_msections (___vms, &the_msections, target_nb_sections);",
       "tokenSequence": [
         "___WORD_STORE_RELAXED(&___vms->mem.nb_msections_full_eden_, 0);",
         "recent_history = max_target_heap_space_in_recent_history",
@@ -398,17 +398,69 @@
       ]
     },
     {
-      "name": "ord31-unlink-dead-mature-resets-minor-scan-dirty-and-cards",
+      "name": "ord31-unlink-dead-mature-calls-single-point-reset",
       "domain": "lxr-immix",
       "file": "lib/_mem/immix-holes.inc",
       "startMarker": "gc_immix_unlink_dead_mature_section",
       "endMarker": "/*---------------------------------------------------------------------------*/",
       "tokenSequence": [
-        "s->gc_gen = 0;",
+        "ms->tail = s;",
+        "gc_msection_reset_to_virgin_young (s, 1);",
+        "nb_msections_mature_--"
+      ]
+    },
+    {
+      "name": "ord32-single-point-msection-reset-clears-all-ephemeral-state",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/immix-pacing.inc",
+      "startMarker": "gc_msection_reset_ephemeral_metadata",
+      "endMarker": "gc_gen_nursery_cap_sections",
+      "tokenSequence": [
         "s->minor_scan_words = 0;",
         "s->minor_scan_dirty = 0;",
+        "s->card_bytes_clean = 0;",
+        "___WORD_STORE_RELEASE(&s->card_dirty_any, 0);",
+        "gc_msection_reset_ephemeral_metadata (s);",
+        "s->gc_gen = 0;",
         "gc_section_reset_cards (s);",
         "gc_section_reset_card_starts (s);"
+      ]
+    },
+    {
+      "name": "ord33-cleanup-vmstate-frees-msections-before-destroying-warm-pool-lock",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "startMarker": "void ___cleanup_mem_vmstate",
+      "endMarker": "void ___cleanup_mem ___PVOID",
+      "tokenSequence": [
+        "free_deferred_old_msections_vmstate (___vms);",
+        "free_msections (___vms, &the_msections);",
+        "___MUTEX_DESTROY(___vms->mem.warm_pool_lock_);"
+      ]
+    },
+    {
+      "name": "ord34-zgc-bounds-loop-checks-invariance-before-len-and-alias-register",
+      "domain": "zero-gc-compiler",
+      "file": "gsc/_t-c-1/zero-gc-c99-bounds.scm",
+      "startMarker": "(define (zero-gc-c99-extend-loop-bctx",
+      "endMarker": "(define (zero-gc-c99-extract-bound-proofs",
+      "tokenSequence": [
+        "loop-len-vars",
+        "zero-gc-c99-loop-var-invariant?",
+        "alias-len-vars",
+        "zero-gc-c99-loop-var-invariant?"
+      ]
+    },
+    {
+      "name": "ord35-gsc-init-wb-elision-clears-fresh-young-on-safepoint-before-check",
+      "domain": "generational-nursery",
+      "file": "gsc/_t-c-2/gvm-proc-header.scm",
+      "startMarker": "(define (targ-check-conditions",
+      "endMarker": "(define (targ-start-bb",
+      "tokenSequence": [
+        "(targ-fresh-young-clear!)",
+        "\"CHECK\"",
+        "\"_HEAP\""
       ]
     }
   ]

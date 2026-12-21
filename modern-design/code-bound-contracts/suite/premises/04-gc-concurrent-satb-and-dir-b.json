@@ -2324,6 +2324,92 @@
         "minor_scan_dirty_leaked",
         "dirty_sec_hint_missing"
       ]
+    },
+    {
+      "name": "p-single-point-msection-reset-per-vm-warm-pool-and-tsan-gate",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/immix-pacing.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/local-nursery-plab.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_mem/local-nursery.inc",
+        ".github/workflows/ci-sanitizers.yml"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".yml"
+      ],
+      "requiredTokens": [
+        "gc_msection_reset_ephemeral_metadata",
+        "gc_msection_reset_to_virgin_young",
+        "warm_hot_head_",
+        "warm_cold_head_",
+        "warm_pool_lock_",
+        "___vms->mem.nb_msections_mature_ >= 8",
+        "___vms->mem.nb_msections_mature_ < 8",
+        "tfib_tsan_gate"
+      ]
+    },
+    {
+      "name": "p-p2-p3-wb-still-cache-init-elision-and-zgc-bounds-soundness",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "include/_gambit/gvm_operations_objects.h.in",
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "lib/_mem/heap-verify.inc",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/gvm-instr-gen.scm",
+        "gsc/_t-c-2/apply-inliners.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-bounds.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "wb_hot_still_obj_",
+        "wb_hot_still_obj_not_reset",
+        "___GC_STORE_SLOT_INIT",
+        "___VECTORSET_INIT",
+        "___SETCAR_INIT",
+        "targ-bb-fresh-young-locs",
+        "targ-fresh-young-clear!",
+        "zero-gc-c99-loop-var-invariant?",
+        "(0u - (uintptr_t)"
+      ]
+    },
+    {
+      "name": "gc-satb-slot-pre-read-acquire-pairing",
+      "domain": "gc-barrier",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/native-scope-gate.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "___SCMOBJ old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, slot_ptr));",
+        "___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, start_ptr + i));",
+        "old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, &h->data));"
+      ]
     }
   ]
 }
