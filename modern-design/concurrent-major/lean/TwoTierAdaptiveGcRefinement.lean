@@ -265,6 +265,59 @@ theorem pause_sla_forbids_monolithic_compact_spike
   have h2 : decide (matureWords ≤ maxCopyWords) = false := decide_eq_false (by omega)
   simp [h1, h2]
 
+/-- Dual-end shared stack+heap admission predicate (`gc_tier1_stack_fits_shared`):
+    admits sharing a half-section between stack (top-down, 1/4 + fudge) and heap
+    (bottom-up, 3/4 + fudge) iff `stackLen + 2 * fudge <= sharedStackCap`. -/
+def sharedStackCap (halfSec fudge : Nat) : Nat :=
+  ((halfSec - 2 * fudge) / 4) + fudge
+
+def stackFitsShared (halfSec fudge stackLen : Nat) : Bool :=
+  (halfSec > 2 * fudge) && (stackLen + 2 * fudge ≤ sharedStackCap halfSec fudge)
+
+/-- Real CI Counterexample #1 Theorem (`smp_gc_stack_watermark` / Non-SMP `test6`):
+    when `stackFitsShared` holds, `move_continuation` leaves `stackPtr' = halfSec - stackLen`
+    strictly above the dual-end boundary `heapLimit = halfSec - sharedStackCap` with at least
+    `2 * fudge` words of headroom. -/
+theorem dual_end_move_cont_no_overlap
+    (halfSec fudge stackLen : Nat)
+    (hFits : stackFitsShared halfSec fudge stackLen = true) :
+    let cap := sharedStackCap halfSec fudge
+    let heapLimit := halfSec - cap
+    let stackPtr' := halfSec - stackLen
+    heapLimit + 2 * fudge ≤ stackPtr' ∧ stackLen ≤ cap := by
+  unfold stackFitsShared sharedStackCap at hFits
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hFits
+  rcases hFits with ⟨hHalf, hLen⟩
+  dsimp only [sharedStackCap]
+  omega
+
+/-- Real CI Counterexample #2 Theorem (`smp_adversarial_matrix` Harness A):
+    `___stack_overflow_undo_if_possible` is admissible iff neither the outgoing
+    stack section nor the target previous stack section carries
+    `___GC_SEC_SHARED_STACK_HEAP`. -/
+def canStackOverflowUndo (curShared targetShared : Bool) : Bool :=
+  (!curShared) && (!targetShared)
+
+theorem dual_end_undo_preserves_heap_partition
+    (curShared targetShared : Bool)
+    (hUndo : canStackOverflowUndo curShared targetShared = true) :
+    curShared = false ∧ targetShared = false := by
+  unfold canStackOverflowUndo at hUndo
+  cases curShared <;> cases targetShared <;> simp_all
+
+/-- Real CI Counterexample #3 Theorem (Windows MSVC Non-SMP contraction):
+    collapsing Tier 2 (`preMatureWords > 0`) to Tier 1 Flat-Copy must signal
+    `majorSweepCollapsed = true` so `resize_heap` discards stale high-water history. -/
+def flatCopyCollapseSignalsHistory (preMatureWords : Nat) : Bool :=
+  preMatureWords > 0
+
+theorem tier2_deescalate_collapses_stale_history
+    (preMatureWords : Nat)
+    (hPre : preMatureWords > 0) :
+    flatCopyCollapseSignalsHistory preMatureWords = true := by
+  unfold flatCopyCollapseSignalsHistory
+  exact decide_eq_true hPre
+
 /-! ### Part 2: Unified Two-Tier Adaptive GC + Request Arena State Machine -/
 
 inductive GcTier where
@@ -288,17 +341,20 @@ def wbMaskModeTag : WbMaskMode → String
   | .satbTrap => "satb_trap"
 
 structure TwoTierState where
-  tier               : GcTier
-  wbMask             : WbMaskMode
-  hasMature          : Bool
-  cardStartsValid    : Bool
-  mixedSectionActive : Bool
-  majorActive        : Bool
-  pauseSlaActive     : Bool
-  matureExceedsCap   : Bool
-  enclaveParked      : Bool
-  stagingReady       : Bool
-  faultCode          : Nat   -- 0 = safe, 1..6 = concrete fault class
+  tier                  : GcTier
+  wbMask                : WbMaskMode
+  hasMature             : Bool
+  cardStartsValid       : Bool
+  mixedSectionActive    : Bool
+  majorActive           : Bool
+  pauseSlaActive        : Bool
+  matureExceedsCap      : Bool
+  enclaveParked         : Bool
+  stagingReady          : Bool
+  stackExceedsSharedCap : Bool
+  prevSharedStack       : Bool
+  historyStale          : Bool
+  faultCode             : Nat   -- 0 = safe, 1..9 = concrete fault class
   deriving DecidableEq, Repr, Ord
 
 def twoTierInit : TwoTierState :=
@@ -312,16 +368,19 @@ def twoTierInit : TwoTierState :=
     matureExceedsCap := false
     enclaveParked := false
     stagingReady := false
+    stackExceedsSharedCap := false
+    prevSharedStack := false
+    historyStale := false
     faultCode := 0 }
 
 def TwoTierSafeInv (s : TwoTierState) : Prop :=
   s.faultCode = 0 ∧
   (s.tier = .flatCopy →
-    s.hasMature = false ∧ s.majorActive = false ∧ s.wbMask = .silent) ∧
+    s.hasMature = false ∧ s.majorActive = false ∧ s.wbMask = .silent ∧ s.historyStale = false) ∧
   (s.hasMature = true →
     s.tier = .genConcurrent ∧ s.wbMask ≠ .silent ∧ s.cardStartsValid = true) ∧
   (s.mixedSectionActive = true →
-    s.tier = .flatCopy ∧ s.hasMature = false) ∧
+    s.tier = .flatCopy ∧ s.hasMature = false ∧ s.stackExceedsSharedCap = false) ∧
   (s.majorActive = true →
     s.tier = .genConcurrent ∧ s.hasMature = true ∧ s.wbMask = .satbTrap)
 
@@ -338,12 +397,18 @@ inductive TwoTierAct where
   | enclaveEnterPark
   | enclaveStageAndUnpark
   | enclaveMaterializeAfterUnpark
+  | growDeepStack
+  | unwindShallowStack
+  | stackOverflowFromShared
   | mutEscalateForgetWbMask       -- fault 1
   | mutEscalateSkipCardStarts     -- fault 2 (Path T-A bug)
   | mutDeescalateDuringMajor      -- fault 3
   | mutMixedSectionInMature       -- fault 4
   | mutPauseSlaFullCompact        -- fault 5
   | mutArenaExportWhileParked     -- fault 6
+  | mutSharedMoveContOverflow     -- fault 7 (CI: smp_gc_stack_watermark / Non-SMP test6)
+  | mutUndoIntoSharedSection      -- fault 8 (CI: smp_adversarial_matrix Harness A)
+  | mutDeescalateSkipCollapse     -- fault 9 (CI: Windows MSVC contraction)
   deriving DecidableEq, Repr, Ord
 
 def twoTierActTag : TwoTierAct → String
@@ -359,12 +424,18 @@ def twoTierActTag : TwoTierAct → String
   | .enclaveEnterPark              => "enclave_enter_park"
   | .enclaveStageAndUnpark         => "enclave_stage_and_unpark"
   | .enclaveMaterializeAfterUnpark => "enclave_materialize_after_unpark"
+  | .growDeepStack                 => "grow_deep_stack"
+  | .unwindShallowStack            => "unwind_shallow_stack"
+  | .stackOverflowFromShared       => "stack_overflow_from_shared"
   | .mutEscalateForgetWbMask       => "MUTANT_ESCALATE_FORGET_WB_MASK"
   | .mutEscalateSkipCardStarts     => "MUTANT_ESCALATE_SKIP_CARD_STARTS"
   | .mutDeescalateDuringMajor      => "MUTANT_DEESCALATE_DURING_MAJOR"
   | .mutMixedSectionInMature       => "MUTANT_MIXED_SECTION_IN_MATURE"
   | .mutPauseSlaFullCompact        => "MUTANT_PAUSE_SLA_FULL_COMPACT"
   | .mutArenaExportWhileParked     => "MUTANT_ARENA_EXPORT_WHILE_PARKED"
+  | .mutSharedMoveContOverflow     => "MUTANT_SHARED_MOVE_CONT_OVERFLOW"
+  | .mutUndoIntoSharedSection      => "MUTANT_UNDO_INTO_SHARED_SECTION"
+  | .mutDeescalateSkipCollapse     => "MUTANT_DEESCALATE_SKIP_COLLAPSE"
 
 def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAct) :
     Option TwoTierState :=
@@ -372,7 +443,9 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
   else match a with
   | .flatCopyGc =>
       if s.tier == .flatCopy && !s.enclaveParked then
-        some s
+        some { s with
+          mixedSectionActive := !s.stackExceedsSharedCap
+          prevSharedStack := false }
       else none
   | .escalateToGenFull =>
       -- Path T-B: STW full promotion separates mixed stack/heap, builds
@@ -384,7 +457,9 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
           hasMature := true
           cardStartsValid := true
           mixedSectionActive := false
-          majorActive := false }
+          majorActive := false
+          prevSharedStack := false
+          historyStale := true }
       else none
   | .genMinorGc =>
       if s.tier == .genConcurrent && s.hasMature && s.cardStartsValid &&
@@ -415,14 +490,17 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
         some s
       else none
   | .deescalateToFlatCopy =>
-      -- Strict quiescent STW collapse: requires !majorActive && !matureExceedsCap.
+      -- Strict quiescent STW collapse: requires !majorActive && !matureExceedsCap;
+      -- clears historyStale via major_sweep_collapsed_ = 1 and respects stack cap.
       if s.tier == .genConcurrent && !s.majorActive && !s.matureExceedsCap && !s.enclaveParked then
         some { s with
           tier := .flatCopy
           wbMask := .silent
           hasMature := false
           cardStartsValid := false
-          mixedSectionActive := true }
+          mixedSectionActive := !s.stackExceedsSharedCap
+          prevSharedStack := false
+          historyStale := false }
       else none
   | .enclaveEnterPark =>
       if !s.enclaveParked && !s.stagingReady then
@@ -435,6 +513,26 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
   | .enclaveMaterializeAfterUnpark =>
       if !s.enclaveParked && s.stagingReady then
         some { s with stagingReady := false }
+      else none
+  | .growDeepStack =>
+      -- Deep stack spills into a dedicated stack section, clearing mixedSectionActive.
+      if !s.enclaveParked && !s.stackExceedsSharedCap then
+        some { s with
+          stackExceedsSharedCap := true
+          mixedSectionActive := false
+          prevSharedStack := s.prevSharedStack || s.mixedSectionActive }
+      else none
+  | .unwindShallowStack =>
+      if !s.enclaveParked && s.stackExceedsSharedCap then
+        some { s with stackExceedsSharedCap := false }
+      else none
+  | .stackOverflowFromShared =>
+      -- Overflowing stack out of a dual-end shared section marks prevSharedStack
+      -- and forbids ___stack_overflow_undo_if_possible into it.
+      if !s.enclaveParked && s.mixedSectionActive then
+        some { s with
+          mixedSectionActive := false
+          prevSharedStack := true }
       else none
   | .mutEscalateForgetWbMask =>
       if allowMut == some .mutEscalateForgetWbMask && s.tier == .flatCopy && !s.enclaveParked then
@@ -462,7 +560,7 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
           tier := .flatCopy
           wbMask := .silent
           hasMature := false
-          mixedSectionActive := true
+          mixedSectionActive := !s.stackExceedsSharedCap
           faultCode := 3 }
       else none
   | .mutMixedSectionInMature =>
@@ -478,13 +576,36 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
       if allowMut == some .mutArenaExportWhileParked && s.enclaveParked then
         some { s with stagingReady := true, faultCode := 6 }
       else none
+  | .mutSharedMoveContOverflow =>
+      if allowMut == some .mutSharedMoveContOverflow && s.tier == .flatCopy &&
+         s.stackExceedsSharedCap && !s.enclaveParked then
+        some { s with mixedSectionActive := true, faultCode := 7 }
+      else none
+  | .mutUndoIntoSharedSection =>
+      if allowMut == some .mutUndoIntoSharedSection && s.prevSharedStack && !s.enclaveParked then
+        some { s with prevSharedStack := false, faultCode := 8 }
+      else none
+  | .mutDeescalateSkipCollapse =>
+      if allowMut == some .mutDeescalateSkipCollapse && s.tier == .genConcurrent &&
+         !s.majorActive && !s.matureExceedsCap && s.historyStale && !s.enclaveParked then
+        some { s with
+          tier := .flatCopy
+          wbMask := .silent
+          hasMature := false
+          cardStartsValid := false
+          mixedSectionActive := !s.stackExceedsSharedCap
+          historyStale := true
+          faultCode := 9 }
+      else none
 
 def twoTierAllActs : List TwoTierAct :=
   [ .flatCopyGc, .escalateToGenFull, .genMinorGc, .startMajorSatb, .finishMajorSatb,
     .togglePauseSla, .toggleMatureExceedsCap, .genCompactSafe, .deescalateToFlatCopy,
     .enclaveEnterPark, .enclaveStageAndUnpark, .enclaveMaterializeAfterUnpark,
+    .growDeepStack, .unwindShallowStack, .stackOverflowFromShared,
     .mutEscalateForgetWbMask, .mutEscalateSkipCardStarts, .mutDeescalateDuringMajor,
-    .mutMixedSectionInMature, .mutPauseSlaFullCompact, .mutArenaExportWhileParked ]
+    .mutMixedSectionInMature, .mutPauseSlaFullCompact, .mutArenaExportWhileParked,
+    .mutSharedMoveContOverflow, .mutUndoIntoSharedSection, .mutDeescalateSkipCollapse ]
 
 def twoTierStepList (allowMut : Option TwoTierAct) (s : TwoTierState) :
     List (TwoTierAct × TwoTierState) :=
@@ -526,7 +647,7 @@ theorem two_tier_adaptive_gc_unbounded_safe (s : TwoTierState)
     (s.tier = .flatCopy → s.hasMature = false ∧ s.wbMask = .silent) ∧
     (s.hasMature = true → s.wbMask ≠ .silent ∧ s.cardStartsValid = true) := by
   rcases twoTierReachable_preserves_safeInv s hReach with ⟨h0, h1, h2, _, _⟩
-  exact ⟨h0, fun hf => ⟨(h1 hf).1, (h1 hf).2.2⟩, fun hm => ⟨(h2 hm).2.1, (h2 hm).2.2⟩⟩
+  exact ⟨h0, fun hf => ⟨(h1 hf).1, (h1 hf).2.2.1⟩, fun hm => ⟨(h2 hm).2.1, (h2 hm).2.2⟩⟩
 
 /-! ### Part 3: Exhaustive Kernel-Checked `BackwardSearch` & Concrete Mutants -/
 
@@ -537,9 +658,13 @@ def twoTierZeroFaultPreds (target : TwoTierState) : List TwoTierState :=
   let cTierFlip : List TwoTierState :=
     [ base
     , { base with tier := .flatCopy, wbMask := .silent, hasMature := false,
-                  cardStartsValid := false, mixedSectionActive := true, majorActive := false }
+                  cardStartsValid := false, mixedSectionActive := true, majorActive := false,
+                  historyStale := false }
     , { base with tier := .genConcurrent, wbMask := .genAlign, hasMature := true,
                   cardStartsValid := true, mixedSectionActive := false, majorActive := false }
+    , { base with tier := .genConcurrent, wbMask := .genAlign, hasMature := true,
+                  cardStartsValid := true, mixedSectionActive := false, majorActive := false,
+                  historyStale := true }
     , { base with tier := .genConcurrent, wbMask := .satbTrap, hasMature := true,
                   cardStartsValid := true, mixedSectionActive := false, majorActive := true }
     , { base with pauseSlaActive := !base.pauseSlaActive }
@@ -548,7 +673,11 @@ def twoTierZeroFaultPreds (target : TwoTierState) : List TwoTierState :=
     , { base with stagingReady := !base.stagingReady }
     , { base with enclaveParked := true, stagingReady := false }
     , { base with enclaveParked := false, stagingReady := true }
-    , { base with mixedSectionActive := false } ]
+    , { base with mixedSectionActive := false }
+    , { base with mixedSectionActive := true, prevSharedStack := false }
+    , { base with stackExceedsSharedCap := !base.stackExceedsSharedCap }
+    , { base with stackExceedsSharedCap := false, mixedSectionActive := true, prevSharedStack := false }
+    , { base with prevSharedStack := true } ]
   cTierFlip
 
 def twoTierPredecessors (allowMut : Option TwoTierAct) (target : TwoTierState) :
@@ -597,24 +726,41 @@ def twoTierBadFor (fc : Nat) : List TwoTierState :=
       [ { twoTierInit with
             tier := .flatCopy, wbMask := .silent, hasMature := false,
             cardStartsValid := true, mixedSectionActive := true, majorActive := true,
-            faultCode := 3 } ]
+            historyStale := true, faultCode := 3 } ]
   | 4 =>
       [ { twoTierInit with
             tier := .genConcurrent, wbMask := .genAlign, hasMature := true,
-            cardStartsValid := true, mixedSectionActive := true, faultCode := 4 } ]
+            cardStartsValid := true, mixedSectionActive := true,
+            historyStale := true, faultCode := 4 } ]
   | 5 =>
       [ { twoTierInit with
             tier := .genConcurrent, wbMask := .genAlign, hasMature := true,
             cardStartsValid := true, mixedSectionActive := false,
-            pauseSlaActive := true, matureExceedsCap := true, faultCode := 5 } ]
+            pauseSlaActive := true, matureExceedsCap := true,
+            historyStale := true, faultCode := 5 } ]
   | 6 =>
       [ { twoTierInit with
             enclaveParked := true, stagingReady := true, faultCode := 6 } ]
+  | 7 =>
+      [ { twoTierInit with
+            tier := .flatCopy, wbMask := .silent, hasMature := false,
+            mixedSectionActive := true, stackExceedsSharedCap := true,
+            prevSharedStack := true, faultCode := 7 } ]
+  | 8 =>
+      [ { twoTierInit with
+            tier := .flatCopy, wbMask := .silent, hasMature := false,
+            mixedSectionActive := false, prevSharedStack := false, faultCode := 8 } ]
+  | 9 =>
+      [ { twoTierInit with
+            tier := .flatCopy, wbMask := .silent, hasMature := false,
+            cardStartsValid := false, mixedSectionActive := true,
+            historyStale := true, faultCode := 9 } ]
   | _ => []
 
 def twoTierAllBadStates : List TwoTierState :=
   twoTierBadFor 1 ++ twoTierBadFor 2 ++ twoTierBadFor 3 ++
-  twoTierBadFor 4 ++ twoTierBadFor 5 ++ twoTierBadFor 6
+  twoTierBadFor 4 ++ twoTierBadFor 5 ++ twoTierBadFor 6 ++
+  twoTierBadFor 7 ++ twoTierBadFor 8 ++ twoTierBadFor 9
 
 def twoTierHardenedResult : BackwardRefuteResult TwoTierState TwoTierAct :=
   fastBackwardSearchBounded (mkTwoTierSys none) twoTierAllBadStates 8 128 256
@@ -636,6 +782,15 @@ def twoTierMut5Result : BackwardRefuteResult TwoTierState TwoTierAct :=
 
 def twoTierMut6Result : BackwardRefuteResult TwoTierState TwoTierAct :=
   fastBackwardSearchBounded (mkTwoTierSys (some .mutArenaExportWhileParked)) (twoTierBadFor 6) 6 64 256
+
+def twoTierMut7Result : BackwardRefuteResult TwoTierState TwoTierAct :=
+  fastBackwardSearchBounded (mkTwoTierSys (some .mutSharedMoveContOverflow)) (twoTierBadFor 7) 6 64 256
+
+def twoTierMut8Result : BackwardRefuteResult TwoTierState TwoTierAct :=
+  fastBackwardSearchBounded (mkTwoTierSys (some .mutUndoIntoSharedSection)) (twoTierBadFor 8) 6 64 256
+
+def twoTierMut9Result : BackwardRefuteResult TwoTierState TwoTierAct :=
+  fastBackwardSearchBounded (mkTwoTierSys (some .mutDeescalateSkipCollapse)) (twoTierBadFor 9) 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem twoTier_hardened_no_bug :
@@ -672,6 +827,21 @@ theorem twoTier_mut6_arena_export_while_parked_refuted :
     (match twoTierMut6Result with | .refuted _ => true | _ => false) = true := by
   decide
 
+set_option maxRecDepth 2048 in
+theorem twoTier_mut7_shared_move_cont_overflow_refuted :
+    (match twoTierMut7Result with | .refuted _ => true | _ => false) = true := by
+  decide
+
+set_option maxRecDepth 2048 in
+theorem twoTier_mut8_undo_into_shared_section_refuted :
+    (match twoTierMut8Result with | .refuted _ => true | _ => false) = true := by
+  decide
+
+set_option maxRecDepth 2048 in
+theorem twoTier_mut9_deescalate_skip_collapse_refuted :
+    (match twoTierMut9Result with | .refuted _ => true | _ => false) = true := by
+  decide
+
 def encodeTwoTierState (s : TwoTierState) : Lean.Json :=
   Lean.Json.mkObj
     [ ("tier", Lean.Json.str (gcTierTag s.tier))
@@ -684,6 +854,9 @@ def encodeTwoTierState (s : TwoTierState) : Lean.Json :=
     , ("matureExceedsCap", Lean.Json.bool s.matureExceedsCap)
     , ("enclaveParked", Lean.Json.bool s.enclaveParked)
     , ("stagingReady", Lean.Json.bool s.stagingReady)
+    , ("stackExceedsSharedCap", Lean.Json.bool s.stackExceedsSharedCap)
+    , ("prevSharedStack", Lean.Json.bool s.prevSharedStack)
+    , ("historyStale", Lean.Json.bool s.historyStale)
     , ("faultCode", Lean.toJson s.faultCode) ]
 
 def encodeTwoTierAct (a : TwoTierAct) : Lean.Json :=

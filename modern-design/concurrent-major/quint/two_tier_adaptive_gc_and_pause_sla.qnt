@@ -120,7 +120,9 @@ module two_tier_base {
   action tier1FlatCopyGc = {
     nondet nextLive = oneOf(Set(12, 24, 40, 72, 96, 112))
     nondet nextStack = oneOf(Set(4, 8, 12))
-    val fitsSingle = (nextLive + nextStack + 2 * FUDGE_WORDS <= HALF_SEC_WORDS)
+    val fitsSingle =
+      (nextLive + nextStack + 2 * FUDGE_WORDS <= HALF_SEC_WORDS) and
+      (nextStack + 2 * FUDGE_WORDS <= ((HALF_SEC_WORDS - 2 * FUDGE_WORDS) / 4) + FUDGE_WORDS)
     val secs = if (fitsSingle) 1 else 2
     val pauseUs = rootOverheadUs + (nextLive / copyRateWpus)
     all {
@@ -321,7 +323,9 @@ module two_tier_base {
 
   // Quiescent Hysteresis De-escalation: Tier 2 -> Tier 1
   action deescalateTier2ToTier1 = {
-    val fitsSingle = (liveWords + stackWords + 2 * FUDGE_WORDS <= HALF_SEC_WORDS)
+    val fitsSingle =
+      (liveWords + stackWords + 2 * FUDGE_WORDS <= HALF_SEC_WORDS) and
+      (stackWords + 2 * FUDGE_WORDS <= ((HALF_SEC_WORDS - 2 * FUDGE_WORDS) / 4) + FUDGE_WORDS)
     all {
       tier == "gen_concurrent",
       not(majorActive),
@@ -438,7 +442,9 @@ module two_tier_base {
 
   val inv_mixed_section_only_flat_and_safe =
     mixedSection implies
-      (tier == "flat_copy" and not(hasMature) and (liveWords + stackWords + 2 * FUDGE_WORDS <= HALF_SEC_WORDS))
+      (tier == "flat_copy" and not(hasMature) and
+       (liveWords + stackWords + 2 * FUDGE_WORDS <= HALF_SEC_WORDS) and
+       (stackWords + 2 * FUDGE_WORDS <= ((HALF_SEC_WORDS - 2 * FUDGE_WORDS) / 4) + FUDGE_WORDS))
 
   val inv_zero_deadband_thrash =
     deadbandTransitions == 0
@@ -637,4 +643,31 @@ module neg_arena_raw_ptr_escape {
   }
 
   action step = any { base_step, bad_raw_escape }
+}
+
+// CI Counterexample #1: sharing dual-end msection when active stack exceeds 1/4 partition
+module neg_shared_move_cont_overflow {
+  import two_tier_base.*
+
+  action bad_shared_overflow = all {
+    tier == "flat_copy",
+    not(enclaveParked),
+    mixedSection' = true,
+    stackWords' = 64, // BUG: exceeds shared 1/4 stack partition ((128 - 8)/4 + 4 = 34)
+    stepCount' = stepCount + 1,
+    tier' = tier, wbMask' = wbMask, hasMature' = hasMature,
+    cardStartsValid' = cardStartsValid, majorActive' = majorActive,
+    liveWords' = liveWords, matureWords' = matureWords,
+    activeSections' = activeSections, wbTrapsInTier1' = wbTrapsInTier1,
+    transitions' = transitions, deadbandTransitions' = deadbandTransitions,
+    hysteresisStreak' = hysteresisStreak, pauseBudgetUs' = pauseBudgetUs,
+    rootOverheadUs' = rootOverheadUs, copyRateWpus' = copyRateWpus,
+    survPermille' = survPermille, lastPauseUs' = lastPauseUs,
+    monolithicCompactDuringSla' = monolithicCompactDuringSla,
+    enclaveParked' = enclaveParked, arenaEpoch' = arenaEpoch,
+    stagedExport' = stagedExport, rawArenaPtrEscaped' = rawArenaPtrEscaped,
+    managedAllocWhileParked' = managedAllocWhileParked, workload' = workload,
+  }
+
+  action step = any { base_step, bad_shared_overflow }
 }
