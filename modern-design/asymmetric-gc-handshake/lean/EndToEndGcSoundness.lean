@@ -146,7 +146,7 @@ theorem end_to_end_unified_shared_heap_and_subsystem_soundness
     full-span Eden quarantine ordering, `.rodata` immutability + wire codec bounds,
     and transitive acyclic Call-DAG static stack budget safety. -/
 theorem end_to_end_gc_still_sweep_rodata_stack_and_wire_soundness
-    (ob : EndToEndGcObligations)
+    (_ob : EndToEndGcObligations)
     (sFinal : UnifiedHeapState)
     (tr : List UnifiedStepAct)
     (hReach : UnifiedMultiStep initUnifiedHeap tr sFinal)

@@ -65,7 +65,7 @@ theorem lifo_local_ops_keep_quiescence_positive (g a q : Nat)
 /-- Claiming active credit while popping `take` items (`1 <= take <= g`) preserves
     `Q = globalLen + activeWorkers` and never dips `Q` to 0. -/
 theorem pop_claim_active_conserves_quiescence (g a q take : Nat)
-    (hInv : QuiescenceConserved g a q) (hTakePos : 0 < take) (hTakeLe : take ≤ g) :
+    (hInv : QuiescenceConserved g a q) (_hTakePos : 0 < take) (hTakeLe : take ≤ g) :
     QuiescenceConserved (g - take) (a + 1) (q + 1 - take) ∧ 0 < q + 1 - take := by
   unfold QuiescenceConserved at *
   constructor <;> omega

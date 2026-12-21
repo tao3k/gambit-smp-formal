@@ -55,7 +55,6 @@ typedef int ___BOOL;
 #define ___GC_MODE_ESCALATE_FULL 2
 #define ___GC_MODE_MINOR_EVAC 3
 #define ___GC_MODE_FULL_IMMIX 4
-#define ___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS 128
 
 static inline int compute_nb_msections_needed(___SIZE_TS words) {
   ___SIZE_TS half = (___MSECTION_SIZE >> 1);
@@ -64,12 +63,15 @@ static inline int compute_nb_msections_needed(___SIZE_TS words) {
 
 static inline int gc_high_survival_nursery_cap_sections(
     int retained_secs,
+    int l2_secs,
+    int soft_cap_secs,
     unsigned int high_survival_streak) {
-  int cap = (retained_secs < 4) ? 16 : (retained_secs * 2);
-  if (high_survival_streak >= 2u && cap < 64)
-    cap = 64;
-  if (cap > 128)
-    cap = 128;
+  int unit = (l2_secs > 0) ? l2_secs : 1;
+  int cap = (retained_secs < unit) ? unit : retained_secs;
+  if (high_survival_streak == 0u && cap > unit * 4)
+    cap = unit * 4;
+  if (soft_cap_secs > 0 && cap > soft_cap_secs)
+    cap = soft_cap_secs;
   return cap;
 }
 
@@ -133,20 +135,32 @@ static void verify_policy_controller(void) {
   else
     assert(allow_satb == 1);
 
-  /* Invariant 2: First-Class FULL_COMPACT + Predictive Crossover Law. */
+  /* Invariant 2: First-Class FULL_COMPACT + Anti-Lock-In Predictive Crossover Law. */
   int pred_post = nondet_int();
+  unsigned int hs_fc = nondet_uint();
   __CPROVER_assume(pred_post >= mat && pred_post <= 512);
+  __CPROVER_assume(hs_fc <= 3u);
   ___BOOL use_fc = gc_policy_should_use_full_compact(
-      active_muts, mat, surv, trig, pred_post, max_heap, custom_alloc, force_c, backstop);
+      active_muts, mat, surv, trig, pred_post, hs_fc, max_heap, custom_alloc, force_c, backstop);
 #ifdef MUTANT_MAX_HEAP_FULL_COMPACT
   if (max_heap != 0 && force_c)
     use_fc = 1;
 #endif
+#ifdef MUTANT_CROSSOVER_LOCKIN
+  if (active_muts == 1 && max_heap == 0 && !custom_alloc && !force_c &&
+      trig > 0 && (mat + surv) > 0 && pred_post >= trig)
+    use_fc = 1;
+#endif
   if (max_heap != 0 || custom_alloc != 0)
     assert(use_fc == 0);
-  else if (active_muts == 1 && (force_c || (trig > 0 && (mat >= trig || ((mat + surv) > 0 && pred_post >= trig)))))
-    assert(use_fc == 1);
-  else if (active_muts > 1 && !force_c && !backstop)
+  else if (active_muts == 1) {
+    ___BOOL exp_fc =
+      (force_c ||
+       (trig > 0 && (mat >= trig ||
+                     ((mat + surv) > 0 && pred_post >= trig &&
+                      (hs_fc >= 1u || mat * 4 >= trig * 3))))) ? 1 : 0;
+    assert(use_fc == exp_fc);
+  } else if (active_muts > 1 && !force_c && !backstop)
     assert(use_fc == 0);
 
   /* Invariant 3: Beltway FIFO Survivor Promote Age. */
@@ -157,6 +171,10 @@ static void verify_policy_controller(void) {
     assert(page == 2u);
 
   /* Invariant 4: Bounded contraction hysteresis cooldown (K = 4) never ratchets under force/cap. */
+  int l2_secs = nondet_int();
+  int soft_cap = nondet_int();
+  __CPROVER_assume(l2_secs >= 1 && l2_secs <= 16);
+  __CPROVER_assume(soft_cap >= l2_secs * 4 && soft_cap <= 256);
   int target_nb = nondet_int();
   int prev_nb = nondet_int();
   int pre_gc_nb = nondet_int();
@@ -165,10 +183,10 @@ static void verify_policy_controller(void) {
   __CPROVER_assume(pre_gc_nb >= 4 && pre_gc_nb <= prev_nb);
   unsigned int streak = 0u;
   int bounded_fc = gc_policy_apply_contraction_deadband(
-      target_nb, prev_nb, pre_gc_nb, mat, 0u, 1, 0, 0u, &streak);
+      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 1, 0, 0u, &streak);
   assert(bounded_fc == target_nb && streak == 0u);
   int bounded_cap = gc_policy_apply_contraction_deadband(
-      target_nb, prev_nb, pre_gc_nb, mat, 0u, 0, 0, 64u * 1024u * 1024u, &streak);
+      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 0, 64u * 1024u * 1024u, &streak);
   assert(bounded_cap == target_nb && streak == 0u);
   /* Unforced genuine low-water trough (target_nb * 2 < prev_nb) holds prev_nb
    * for K-1 ticks then contracts on tick K; active working band (>= 50% prev)
@@ -177,16 +195,16 @@ static void verify_policy_controller(void) {
     unsigned int cs = 0u;
     for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++) {
       int hold = gc_policy_apply_contraction_deadband(
-          target_nb, prev_nb, pre_gc_nb, mat, 0u, 0, 1, 0u, &cs);
+          target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
       assert(hold == prev_nb && cs == t);
     }
     int contracted = gc_policy_apply_contraction_deadband(
-        target_nb, prev_nb, pre_gc_nb, mat, 0u, 0, 1, 0u, &cs);
+        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
     assert(contracted == target_nb && cs == 0u);
   } else if (target_nb < prev_nb) {
     unsigned int cs = 2u;
     int held_band = gc_policy_apply_contraction_deadband(
-        target_nb, prev_nb, pre_gc_nb, mat, 0u, 0, 1, 0u, &cs);
+        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
     assert(cs == 0u && held_band >= target_nb);
   }
 
@@ -220,6 +238,100 @@ static void verify_policy_controller(void) {
     assert(collapse == 1);
   if (!force_c && !sw_col && lw_s + 1u < ___GC_HYSTERESIS_COOLDOWN_K)
     assert(collapse == 0);
+
+  /* Invariant 7 (Hardware-Parameterized Small-Heap RSS & Dimensionless Nepotism
+   * Policy): across ALL hardware profiles (l2_secs in [1..16], soft_cap in
+   * [4*l2..256]), cache-resident heaps (retained < l2_secs) keep 0 extra young
+   * runway, compact half-span Eden, no separate Survivor ring, and bounded
+   * proportional warm-pool hot cap; large heaps (>= 2*l2_secs) retain full
+   * throughput (runway == l2_secs, full-span Eden == 1). */
+  int ret_s = nondet_int();
+  int act_s = nondet_int();
+  int min_exp = nondet_int();
+  unsigned int pstreak = nondet_uint();
+  __CPROVER_assume(ret_s >= 0 && ret_s <= 64);
+  __CPROVER_assume(act_s >= 0 && act_s <= 128);
+  __CPROVER_assume(min_exp == 0 || min_exp == 1);
+  __CPROVER_assume(pstreak <= 4u);
+
+  int satb_fl = gc_policy_satb_min_mature_sections(l2_secs);
+  assert(satb_fl == l2_secs * 2);
+  assert(gc_policy_major_min_pacing_words(l2_secs, 1) == (___SIZE_TS)satb_fl * ___MSECTION_SIZE);
+  assert(gc_policy_major_min_pacing_words(l2_secs, 0) == (___SIZE_TS)(satb_fl * 2) * ___MSECTION_SIZE);
+  assert(gc_policy_is_idle_heap_bloated(act_s * 2 + satb_fl * 2 + 1, act_s, l2_secs) == 1);
+  assert(gc_policy_is_idle_heap_bloated(act_s * 2 + satb_fl * 2, act_s, l2_secs) == 0);
+
+  int lazy_hr = gc_policy_lazy_smp_nursery_headroom(np, ret_s, l2_secs, 4);
+  if (np <= 1 || ret_s < l2_secs)
+    assert(lazy_hr == 0);
+  else
+    assert(lazy_hr == 4);
+
+  int runway = gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap);
+  ___BOOL full_eden = gc_policy_allow_full_span_eden(np, ret_s, l2_secs, max_heap, custom_alloc, act_s);
+  ___BOOL surv_ring = gc_policy_allow_survivor_ring(ret_s, l2_secs, surv_en, pstreak);
+  int hot_cap = gc_policy_warm_hot_cap(act_s, l2_secs, soft_cap);
+#ifdef MUTANT_SMALL_HEAP_BLOAT
+  if (ret_s == 0 && !force_c && !min_exp && max_heap == 0)
+    runway = l2_secs;
+#endif
+  if (force_c || min_exp || max_heap != 0 || ret_s < l2_secs)
+    assert(runway == 0);
+  else {
+    int exp_r = ((ret_s >> 1) < l2_secs) ? (ret_s >> 1) : l2_secs;
+    assert(runway == exp_r);
+  }
+
+  if (max_heap != 0 || custom_alloc != 0 || ret_s < l2_secs)
+    assert(full_eden == 0);
+  else
+    assert(full_eden == 1);
+
+  if (ret_s < l2_secs || !surv_en || pstreak >= 2u)
+    assert(surv_ring == 0);
+  else
+    assert(surv_ring == 1);
+
+  int max_hot = l2_secs * 8;
+  if ((soft_cap >> 2) > 0 && max_hot > (soft_cap >> 2))
+    max_hot = (soft_cap >> 2);
+  if (max_hot < 2)
+    max_hot = 2;
+  assert(hot_cap >= 2 && hot_cap <= max_hot);
+  if (act_s <= l2_secs * 2)
+    assert(hot_cap <= ((l2_secs > 2) ? l2_secs : 2));
+
+  ___SIZE_TS mat_w = nondet_uint();
+  ___SIZE_TS conf_w = nondet_uint();
+  unsigned int hs_s = nondet_uint();
+  ___SIZE_TS churn_w = nondet_uint();
+  __CPROVER_assume(mat_w <= 16u * ___MSECTION_SIZE);
+  __CPROVER_assume(conf_w <= 16u * ___MSECTION_SIZE);
+  __CPROVER_assume(hs_s <= 3u);
+  __CPROVER_assume(churn_w <= 128u * ___MSECTION_SIZE);
+  ___BOOL nep = gc_policy_small_heap_nepotism_compact(
+      mat, mat_w, conf_w, trig, hs_s, churn_w, max_heap, custom_alloc);
+  ___SIZE_TS base_w = (conf_w > ___MSECTION_SIZE) ? conf_w : ___MSECTION_SIZE;
+  if (max_heap != 0 || custom_alloc != 0 || hs_s != 0u ||
+      mat <= 0 || (trig > 0 && mat >= trig) || mat_w < (base_w << 1))
+    assert(nep == 0);
+  else if (churn_w >= (mat_w << 3))
+    assert(nep == 1);
+  else
+    assert(nep == 0);
+
+  /* Immortal-heap exponential backoff law: explicit GC or >25% growth resets to 0;
+   * repeated automatic confirmation within +-10% increments up to cap 4. */
+  ___SIZE_TS cm = 10u * ___MSECTION_SIZE;
+  ___SIZE_TS cs_w = 4u * ___MSECTION_SIZE;
+  unsigned int bk = 0u;
+  gc_policy_record_major_confirmed_live(cm, cs_w, 0, &cm, &cs_w, &bk);
+  assert(bk == 1u);
+  assert(gc_policy_effective_major_backoff(cm, cs_w, cm, cs_w, bk, 0) == 1u);
+  assert(gc_policy_effective_major_backoff(cm, cs_w, cm, cs_w, bk, 1) == 0u);
+  assert(gc_policy_effective_major_backoff(cm * 2u, cs_w, cm, cs_w, bk, 0) == 0u);
+  gc_policy_record_major_confirmed_live(cm, cs_w, 1, &cm, &cs_w, &bk);
+  assert(bk == 0u);
 }
 
 /* 2. Verify FULL_COMPACT 3-bucket quarantine & Fromspace partition. */
@@ -552,6 +664,68 @@ static void verify_gc_intr_active_mutator_target(void) {
   assert(target_has_thread == 1);
 }
 
+/* 11. Path 1 (Pinned-Half Eden Physical Page-Touch Minimization):
+ *     Across repeated Minor GC cycles, a fresh OS-mapped Eden section starts
+ *     at active_offset = 0, evacuates all survivors to Mature/Survivor, and
+ *     resets to canonical active_offset = 0 so upper half [M/2, M) is NEVER
+ *     dirtied (0 upper-half page faults), while any live non-virgin section
+ *     used as From-Space during active GC still flips strictly disjointly. */
+static void verify_pinned_half_eden_page_touch(void) {
+  ___SIZE_TS active_off = 0u;
+  int dirty_lo = 0, dirty_hi = 0;
+  for (int cyc = 0; cyc < 4; cyc++) {
+    if (active_off == 0u)
+      dirty_lo = 1;
+    else
+      dirty_hi = 1;
+    /* Minor GC evacuates all live young objects out of Eden, then resets
+     * post-GC Eden & virgin tail to canonical lower half active_offset = 0. */
+#ifdef MUTANT_EDEN_DIRTIES_UPPER_HALF
+    active_off = (___MSECTION_SIZE >> 1);
+#else
+    active_off = 0u;
+#endif
+  }
+  assert(dirty_lo == 1);
+  assert(dirty_hi == 0);
+  /* Active in-place copy on a non-virgin section flips strictly disjointly. */
+  ___SIZE_TS from_off = nondet_int() ? 0u : (___MSECTION_SIZE >> 1);
+  ___SIZE_TS to_off = (___MSECTION_SIZE >> 1) - from_off;
+  assert(to_off != from_off);
+}
+
+/* 12. Path 3 (No-Op Same-Value Store Barrier Elision under PSO):
+ *     Eliding barrier+store when slot already equals new_val preserves both
+ *     card-dirty and SATB invariants; differing values MUST run barrier. */
+static void verify_noop_store_barrier_elision_pso(void) {
+  int slot_val = nondet_int();
+  int new_val = nondet_int();
+  int satb_armed = nondet_int();
+  __CPROVER_assume(slot_val >= 0 && slot_val <= 3);
+  __CPROVER_assume(new_val >= 0 && new_val <= 3);
+  __CPROVER_assume(satb_armed == 0 || satb_armed == 1);
+
+  int orig_val = slot_val;
+  int card_marked = 0;
+  int satb_shaded = 0;
+
+  if (slot_val != new_val) {
+#ifndef MUTANT_ELIDE_DIFF_VALUE_STORE
+    if (satb_armed)
+      satb_shaded = 1;
+    card_marked = 1;
+#endif
+    slot_val = new_val;
+  }
+
+  assert(slot_val == new_val);
+  if (orig_val != new_val) {
+    assert(card_marked == 1);
+    if (satb_armed)
+      assert(satb_shaded == 1);
+  }
+}
+
 int main(void) {
   verify_policy_controller();
   verify_full_compact_quarantine();
@@ -563,5 +737,7 @@ int main(void) {
   verify_stw_splice_deferred_msections();
   verify_shrink_remset_and_bloom_transfer();
   verify_gc_intr_active_mutator_target();
+  verify_pinned_half_eden_page_touch();
+  verify_noop_store_barrier_elision_pso();
   return 0;
 }

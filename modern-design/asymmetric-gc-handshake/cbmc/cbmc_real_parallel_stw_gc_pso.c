@@ -50,7 +50,6 @@ extern int nondet_int(void);
 #define ___GC_IMMIX_MAX_HOLES 4
 #define ___GC_HOLE_SEC_HINT_CAP 4
 #define ___GC_MAX_INPLACE_RECYCLED_DEAD_SECS 4
-#define ___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS 256
 #define ___GC_SEC_VIRGIN_EMPTY 1u
 #define ___GC_SEC_HAS_PTRS 2u
 #define ___GC_SEC_HAS_WEAK 4u
@@ -186,6 +185,8 @@ struct mock_vms {
     int minor_surv_enabled_;
     int gc_is_minor_;
     int custom_msection_alloc_;
+    int l2_sections_;
+    int soft_cap_sections_;
     int major_trigger_mature_sections_;
     ___VOLATILE ___WORD surv_claim_epoch_;
     ___UWORD major_epoch_;
@@ -302,6 +303,8 @@ int main_direct(void) {
   memset(g_sec, 0, sizeof(g_sec));
   g_ps.vms = &g_vms;
   g_vms.processor_count = 2;
+  g_vms.mem.l2_sections_ = 4;
+  g_vms.mem.soft_cap_sections_ = 64;
   g_vms.mem.the_msections_ = &g_ms;
   g_vms.mem.nb_msections_mature_ = 2;
   g_vms.mem.gc_is_minor_ = ___GC_MODE_MINOR;
@@ -374,7 +377,7 @@ int main_direct(void) {
   assert(g_sec[0].major_mark_bits_clean == 1);
   assert(g_sec[0].mark_bits[0] == 0);
   assert(g_sec[0].gc_flags == ___GC_SEC_VIRGIN_EMPTY);
-  assert(g_sec[0].active_offset == (___MSECTION_SIZE >> 1));
+  assert(g_sec[0].active_offset == 0u);
   return 0;
 }
 

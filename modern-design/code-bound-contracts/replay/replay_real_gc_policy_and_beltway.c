@@ -29,7 +29,6 @@
 #define ___VOLATILE volatile
 #define ___SIZE_TS size_t
 #define ___MSECTION_SIZE 128000u
-#define ___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS 128
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
@@ -49,12 +48,15 @@ static inline int compute_nb_msections_needed(___SIZE_TS words) {
 
 static inline int gc_high_survival_nursery_cap_sections(
     int retained_secs,
+    int l2_secs,
+    int soft_cap_secs,
     unsigned int high_survival_streak) {
-  int cap = (retained_secs < 4) ? 16 : (retained_secs * 2);
-  if (high_survival_streak >= 2u && cap < 64)
-    cap = 64;
-  if (cap > 128)
-    cap = 128;
+  int unit = (l2_secs > 0) ? l2_secs : 1;
+  int cap = (retained_secs < unit) ? unit : retained_secs;
+  if (high_survival_streak == 0u && cap > unit * 4)
+    cap = unit * 4;
+  if (soft_cap_secs > 0 && cap > soft_cap_secs)
+    cap = soft_cap_secs;
   return cap;
 }
 
@@ -74,10 +76,10 @@ static void test_gc_policy_controller_direct(void) {
         for (int fc = 0; fc <= 1; fc++) {
           for (int bs = 0; bs <= 1; bs++) {
             /* Under explicit max_heap > 0 or custom alloc: never FULL_COMPACT. */
-            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 64u << 20, 0, fc, bs) == 0);
-            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 0u, 1, fc, bs) == 0);
+            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 64u << 20, 0, fc, bs) == 0);
+            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 0u, 1, fc, bs) == 0);
 
-            ___BOOL use_fc = gc_policy_should_use_full_compact(np, mat, 2, trig, mat, 0u, 0, fc, bs);
+            ___BOOL use_fc = gc_policy_should_use_full_compact(np, mat, 2, trig, mat, 0u, 0u, 0, fc, bs);
             if (np == 1) {
               ___BOOL expected = (fc || (trig > 0 && mat >= trig)) ? 1 : 0;
               assert(use_fc == expected);
@@ -90,16 +92,82 @@ static void test_gc_policy_controller_direct(void) {
       }
     }
   }
-  /* Predictive Crossover Law check: active_muts == 1, mat=16, surv=0, pred=36 >= trig=32 => FULL_COMPACT */
-  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 36, 0u, 0, 0, 0) == 1);
-  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 20, 0u, 0, 0, 0) == 0);
+  /* Anti-Lock-In Predictive Crossover Law check:
+   *  - mat=10 < 3/4*20 with streak=0: MUST NOT fire (prevents gcbench lock-in).
+   *  - mat=16, trig=32, pred=36 with streak=1: fires (perm9 monotone build).
+   *  - mat=24 >= 3/4*32, pred=36 with streak=0: fires. */
+  assert(gc_policy_should_use_full_compact(1, 10, 0, 20, 26, 0u, 0u, 0, 0, 0) == 0);
+  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 36, 1u, 0u, 0, 0, 0) == 1);
+  assert(gc_policy_should_use_full_compact(1, 24, 0, 32, 36, 0u, 0u, 0, 0, 0) == 1);
+  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 20, 1u, 0u, 0, 0, 0) == 0);
 
-  /* Full-span Eden density gate. */
-  assert(gc_policy_allow_full_span_eden(1, 0, 0u, 0, 32) == 0);
-  assert(gc_policy_allow_full_span_eden(1, 1, 64u << 20, 0, 32) == 0);
-  assert(gc_policy_allow_full_span_eden(1, 1, 0u, 1, 32) == 0);
-  assert(gc_policy_allow_full_span_eden(1, 1, 0u, 0, 32) == 1);
-  assert(gc_policy_allow_full_span_eden(4, 1, 0u, 0, 32) == 1);
+  /* Hardware-parameterized Full-span Eden, Runway, Survivor ring, Warm-pool,
+   * and SATB/idle-bloat policy across multiple L2/RAM hardware profiles. */
+  const int l2_grid[5] = {1, 2, 4, 8, 16};
+  for (int li = 0; li < 5; li++) {
+    int l2 = l2_grid[li];
+    int sc = l2 * 16;
+    int satb_fl = gc_policy_satb_min_mature_sections(l2);
+    assert(satb_fl == l2 * 2);
+    assert(gc_policy_major_min_pacing_words(l2, 1) == (___SIZE_TS)satb_fl * ___MSECTION_SIZE);
+    assert(gc_policy_major_min_pacing_words(l2, 0) == (___SIZE_TS)(satb_fl * 2) * ___MSECTION_SIZE);
+    assert(gc_policy_is_idle_heap_bloated(10 + satb_fl * 2 + 1, 5, l2) == 1);
+    assert(gc_policy_is_idle_heap_bloated(10 + satb_fl * 2, 5, l2) == 0);
+
+    assert(gc_policy_allow_full_span_eden(1, 0, l2, 0u, 0, 32) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2 - 1, l2, 0u, 0, 32) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, l2, 64u << 20, 0, 32) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, l2, 0u, 1, 32) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, l2, 0u, 0, 32) == 1);
+    assert(gc_policy_allow_full_span_eden(4, l2, l2, 0u, 0, 32) == 1);
+
+    assert(gc_policy_min_young_runway(0, l2, 0, 0, 0u) == 0);
+    assert(gc_policy_min_young_runway(l2 - 1, l2, 0, 0, 0u) == 0);
+    assert(gc_policy_min_young_runway(l2, l2, 0, 0, 0u) == (l2 >> 1));
+    assert(gc_policy_min_young_runway(l2 * 2, l2, 0, 0, 0u) == l2);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 1, 0, 0u) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 1, 0u) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 64u << 20) == 0);
+
+    assert(gc_policy_lazy_smp_nursery_headroom(1, l2 * 2, l2, 4) == 0);
+    assert(gc_policy_lazy_smp_nursery_headroom(4, l2 - 1, l2, 4) == 0);
+    assert(gc_policy_lazy_smp_nursery_headroom(4, l2, l2, 4) == 4);
+
+    assert(gc_policy_allow_survivor_ring(l2 - 1, l2, 1, 0u) == 0);
+    assert(gc_policy_allow_survivor_ring(l2, l2, 1, 0u) == 1);
+    assert(gc_policy_allow_survivor_ring(l2, l2, 1, 2u) == 0);
+    assert(gc_policy_allow_survivor_ring(l2, l2, 0, 0u) == 0);
+
+    int exp_max_hot = (l2 * 8 < sc / 4) ? (l2 * 8) : (sc / 4);
+    if (exp_max_hot < 2) exp_max_hot = 2;
+    assert(gc_policy_warm_hot_cap(0, l2, sc) == 2);
+    assert(gc_policy_warm_hot_cap(1000, l2, sc) == exp_max_hot);
+  }
+
+  /* Cost-optimal MemBalancer small-heap nepotism compaction & backoff laws. */
+  assert(gc_policy_small_heap_nepotism_compact(0, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(1, ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 1u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 15u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 16u * ___MSECTION_SIZE, 0u, 0) == 1);
+  assert(gc_policy_small_heap_nepotism_compact(4, 3u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 40u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 0u, 0) == 1);
+  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 64u << 20, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(8, 8u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 80u * ___MSECTION_SIZE, 0u, 0) == 0);
+
+  ___SIZE_TS conf_m = 0u, conf_s = 0u;
+  unsigned int backoff = 0u;
+  gc_policy_record_major_confirmed_live(10u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, 0, &conf_m, &conf_s, &backoff);
+  assert(backoff == 0u && conf_m == 10u * ___MSECTION_SIZE && conf_s == 4u * ___MSECTION_SIZE);
+  for (unsigned int b = 1u; b <= 6u; b++) {
+    gc_policy_record_major_confirmed_live(10u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, 0, &conf_m, &conf_s, &backoff);
+    assert(backoff == ((b <= 4u) ? b : 4u));
+  }
+  assert(gc_policy_effective_major_backoff(10u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, conf_m, conf_s, backoff, 0) == 4u);
+  assert(gc_policy_effective_major_backoff(10u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, conf_m, conf_s, backoff, 1) == 0u);
+  assert(gc_policy_effective_major_backoff(13u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, conf_m, conf_s, backoff, 0) == 0u);
+  gc_policy_record_major_confirmed_live(10u * ___MSECTION_SIZE, 4u * ___MSECTION_SIZE, 1, &conf_m, &conf_s, &backoff);
+  assert(backoff == 0u);
 
   /* Beltway FIFO Survivor promote age. */
   assert(gc_policy_beltway_promote_age(0, ___GC_MODE_MINOR) == 1u);
@@ -109,17 +177,17 @@ static void test_gc_policy_controller_direct(void) {
 
   /* Bounded MemBalancer nursery cap & non-ratcheting hysteresis cooldown. */
   ___SIZE_TS capped = gc_policy_bound_target_heap_words(
-      (___SIZE_TS)5000u * ___MSECTION_SIZE, 10, 4, 0u, 0u, 8, 4, 0u, 0u, 12);
+      (___SIZE_TS)5000u * ___MSECTION_SIZE, 10, 4, 0u, 0u, 8, 4, 0u, 0u, 12, 4, 170);
   assert(capped <= (___SIZE_TS)200u * ___MSECTION_SIZE);
   unsigned int streak = 0u;
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 0u, 1, 0, 0u, &streak) == 9 && streak == 0u);
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 0u, 0, 0, 64u << 20, &streak) == 9 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 1, 0, 0u, &streak) == 9 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 0, 64u << 20, &streak) == 9 && streak == 0u);
   for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++)
-    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 0u, 0, 1, 0u, &streak) == 20 && streak == t);
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 0u, 0, 1, 0u, &streak) == 9 && streak == 0u);
+    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 20 && streak == t);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 9 && streak == 0u);
   /* Active working band (>= 50% of prev) resets streak without contracting below target. */
   streak = 2u;
-  assert(gc_policy_apply_contraction_deadband(12, 20, 8, 2, 0u, 0, 1, 0u, &streak) == 12 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(12, 20, 8, 2, 4, 0u, 0, 1, 0u, &streak) == 12 && streak == 0u);
 }
 
 /* Multi-threaded TSan stress: coordinator advancing IM_SYNC1 -> IM_SYNC2 -> IDLE

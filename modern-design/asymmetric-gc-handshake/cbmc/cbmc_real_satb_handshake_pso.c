@@ -44,7 +44,6 @@ extern int nondet_int(void);
 #define ___VOLATILE volatile
 #define ___SIZE_TS size_t
 #define ___MSECTION_SIZE 1024u
-#define ___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS 128
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
@@ -124,9 +123,12 @@ static inline int compute_nb_msections_needed(___SIZE_TS words) {
   ___SIZE_TS half = (___MSECTION_SIZE >> 1);
   return (int)((words + half - 1u) / half);
 }
-static inline int gc_high_survival_nursery_cap_sections(int r, unsigned int s) {
+static inline int gc_high_survival_nursery_cap_sections(int r, int l2, int sc, unsigned int s) {
+  int u = (l2 > 0) ? l2 : 1;
+  int cap = (r < u) ? u : r;
   (void)s;
-  return (r < 4) ? 16 : 32;
+  if (sc > 0 && cap > sc) cap = sc;
+  return cap;
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
@@ -169,6 +171,8 @@ typedef struct {
   unsigned char major_hs_need_regs_;
   ___WORD *major_hs_saved_stack_limit_;
   ___WORD still_objs_;
+  ___WORD young_still_objs_;
+  unsigned char young_weak_alloc_;
   unsigned char still_major_bits_clean_;
   ___UWORD still_bloom_lo_;
   ___UWORD still_bloom_hi_;
@@ -197,6 +201,7 @@ typedef struct {
   ___VOLATILE ___WORD minor_young_words_since_major_;
   ___VOLATILE ___WORD major_mark_quiescence_;
   ___VOLATILE ___WORD major_hs_saw_prev_young_;
+  ___VOLATILE ___WORD major_saw_stack_cont_;
   ___VOLATILE ___WORD major_hs_rm1_ready_;
   int major_remark_bounces_;
   ___VOLATILE ___WORD post_snap_sec_hint_count_;
@@ -221,6 +226,10 @@ typedef struct {
   ___SIZE_TS occupied_words_still_;
   int major_trigger_mature_sections_;
   int major_evac_pending_;
+  int l2_sections_;
+  ___SIZE_TS major_confirmed_live_words_;
+  ___SIZE_TS major_confirmed_still_words_;
+  unsigned int major_idle_backoff_;
 } vmstate_mem_t;
 
 typedef struct vmstate {
@@ -244,6 +253,12 @@ static int g_roots_seeded[2] = {0, 0};
 
 static inline ___BOOL ___sync_processor_parked(___virtual_machine_state v, int k) {
   return v->parked[k];
+}
+static inline int ___sync_active_mutator_count(___virtual_machine_state v) {
+  int cnt = 0;
+  for (int k = 0; k < v->processor_count; k++)
+    if (!v->parked[k]) cnt++;
+  return (cnt > 0) ? cnt : 1;
 }
 static inline ___BOOL ___sync_try_lock_parked_proxy(___virtual_machine_state v) {
   ___BOOL ok = 0;

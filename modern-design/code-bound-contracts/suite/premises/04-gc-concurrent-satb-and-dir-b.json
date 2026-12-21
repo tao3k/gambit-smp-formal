@@ -1593,14 +1593,16 @@
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-minor-finalize.inc",
         "lib/_mem/generational-survivor.inc",
-        "lib/_mem/heap-sections.inc"
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/gc-policy-controller.inc"
       ],
       "requiredTokens": [
         "young_tail_needs_virgin_sweep_",
         "young_quar_head_",
         "quar_count > 0",
         "perm_eden_surv",
-        "perm_build_streak_ < 2u"
+        "gc_policy_allow_survivor_ring",
+        "perm_build_streak < 2u"
       ]
     },
     {
@@ -1736,7 +1738,8 @@
         "lib/_mem/aligned-and-rc-allocation.inc"
       ],
       "requiredTokens": [
-        "___GC_WARM_HOT_KEEP",
+        "gc_warm_pool_hot_cap",
+        "gc_warm_pool_max_tier_cap",
         "decommit_msection_aligned_os",
         "MADV_DONTNEED",
         "MADV_FREE_REUSABLE"
@@ -2353,8 +2356,9 @@
         "warm_hot_head_",
         "warm_cold_head_",
         "warm_pool_lock_",
-        "___vms->mem.nb_msections_mature_ >= 8",
-        "___vms->mem.nb_msections_mature_ < 8",
+        "gc_policy_satb_min_mature_sections",
+        "nb_msections_mature_ >= satb_floor",
+        "nb_msections_mature_ < satb_floor",
         "tfib_tsan_gate"
       ]
     },
@@ -2409,6 +2413,44 @@
         "___SCMOBJ old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, slot_ptr));",
         "___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, start_ptr + i));",
         "old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, &h->data));"
+      ]
+    },
+    {
+      "name": "gc-regime-aware-small-heap-rss-policy",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/adaptive-scaling.inc",
+        "lib/_mem/gc-policy-controller.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "requiredTokens": [
+        "gc_compute_l2_sections",
+        "gc_compute_soft_cap_sections",
+        "gc_policy_satb_min_mature_sections",
+        "gc_policy_major_min_pacing_words",
+        "gc_policy_is_idle_heap_bloated",
+        "gc_policy_min_young_runway",
+        "gc_policy_lazy_smp_nursery_headroom",
+        "gc_policy_allow_survivor_ring",
+        "gc_policy_warm_hot_cap",
+        "gc_warm_pool_hot_cap",
+        "gc_policy_small_heap_nepotism_compact",
+        "gc_policy_record_major_confirmed_live",
+        "gc_policy_effective_major_backoff",
+        "major_confirmed_live_words_",
+        "retained_secs < unit"
+      ],
+      "forbiddenTokens": [
+        "___GC_WARM_HOT_KEEP",
+        "___GC_WARM_MSECTION_CAP",
+        "___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS"
       ]
     }
   ]

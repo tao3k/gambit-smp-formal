@@ -44,7 +44,7 @@ theorem evac_hints_idle_skip_sound (queuedEvac : Nat) (evacPending : Bool)
   | zero => rfl
   | succ k =>
       have hGt : Nat.succ k > 0 := Nat.succ_pos k
-      have hT := hInv (by simpa [h] using hGt)
+      have hT := hInv (by simp [h])
       rw [hIdle] at hT
       cases hT
 
