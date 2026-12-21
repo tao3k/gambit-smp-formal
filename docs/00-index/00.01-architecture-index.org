@@ -21,7 +21,7 @@ flowchart TB
     Root["docs/ (Johnny.Decimal Technical Reference)"]
     A00["00-index (00.01 Architecture Index, 00.02 Unified Runtime Spec)"]
     A10["10-verification-methodology (10.01 Four Engines, 10.02 Contract Closure, 10.03 Oracle & Seams)"]
-    A20["20-memory-and-gc (20.01 Why Not STW, 20.02 Nursery & Barriers, 20.03 SATB/Immix/Sizing)"]
+    A20["20-memory-and-gc (20.01 Why Not STW, 20.02 Nursery & Barriers, 20.03 SATB/Immix/Sizing, 20.04 2D Orthogonal GC & Microservice Arena)"]
     A30["30-control-and-continuations (30.01 FrameSpec & Segments, 30.02 SRFI-226 & Effects)"]
     A40["40-concurrency-scheduler-and-io (40.01 Substrate/Registry/Reactor, 40.02 Work-Stealing/Parker/Fibers)"]
     A50["50-official-gambit-track (50.01 Common Traits & Official STW-GC Track)"]
@@ -44,6 +44,7 @@ flowchart TB
 | =20.01= | [[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01-why-not-stw-copying.org]] | Why Gambit's sectioned-semispace STW copying GC hits an SMP wall; why read barriers (LVB/Brooks) and G1 dual barriers are rejected |
 | =20.02= | [[file:../20-memory-and-gc/20.02-generational-nursery-and-barriers.org][20.02-generational-nursery-and-barriers.org]] | Per-core local nurseries, escape-on-publish, O(1) virtual arena radix, pre-store card+SATB write barrier, =NativeScopeGate= & FFI parking |
 | =20.03= | [[file:../20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][20.03-concurrent-satb-immix-and-sizing.org]] | Non-moving Immix 128-word lines / 64-word cards, Yuasa SATB + 4-barrier parallel remark/sweep, =RelocationSlots=, MemBalancer =O(sqrt)= heap sizing |
+| =20.04= | [[file:../20-memory-and-gc/20.04-two-dimensional-orthogonal-gc-and-microservice-arena.org][20.04-two-dimensional-orthogonal-gc-and-microservice-arena.org]] | Two-dimensional orthogonal architecture: Axis 1 Scoped Zero-GC Microservice Request Arena (Two-Phase Safe Export) x Axis 2 Two-Tier Adaptive Managed GC + Pause-SLA closed-loop, 2D seam decoupling & multi-path optimality |
 | =30.01= | [[file:../30-control-and-continuations/30.01-framespec-and-continuation-segments.org][30.01-framespec-and-continuation-segments.org]] | Unified =FrameSpec=/=PointId= authority, =i -> F+1-i= slot bijection, =ContinuationSegments=, Chez 4 KiB chunk restore, ZGC watermark return barrier |
 | =30.02= | [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02-srfi226-effects-and-generators.org]] | Atomic 3-state one-shot CAS, two-tier shadow mark stack, exact LCA diff & =denv=/mark rebase, Koka tail-resumptive elision, Lexa direct dispatch, generators |
 | =40.01= | [[file:../40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][40.01-smp-substrate-registry-and-reactor.org]] | Direction A substrate: opaque C11 atomics, ranked lock tiers, dynamic per-domain VM tables, transactional resize, =kqueue=/=epoll= FD-gen custody |

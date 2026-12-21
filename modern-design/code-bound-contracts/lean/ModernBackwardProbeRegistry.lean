@@ -15,6 +15,7 @@ import ImSync1BloomAndHotCardRefinement
 import ConcurrentSweepTeardownRefinement
 import GcPolicyAndCompactionRefinement
 import IdleEnlistCrossoverAndBarrierRefinement
+import TwoTierAdaptiveGcRefinement
 import IncrementalRemarkAsyncSweepRefinement
 import ZeroGcHotpathIsolationRefinement
 import ZeroGcSpscRingRefinement
@@ -83,6 +84,7 @@ open Gambit.ModernDesign.ImSync1BloomAndHotCardRefinement
 open Gambit.ModernDesign.ConcurrentSweepTeardownRefinement
 open Gambit.ModernDesign.GcPolicyAndCompactionRefinement
 open Gambit.ModernDesign.IdleEnlistCrossoverAndBarrierRefinement
+open Gambit.ModernDesign.TwoTierAdaptiveGcRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -823,6 +825,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-enlist-concurrent-stw-race" "backward:MUTANT_ENLIST_CONCURRENT_STW_RACE" (mkEnlistBarrierSys (some .mutConcurrentStwDuringEnlist)) (enlistBadFor 3) true encodeEnlistBarrierState encodeEnlistBarrierAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-crossover-skip-double-copy" "backward:MUTANT_CROSSOVER_SKIP_DOUBLE_COPY" (mkEnlistBarrierSys (some .mutSkipCrossoverDoubleCopy)) (enlistBadFor 4) true encodeEnlistBarrierState encodeEnlistBarrierAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-hysteresis-premature-unmap" "backward:MUTANT_HYSTERESIS_PREMATURE_UNMAP" (mkEnlistBarrierSys (some .mutPrematureUnmapTrough)) (enlistBadFor 5) true encodeEnlistBarrierState encodeEnlistBarrierAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-hot-card-cache-during-satb-or-evac" "backward:MUTANT_HOT_CARD_DURING_SATB_OR_EVAC" (mkEnlistBarrierSys (some .mutHotCardDuringSatbOrEvac)) (enlistBadFor 6) true encodeEnlistBarrierState encodeEnlistBarrierAct ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-hot-card-cache-during-satb-or-evac" "backward:MUTANT_HOT_CARD_DURING_SATB_OR_EVAC" (mkEnlistBarrierSys (some .mutHotCardDuringSatbOrEvac)) (enlistBadFor 6) true encodeEnlistBarrierState encodeEnlistBarrierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-adaptive-hardened" "backward:gc-two-tier-adaptive-safe" (mkTwoTierSys none) twoTierAllBadStates false encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-escalate-forget-wb-mask" "backward:MUTANT_ESCALATE_FORGET_WB_MASK" (mkTwoTierSys (some .mutEscalateForgetWbMask)) (twoTierBadFor 1) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-escalate-skip-card-starts" "backward:MUTANT_ESCALATE_SKIP_CARD_STARTS" (mkTwoTierSys (some .mutEscalateSkipCardStarts)) (twoTierBadFor 2) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-deescalate-during-major" "backward:MUTANT_DEESCALATE_DURING_MAJOR" (mkTwoTierSys (some .mutDeescalateDuringMajor)) (twoTierBadFor 3) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-mixed-section-in-mature" "backward:MUTANT_MIXED_SECTION_IN_MATURE" (mkTwoTierSys (some .mutMixedSectionInMature)) (twoTierBadFor 4) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-pause-sla-full-compact" "backward:MUTANT_PAUSE_SLA_FULL_COMPACT" (mkTwoTierSys (some .mutPauseSlaFullCompact)) (twoTierBadFor 5) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-arena-export-while-parked" "backward:MUTANT_ARENA_EXPORT_WHILE_PARKED" (mkTwoTierSys (some .mutArenaExportWhileParked)) (twoTierBadFor 6) true encodeTwoTierState encodeTwoTierAct ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

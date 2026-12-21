@@ -1,0 +1,118 @@
+#+TITLE: 20.04 — Two-Dimensional Orthogonal GC & Scoped Microservice Request Arena
+#+OPTIONS: toc:3 num:nil
+
+* Architectural Thesis: Two Orthogonal Axes, Never a Third
+
+Managed garbage collection and deterministic zero-GC execution solve fundamentally
+different lifetime regimes and must *not* be conflated into a three-tier GC state
+machine. Instead, Gambit's memory subsystem is decomposed along *two strictly
+orthogonal axes* separated by a narrow, fail-closed, formally verified boundary:
+
+#+begin_src mermaid
+flowchart TB
+    subgraph Axis1["Axis 1: Orthogonal Zero-GC Layer (Explicit / Scoped Lifetimes)"]
+        Z0["Static (declare (zero-gc)) & Bare-Metal Arena"]
+        Z1["Parked Shadow Enclave (___call_in_zero_gc_region)"]
+        Z2["Scoped Microservice Request Arena (___call_in_zero_gc_request_arena)"]
+        Z0 --- Z1 --- Z2
+    end
+
+    subgraph Seam["Decoupled 2D Cross-Axis Seam (Fail-Closed & Verified)"]
+        S1["Dekker SeqCst Park / Unpark + Tier & WB Re-Sync (ffi-park.inc)"]
+        S2["Phase 1: Bounded Leaf Validation <= hot_ps->hp & Off-Heap Staging"]
+        S3["Phase 2: Post-Unpark Young-Bump / Young-Still Materialization"]
+        S1 --- S2 --- S3
+    end
+
+    subgraph Axis2["Axis 2: Two-Tier Adaptive Managed GC (Unmodified Scheme)"]
+        M1["Tier 1: p1 Barrier-Free Flat-Copy (wb_fast_mask_=0) / SMP Zero-STW Local Nursery"]
+        M2["Tier 2: Generational Concurrent Immix + Yuasa SATB + Closed-Loop Pause-SLA"]
+        M1 <-->|"Copy-Work Crossover T_up = MSECTION/2, 2x Hysteresis T_down"| M2
+    end
+
+    Axis1 <==> Seam
+    Seam <==> Axis2
+#+end_src
+
+1. *Axis 1 — Orthogonal Zero-GC & Scoped Microservice Request Arena*:
+   - Targets hard real-time control loops, high-frequency pipelines, *and*
+     request-scoped low-memory microservices (HTTP/RPC handlers, edge sensors,
+     serialization filters) where temporary allocations created during a request
+     die together when the request returns.
+   - Executes inside a core-private parked Shadow Enclave (=region.inc=) with an
+     =O(1)= bump-reset =hot_arena=. Temporary lists, vectors, and strings never
+     enter the managed heap and incur *zero* GC pauses or write-barrier traffic.
+   - Exports flat leaf responses (=u8vector=, =string=, =f64vector=, etc.) back
+     to the managed heap via a *Two-Phase Safe Boundary Export* protocol (Path R3),
+     while rejecting any pointer-bearing or raw-arena escape fail-closed
+     (=___ZERO_GC_VIOLATION_ESCAPE = 6=).
+2. *Axis 2 — Two-Tier Adaptive Managed GC*:
+   - Targets 100% unmodified Scheme and Gerbil programs with dynamic object
+     graphs, unbounded loop churn, escaping closures, and first-class
+     continuations.
+   - Eliminates generational/metadata overhead on small single-core heaps via
+     barrier-free =Flat-Copy= (=wb_fast_mask_ = 0=, dual-end mixed stack+heap
+     =msection=), preserves zero-STW core-private local nursery collection on
+     multi-core SMP, and provides a closed-loop =Pause-SLA= controller
+     (=GAMBIT_GC_PAUSE_US=) on medium-to-large concurrent heaps.
+
+* Engineering Decoupling Contract & 2D Cross-Axis Seam
+
+Introducing two orthogonal axes increases *interaction complexity* at the seam:
+a microservice worker on Axis 1 (=P0=) may park, run inside its private arena,
+and unpark *concurrently* with Axis 2 (=P1=) escalating Tier 1 <-> Tier 2,
+dynamically resizing VM processor count (=1 <-> 4=), or advancing Concurrent
+Yuasa SATB marking and sweeping.
+
+To keep both axes independently evolvable without cross-layer fragility, all
+Axis 1 <-> Axis 2 interactions are funneled through *one narrow decoupling
+protocol*:
+
+#+begin_src mermaid
+sequenceDiagram
+    participant P0 as Axis 1: Request Arena Worker (P0)
+    participant Seam as Decoupling Seam (region.inc + ffi-park.inc)
+    participant P1 as Axis 2: Managed GC / Resize / SATB (P1)
+
+    P0->>Seam: pre-enter hook + pin leaf ___STILL args + park outer_ps
+    Note over P0: TLS -> shadow_ps, hot_arena O(1) bump-alloc
+    P1-->>P1: Concurrent STW GC / Tier 1<->2 / VM Resize / SATB Mark-Sweep
+    P0->>Seam: Phase 1 (parked): validate body <= hot_ps->hp & MOVABLE0 & leaf
+    Seam->>Seam: copy payload to off-heap stage + O(1) reset hot_arena + restore TLS
+    P0->>Seam: unpark (Dekker SeqCst) + adopt SATB + re-sync wb_tier_silent_ & wb_fast_mask_
+    Seam->>Seam: unpin leaf ___STILL args strictly after unpark
+    Seam->>P0: Phase 2 (mutator): bump-alloc young MOVABLE0 (or young-marked STILL fallback)
+#+end_src
+
+** Four Cross-Axis Seam Hazards Discharged by Quint & Formal Analysis
+
+| Seam Hazard | Failure Mode if Unhandled | Hardened Decoupling Invariant | Runtime Enforcement |
+|---|---|---|---|
+| *H1: Stale =wb_tier_silent_= on Unpark* | =P0= parks in =p1= =Flat-Copy=, =P1= resizes VM to SMP or escalates to Tier 2, =P0= unparks with =wb_fast_mask_ = 0= and drops old->young write barriers | =___leave_blocking_ffi= re-derives =wb_tier_silent_= from =(gc_tier_, processor_count, mature, survivor, satb_active_)= strictly before =___GC_SYNC_WB_FLAGS= | =lib/_setup/ffi-park.inc= (all 3 unpark paths) |
+| *H2: Arena Tail Over-Read / Forged Header* | Phase 1 validates against static =arena_cap= instead of active bump pointer =hot_ps->hp=, exposing uninitialized arena tail or non-=MOVABLE0= headers | Phase 1 clamps =alloc_end = min(hot_ps->hp, arena_cap)= and enforces =body > arena_lo ∧ body <= alloc_end ∧ ___HD_TYP(hdr) == ___MOVABLE0 ∧ alloc_end - body >= nwords= | =lib/_zero_gc/region.inc= |
+| *H3: Managed Allocation While Parked / Still Pressure* | Materializing before unpark races with STW GC; unconditional =___alloc_scmobj= floods =still_objs_= with =malloc= traffic on high-QPS microservices | Phase 2 executes strictly *after* unpark and unpin; small 64-bit flat exports bump-allocate directly in =outer_ps->hp= (=___MOVABLE0=, zero =malloc=, preserves SMP local nursery), with young-marked =___STILL= fallback for large payloads | =lib/_zero_gc/region.inc= |
+| *H4: Enclave Wrapper Hook / Wait Drift* | Strict enclave and request-arena export wrappers diverge on =##zero-gc-pre-enter-hook= or =zero_gc_blocking_wait_= cleanup | Single unified =##with-zero-gc-enclave-core= primitive owns pre-enter hook, argument staging, and blocking-wait release | =lib/_kernel/gc-and-vm-c.scm= |
+
+* Multi-Path Optimality Ledger
+
+Each design dimension was evaluated across competing candidate paths via Lean 4
+dominance proofs, Quint adversarial deep search, CBMC PSO, and interleaved
+Pareto benchmarks before landing:
+
+| Design Dimension | Rejected Candidate Paths | Winning Pareto-Optimal Path | Formal & Empirical Proof |
+|---|---|---|---|
+| *Write-Barrier Silence* | Path 1A (extra =wb_enabled_= branch hurts Tier 2); Path 1B (sentinel address alone cannot cover multi-section heaps) | *Path 1C*: Unified mask =((a ^ wb_fast_base_) & wb_fast_mask_) != 0= preserving bit-0 =smp_active_= | Lean 4 =wb_mask_tier1_silent=, =wb_mask_tier2_bit_exact=, =wb_mask_satb_always_traps=; CBMC PSO 26/26 |
+| *Tier 1 <-> Tier 2 Transition* | Path T-A (flip Tier 1 young sections directly to Mature -> unpopulated =card_starts[]=); 16 MiB cluster-L2 threshold (re-copies =nboyer=/=browse= trees) | *Path T-B + Half-Section Copy-Work Crossover*: STW =FULL= promotion at =T_up = MSECTION_SIZE/2=, 2x Lyapunov deadband =T_down = T_up/2= | Lean 4 =copy_work_crossover_dominance=, =hysteresis_deadband_zero_oscillation=; =mutEscalateSkipCardStarts= refuted |
+| *Single-Core vs Multi-Core Tier 1* | Running =Flat-Copy= on SMP =P > 1= disables Zero-STW Core-Private Local Nursery (2x slowdown on =t8_infant -p4=) | *Asymmetric Synergy*: =p1= uses barrier-free =Flat-Copy= + dual-end mixed section; =SMP= retains Zero-STW Local Nursery + Tier 2 | Stress 5 geomean =1.995x= speed / =1.096x= RSS; Classic 12 RSS reduced =1.459x -> 1.317x= |
+| *Soft-RT Tail Latency* | Path P1 (hardcoded nursery cap); Path P2 (open-loop heuristic fails under high survival or monolithic =FULL_COMPACT= spikes) | *Path P3*: Closed-loop EWMA copy-bandwidth nursery cap + budget-capped incremental Immix evacuation (=GAMBIT_GC_PAUSE_US=) | Lean 4 =pause_sla_copy_bounded_and_live=, =pause_sla_forbids_monolithic_compact_spike=; 32 MiB medium max pause =14.7 ms -> 73 us= (p1) & =4.7 ms -> 116 us= (p4) |
+| *Microservice Request Export* | Path R1 (raw arena pointer return -> UAF); Path R2 (allocate managed return while parked -> STW race) | *Path R3*: Two-phase off-heap leaf staging + post-unpark young-bump / young-still materialization | Quint =two_dimensional_orthogonal_seam.qnt= (10k x 60 traces, 7/7 seam mutants killed); 50k requests =196 -> 1= GC (p1) |
+
+* Formal Verification Artifacts & Traceability
+
+| Engine | Artifact | Coverage & Red-Team Calibration |
+|---|---|---|
+| *Lean 4 + BackwardSearch* | [[file:../../modern-design/concurrent-major/lean/TwoTierAdaptiveGcRefinement.lean][=TwoTierAdaptiveGcRefinement.lean=]] | 19 kernel-checked theorems (=0 sorryAx=, =0 native_decide=): bit-exact 64-bit mask algebra, copy-work crossover, Lyapunov hysteresis, Pause-SLA bounds, unbounded inductive safety, and 7 =by decide= =BackwardSearch= checks (1 hardened =.exhausted=, 6/6 mutants =.refuted=) |
+| *Quint Two-Tier Policy* | [[file:../../modern-design/concurrent-major/quint/two_tier_adaptive_gc_and_pause_sla.qnt][=two_tier_adaptive_gc_and_pause_sla.qnt=]] | 10,000-sample x 60-step deep search across 5 workloads; 6/6 red-team mutants killed |
+| *Quint 2D Orthogonal Seam* | [[file:../../modern-design/asymmetric-gc-handshake/quint/two_dimensional_orthogonal_seam.qnt][=two_dimensional_orthogonal_seam.qnt=]] | 10,000-sample x 60-step adversarial 2-processor cross-axis interleaving search (Request Arena x Tier 1<->2 x VM Resize x Concurrent SATB Sweep); 7/7 seam mutants killed |
+| *CBMC Weak-Memory PSO* | [[file:../../modern-design/asymmetric-gc-handshake/cbmc/cbmc_real_two_tier_adaptive_gc_pso.c][=cbmc_real_two_tier_adaptive_gc_pso.c=]] | 2-thread =--mm pso= verification of 64-bit =wb_fast_mask_=, dual-end fudge bounds, STW release-acquire publication, unpark =wb_tier_silent_= re-sync, Phase 1 =hot_ps->hp= bound, Phase 2 young-bump bound, and Pause-SLA arithmetic; 8/8 mutants killed (=rc=10=) |
+| *Runtime Deep Verifier* | =GAMBIT_GC_VERIFY=2= (=lib/_mem/heap-verify.inc=) | Checks exact =(wb_fast_base_, wb_fast_mask_, wb_tier_silent_)= agreement with =(gc_tier_, mature, survivor, satb_active_)= on every processor after every GC; verified across 38/38 =smp_*.scm= tests including =smp_two_tier_adaptive_gc_and_pause_sla.scm= and =smp_zero_gc_request_arena_export.scm= |
