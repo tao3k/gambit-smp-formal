@@ -369,6 +369,7 @@ roots = [
   "FiberStarvationFreeYieldInboxTimerProof",
   "FiberZeroLeakUniformBulkProof",
   "FiberBulkRebalanceProof",
+  "ShardedTgroupSatbLifoRefinement",
 ]
 
 [[lean_lib]]

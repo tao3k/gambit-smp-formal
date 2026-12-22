@@ -50,6 +50,7 @@ import EffectHandlerBackwardRefutation
 import GeneratorUnwindBackwardRefutation
 import Srfi226BackwardRefutation
 import WorkStealingBackwardRefutation
+import ShardedTgroupSatbLifoRefinement
 import FiberChannelBackwardRefutation
 import WaiterKernelBackwardRefutation
 
@@ -85,6 +86,7 @@ open Gambit.ModernDesign.ConcurrentSweepTeardownRefinement
 open Gambit.ModernDesign.GcPolicyAndCompactionRefinement
 open Gambit.ModernDesign.IdleEnlistCrossoverAndBarrierRefinement
 open Gambit.ModernDesign.TwoTierAdaptiveGcRefinement
+open Gambit.ModernDesign.ShardedTgroupSatbLifoRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -839,6 +841,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-undo-into-shared-section" "backward:MUTANT_UNDO_INTO_SHARED_SECTION" (mkTwoTierSys (some .mutUndoIntoSharedSection)) (twoTierBadFor 8) true encodeTwoTierState encodeTwoTierAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-deescalate-skip-collapse" "backward:MUTANT_DEESCALATE_SKIP_COLLAPSE" (mkTwoTierSys (some .mutDeescalateSkipCollapse)) (twoTierBadFor 9) true encodeTwoTierState encodeTwoTierAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-spinlock-alloc-deadlock" "backward:MUTANT_SPINLOCK_ALLOC_DEADLOCK" (mkTwoTierSys (some .mutSpinlockAllocDeadlock)) (twoTierBadFor 10) true encodeTwoTierState encodeTwoTierAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-full-span-pacing-undercount" "backward:MUTANT_FULL_SPAN_PACING_UNDERCOUNT" (mkTwoTierSys (some .mutFullSpanPacingUndercount)) (twoTierBadFor 11) true encodeTwoTierState encodeTwoTierAct ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-two-tier-full-span-pacing-undercount" "backward:MUTANT_FULL_SPAN_PACING_UNDERCOUNT" (mkTwoTierSys (some .mutFullSpanPacingUndercount)) (twoTierBadFor 11) true encodeTwoTierState encodeTwoTierAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-sharded-tgroup-satb-lifo-hardened" "backward:smp-sharded-tgroup-satb-lifo-safe" (mkTgroupSatbLifoSys none) tslAllBadStates false (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-tgroup-remove-current-shard" "backward:MUTANT_TGROUP_REMOVE_CURRENT_SHARD" (mkTgroupSatbLifoSys (some .mutTgroupRemoveCurrentShard)) (tslBadFor 1) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-tgroup-enum-skip-legacy" "backward:MUTANT_TGROUP_ENUM_SKIP_LEGACY" (mkTgroupSatbLifoSys (some .mutTgroupEnumSkipLegacy)) (tslBadFor 2) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-satb-skip-mature-old" "backward:MUTANT_SATB_SKIP_MATURE_OLD" (mkTgroupSatbLifoSys (some .mutSatbSkipMatureOld)) (tslBadFor 3) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-satb-skip-same-val-reloc" "backward:MUTANT_SATB_SKIP_SAME_VAL_RELOC" (mkTgroupSatbLifoSys (some .mutSatbSkipSameValReloc)) (tslBadFor 4) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-parker-skip-recheck-runq" "backward:MUTANT_PARKER_SKIP_RECHECK_RUNQ" (mkTgroupSatbLifoSys (some .mutParkerSkipRecheckRunq)) (tslBadFor 5) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-lifo-steal-lower-prio" "backward:MUTANT_LIFO_STEAL_LOWER_PRIO" (mkTgroupSatbLifoSys (some .mutLifoStealLowerPrio)) (tslBadFor 6) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
