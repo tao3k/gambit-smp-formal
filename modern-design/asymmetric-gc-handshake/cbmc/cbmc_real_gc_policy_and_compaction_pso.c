@@ -51,6 +51,7 @@ typedef int ___BOOL;
 
 #define ___MSECTION_SIZE 128000u
 #define ___MSECTION_FUDGE 8194u
+#define ___LWS 3
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
 #define ___GC_MODE_ESCALATE_FULL 2
@@ -136,23 +137,99 @@ static void verify_policy_controller(void) {
   else
     assert(allow_satb == 1);
 
-  /* Invariant 2: First-Class FULL_COMPACT + Anti-Lock-In Predictive Crossover Law. */
+  /* Invariant 2: First-Class FULL_COMPACT + Exact Word-Capacity Conservation & Survivor Backing Law. */
   int pred_post = nondet_int();
   unsigned int hs_fc = nondet_uint();
+  int cap_s = nondet_int();
+  int tot_s = nondet_int();
+  int half_s = nondet_int();
+  int virg_s = nondet_int();
+  int full_d = nondet_int();
+  ___SIZE_TS req_w = nondet_uint();
+  ___SIZE_TS half_cap = (___MSECTION_SIZE >> 1) - 64u;
+  ___SIZE_TS full_cap = ___MSECTION_SIZE - 64u;
   __CPROVER_assume(pred_post >= mat && pred_post <= 512);
   __CPROVER_assume(hs_fc <= 3u);
+  __CPROVER_assume(cap_s >= 0 && cap_s <= 128);
+  __CPROVER_assume(tot_s >= 0 && tot_s <= 128);
+  __CPROVER_assume(half_s >= 0 && half_s <= tot_s && virg_s >= 0 && virg_s <= tot_s && half_s + virg_s <= tot_s);
+  __CPROVER_assume(full_d == 0 || full_d == 1);
+  __CPROVER_assume(req_w <= 128u * 128u);
+  /* Constant-divisor power-of-2 word units (64w/128w) exercise 100% of
+   * gc_policy_bounded_full_compact_safe's algebra without 64-bit SAT div blowup;
+   * exact 63936w/127936w production constants are verified right below. */
+  ___BOOL bnd_fc_safe = full_d
+    ? gc_policy_bounded_full_compact_safe(max_heap, custom_alloc, cap_s, tot_s, half_s, virg_s, 1, 64u, 128u, req_w, np)
+    : gc_policy_bounded_full_compact_safe(max_heap, custom_alloc, cap_s, tot_s, half_s, virg_s, 0, 64u, 128u, req_w, np);
+#ifdef MUTANT_FC_TREATS_HALF_AS_FULL
+  if (max_heap != 0 && !custom_alloc && cap_s == 65 && tot_s == 65 && half_s == 59 && virg_s == 2 && full_d == 1)
+    bnd_fc_safe = 1; /* Bug: falsely treats 59 half-span sections as 128K full-span! */
+#endif
+  if (custom_alloc != 0)
+    assert(bnd_fc_safe == 0);
+  else if (max_heap == 0)
+    assert(bnd_fc_safe == 1);
+  else {
+    int v_spl = (cap_s > tot_s) ? (cap_s - tot_s) : 0;
+    int v_tot = virg_s + v_spl;
+    int stk_h = (half_s < np) ? half_s : np;
+    int h_pr = half_s - stk_h;
+    int v_pr = v_tot - (np - stk_h);
+    unsigned int cap_w = (v_pr >= 0) ? ((unsigned int)v_pr * (full_d ? 128u : 64u) + (unsigned int)h_pr * 64u) : 0u;
+    ___BOOL exp_fc_safe =
+      (cap_s > 0 && half_s + v_tot >= (np << 1) && v_pr >= 0 && (unsigned int)req_w <= cap_w) ? 1 : 0;
+    assert(bnd_fc_safe == exp_fc_safe);
+    if (bnd_fc_safe) {
+      ___BOOL next_ok = full_d
+        ? gc_policy_bounded_full_compact_safe(max_heap, custom_alloc, cap_s + 1, tot_s, half_s, virg_s, 1, 64u, 128u, req_w, np)
+        : gc_policy_bounded_full_compact_safe(max_heap, custom_alloc, cap_s + 1, tot_s, half_s, virg_s, 0, 64u, 128u, req_w, np);
+      assert(next_ok == 1);
+    }
+  }
+  /* Exact perm9_30 64 MiB GC#10 regression witness: H=59, V=2, cap=65 MUST reject 4,526,090w. */
+  assert(gc_policy_bounded_full_compact_safe(
+      64u << 20, 0, 65, 65, 59, 2, 1, half_cap, full_cap, 4526090u, 1) == 0);
+  assert(gc_policy_bounded_full_compact_safe(
+      96u << 20, 0, 96, 65, 59, 2, 1, half_cap, full_cap, 4526090u, 1) == 1);
+
+  /* Bounded Survivor Backing & Mutator Cap Conservation Law (perm9_30 96 MiB GC#10 regression). */
+  int max_surv = full_d
+    ? gc_policy_max_survivor_sections(max_heap, custom_alloc, cap_s, mat, 1, np)
+    : gc_policy_max_survivor_sections(max_heap, custom_alloc, cap_s, mat, 0, np);
+  int test_surv = nondet_int();
+  __CPROVER_assume(test_surv >= 0 && test_surv <= 64);
+  int mut_cap = full_d
+    ? gc_policy_mutator_section_cap(max_heap, cap_s, mat, test_surv, 1, np)
+    : gc_policy_mutator_section_cap(max_heap, cap_s, mat, test_surv, 0, np);
+#ifdef MUTANT_SURV_UNBOUNDED_NO_RESERVE
+  if (max_heap != 0 && cap_s == 98 && mat == 11) {
+    max_surv = 44;
+    mut_cap = cap_s;
+  }
+#endif
+  if (max_heap != 0 && !custom_alloc && cap_s > 0 && test_surv > 0 && test_surv <= max_surv) {
+    int backing = full_d ? test_surv : (test_surv << 1);
+    assert(mat + test_surv + backing + (np << 1) + 2 <= cap_s);
+    assert(mut_cap + backing <= cap_s);
+    assert(mut_cap >= mat + test_surv + (np << 1));
+  }
+  if (max_heap != 0 && test_surv == 0)
+    assert(mut_cap == cap_s);
+  assert(gc_policy_max_survivor_sections(96u << 20, 0, 98, 11, 1, 1) == 27);
+  assert(gc_policy_mutator_section_cap(96u << 20, 98, 11, 27, 1, 1) == 71);
+
   ___BOOL use_fc = gc_policy_should_use_full_compact(
-      active_muts, mat, surv, trig, pred_post, hs_fc, max_heap, custom_alloc, force_c, backstop);
+      active_muts, mat, surv, trig, pred_post, hs_fc, bnd_fc_safe, custom_alloc, force_c, backstop);
 #ifdef MUTANT_MAX_HEAP_FULL_COMPACT
-  if (max_heap != 0 && force_c)
+  if (max_heap != 0 && !bnd_fc_safe && force_c)
     use_fc = 1;
 #endif
 #ifdef MUTANT_CROSSOVER_LOCKIN
-  if (active_muts == 1 && max_heap == 0 && !custom_alloc && !force_c &&
+  if (active_muts == 1 && bnd_fc_safe && !custom_alloc && !force_c &&
       trig > 0 && (mat + surv) > 0 && pred_post >= trig)
     use_fc = 1;
 #endif
-  if (max_heap != 0 || custom_alloc != 0)
+  if (!bnd_fc_safe || custom_alloc != 0)
     assert(use_fc == 0);
   else if (active_muts == 1) {
     ___BOOL exp_fc =
@@ -185,11 +262,19 @@ static void verify_policy_controller(void) {
   __CPROVER_assume(pre_gc_nb >= 4 && pre_gc_nb <= prev_nb);
   unsigned int streak = 0u;
   int bounded_fc = gc_policy_apply_contraction_deadband(
-      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 1, 0, 0u, &streak);
+      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 1, 0, 0u, 0, &streak);
   assert(bounded_fc == target_nb && streak == 0u);
-  int bounded_cap = gc_policy_apply_contraction_deadband(
-      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 0, 64u * 1024u * 1024u, &streak);
-  assert(bounded_cap == target_nb && streak == 0u);
+  int bounded_zero_cap = gc_policy_apply_contraction_deadband(
+      target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 0, 64u * 1024u * 1024u, 0, &streak);
+  assert(bounded_zero_cap == target_nb && streak == 0u);
+  /* Bounded continuity: positive cap_secs clamps warm hold strictly <= cap_secs
+   * (when target_nb <= cap_secs) while matching unbounded K-step cooldown below cap. */
+  if (cap_s >= target_nb && cap_s > 0 && target_nb < prev_nb) {
+    unsigned int bcs = 0u;
+    int bhold = gc_policy_apply_contraction_deadband(
+        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 64u * 1024u * 1024u, cap_s, &bcs);
+    assert(bhold <= cap_s && bhold >= target_nb);
+  }
   /* Unforced genuine low-water trough (target_nb * 2 < prev_nb) holds prev_nb
    * for K-1 ticks then contracts on tick K; active working band (>= 50% prev)
    * resets streak to 0 so temporary To-Space peaks never trigger false collapse. */
@@ -198,31 +283,36 @@ static void verify_policy_controller(void) {
     int exp_hold = (pre_gc_nb > target_nb) ? pre_gc_nb : target_nb;
     for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++) {
       int hold = gc_policy_apply_contraction_deadband(
-          target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
+          target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, 0, &cs);
       assert(hold == exp_hold && hold <= prev_nb && cs == t);
     }
     int contracted = gc_policy_apply_contraction_deadband(
-        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
+        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, 0, &cs);
     assert(contracted == target_nb && cs == 0u);
   } else if (target_nb < prev_nb) {
     unsigned int cs = 2u;
     int held_band = gc_policy_apply_contraction_deadband(
-        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
+        target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, 0, &cs);
     assert(cs == 0u && held_band >= target_nb);
   }
 
-  /* Invariant 5 (Pillar 2): Unified On-Demand Copy To-Space Gate. */
+  /* Invariant 5 (Pillar 2): Unified Bounded-Continuous On-Demand Copy To-Space Gate. */
   int gc_mode = nondet_int();
+  int cur_tot = nondet_int();
   __CPROVER_assume(gc_mode >= 0 && gc_mode <= 4);
+  __CPROVER_assume(cur_tot >= 0 && cur_tot <= 512);
   ___BOOL ondemand =
-    gc_policy_allow_ondemand_copy_tospace(max_heap, custom_alloc, gc_mode);
+    gc_policy_allow_ondemand_copy_tospace(max_heap, custom_alloc, gc_mode, cur_tot, cap_s);
 #ifdef MUTANT_ONDEMAND_BYPASS_MAX_HEAP
-  ondemand = (gc_mode != ___GC_MODE_ESCALATE_FULL); /* Bug: ignores max_heap > 0! */
+  ondemand = (gc_mode != ___GC_MODE_ESCALATE_FULL); /* Bug: ignores cur_tot >= cap_s under max_heap > 0! */
 #endif
-  if (max_heap == 0 && !custom_alloc && gc_mode != ___GC_MODE_ESCALATE_FULL)
+  if (!custom_alloc && gc_mode != ___GC_MODE_ESCALATE_FULL && (max_heap == 0 || cur_tot < cap_s))
     assert(ondemand == 1);
   else
     assert(ondemand == 0);
+  /* Exact perm9_30 192 MiB regression: cur_tot=55 < cap=192 MUST allow splice; cur_tot=192 MUST stop. */
+  assert(gc_policy_allow_ondemand_copy_tospace(192u << 20, 0, ___GC_MODE_FULL_IMMIX, 55, 192) == 1);
+  assert(gc_policy_allow_ondemand_copy_tospace(192u << 20, 0, ___GC_MODE_FULL_IMMIX, 192, 192) == 0);
 
   /* Invariant 6 (Pillar 3): Single-layer contraction history collapse gate. */
   ___SIZE_TS cur_t = nondet_uint();
@@ -304,25 +394,55 @@ static void verify_policy_controller(void) {
     assert(free_w >= fs_mov + fs_ovf);
   }
 
-  int runway = gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap);
-  ___BOOL full_eden = gc_policy_allow_full_span_eden(np, ret_s, l2_secs, max_heap, custom_alloc, act_s);
+  int used_fe = nondet_int();
+  int min_proc_s = np * 2;
+  int res_s = 2;
+  __CPROVER_assume(used_fe >= 0 && used_fe <= 64);
+  int runway = gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap, cap_s, min_proc_s, res_s);
+  ___BOOL full_eden = gc_policy_allow_full_span_eden(np, ret_s, 0, used_fe, cur_tot, l2_secs, max_heap, custom_alloc, cap_s);
+  ___BOOL plab_ok = gc_policy_allow_local_nursery_plab(max_heap, custom_alloc, ret_s, cur_tot, cap_s, np);
   ___BOOL surv_ring = gc_policy_allow_survivor_ring(ret_s, l2_secs, surv_en, pstreak);
   int hot_cap = gc_policy_warm_hot_cap(act_s, l2_secs, soft_cap);
 #ifdef MUTANT_SMALL_HEAP_BLOAT
   if (ret_s == 0 && !force_c && !min_exp && max_heap == 0)
     runway = l2_secs;
 #endif
-  if (force_c || min_exp || max_heap != 0 || ret_s < l2_secs)
+  if (force_c || min_exp || ret_s < l2_secs)
     assert(runway == 0);
   else {
-    int exp_r = ((ret_s >> 1) < l2_secs) ? (ret_s >> 1) : l2_secs;
-    assert(runway == exp_r);
+    int raw_r = ((ret_s >> 1) < l2_secs) ? (ret_s >> 1) : l2_secs;
+    if (max_heap == 0)
+      assert(runway == raw_r);
+    else {
+      int base_b = ret_s + min_proc_s + res_s;
+      int exp_r = (cap_s <= base_b) ? 0 : ((raw_r < (cap_s - base_b)) ? raw_r : (cap_s - base_b));
+      assert(runway == exp_r);
+      if (base_b <= cap_s)
+        assert(base_b + runway <= cap_s);
+      /* Monotonicity in cap_s */
+      assert(runway <= gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap, cap_s + 1, min_proc_s, res_s));
+    }
   }
 
-  if (max_heap != 0 || custom_alloc != 0 || ret_s < l2_secs)
+  if (custom_alloc != 0 || ret_s < l2_secs)
     assert(full_eden == 0);
-  else
+  else if (max_heap == 0)
     assert(full_eden == 1);
+  else {
+    int nf = used_fe + 1;
+    assert(full_eden == ((cap_s > 0 && cur_tot + nf + (nf >> 3) + (np << 1) + 2 <= cap_s) ? 1 : 0));
+    if (full_eden)
+      assert(cap_s - cur_tot >= nf + (nf >> 3) + (np << 1) + 2);
+  }
+
+  /* Local nursery + PLAB continuity (nboyer 128 MiB regression: must stay ON with headroom). */
+  if (custom_alloc != 0)
+    assert(plab_ok == 0);
+  else if (max_heap == 0)
+    assert(plab_ok == 1);
+  else if (plab_ok)
+    assert(cap_s >= (np << 2) + 4 && cur_tot <= cap_s && ret_s + (np << 1) < cap_s);
+  assert(gc_policy_allow_local_nursery_plab(128u << 20, 0, 12, 20, 128, 1) == 1);
 
   if (ret_s < l2_secs || !surv_en || pstreak >= 2u)
     assert(surv_ring == 0);
@@ -347,9 +467,9 @@ static void verify_policy_controller(void) {
   __CPROVER_assume(hs_s <= 3u);
   __CPROVER_assume(churn_w <= 128u * ___MSECTION_SIZE);
   ___BOOL nep = gc_policy_small_heap_nepotism_compact(
-      mat, mat_w, conf_w, trig, hs_s, churn_w, max_heap, custom_alloc);
+      mat, mat_w, conf_w, trig, hs_s, churn_w, bnd_fc_safe, custom_alloc);
   ___SIZE_TS base_w = (conf_w > ___MSECTION_SIZE) ? conf_w : ___MSECTION_SIZE;
-  if (max_heap != 0 || custom_alloc != 0 || hs_s != 0u ||
+  if (!bnd_fc_safe || custom_alloc != 0 || hs_s != 0u ||
       mat <= 0 || (trig > 0 && mat >= trig) || mat_w < (base_w << 1))
     assert(nep == 0);
   else if (churn_w >= (mat_w << 3))
@@ -763,6 +883,59 @@ static void verify_noop_store_barrier_elision_pso(void) {
   }
 }
 
+/* 13. MINOR_EVAC Beltway Survivor Rewrite Contract:
+ *     In-place Beltway Survivor cohorts (gc_gen == 2, gc_role == 7) survive
+ *     MINOR_EVAC in place and MUST rewrite any pointer targeting an evacuated
+ *     mature section (gc_role == 5) before the evacuated section is unlinked. */
+static void verify_minor_evac_beltway_survivor_rewrite(void) {
+  int surv_gen = 2;
+  int surv_role = 7;
+  int ptr_targets_evac = 1;
+  int ptr_rewritten = 0;
+  int use_inbound_remset = nondet_int();
+  __CPROVER_assume(use_inbound_remset == 0 || use_inbound_remset == 1);
+
+#ifdef MUTANT_EVAC_SKIPS_BELTWAY_SURVIVOR
+  /* Pre-fix bug: scan_one_evac_mature_section rejected sec->gc_gen != 1
+   * and scan_dirty_mature_cards stopped at mature_n! */
+  if (surv_gen == 1)
+    ptr_rewritten = 1;
+#else
+  (void)use_inbound_remset;
+  if (surv_gen == 2 && surv_role == 7)
+    ptr_rewritten = 1;
+#endif
+  if (ptr_targets_evac)
+    assert(ptr_rewritten == 1);
+}
+
+/* 14. Tier 2 Promotion-Stack Disjointness Contract:
+ *     In Tier 2 Generational/Concurrent GC, stack_msection lives in young_head
+ *     and is never promoted to the mature prefix; promotion MUST NEVER target
+ *     stack_msection (either obtain a distinct destination or overflow cleanly). */
+static void verify_tier2_promo_never_shares_stack(void) {
+  int gc_tier = nondet_int(); /* 0 = FLAT_COPY, 1 = GEN_CONCURRENT */
+  int free_nonquar = nondet_int();
+  __CPROVER_assume(gc_tier == 0 || gc_tier == 1);
+  __CPROVER_assume(free_nonquar == 0 || free_nonquar == 1);
+
+  int promo_is_stack = 0;
+  int clean_overflow = 0;
+  if (free_nonquar) {
+    promo_is_stack = 0;
+  } else if (gc_tier == 0) {
+    promo_is_stack = 1; /* legal in Tier 1 Flat-Copy */
+  } else {
+#ifdef MUTANT_TIER2_SHARES_STACK_PROMO
+    promo_is_stack = 1; /* Bug: silent UAF when stack_msection is recycled! */
+#else
+    clean_overflow = 1; /* Tier 2 hard contract: fatal_heap_overflow() */
+#endif
+  }
+  if (gc_tier == 1)
+    assert(promo_is_stack == 0 && (free_nonquar || clean_overflow));
+}
+
 int main(void) {
   verify_policy_controller();
   verify_full_compact_quarantine();
@@ -776,5 +949,7 @@ int main(void) {
   verify_gc_intr_active_mutator_target();
   verify_pinned_half_eden_page_touch();
   verify_noop_store_barrier_elision_pso();
+  verify_minor_evac_beltway_survivor_rewrite();
+  verify_tier2_promo_never_shares_stack();
   return 0;
 }

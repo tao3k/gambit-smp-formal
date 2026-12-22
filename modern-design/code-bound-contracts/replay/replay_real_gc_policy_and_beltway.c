@@ -30,6 +30,7 @@
 #define ___SIZE_TS size_t
 #define ___MSECTION_SIZE 128000u
 #define ___MSECTION_FUDGE 8194u
+#define ___LWS 3
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
@@ -76,11 +77,11 @@ static void test_gc_policy_controller_direct(void) {
       for (int trig = 0; trig <= 64; trig += 16) {
         for (int fc = 0; fc <= 1; fc++) {
           for (int bs = 0; bs <= 1; bs++) {
-            /* Under explicit max_heap > 0 or custom alloc: never FULL_COMPACT. */
-            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 64u << 20, 0, fc, bs) == 0);
-            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 0u, 1, fc, bs) == 0);
+            /* When bounded_fc_safe == 0 (tight cap) or custom alloc: never FULL_COMPACT. */
+            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 0, 0, fc, bs) == 0);
+            assert(gc_policy_should_use_full_compact(np, mat, 2, trig, mat + 4, 1u, 1, 1, fc, bs) == 0);
 
-            ___BOOL use_fc = gc_policy_should_use_full_compact(np, mat, 2, trig, mat, 0u, 0u, 0, fc, bs);
+            ___BOOL use_fc = gc_policy_should_use_full_compact(np, mat, 2, trig, mat, 0u, 1, 0, fc, bs);
             if (np == 1) {
               ___BOOL expected = (fc || (trig > 0 && mat >= trig)) ? 1 : 0;
               assert(use_fc == expected);
@@ -98,11 +99,30 @@ static void test_gc_policy_controller_direct(void) {
    *  - mat=10 < 3/4*20, pred=26 (E*s=16 >= M=10) with streak=0: fires (copy-work dominant).
    *  - mat=16, trig=32, pred=36 with streak=1: fires (perm9 monotone build).
    *  - mat=24 >= 3/4*32, pred=36 with streak=0: fires. */
-  assert(gc_policy_should_use_full_compact(1, 14, 0, 20, 20, 0u, 0u, 0, 0, 0) == 0);
-  assert(gc_policy_should_use_full_compact(1, 10, 0, 20, 26, 0u, 0u, 0, 0, 0) == 1);
-  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 36, 1u, 0u, 0, 0, 0) == 1);
-  assert(gc_policy_should_use_full_compact(1, 24, 0, 32, 36, 0u, 0u, 0, 0, 0) == 1);
-  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 20, 1u, 0u, 0, 0, 0) == 0);
+  assert(gc_policy_should_use_full_compact(1, 14, 0, 20, 20, 0u, 1, 0, 0, 0) == 0);
+  assert(gc_policy_should_use_full_compact(1, 10, 0, 20, 26, 0u, 1, 0, 0, 0) == 1);
+  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 36, 1u, 1, 0, 0, 0) == 1);
+  assert(gc_policy_should_use_full_compact(1, 24, 0, 32, 36, 0u, 1, 0, 0, 0) == 1);
+  assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 20, 1u, 1, 0, 0, 0) == 0);
+
+  /* Bounded-Heap Continuity, Word-Capacity Conservation & Survivor Backing witnesses. */
+  assert(gc_policy_heap_cap_sections(0u, 0u) == 0);
+  assert(gc_policy_heap_cap_sections((___SIZE_TS)192u << 20, 0u) == 196);
+  assert(gc_policy_allow_ondemand_copy_tospace((___SIZE_TS)192u << 20, 0, ___GC_MODE_FULL_IMMIX, 55, 196) == 1);
+  assert(gc_policy_allow_ondemand_copy_tospace((___SIZE_TS)192u << 20, 0, ___GC_MODE_FULL_IMMIX, 196, 196) == 0);
+  /* Exact perm9_30 64 MiB GC#10 regression: H=59, V=2, cap=65 MUST reject 4,526,090w. */
+  assert(gc_policy_bounded_full_compact_safe(
+      (___SIZE_TS)64u << 20, 0, 65, 65, 59, 2, 1, 63936u, 127936u, 4526090u, 1) == 0);
+  assert(gc_policy_bounded_full_compact_safe(
+      (___SIZE_TS)96u << 20, 0, 96, 65, 59, 2, 1, 63936u, 127936u, 4526090u, 1) == 1);
+  assert(gc_policy_bounded_full_compact_safe(
+      (___SIZE_TS)192u << 20, 0, 196, 80, 40, 0, 1, 63936u, 127936u, 5000000u, 1) == 1);
+  /* Exact perm9_30 96 MiB GC#10 Survivor Backing regression: cap=98, M=11 -> max_surv=27, mut_cap=71. */
+  assert(gc_policy_max_survivor_sections((___SIZE_TS)96u << 20, 0, 98, 11, 1, 1) == 27);
+  assert(gc_policy_mutator_section_cap((___SIZE_TS)96u << 20, 98, 11, 27, 1, 1) == 71);
+  assert(gc_policy_mutator_section_cap((___SIZE_TS)96u << 20, 98, 11, 0, 1, 1) == 98);
+  assert(gc_policy_allow_local_nursery_plab((___SIZE_TS)128u << 20, 0, 12, 20, 131, 1) == 1);
+  assert(gc_policy_allow_local_nursery_plab((___SIZE_TS)64u << 20, 0, 64, 65, 65, 1) == 0);
 
   /* Hardware-parameterized Full-span Eden, Runway, Survivor ring, Warm-pool,
    * and SATB/idle-bloat policy across multiple L2/RAM hardware profiles. */
@@ -122,20 +142,22 @@ static void test_gc_policy_controller_direct(void) {
     assert(gc_policy_local_nursery_must_yield_contraction(10 + satb_fl * 2 + 1, 5, l2, 0, 0u, 0u, 0) == 1);
     assert(gc_policy_local_nursery_must_yield_contraction(10 + satb_fl * 2, 5, l2, 0, 0u, 0u, 0) == 0);
 
-    assert(gc_policy_allow_full_span_eden(1, 0, l2, 0u, 0, 32) == 0);
-    assert(gc_policy_allow_full_span_eden(1, l2 - 1, l2, 0u, 0, 32) == 0);
-    assert(gc_policy_allow_full_span_eden(1, l2, l2, 64u << 20, 0, 32) == 0);
-    assert(gc_policy_allow_full_span_eden(1, l2, l2, 0u, 1, 32) == 0);
-    assert(gc_policy_allow_full_span_eden(1, l2, l2, 0u, 0, 32) == 1);
-    assert(gc_policy_allow_full_span_eden(4, l2, l2, 0u, 0, 32) == 1);
+    assert(gc_policy_allow_full_span_eden(1, 0, 0, 0, 16, l2, 0u, 0, 0) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2 - 1, 0, 0, 16, l2, 0u, 0, 0) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, 0, 0, l2 + 2, l2, 64u << 20, 0, l2 + 6) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, 0, 0, l2 + 2, l2, 64u << 20, 0, l2 + 7) == 1);
+    assert(gc_policy_allow_full_span_eden(1, l2, 0, 0, 16, l2, 0u, 1, 0) == 0);
+    assert(gc_policy_allow_full_span_eden(1, l2, 0, 0, 16, l2, 0u, 0, 0) == 1);
+    assert(gc_policy_allow_full_span_eden(4, l2, 0, 0, 16, l2, 0u, 0, 0) == 1);
 
-    assert(gc_policy_min_young_runway(0, l2, 0, 0, 0u) == 0);
-    assert(gc_policy_min_young_runway(l2 - 1, l2, 0, 0, 0u) == 0);
-    assert(gc_policy_min_young_runway(l2, l2, 0, 0, 0u) == (l2 >> 1));
-    assert(gc_policy_min_young_runway(l2 * 2, l2, 0, 0, 0u) == l2);
-    assert(gc_policy_min_young_runway(l2 * 4, l2, 1, 0, 0u) == 0);
-    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 1, 0u) == 0);
-    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 64u << 20) == 0);
+    assert(gc_policy_min_young_runway(0, l2, 0, 0, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2 - 1, l2, 0, 0, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2, l2, 0, 0, 0u, 0, 2, 2) == (l2 >> 1));
+    assert(gc_policy_min_young_runway(l2 * 2, l2, 0, 0, 0u, 0, 2, 2) == l2);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 1, 0, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 1, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 64u << 20, l2 * 4 + 4, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 256u << 20, l2 * 6 + 4, 2, 2) == l2);
 
     assert(gc_policy_lazy_smp_nursery_headroom(1, l2 * 2, l2, 0, 4) == 0);
     assert(gc_policy_lazy_smp_nursery_headroom(4, l2 - 1, l2, 0, 4) == 0);
@@ -154,15 +176,15 @@ static void test_gc_policy_controller_direct(void) {
   }
 
   /* Cost-optimal MemBalancer small-heap nepotism compaction & backoff laws. */
-  assert(gc_policy_small_heap_nepotism_compact(0, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(1, ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 1u, 20u * ___MSECTION_SIZE, 0u, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 15u * ___MSECTION_SIZE, 0u, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 16u * ___MSECTION_SIZE, 0u, 0) == 1);
-  assert(gc_policy_small_heap_nepotism_compact(4, 3u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 40u * ___MSECTION_SIZE, 0u, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 0u, 0) == 1);
-  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 64u << 20, 0) == 0);
-  assert(gc_policy_small_heap_nepotism_compact(8, 8u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 80u * ___MSECTION_SIZE, 0u, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(0, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 1, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(1, ___MSECTION_SIZE, 0u, 8, 0u, 20u * ___MSECTION_SIZE, 1, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 1u, 20u * ___MSECTION_SIZE, 1, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 15u * ___MSECTION_SIZE, 1, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(2, 2u * ___MSECTION_SIZE, 0u, 8, 0u, 16u * ___MSECTION_SIZE, 1, 0) == 1);
+  assert(gc_policy_small_heap_nepotism_compact(4, 3u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 40u * ___MSECTION_SIZE, 1, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 1, 0) == 1);
+  assert(gc_policy_small_heap_nepotism_compact(4, 4u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 32u * ___MSECTION_SIZE, 0, 0) == 0);
+  assert(gc_policy_small_heap_nepotism_compact(8, 8u * ___MSECTION_SIZE, 2u * ___MSECTION_SIZE, 8, 0u, 80u * ___MSECTION_SIZE, 1, 0) == 0);
 
   ___SIZE_TS conf_m = 0u, conf_s = 0u;
   unsigned int backoff = 0u;
@@ -200,14 +222,22 @@ static void test_gc_policy_controller_direct(void) {
     assert((___SIZE_TS)compute_nb_msections_needed(fs_cap) * usable >= mov_w + ovf_w);
   }
   unsigned int streak = 0u;
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 1, 0, 0u, &streak) == 9 && streak == 0u);
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 0, 64u << 20, &streak) == 9 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 1, 0, 0u, 0, &streak) == 9 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 0, 64u << 20, 0, &streak) == 9 && streak == 0u);
+  /* Bounded continuity: cap=65 >= prev=20 holds warm pre_gc=12 for K-1 ticks, then contracts on tick K. */
   for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++)
-    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 12 && streak == t);
-  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 9 && streak == 0u);
+    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 64u << 20, 65, &streak) == 12 && streak == t);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 64u << 20, 65, &streak) == 9 && streak == 0u);
+  /* Tight cap=10 clamps warm pre_gc=12 down to cap=10. */
+  streak = 0u;
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 10u << 20, 10, &streak) == 10 && streak == 1u);
+  streak = 0u;
+  for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++)
+    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, 0, &streak) == 12 && streak == t);
+  assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, 0, &streak) == 9 && streak == 0u);
   /* Active working band (>= 50% of prev) resets streak without contracting below target. */
   streak = 2u;
-  assert(gc_policy_apply_contraction_deadband(12, 20, 8, 2, 4, 0u, 0, 1, 0u, &streak) == 12 && streak == 0u);
+  assert(gc_policy_apply_contraction_deadband(12, 20, 8, 2, 4, 0u, 0, 1, 0u, 0, &streak) == 12 && streak == 0u);
 }
 
 /* Multi-threaded TSan stress: coordinator advancing IM_SYNC1 -> IM_SYNC2 -> IDLE
