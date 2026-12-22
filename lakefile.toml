@@ -197,6 +197,7 @@ roots = [
   "GcPolicyAndCompactionRefinement",
   "IdleEnlistCrossoverAndBarrierRefinement",
   "TwoTierAdaptiveGcRefinement",
+  "HeapSizingTailHoleAndCrossoverRefinement",
 ]
 
 [[lean_lib]]

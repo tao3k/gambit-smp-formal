@@ -159,7 +159,8 @@ static void verify_policy_controller(void) {
       (force_c ||
        (trig > 0 && (mat >= trig ||
                      ((mat + surv) > 0 && pred_post >= trig &&
-                      (hs_fc >= 1u || mat * 4 >= trig * 3))))) ? 1 : 0;
+                      (hs_fc >= 1u || mat * 4 >= trig * 3 ||
+                       pred_post >= (mat << 1) + surv))))) ? 1 : 0;
     assert(use_fc == exp_fc);
   } else if (active_muts > 1 && !force_c && !backstop)
     assert(use_fc == 0);
@@ -194,10 +195,11 @@ static void verify_policy_controller(void) {
    * resets streak to 0 so temporary To-Space peaks never trigger false collapse. */
   if (target_nb * 2 < prev_nb) {
     unsigned int cs = 0u;
+    int exp_hold = (pre_gc_nb > target_nb) ? pre_gc_nb : target_nb;
     for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++) {
       int hold = gc_policy_apply_contraction_deadband(
           target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);
-      assert(hold == prev_nb && cs == t);
+      assert(hold == exp_hold && hold <= prev_nb && cs == t);
     }
     int contracted = gc_policy_apply_contraction_deadband(
         target_nb, prev_nb, pre_gc_nb, mat, l2_secs, 0u, 0, 1, 0u, &cs);

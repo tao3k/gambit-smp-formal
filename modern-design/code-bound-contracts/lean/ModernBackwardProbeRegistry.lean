@@ -51,6 +51,7 @@ import GeneratorUnwindBackwardRefutation
 import Srfi226BackwardRefutation
 import WorkStealingBackwardRefutation
 import ShardedTgroupSatbLifoRefinement
+import HeapSizingTailHoleAndCrossoverRefinement
 import FiberChannelBackwardRefutation
 import WaiterKernelBackwardRefutation
 
@@ -87,6 +88,7 @@ open Gambit.ModernDesign.GcPolicyAndCompactionRefinement
 open Gambit.ModernDesign.IdleEnlistCrossoverAndBarrierRefinement
 open Gambit.ModernDesign.TwoTierAdaptiveGcRefinement
 open Gambit.ModernDesign.ShardedTgroupSatbLifoRefinement
+open Gambit.ModernDesign.HeapSizingTailHoleAndCrossoverRefinement
 open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
@@ -848,6 +850,13 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-satb-skip-mature-old" "backward:MUTANT_SATB_SKIP_MATURE_OLD" (mkTgroupSatbLifoSys (some .mutSatbSkipMatureOld)) (tslBadFor 3) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-satb-skip-same-val-reloc" "backward:MUTANT_SATB_SKIP_SAME_VAL_RELOC" (mkTgroupSatbLifoSys (some .mutSatbSkipSameValReloc)) (tslBadFor 4) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-parker-skip-recheck-runq" "backward:MUTANT_PARKER_SKIP_RECHECK_RUNQ" (mkTgroupSatbLifoSys (some .mutParkerSkipRecheckRunq)) (tslBadFor 5) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-lifo-steal-lower-prio" "backward:MUTANT_LIFO_STEAL_LOWER_PRIO" (mkTgroupSatbLifoSys (some .mutLifoStealLowerPrio)) (tslBadFor 6) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)) ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 6 256 "smp-lifo-steal-lower-prio" "backward:MUTANT_LIFO_STEAL_LOWER_PRIO" (mkTgroupSatbLifoSys (some .mutLifoStealLowerPrio)) (tslBadFor 6) true (fun s => Lean.Json.str (encodeTslState s)) (fun a => Lean.Json.str (encodeTslAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-heap-sizing-tail-hole-crossover-hardened" "backward:gc-heap-sizing-tail-hole-crossover-safe" (mkHeapPackingSys none) hpAllBadStates false (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-section-budget-double-stack" "backward:MUTANT_SECTION_BUDGET_DOUBLE_STACK" (mkHeapPackingSys (some .mutBudgetDoubleStack)) (hpBadFor 1) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-smp-bypass-lazy-headroom" "backward:MUTANT_SMP_BYPASS_LAZY_HEADROOM" (mkHeapPackingSys (some .mutBypassLazyHeadroom)) (hpBadFor 2) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-tail-hole-unaligned-overlap" "backward:MUTANT_TAIL_HOLE_UNALIGNED_OVERLAP" (mkHeapPackingSys (some .mutTailHoleUnalignedOverlap)) (hpBadFor 3) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-tail-hole-seal-scan-all-cards" "backward:MUTANT_TAIL_HOLE_SEAL_SCAN_ALL_CARDS" (mkHeapPackingSys (some .mutTailHoleSealScanAllCards)) (hpBadFor 4) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-crossover-skip-dominant-eden" "backward:MUTANT_CROSSOVER_SKIP_DOMINANT_EDEN" (mkHeapPackingSys (some .mutCrossoverSkipDominantEden)) (hpBadFor 5) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-cooldown-ratchet-tospace" "backward:MUTANT_COOLDOWN_RATCHET_TOSPACE" (mkHeapPackingSys (some .mutCooldownRatchetTospace)) (hpBadFor 6) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
