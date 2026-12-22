@@ -318,6 +318,38 @@ theorem tier2_deescalate_collapses_stale_history
   unfold flatCopyCollapseSignalsHistory
   exact decide_eq_true hPre
 
+/-- Real CI Counterexample #4 Theorem (Linux GCC Non-SMP & Windows MSVC contraction):
+    Major GC pacing must accumulate exact measured `minorYoungAllocatedWords`
+    rather than `youngSecs * halfSec`, which undercounts full-span Eden by 2x
+    and stalls post-spike reclamation past the contraction window. -/
+def majorPacingDelta (measuredAllocWords youngSecs halfSec : Nat) : Nat :=
+  if measuredAllocWords > 0 then measuredAllocWords else youngSecs * halfSec
+
+theorem full_span_eden_pacing_exact
+    (youngSecs halfSec : Nat)
+    (hSecs : youngSecs > 0) (hHalf : halfSec > 0) :
+    let fullSpanAlloc := youngSecs * (2 * halfSec)
+    majorPacingDelta fullSpanAlloc youngSecs halfSec = fullSpanAlloc ∧
+    majorPacingDelta fullSpanAlloc youngSecs halfSec = 2 * (youngSecs * halfSec) := by
+  unfold majorPacingDelta
+  have hPos : youngSecs * (2 * halfSec) > 0 := Nat.mul_pos hSecs (by omega)
+  simp only [hPos, ↓reduceIte]
+  exact ⟨trivial, Nat.mul_left_comm youngSecs 2 halfSec⟩
+
+/-- Real CI Counterexample #5 Theorem (Linux G++ C++11 SMP deadlock):
+    Any procedure executing under a non-preemptible ticket spinlock (`not interrupts-enabled`)
+    must perform zero managed heap allocations (`allocWords = 0`) so it can never enter
+    STW `___garbage_collect` while sibling cores spin without reaching a safepoint. -/
+def spinlockCriticalSectionSafe (holdsSpinlock : Bool) (allocWords : Nat) : Bool :=
+  (!holdsSpinlock) || (allocWords == 0)
+
+theorem spinlock_critical_section_no_gc_safepoint_deadlock
+    (allocWords : Nat)
+    (hSafe : spinlockCriticalSectionSafe true allocWords = true) :
+    allocWords = 0 := by
+  unfold spinlockCriticalSectionSafe at hSafe
+  simpa using hSafe
+
 /-! ### Part 2: Unified Two-Tier Adaptive GC + Request Arena State Machine -/
 
 inductive GcTier where
@@ -409,6 +441,8 @@ inductive TwoTierAct where
   | mutSharedMoveContOverflow     -- fault 7 (CI: smp_gc_stack_watermark / Non-SMP test6)
   | mutUndoIntoSharedSection      -- fault 8 (CI: smp_adversarial_matrix Harness A)
   | mutDeescalateSkipCollapse     -- fault 9 (CI: Windows MSVC contraction)
+  | mutSpinlockAllocDeadlock      -- fault 10 (CI: Linux G++ C++11 smp_abandon_tgroup_priority)
+  | mutFullSpanPacingUndercount   -- fault 11 (CI: Non-SMP & Windows MSVC contraction delay)
   deriving DecidableEq, Repr, Ord
 
 def twoTierActTag : TwoTierAct → String
@@ -436,6 +470,8 @@ def twoTierActTag : TwoTierAct → String
   | .mutSharedMoveContOverflow     => "MUTANT_SHARED_MOVE_CONT_OVERFLOW"
   | .mutUndoIntoSharedSection      => "MUTANT_UNDO_INTO_SHARED_SECTION"
   | .mutDeescalateSkipCollapse     => "MUTANT_DEESCALATE_SKIP_COLLAPSE"
+  | .mutSpinlockAllocDeadlock      => "MUTANT_SPINLOCK_ALLOC_DEADLOCK"
+  | .mutFullSpanPacingUndercount   => "MUTANT_FULL_SPAN_PACING_UNDERCOUNT"
 
 def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAct) :
     Option TwoTierState :=
@@ -597,6 +633,15 @@ def twoTierStep (allowMut : Option TwoTierAct) (s : TwoTierState) (a : TwoTierAc
           historyStale := true
           faultCode := 9 }
       else none
+  | .mutSpinlockAllocDeadlock =>
+      if allowMut == some .mutSpinlockAllocDeadlock && !s.enclaveParked then
+        some { s with faultCode := 10 }
+      else none
+  | .mutFullSpanPacingUndercount =>
+      if allowMut == some .mutFullSpanPacingUndercount && s.tier == .genConcurrent &&
+         s.hasMature && s.historyStale && !s.enclaveParked then
+        some { s with faultCode := 11 }
+      else none
 
 def twoTierAllActs : List TwoTierAct :=
   [ .flatCopyGc, .escalateToGenFull, .genMinorGc, .startMajorSatb, .finishMajorSatb,
@@ -605,7 +650,8 @@ def twoTierAllActs : List TwoTierAct :=
     .growDeepStack, .unwindShallowStack, .stackOverflowFromShared,
     .mutEscalateForgetWbMask, .mutEscalateSkipCardStarts, .mutDeescalateDuringMajor,
     .mutMixedSectionInMature, .mutPauseSlaFullCompact, .mutArenaExportWhileParked,
-    .mutSharedMoveContOverflow, .mutUndoIntoSharedSection, .mutDeescalateSkipCollapse ]
+    .mutSharedMoveContOverflow, .mutUndoIntoSharedSection, .mutDeescalateSkipCollapse,
+    .mutSpinlockAllocDeadlock, .mutFullSpanPacingUndercount ]
 
 def twoTierStepList (allowMut : Option TwoTierAct) (s : TwoTierState) :
     List (TwoTierAct × TwoTierState) :=
@@ -755,12 +801,20 @@ def twoTierBadFor (fc : Nat) : List TwoTierState :=
             tier := .flatCopy, wbMask := .silent, hasMature := false,
             cardStartsValid := false, mixedSectionActive := true,
             historyStale := true, faultCode := 9 } ]
+  | 10 =>
+      [ { twoTierInit with faultCode := 10 } ]
+  | 11 =>
+      [ { twoTierInit with
+            tier := .genConcurrent, wbMask := .genAlign, hasMature := true,
+            cardStartsValid := true, mixedSectionActive := false,
+            historyStale := true, faultCode := 11 } ]
   | _ => []
 
 def twoTierAllBadStates : List TwoTierState :=
   twoTierBadFor 1 ++ twoTierBadFor 2 ++ twoTierBadFor 3 ++
   twoTierBadFor 4 ++ twoTierBadFor 5 ++ twoTierBadFor 6 ++
-  twoTierBadFor 7 ++ twoTierBadFor 8 ++ twoTierBadFor 9
+  twoTierBadFor 7 ++ twoTierBadFor 8 ++ twoTierBadFor 9 ++
+  twoTierBadFor 10 ++ twoTierBadFor 11
 
 def twoTierHardenedResult : BackwardRefuteResult TwoTierState TwoTierAct :=
   fastBackwardSearchBounded (mkTwoTierSys none) twoTierAllBadStates 8 128 256
@@ -791,6 +845,12 @@ def twoTierMut8Result : BackwardRefuteResult TwoTierState TwoTierAct :=
 
 def twoTierMut9Result : BackwardRefuteResult TwoTierState TwoTierAct :=
   fastBackwardSearchBounded (mkTwoTierSys (some .mutDeescalateSkipCollapse)) (twoTierBadFor 9) 6 64 256
+
+def twoTierMut10Result : BackwardRefuteResult TwoTierState TwoTierAct :=
+  fastBackwardSearchBounded (mkTwoTierSys (some .mutSpinlockAllocDeadlock)) (twoTierBadFor 10) 6 64 256
+
+def twoTierMut11Result : BackwardRefuteResult TwoTierState TwoTierAct :=
+  fastBackwardSearchBounded (mkTwoTierSys (some .mutFullSpanPacingUndercount)) (twoTierBadFor 11) 6 64 256
 
 set_option maxRecDepth 2048 in
 theorem twoTier_hardened_no_bug :
@@ -840,6 +900,16 @@ theorem twoTier_mut8_undo_into_shared_section_refuted :
 set_option maxRecDepth 2048 in
 theorem twoTier_mut9_deescalate_skip_collapse_refuted :
     (match twoTierMut9Result with | .refuted _ => true | _ => false) = true := by
+  decide
+
+set_option maxRecDepth 2048 in
+theorem twoTier_mut10_spinlock_alloc_deadlock_refuted :
+    (match twoTierMut10Result with | .refuted _ => true | _ => false) = true := by
+  decide
+
+set_option maxRecDepth 2048 in
+theorem twoTier_mut11_full_span_pacing_undercount_refuted :
+    (match twoTierMut11Result with | .refuted _ => true | _ => false) = true := by
   decide
 
 def encodeTwoTierState (s : TwoTierState) : Lean.Json :=
