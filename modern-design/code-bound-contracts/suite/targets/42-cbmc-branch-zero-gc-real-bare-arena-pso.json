@@ -1,0 +1,28 @@
+{
+  "name": "cbmc-branch-zero-gc-real-bare-arena-pso",
+  "extends": [
+    "gambit-zero-gc-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "asymmetric-gc-handshake",
+  "domains": [
+    "asymmetric-gc-handshake"
+  ],
+  "spec": "${self.formalRoot}/modern-design/asymmetric-gc-handshake/quint/zero_gc_bare_metal_profile.qnt",
+  "main": "zero_gc_bare_metal_profile",
+  "cbmcHarness": "cbmc_real_bare_arena_pso",
+  "cbmcFlags": "--bounds-check",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/zero_gc_bare_arena.h.in",
+    "${self.gambitRoot}/lib/_zero_gc/region.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-zero-gc-bare-arena-pso-safe",
+      "predicate": "inv_bare_metal_sound",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

@@ -30,6 +30,16 @@
         "lib/_conc/srfi230.h",
         "lib/srfi/230/230.scm"
       ]
+    },
+    "gambit-zero-gc": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "zero-gc",
+      "envVar": "GAMBIT_ZERO_GC_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/_zero_gc/region.inc",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_ipc_inline.h.in"
+      ]
     }
   },
   "premiseTarget": "gambit",
@@ -172,6 +182,11 @@
       "extends": "gambit-cbmc-pso",
       "gambitRoot": "${source.gambit-smp-runtime}",
       "gambitBuild": "${source.gambit-smp-runtime}"
+    },
+    "gambit-zero-gc-cbmc-pso": {
+      "extends": "gambit-cbmc-pso",
+      "gambitRoot": "${source.gambit-zero-gc}",
+      "gambitBuild": "${source.gambit-zero-gc}"
     }
   },
   "includes": [
