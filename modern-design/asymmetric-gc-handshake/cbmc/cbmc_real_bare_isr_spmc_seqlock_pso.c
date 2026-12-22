@@ -21,7 +21,7 @@
 #define ZGC_BARE_FREESTANDING 1
 #define ZGC_BARE_NO_MATH_H 1
 #define ZGC_BARE_CBMC_PSO 1
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/zero_gc_bare_ipc.h.in"
+#include "include/_gambit/zero_gc_bare_ipc.h.in"
 
 int main_direct(void) {
   uint32_t ctrl[1] = { 0xfffffffeU };

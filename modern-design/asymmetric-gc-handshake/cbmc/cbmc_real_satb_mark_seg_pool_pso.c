@@ -172,7 +172,7 @@ typedef ___pstate_shim_t *___processor_state;
 #ifdef ZGC_USE_INCLUDE_PATH
 #include "_mem/concurrent-satb-stack.inc"
 #else
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-satb-stack.inc"
+#include "lib/_mem/concurrent-satb-stack.inc"
 #endif
 
 /* --- Part B: Concurrent PSO static-storage tagged CAS stack (production macros) --- */

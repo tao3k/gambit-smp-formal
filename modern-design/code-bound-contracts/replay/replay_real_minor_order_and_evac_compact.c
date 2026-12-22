@@ -37,7 +37,7 @@ typedef struct ___msects {
   ___msection *sections[16];
 } ___msections;
 
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/generational-minor-order.inc"
+#include "lib/_mem/generational-minor-order.inc"
 
 static void verify_list_integrity(const ___msections *ms, int expected_n) {
   int cnt = 0;

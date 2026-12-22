@@ -4,7 +4,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 LAKE := env_var_or_default("LAKE", "lake")
-GAMBIT_SRC := env_var_or_default("GAMBIT_SRC", "../../../../.data/worktrees/gambit-smp-fixes")
+GAMBIT_SRC := env_var_or_default("GAMBIT_SRC", env_var_or_default("GAMBIT_SOURCE_ROOT", ""))
 TSAN_BUILD := env_var_or_default("TSAN_BUILD", "../../../../.cache/tasks/route1-tsan")
 ASAN_BUILD := env_var_or_default("ASAN_BUILD", "../../../../.cache/tasks/route1-asan")
 

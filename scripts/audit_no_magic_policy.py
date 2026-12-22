@@ -35,10 +35,9 @@ import re
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-FORMAL_ROOT = os.path.dirname(SCRIPT_DIR)
-DEFAULT_GAMBIT_ROOT = os.path.normpath(
-    os.path.join(FORMAL_ROOT, "..", "..", ".data", "worktrees", "gambit-modern-design")
-)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import source_target_resolver  # noqa: E402
 
 LEGACY_CAP_MACROS = (
     "___GC_WARM_HOT_KEEP",
@@ -77,11 +76,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "--gambit-root",
-        default=DEFAULT_GAMBIT_ROOT,
-        help="Path to the gambit-modern-design source tree.",
+        default=None,
+        help="Optional explicit path to the gambit source tree (defaults to manifest sourceTargets).",
     )
+    ap.add_argument("--source-binding-file", default=None, help="User temporary/ignored JSON binding file.")
+    ap.add_argument("--allow-branch-mismatch", action="store_true")
     args = ap.parse_args()
-    groot = os.path.abspath(args.gambit_root)
+    if args.gambit_root:
+        groot = os.path.abspath(args.gambit_root)
+    else:
+        groot = str(
+            source_target_resolver.resolve_source_target(
+                binding_file=args.source_binding_file,
+                allow_branch_mismatch=args.allow_branch_mismatch,
+            ).root_path
+        )
     mem_dir = os.path.join(groot, "lib", "_mem")
     inc_dir = os.path.join(groot, "include", "_gambit")
 

@@ -132,7 +132,7 @@ static inline int gc_high_survival_nursery_cap_sections(int r, int l2, int sc, u
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc"
 
 typedef struct ___msect {
   struct ___msect *next;
@@ -315,7 +315,7 @@ static ___BOOL major_concurrent_sweep_prepare_coord(___virtual_machine_state v, 
 void ___gc_poll_async_major_handshake(___processor_state ___ps, int regs_flushed);
 
 /* Direct #include of production 4-phase asynchronous SATB handshake protocol. */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-satb-handshake.inc"
+#include "lib/_mem/concurrent-satb-handshake.inc"
 
 /* 1. Direct single-threaded check against production `major_async_should_start_im`,
  *    `major_async_try_initiate_im`, and `___gc_poll_async_major_handshake`

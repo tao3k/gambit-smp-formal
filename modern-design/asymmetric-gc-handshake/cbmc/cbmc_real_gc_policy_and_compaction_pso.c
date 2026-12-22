@@ -77,7 +77,7 @@ static inline int gc_high_survival_nursery_cap_sections(
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc"
 
 /* Minimal msection model matching `FULL_COMPACT` 3-bucket setup & Fromspace test. */
 typedef struct cbmc_msec {

@@ -101,7 +101,7 @@ typedef struct pstate_struct {
 
 #define ___VMSTATE_FROM_PSTATE(ps) ((ps)->vms)
 
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-satb-stack.inc"
+#include "lib/_mem/concurrent-satb-stack.inc"
 
 enum { N_THREADS = 4, ITEMS_PER_THREAD = 10000, TOTAL_ITEMS = N_THREADS * ITEMS_PER_THREAD };
 

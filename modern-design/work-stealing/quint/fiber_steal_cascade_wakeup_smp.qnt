@@ -3,7 +3,7 @@
 // Cascade Wakeup Liveness (Gerbil-SMP `:std/sync/fiber` vs. Rayon/Tokio Rule).
 //
 // Background (Discovered Empirically by Kontinuum 8-Core vs. 12-Core Validation):
-//   In `.data/worktrees/gerbil-smp/src/std/sync/fiber.ss`, lines 1113-1120
+//   In `src/std/sync/fiber.ss`, lines 1113-1120
 //   (main `%worker-loop` spinning->busy transition) and lines 1145-1152
 //   (Dekker park double-check `ok2` recovery path), a worker that steals a
 //   task from a peer's Chase-Lev `WSDeque` (`deques[victim]`) checks ONLY:

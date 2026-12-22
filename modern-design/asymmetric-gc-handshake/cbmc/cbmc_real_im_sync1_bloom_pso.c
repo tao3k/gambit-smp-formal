@@ -184,7 +184,7 @@ static void gc_major_mark_bits_clear(___msection *sec) { (void)sec; }
 static void major_local_push(___processor_state ps, ___WORD obj) { (void)ps; (void)obj; }
 static void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-satb-stills.inc"
+#include "lib/_mem/concurrent-satb-stills.inc"
 
 static struct mock_ps g_ps0, g_ps1;
 static struct mock_vms g_vms;

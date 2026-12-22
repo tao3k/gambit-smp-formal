@@ -43,7 +43,7 @@ typedef struct ___msects {
   ___msection *tail;
 } ___msections;
 
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/generational-minor-order.inc"
+#include "lib/_mem/generational-minor-order.inc"
 
 int main(void) {
   enum { M = 1, Y = 5, N = M + Y };

@@ -28,7 +28,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import source_target_resolver  # noqa: E402
+
+REPO_ROOT = SCRIPT_DIR.parent
 
 OFFICIAL_SMP_FLAGS = [
     "--signed-overflow-check",
@@ -157,12 +162,13 @@ def job_cache_key(
     file_sha: str,
     kind: str,
     flags: List[str],
+    source_dep_digest: str = "",
 ) -> str:
     try:
         rel = cfile.resolve().relative_to(REPO_ROOT).as_posix()
     except ValueError:
         rel = cfile.name
-    payload = "\0".join([cbmc_ver, script_sha, rel, file_sha, kind, " ".join(flags)])
+    payload = "\0".join([cbmc_ver, script_sha, rel, file_sha, source_dep_digest, kind, " ".join(flags)])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:32]
 
 
@@ -308,6 +314,10 @@ def main() -> int:
     )
     parser.add_argument("--no-cache", action="store_true", help="Disable content-addressed receipt cache")
     parser.add_argument("--shard", type=str, default="", help="Optional deterministic shard IDX/TOTAL (e.g. 0/2)")
+    parser.add_argument("--manifest", type=Path, default=source_target_resolver.DEFAULT_MANIFEST, help="Manifest declaring sourceTargets")
+    parser.add_argument("--source-root", action="append", default=[], help="Override source target root ([name=]<dir>)")
+    parser.add_argument("--source-binding-file", type=str, default=None, help="User temporary/ignored JSON source binding file")
+    parser.add_argument("--allow-branch-mismatch", action="store_true", help="Allow Git branch mismatch on resolved source target")
     args = parser.parse_args()
 
     domain_dirs = resolve_domain_dirs(args)
@@ -331,9 +341,28 @@ def main() -> int:
         print(f"[CBMC-DOMAIN-PASS] domain={label} mode={args.mode} jobs=0")
         return 0
 
+    needs_source_root = any(
+        source_target_resolver.LOCAL_INCLUDE_RE.search(f.read_text(encoding="utf-8", errors="ignore"))
+        for f in cfiles
+    )
+    resolved_src = None
+    extra_inc_flags: List[str] = []
+    if needs_source_root:
+        try:
+            resolved_src = source_target_resolver.resolve_source_target(
+                manifest_path=args.manifest,
+                cli_source_roots=args.source_root,
+                binding_file=args.source_binding_file,
+                allow_branch_mismatch=args.allow_branch_mismatch,
+            )
+        except Exception as exc:
+            print(f"[CBMC-SOURCE-TARGET-ERROR] {exc}", file=sys.stderr)
+            return 2
+        extra_inc_flags = [f"-I{resolved_src.root_path}"]
+
     all_jobs: List[Tuple[Path, str, List[str]]] = []
     for cfile in cfiles:
-        flags = FILE_FLAGS.get(cfile.name, DEFAULT_FLAGS)
+        flags = list(FILE_FLAGS.get(cfile.name, DEFAULT_FLAGS)) + extra_inc_flags
         all_jobs.extend(discover_jobs(cfile, flags, args.mode))
 
     if args.shard:
@@ -355,6 +384,7 @@ def main() -> int:
     file_sha_memo: Dict[Path, str] = {}
 
     scheduled: List[Tuple[Path, str, List[str], Optional[Path]]] = []
+    src_dep_memo: Dict[Path, str] = {}
     for cfile, kind, flags in all_jobs:
         receipt: Optional[Path] = None
         if use_cache:
@@ -362,7 +392,15 @@ def main() -> int:
             if fsha is None:
                 fsha = sha256_file(cfile)
                 file_sha_memo[cfile] = fsha
-            key = job_cache_key(cbmc_ver, script_sha, cfile, fsha, kind, flags)
+            sdep = src_dep_memo.get(cfile)
+            if sdep is None:
+                sdep = (
+                    f"{resolved_src.actual_branch}:{source_target_resolver.included_production_files_digest(cfile, resolved_src.root_path)}"
+                    if resolved_src is not None
+                    else ""
+                )
+                src_dep_memo[cfile] = sdep
+            key = job_cache_key(cbmc_ver, script_sha, cfile, fsha, kind, flags, sdep)
             receipt = args.cache_dir / f"{key}.ok"
         scheduled.append((cfile, kind, flags, receipt))
 

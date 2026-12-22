@@ -54,7 +54,7 @@ static inline void cbmc_ipc_fence_release(void) {
 #ifdef ZGC_USE_INCLUDE_PATH
 #include "_gambit/zero_gc_ipc_inline.h.in"
 #else
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/zero_gc_ipc_inline.h.in"
+#include "include/_gambit/zero_gc_ipc_inline.h.in"
 #endif
 
 typedef struct {

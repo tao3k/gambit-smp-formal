@@ -3,16 +3,20 @@
 # stays 100% pure with zero standalone C test harnesses or replay boilerplate.
 
 CC ?= /usr/bin/clang
-GAMBIT_LIB ?= ../../../../../.data/worktrees/gambit-modern-design/lib
-GAMBIT_INC ?= ../../../../../.data/worktrees/gambit-modern-design/include
-OUT_DIR ?= ../../../../../.cache/tasks/modern-design-c10-conc
+GAMBIT_SOURCE_ROOT ?= $(shell python3 ../../../scripts/source_target_resolver.py --print-root)
+ifeq ($(strip $(GAMBIT_SOURCE_ROOT)),)
+$(error Unable to resolve GAMBIT_SOURCE_ROOT; pass GAMBIT_SOURCE_ROOT=<dir> or LEANPOO_SOURCE_BINDING_FILE=<tmp.json>)
+endif
+GAMBIT_LIB ?= $(GAMBIT_SOURCE_ROOT)/lib
+GAMBIT_INC ?= $(GAMBIT_SOURCE_ROOT)/include
+OUT_DIR ?= ../../../.cache/replay-bins
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Linux)
 SANITIZE_FLAGS ?= -fsanitize=address,undefined
 else
 SANITIZE_FLAGS ?= -fsanitize=undefined
 endif
-CFLAGS ?= -std=c11 -O1 -g -fno-omit-frame-pointer $(SANITIZE_FLAGS) -Wall -Wextra -Werror -I$(GAMBIT_LIB) -I$(GAMBIT_INC) -I.
+CFLAGS ?= -std=c11 -O1 -g -fno-omit-frame-pointer $(SANITIZE_FLAGS) -Wall -Wextra -Werror -I$(GAMBIT_SOURCE_ROOT) -I$(GAMBIT_LIB) -I$(GAMBIT_INC) -I.
 LDFLAGS ?= $(SANITIZE_FLAGS) -lm -lpthread
 
 BINS := \
@@ -45,7 +49,7 @@ all: $(OUT_DIR) $(BINS)
 $(OUT_DIR):
 	mkdir -p $(OUT_DIR)
 
-$(OUT_DIR)/test_%_asan: replay_%.c attack_replay_common.h
+$(OUT_DIR)/test_%_asan: replay_%.c attack_replay_common.h | $(OUT_DIR)
 	$(CC) $(CFLAGS) $< $(LDFLAGS) -o $@
 
 clean:

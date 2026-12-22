@@ -160,8 +160,8 @@ static void ___gc_store_same3_trap(___processor_state ps, ___SCMOBJ obj,
   atomic_fetch_add_explicit(&g_same3_traps, 1, memory_order_relaxed);
 }
 
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/gc_write_barrier_inline.h.in"
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/hint-tables.inc"
+#include "include/_gambit/gc_write_barrier_inline.h.in"
+#include "lib/_mem/hint-tables.inc"
 
 /* Concurrent TSan producer/consumer ring publishing via production ___GC_STORE_SLOT */
 enum { PUB_N = 4096 };

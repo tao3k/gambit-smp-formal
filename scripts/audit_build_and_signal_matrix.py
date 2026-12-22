@@ -239,8 +239,15 @@ def check_reactor_oom_fault_injection(cc: str, formal_dir: Path, env):
 
 def main():
     formal_dir = Path(__file__).resolve().parent.parent
-    repo_root = formal_dir.parent.parent
-    src_dir = (Path(sys.argv[1]) if len(sys.argv) > 1 else repo_root / ".data" / "worktrees" / "gambit-modern-design").resolve()
+    script_dir = str(Path(__file__).resolve().parent)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import source_target_resolver
+
+    if len(sys.argv) > 1:
+        src_dir = Path(sys.argv[1]).resolve()
+    else:
+        src_dir = source_target_resolver.resolve_source_target().root_path
     include_dir = (Path(sys.argv[2]) if len(sys.argv) > 2 else src_dir / "include").resolve()
 
     env = make_env()

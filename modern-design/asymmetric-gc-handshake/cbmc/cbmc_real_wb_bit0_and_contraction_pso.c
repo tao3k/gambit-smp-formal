@@ -122,7 +122,7 @@ static void ___gc_store_same3_trap(___processor_state ps, ___SCMOBJ obj,
   g_same3_trap_cnt++;
 }
 
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/gc_write_barrier_inline.h.in"
+#include "include/_gambit/gc_write_barrier_inline.h.in"
 
 /* Shared PSO publication cell (no pointer-to-int casts in concurrent main) */
 static volatile ___WORD g_payload = 0;

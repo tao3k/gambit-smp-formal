@@ -285,8 +285,8 @@ static ___msection *gc_radix_lookup_msection(___virtual_machine_state vms, ___WO
 }
 
 /* Directly include production `immix-pacing.inc` and `immix-holes.inc`! */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/immix-pacing.inc"
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/immix-holes.inc"
+#include "lib/_mem/immix-pacing.inc"
+#include "lib/_mem/immix-holes.inc"
 
 static ___WORD g_backing[___MSECTION_SIZE];
 static struct mock_vms g_vms;

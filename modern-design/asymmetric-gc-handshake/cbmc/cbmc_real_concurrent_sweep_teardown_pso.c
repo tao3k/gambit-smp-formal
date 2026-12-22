@@ -274,7 +274,7 @@ static void major_sweep_nm(___virtual_machine_state vms, ___msection *s, ___BOOL
 }
 
 /* Directly include production `lib/_mem/concurrent-immix-sweep.inc`! */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-immix-sweep.inc"
+#include "lib/_mem/concurrent-immix-sweep.inc"
 
 static struct mock_ps g_ps0;
 static struct mock_vms g_vms;

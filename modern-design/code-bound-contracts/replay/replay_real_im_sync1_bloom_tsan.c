@@ -152,7 +152,7 @@ static void major_local_push(___processor_state ps, ___WORD obj) { (void)ps; (vo
 static void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 
 /* Directly include production `lib/_mem/concurrent-satb-stills.inc`. */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-satb-stills.inc"
+#include "lib/_mem/concurrent-satb-stills.inc"
 
 static inline uint64_t major_still_bloom_load_relaxed(
   ___virtual_machine_state vms, unsigned int word_idx)

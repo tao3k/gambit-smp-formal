@@ -17,7 +17,7 @@
   },
   "targetTemplates": {
     "gambit-native-base": {
-      "gambitBuild": ".data/worktrees/gambit-modern-design"
+      "gambitBuild": "${source.gambit}"
     },
     "gambit-risk-conservative": {
       "$each": {

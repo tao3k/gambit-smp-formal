@@ -25,7 +25,7 @@
 #ifdef ZGC_USE_INCLUDE_PATH
 #include "_gambit/zero_gc_bare_arena.h.in"
 #else
-#include "../../../../../.data/worktrees/gambit-modern-design/include/_gambit/zero_gc_bare_arena.h.in"
+#include "include/_gambit/zero_gc_bare_arena.h.in"
 #endif
 
 extern size_t nondet_size_t(void);

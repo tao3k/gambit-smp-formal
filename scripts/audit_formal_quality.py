@@ -150,6 +150,32 @@ def main() -> int:
                 f"[Q5] ... plus {len(noise_hits) - 25} more AI progress-tracking labels across {by_file} files (run scripts/audit_progress_noise.py)"
             )
 
+    # Q6: Zero hardcoded developer local worktree paths or deep cross-repo `#include "../../../..."`
+    cross_repo_inc_re = re.compile(r'^\s*#\s*include\s*"(?:\.\./){3,}', re.MULTILINE)
+    worktree_leak_re = re.compile(r"\.data/worktrees/")
+    for scan_dir in ("modern-design", "common", "scripts"):
+        base_dir = os.path.join(ROOT, scan_dir)
+        if not os.path.isdir(base_dir):
+            continue
+        for dirpath, dirnames, filenames in os.walk(base_dir):
+            dirnames[:] = [d for d in dirnames if d not in (".lake", ".cache", "__pycache__")]
+            for fn in sorted(filenames):
+                if not fn.endswith((".c", ".h", ".json", ".lean", ".py", "Makefile")):
+                    continue
+                fp = os.path.join(dirpath, fn)
+                rel = os.path.relpath(fp, ROOT)
+                if rel == "scripts/audit_formal_quality.py":
+                    continue
+                txt = open(fp, encoding="utf-8", errors="ignore").read()
+                if worktree_leak_re.search(txt):
+                    errors.append(
+                        f"[Q6] Hardcoded local worktree path '.data/worktrees/' forbidden in {rel}; use sourceTargets + -I<SOURCE_ROOT>"
+                    )
+                if fn.endswith((".c", ".h")) and cross_repo_inc_re.search(txt):
+                    errors.append(
+                        f"[Q6] Hardcoded deep cross-repo relative #include forbidden in {rel}; use logical path + -I<SOURCE_ROOT>"
+                    )
+
     if errors:
         for e in errors:
             print(f"ERROR: {e}", file=sys.stderr)

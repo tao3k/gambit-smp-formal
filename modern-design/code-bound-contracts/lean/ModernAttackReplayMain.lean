@@ -37,6 +37,7 @@ private structure CliConfig where
   maxRssMb : Nat := 512
   reportJsonPath : Option String := none
   exportTracesDir : Option String := none
+  sourceOverrides : SourceBindingOverrides := {}
 
 private def parseCliArgs (args : List String) : Except String CliConfig :=
   let rec go (cfg : CliConfig) : List String → Except String CliConfig
@@ -48,6 +49,12 @@ private def parseCliArgs (args : List String) : Except String CliConfig :=
     | "--profile" :: p :: rest => go { cfg with profileName := some p } rest
     | "--target" :: t :: rest => go { cfg with targetFilters := t :: cfg.targetFilters } rest
     | "--backward-only" :: rest => go { cfg with backwardOnly := true } rest
+    | "--source-root" :: p :: rest =>
+        go { cfg with sourceOverrides := applySourceRootArg cfg.sourceOverrides p } rest
+    | "--source-binding-file" :: p :: rest =>
+        go { cfg with sourceOverrides := { cfg.sourceOverrides with bindingFile? := some p } } rest
+    | "--allow-branch-mismatch" :: rest =>
+        go { cfg with sourceOverrides := { cfg.sourceOverrides with allowBranchMismatch := true } } rest
     | "--workers" :: n :: rest =>
         go { cfg with workers := max 1 (n.toNat?.getD cfg.workers) } rest
     | "--timeout-ms" :: n :: rest =>
@@ -97,16 +104,21 @@ private def findSubstrFrom (hay needle : String) (startByte : Nat) : Option Nat 
         if ok then return some i
       return none
 
-private def runControlFlowOrderPremisesIO (rootDir : System.FilePath) (manifestPath : String) : IO Bool := do
+private def runControlFlowOrderPremisesIO (rootDir : System.FilePath) (manifestPath : String)
+    (manifest : RefuteSuiteManifest) (overrides : SourceBindingOverrides) : IO Bool := do
   let mfp := if manifestPath.startsWith "/" then System.FilePath.mk manifestPath else rootDir / manifestPath
-  let mRaw ← IO.FS.readFile mfp
-  let codeRoot : System.FilePath :=
-    match Lean.Json.parse mRaw with
-    | .ok mj =>
-        match (mj.getObjValAs? String "premiseRoot").toOption with
-        | some pr => if pr.startsWith "/" then System.FilePath.mk pr else rootDir / pr
-        | none => rootDir
-    | .error _ => rootDir
+  let codeRoot ←
+    match manifest.premiseTarget? with
+    | some targetName =>
+        match ← resolveNamedSourceTargetIO rootDir manifest.sourceTargets targetName overrides with
+        | .ok res => pure res.rootPath
+        | .error err =>
+            IO.eprintln s!"[ORDER-PREMISE-FAIL] source-target error: {err}"
+            return false
+    | none =>
+        match manifest.premiseRoot? with
+        | some pr => pure (if pr.startsWith "/" then System.FilePath.mk pr else rootDir / pr)
+        | none => pure rootDir
   let orderFp := (mfp.parent.getD rootDir) / "premises" / "06-control-flow-ordering-contracts.json"
   if !(← orderFp.pathExists) then
     IO.eprintln s!"[ORDER-PREMISE-FAIL] missing ordering contract file: {orderFp}"
@@ -170,7 +182,7 @@ def main (args : List String) : IO UInt32 := do
     | .ok c => pure c
     | .error err =>
         IO.eprintln s!"[GAMBIT-MODERN-REPLAY-ARGS-ERROR] {err}"
-        IO.eprintln "Usage: gambit-modern-replay [--backward-only] [--manifest <path>] [--root <dir>] [--conc-bin-dir <dir>] [--replay-bin <path>] [--profile <name>] [--target <name>]... [--workers N] [--export-traces <dir>] [--report-json <path>]"
+        IO.eprintln "Usage: gambit-modern-replay [--backward-only] [--manifest <path>] [--root <dir>] [--source-root [name=]<dir>] [--source-binding-file <tmp.json>] [--allow-branch-mismatch] [--conc-bin-dir <dir>] [--replay-bin <path>] [--profile <name>] [--target <name>]... [--workers N] [--export-traces <dir>] [--report-json <path>]"
         return 2
 
   let tStart ← IO.monoMsNow
@@ -186,14 +198,14 @@ def main (args : List String) : IO UInt32 := do
     else
       let rootDir ← IO.FS.realPath (System.FilePath.mk cfg.rootDir)
       let manifest ←
-        match ← loadRefuteSuiteManifestProtoIO rootDir cfg.manifestPath with
+        match ← loadRefuteSuiteManifestProtoIO rootDir cfg.manifestPath cfg.sourceOverrides with
         | .ok m => pure m
         | .error err => IO.eprintln s!"[GAMBIT-MODERN-MANIFEST-ERROR] {err}"; return 2
-      let premisesOk ← runUnifiedSuitePremisesIO rootDir manifest
+      let premisesOk ← runUnifiedSuitePremisesIO rootDir manifest cfg.sourceOverrides
       if !premisesOk then
         IO.eprintln "[GAMBIT-MODERN-PREMISE-FAIL] whole-codebase refinement premises failed"
         return 1
-      let orderOk ← runControlFlowOrderPremisesIO rootDir cfg.manifestPath
+      let orderOk ← runControlFlowOrderPremisesIO rootDir cfg.manifestPath manifest cfg.sourceOverrides
       if !orderOk then
         IO.eprintln "[GAMBIT-MODERN-ORDER-PREMISE-FAIL] control-flow ordering premises failed"
         return 1

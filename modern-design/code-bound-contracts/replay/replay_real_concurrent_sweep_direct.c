@@ -235,7 +235,7 @@ static void major_sweep_nm(___virtual_machine_state vms, ___msection *s, ___BOOL
 }
 
 /* Directly include production `lib/_mem/concurrent-immix-sweep.inc`! */
-#include "../../../../../.data/worktrees/gambit-modern-design/lib/_mem/concurrent-immix-sweep.inc"
+#include "lib/_mem/concurrent-immix-sweep.inc"
 
 #define N_SECS 16
 #define N_CYCLES 1000

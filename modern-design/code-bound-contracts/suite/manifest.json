@@ -1,8 +1,19 @@
 {
   "defaultProfile": "gambit-inner-loop",
   "requirePremises": true,
-  "premiseRoot": ".data/worktrees/gambit-modern-design",
-  "$sealed": ["requirePremises", "premiseRoot"],
+  "sourceTargets": {
+    "gambit": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "modern-design",
+      "envVar": "GAMBIT_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/mem.c",
+        "lib/_mem/gc-policy-controller.inc"
+      ]
+    }
+  },
+  "premiseTarget": "gambit",
+  "$sealed": ["requirePremises", "premiseTarget", "sourceTargets"],
   "profiles": {
     "gambit-inner-loop": {
       "extends": "conservative",
@@ -33,8 +44,8 @@
     "gambit-native-base": {
       "kind": "native-test",
       "formalRoot": "verification/gambit-smp-formal",
-      "gambitRoot": ".data/worktrees/gambit-modern-design",
-      "gambitBuild": ".cache/tasks/modern-design-c10-gcc-mtvm",
+      "gambitRoot": "${source.gambit}",
+      "gambitBuild": "${source.gambit}",
       "spec": "${self.formalRoot}/modern-design/${self.domain}/quint/${self.main}.qnt",
       "oracleFile": "${self.formalRoot}/modern-design/${self.domain}/manifest.json",
       "maxSteps": 16,
@@ -87,7 +98,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/code-bound-contracts/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
+        "out=/tmp/gambit_modern_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}\" -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/code-bound-contracts/conc/${self.concTest}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
       ]
     },
     "gambit-formal-replay": {
@@ -96,7 +107,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "out=/tmp/gambit_formal_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}/lib\" -I\"${self.formalRoot}/modern-design/code-bound-contracts/replay\" \"${self.formalRoot}/modern-design/code-bound-contracts/replay/${self.replaySrc}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
+        "out=/tmp/gambit_formal_${self.name}_$$; cc -std=c11 -O1 -Wall -Wextra -Werror -I\"${self.gambitRoot}\" -I\"${self.gambitRoot}/lib\" -I\"${self.formalRoot}/modern-design/code-bound-contracts/replay\" \"${self.formalRoot}/modern-design/code-bound-contracts/replay/${self.replaySrc}.c\" -lpthread -o \"$out\" && \"$out\"; rc=$?; rm -f \"$out\"; exit $rc"
       ]
     },
     "gambit-scheme-smp": {
@@ -114,7 +125,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "cbmc --mm ${self.cbmcMemoryModel} ${self.cbmcFlags} -I\"${self.gambitRoot}/include\" -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/${self.domain}/cbmc/${self.cbmcHarness}.c\""
+        "cbmc --mm ${self.cbmcMemoryModel} ${self.cbmcFlags} -I\"${self.gambitRoot}\" -I\"${self.gambitRoot}/include\" -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/${self.domain}/cbmc/${self.cbmcHarness}.c\""
       ]
     }
   },
