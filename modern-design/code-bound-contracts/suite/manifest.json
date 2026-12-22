@@ -10,6 +10,26 @@
         "lib/mem.c",
         "lib/_mem/gc-policy-controller.inc"
       ]
+    },
+    "gambit-generational-gc": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "generational-gc",
+      "envVar": "GAMBIT_GC_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/mem.c",
+        "lib/_mem/gc-policy-controller.inc",
+        "lib/_mem/gc-bounded-budget.inc"
+      ]
+    },
+    "gambit-smp-runtime": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "smp-runtime",
+      "envVar": "GAMBIT_SMP_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/conc_primitives.h",
+        "lib/_conc/srfi230.h",
+        "lib/srfi/230/230.scm"
+      ]
     }
   },
   "premiseTarget": "gambit",
@@ -127,6 +147,31 @@
         "-c",
         "cbmc --mm ${self.cbmcMemoryModel} ${self.cbmcFlags} -I\"${self.gambitRoot}\" -I\"${self.gambitRoot}/include\" -I\"${self.gambitRoot}/lib\" \"${self.formalRoot}/modern-design/${self.domain}/cbmc/${self.cbmcHarness}.c\""
       ]
+    },
+    "gambit-gc-up": {
+      "extends": "gambit-native-base",
+      "gambitRoot": "${source.gambit-generational-gc}",
+      "gambitBuild": "${source.gambit-generational-gc}",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+      ]
+    },
+    "gambit-smp-branch": {
+      "extends": "gambit-native-base",
+      "gambitRoot": "${source.gambit-smp-runtime}",
+      "gambitBuild": "${source.gambit-smp-runtime}",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "GAMBOPT=p4 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+      ]
+    },
+    "gambit-smp-cbmc-pso": {
+      "extends": "gambit-cbmc-pso",
+      "gambitRoot": "${source.gambit-smp-runtime}",
+      "gambitBuild": "${source.gambit-smp-runtime}"
     }
   },
   "includes": [

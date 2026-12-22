@@ -1,0 +1,30 @@
+{
+  "name": "cbmc-branch-smp-runtime-srfi230-pso",
+  "extends": [
+    "gambit-smp-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-230",
+  "domains": [
+    "srfi-230",
+    "concurrency-substrate"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-230/quint/srfi230_atomic_pair_cas_and_order_smp.qnt",
+  "main": "srfi230_atomic_pair_cas_and_order_smp",
+  "cbmcHarness": "srfi230_atomic_pair_cas_order_pso",
+  "cbmcFlags": "--bounds-check --signed-overflow-check --unwind 4",
+  "sources": [
+    "${self.gambitRoot}/lib/_conc/srfi230.h",
+    "${self.gambitRoot}/lib/_kernel/srfi230-atomics.scm",
+    "${self.gambitRoot}/lib/srfi/230/230.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-srfi230-pair-cas-pso-safe",
+      "predicate": "safety",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

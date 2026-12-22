@@ -10,20 +10,33 @@
     "modern-design/srfi-230/lean/Srfi230AtomicsChaseLevRefinement.lean"
   ],
   "scan_files": [
+    "lib/_conc/srfi230.h",
+    "lib/_kernel/srfi230-atomics.scm",
     "lib/srfi/230/230.scm",
     "lib/srfi/230/230#.scm"
   ],
   "symbol_patterns": [
-    "atomic-box"
+    "atomic-box",
+    "atomic-pair",
+    "___srfi230_"
   ],
   "expected_sites": [
     {
       "file": "lib/srfi/230/230.scm",
-      "scope": "atomic-box-cas!",
+      "scope": "atomic-box-compare-and-swap!",
       "role": "srfi230_atomic_box",
       "modeled_in": [
         "srfi230_and_chase_lev_contracts",
         "MUTANT_RELAXED_SRFI230_CAS"
+      ]
+    },
+    {
+      "file": "lib/srfi/230/230.scm",
+      "scope": "atomic-pair-compare-and-swap!",
+      "role": "srfi230_atomic_pair_lazy_cas",
+      "modeled_in": [
+        "srfi230_atomic_pair_cas_and_order_smp",
+        "INJECT_BUG_EAGER_ALLOC_ON_MISMATCH"
       ]
     }
   ],

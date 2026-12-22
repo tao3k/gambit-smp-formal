@@ -1,0 +1,54 @@
+{
+  "name": "branch-generational-gc-up",
+  "extends": [
+    "gambit-gc-up",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "lxr-immix"
+  ],
+  "spec": "${self.formalRoot}/modern-design/generational-nursery/quint/adaptive_survivor_band_seams.qnt",
+  "main": "adaptive_survivor_band_seams",
+  "scmTest": "15-misc/gc_bounded_heap_continuity.scm",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/gc_write_barrier_inline.h.in",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
+    "${self.gambitRoot}/lib/_mem/gc-bounded-budget.inc",
+    "${self.gambitRoot}/lib/_mem/major-immix-mark.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-up-generational-gc-sound",
+      "predicate": "invAll",
+      "mode": "refute",
+      "step": "stepSafe",
+      "maxSamples": 800,
+      "maxSteps": 20
+    },
+    {
+      "name": "refute-mut-up-recopy-surv-tospace",
+      "predicate": "not(invNoTospaceRecopy)",
+      "mode": "reach",
+      "step": "stepMutRecopySurvTospace",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-up-drop-mature-surv-card",
+      "predicate": "not(invRememberedSetSound)",
+      "mode": "reach",
+      "step": "stepMutDropMatureOrStillSurvCard",
+      "maxSteps": 12
+    },
+    {
+      "name": "refute-mut-up-skip-major-surv-root-scan",
+      "predicate": "not(invMajorSurvReachability)",
+      "mode": "reach",
+      "step": "stepMutSkipMajorSurvRootScan",
+      "maxSteps": 14
+    }
+  ]
+}
