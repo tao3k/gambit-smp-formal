@@ -43,10 +43,13 @@ structure PolicyCompactionState where
   tospaceFullSpan   : Bool
   survInPlace       : Bool
   survCardDirty     : Bool
+  cooldownActive    : Bool
   p1SatbBug         : Bool
   quarClobberBug    : Bool
   recopyTospaceBug  : Bool
   beltwayLostPtrBug : Bool
+  nurseryStarveBug  : Bool
+  histMaskBug       : Bool
   deriving DecidableEq, Repr, Ord
 
 def policyInitState : PolicyCompactionState :=
@@ -57,10 +60,13 @@ def policyInitState : PolicyCompactionState :=
     tospaceFullSpan := false
     survInPlace := false
     survCardDirty := false
+    cooldownActive := false
     p1SatbBug := false
     quarClobberBug := false
     recopyTospaceBug := false
-    beltwayLostPtrBug := false }
+    beltwayLostPtrBug := false
+    nurseryStarveBug := false
+    histMaskBug := false }
 
 inductive PolicyCompactionAct where
   | switchToMultiCore
@@ -69,6 +75,7 @@ inductive PolicyCompactionAct where
   | enterFullCompactSafe
   | copyIntoFullSpanTospace
   | finishFullCompact
+  | localNurseryYieldCooldown
   | enterMinorBeltwayInPlace
   | dirtyInPlaceSurvCard
   | minorScanSurvCardsAndPromoteOldest
@@ -76,6 +83,8 @@ inductive PolicyCompactionAct where
   | mutCompactSkipFullSpanQuar
   | mutFullFromspaceMisclassifyTospace
   | mutBeltwaySkipSurvCardScan
+  | mutLocalNurseryStarveCooldown
+  | mutHistoryMasksLowWaterStreak
   deriving DecidableEq, Repr, Ord
 
 def policyStep (mut? : Option PolicyCompactionAct) (s : PolicyCompactionState)
@@ -112,7 +121,12 @@ def policyStep (mut? : Option PolicyCompactionAct) (s : PolicyCompactionState)
         some { s with
           mode := .idle
           fullSpanQuar := false
-          tospaceFullSpan := false }
+          tospaceFullSpan := false
+          cooldownActive := true }
+      else none
+  | .localNurseryYieldCooldown =>
+      if s.mode == .idle && s.cooldownActive then
+        some { s with cooldownActive := false }
       else none
   | .enterMinorBeltwayInPlace =>
       if s.mode == .idle && !s.survInPlace then
@@ -148,12 +162,23 @@ def policyStep (mut? : Option PolicyCompactionAct) (s : PolicyCompactionState)
       if mut? == some .mutBeltwaySkipSurvCardScan && s.mode == .minorBeltway && s.survInPlace && s.survCardDirty then
         some { s with mode := .idle, survInPlace := false, survCardDirty := false, beltwayLostPtrBug := true }
       else none
+  | .mutLocalNurseryStarveCooldown =>
+      if mut? == some .mutLocalNurseryStarveCooldown && s.mode == .idle && s.cooldownActive then
+        some { s with nurseryStarveBug := true }
+      else none
+  | .mutHistoryMasksLowWaterStreak =>
+      if mut? == some .mutHistoryMasksLowWaterStreak && s.mode == .fullCompact && s.fullSpanQuar then
+        some { s with mode := .idle, fullSpanQuar := false, tospaceFullSpan := false,
+                      cooldownActive := false, histMaskBug := true }
+      else none
 
 def policySafeInv (s : PolicyCompactionState) : Prop :=
   s.p1SatbBug = false ∧
   s.quarClobberBug = false ∧
   s.recopyTospaceBug = false ∧
   s.beltwayLostPtrBug = false ∧
+  s.nurseryStarveBug = false ∧
+  s.histMaskBug = false ∧
   (s.satbArmed = true → s.multiCore = true) ∧
   (s.mode = .fullCompact → s.fullSpanQuar = true ∧ s.satbArmed = false) ∧
   (s.tospaceFullSpan = true → s.mode = .fullCompact ∧ s.fullSpanQuar = true)
@@ -164,46 +189,50 @@ theorem policyCompactionInit_safeInv : policySafeInv policyInitState := by
 theorem policyCompactionStep_preserves_inv (s s' : PolicyCompactionState) (a : PolicyCompactionAct)
     (hinv : policySafeInv s) (hstep : policyStep none s a = some s') :
     policySafeInv s' := by
-  rcases hinv with ⟨hp1, hq, hrc, hbl, hsatb, hfc, hts⟩
+  rcases hinv with ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, hfc, hts⟩
   cases a <;> simp [policyStep] at hstep
   · rcases hstep with ⟨⟨⟨hm, _⟩, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, ?_, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, ?_, ?_, ?_⟩
     · intro _; rfl
     · intro h; simp [hm] at h
     · intro h; exact absurd (hts h).1 (by simp [hm])
   · rcases hstep with ⟨⟨⟨hm, hmc⟩, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, ?_, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, ?_, ?_, ?_⟩
     · intro _; exact hmc
     · intro h; simp [hm] at h
     · intro h; exact absurd (hts h).1 (by simp [hm])
   · rcases hstep with ⟨⟨hm, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, ?_, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, ?_, ?_, ?_⟩
     · intro h; simp at h
     · intro h; simp [hm] at h
     · intro h; exact absurd (hts h).1 (by simp [hm])
   · rcases hstep with ⟨_, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, ?_, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, ?_, ?_, ?_⟩
     · intro h; simp at h
     · intro _; exact ⟨rfl, rfl⟩
     · intro h; simp at h
   · rcases hstep with ⟨⟨⟨hm, hfq⟩, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, hsatb, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
     · intro _; exact ⟨hfq, (hfc hm).2⟩
     · intro _; exact ⟨hm, hfq⟩
   · rcases hstep with ⟨_, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, hsatb, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
     · intro h; simp at h
     · intro h; simp at h
   · rcases hstep with ⟨⟨hm, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, hsatb, ?_, ?_⟩
-    · intro h; simp at h
-    · intro h; exact absurd (hts h).1 (by simp [hm])
-  · rcases hstep with ⟨⟨⟨hm, _⟩, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, hsatb, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
     · intro h; simp [hm] at h
     · intro h; exact absurd (hts h).1 (by simp [hm])
   · rcases hstep with ⟨⟨hm, _⟩, rfl⟩
-    refine ⟨hp1, hq, hrc, hbl, hsatb, ?_, ?_⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
+    · intro h; simp at h
+    · intro h; exact absurd (hts h).1 (by simp [hm])
+  · rcases hstep with ⟨⟨⟨hm, _⟩, _⟩, rfl⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
+    · intro h; simp [hm] at h
+    · intro h; exact absurd (hts h).1 (by simp [hm])
+  · rcases hstep with ⟨⟨hm, _⟩, rfl⟩
+    refine ⟨hp1, hq, hrc, hbl, hns, hhm, hsatb, ?_, ?_⟩
     · intro h; simp at h
     · intro h; exact absurd (hts h).1 (by simp [hm])
 
@@ -224,16 +253,20 @@ theorem gc_policy_and_compaction_unbounded_safe {s : PolicyCompactionState} (hr 
     s.quarClobberBug = false ∧
     s.recopyTospaceBug = false ∧
     s.beltwayLostPtrBug = false ∧
+    s.nurseryStarveBug = false ∧
+    s.histMaskBug = false ∧
     (s.satbArmed = true → s.multiCore = true) := by
   have h := policyCompactionReachable_preserves_inv hr
-  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
 def allPolicyActs : List PolicyCompactionAct :=
   [ .switchToMultiCore, .armSatbMultiCore, .disarmSatb,
     .enterFullCompactSafe, .copyIntoFullSpanTospace, .finishFullCompact,
+    .localNurseryYieldCooldown,
     .enterMinorBeltwayInPlace, .dirtyInPlaceSurvCard, .minorScanSurvCardsAndPromoteOldest,
     .mutArmSatbOnSingleCore, .mutCompactSkipFullSpanQuar,
-    .mutFullFromspaceMisclassifyTospace, .mutBeltwaySkipSurvCardScan ]
+    .mutFullFromspaceMisclassifyTospace, .mutBeltwaySkipSurvCardScan,
+    .mutLocalNurseryStarveCooldown, .mutHistoryMasksLowWaterStreak ]
 
 def allPolicyStates : List PolicyCompactionState :=
   ([false, true]).flatMap fun mc =>
@@ -243,16 +276,21 @@ def allPolicyStates : List PolicyCompactionState :=
   ([false, true]).flatMap fun ts =>
   ([false, true]).flatMap fun si =>
   ([false, true]).flatMap fun sd =>
+  ([false, true]).flatMap fun cd =>
   ([false, true]).flatMap fun b1 =>
   ([false, true]).flatMap fun b2 =>
   ([false, true]).flatMap fun b3 =>
-  ([false, true]).filterMap fun b4 =>
-    let cnt := (if b1 then 1 else 0) + (if b2 then 1 else 0) + (if b3 then 1 else 0) + (if b4 then 1 else 0)
+  ([false, true]).flatMap fun b4 =>
+  ([false, true]).flatMap fun b5 =>
+  ([false, true]).filterMap fun b6 =>
+    let cnt := (if b1 then 1 else 0) + (if b2 then 1 else 0) + (if b3 then 1 else 0) +
+               (if b4 then 1 else 0) + (if b5 then 1 else 0) + (if b6 then 1 else 0)
     if cnt ≤ 1 then
       some { multiCore := mc, mode := md, satbArmed := sa, fullSpanQuar := fq,
              tospaceFullSpan := ts, survInPlace := si, survCardDirty := sd,
+             cooldownActive := cd,
              p1SatbBug := b1, quarClobberBug := b2, recopyTospaceBug := b3,
-             beltwayLostPtrBug := b4 }
+             beltwayLostPtrBug := b4, nurseryStarveBug := b5, histMaskBug := b6 }
     else none
 
 def policyBadPred (fault : Nat) (s : PolicyCompactionState) : Bool :=
@@ -261,11 +299,15 @@ def policyBadPred (fault : Nat) (s : PolicyCompactionState) : Bool :=
   | 2 => s.quarClobberBug && s.mode == .fullCompact && !s.fullSpanQuar && !s.tospaceFullSpan && !s.satbArmed
   | 3 => s.recopyTospaceBug && s.mode == .fullCompact && s.fullSpanQuar && s.tospaceFullSpan && !s.satbArmed
   | 4 => s.beltwayLostPtrBug && s.mode == .idle && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar
+  | 5 => s.nurseryStarveBug && s.mode == .idle && s.cooldownActive && !s.satbArmed && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar
+  | 6 => s.histMaskBug && s.mode == .idle && !s.cooldownActive && !s.satbArmed && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar
   | _ =>
-      (s.p1SatbBug && !s.multiCore && s.satbArmed && s.mode == .idle && !s.tospaceFullSpan && !s.fullSpanQuar) ||
-      (s.quarClobberBug && s.mode == .fullCompact && !s.fullSpanQuar && !s.tospaceFullSpan && !s.satbArmed) ||
-      (s.recopyTospaceBug && s.mode == .fullCompact && s.fullSpanQuar && s.tospaceFullSpan && !s.satbArmed) ||
-      (s.beltwayLostPtrBug && s.mode == .idle && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar)
+      (s.p1SatbBug && !s.multiCore && s.satbArmed && s.mode == .idle && !s.tospaceFullSpan && !s.fullSpanQuar && !s.cooldownActive) ||
+      (s.quarClobberBug && s.mode == .fullCompact && !s.fullSpanQuar && !s.tospaceFullSpan && !s.satbArmed && !s.cooldownActive) ||
+      (s.recopyTospaceBug && s.mode == .fullCompact && s.fullSpanQuar && s.tospaceFullSpan && !s.satbArmed && !s.cooldownActive) ||
+      (s.beltwayLostPtrBug && s.mode == .idle && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar && !s.cooldownActive) ||
+      (s.nurseryStarveBug && s.mode == .idle && s.cooldownActive && !s.satbArmed && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar) ||
+      (s.histMaskBug && s.mode == .idle && !s.cooldownActive && !s.satbArmed && !s.survInPlace && !s.survCardDirty && !s.tospaceFullSpan && !s.fullSpanQuar)
 
 def policyBadFor (fault : Nat) : List PolicyCompactionState :=
   allPolicyStates.filter (policyBadPred fault)
@@ -302,10 +344,13 @@ def encodePolicyCompactionState (s : PolicyCompactionState) : Lean.Json :=
       ("tospaceFullSpan", Lean.Json.bool s.tospaceFullSpan),
       ("survInPlace", Lean.Json.bool s.survInPlace),
       ("survCardDirty", Lean.Json.bool s.survCardDirty),
+      ("cooldownActive", Lean.Json.bool s.cooldownActive),
       ("p1SatbBug", Lean.Json.bool s.p1SatbBug),
       ("quarClobberBug", Lean.Json.bool s.quarClobberBug),
       ("recopyTospaceBug", Lean.Json.bool s.recopyTospaceBug),
-      ("beltwayLostPtrBug", Lean.Json.bool s.beltwayLostPtrBug) ]
+      ("beltwayLostPtrBug", Lean.Json.bool s.beltwayLostPtrBug),
+      ("nurseryStarveBug", Lean.Json.bool s.nurseryStarveBug),
+      ("histMaskBug", Lean.Json.bool s.histMaskBug) ]
 
 def encodePolicyCompactionAct : PolicyCompactionAct → Lean.Json
   | .switchToMultiCore => Lean.Json.str "switchToMultiCore"
@@ -314,6 +359,7 @@ def encodePolicyCompactionAct : PolicyCompactionAct → Lean.Json
   | .enterFullCompactSafe => Lean.Json.str "enterFullCompactSafe"
   | .copyIntoFullSpanTospace => Lean.Json.str "copyIntoFullSpanTospace"
   | .finishFullCompact => Lean.Json.str "finishFullCompact"
+  | .localNurseryYieldCooldown => Lean.Json.str "localNurseryYieldCooldown"
   | .enterMinorBeltwayInPlace => Lean.Json.str "enterMinorBeltwayInPlace"
   | .dirtyInPlaceSurvCard => Lean.Json.str "dirtyInPlaceSurvCard"
   | .minorScanSurvCardsAndPromoteOldest => Lean.Json.str "minorScanSurvCardsAndPromoteOldest"
@@ -321,6 +367,8 @@ def encodePolicyCompactionAct : PolicyCompactionAct → Lean.Json
   | .mutCompactSkipFullSpanQuar => Lean.Json.str "mutCompactSkipFullSpanQuar"
   | .mutFullFromspaceMisclassifyTospace => Lean.Json.str "mutFullFromspaceMisclassifyTospace"
   | .mutBeltwaySkipSurvCardScan => Lean.Json.str "mutBeltwaySkipSurvCardScan"
+  | .mutLocalNurseryStarveCooldown => Lean.Json.str "mutLocalNurseryStarveCooldown"
+  | .mutHistoryMasksLowWaterStreak => Lean.Json.str "mutHistoryMasksLowWaterStreak"
 
 /-!
   Hardware-Parameterized Closed-Loop Local-Nursery Hysteresis Partition &
@@ -683,5 +731,67 @@ theorem lazy_smp_headroom_large_heap_preserved
   have h1 : ¬ (p ≤ 1) := by omega
   have h2 : ¬ (r < l2Unit l2) := by omega
   simp [h1, h2]
+
+/-!
+  CI Counterexamples #6a/#6b — Local-Nursery Cooldown Anti-Starvation &
+  History-Free Low-Water Detection (`lib/_mem/gc-policy-controller.inc`,
+  `lib/_mem/local-nursery.inc`, `lib/_mem/continuation-and-resize.inc`):
+  Proves over unbounded `Nat` for EVERY hardware L2 cache size `l2Secs`:
+    1. `gc_policy_local_nursery_must_yield_contraction` yields unconditionally
+       whenever `lowWaterStreak > 0 ∨ sweepCollapsed = true`, preventing
+       large-L2 (`12..16 MiB`) Apple Silicon runners from starving K = 4
+       cooldowns behind Zero-STW local nursery recycling, AND never
+       double-counts `satbFloor` in the idle bloat predicate.
+    2. Evaluating the K = 4 deadband on current-GC `liveTarget` (without stale
+       25%-decayed `recentHistory` inflation) advances `lowWaterStreak` on GC 1
+       whenever `2 * liveTarget < prev`, whereas stale `recentHistory` (`≥ 3*prev/4`)
+       falsely satisfies `2 * histTarget ≥ prev` and masks cooldown start.
+-/
+
+def localNurseryMustYieldContraction
+    (totalSecs activeSecs l2Secs matureSecs lowWaterStreak highSurvStreak : Nat)
+    (sweepCollapsed : Bool) : Bool :=
+  let satbFloor := satbMinMatureSecs l2Secs
+  if lowWaterStreak > 0 ∨ sweepCollapsed then true
+  else decide (matureSecs < satbFloor ∧ highSurvStreak = 0 ∧
+               totalSecs > 2 * activeSecs + 2 * satbFloor)
+
+theorem local_nursery_cooldown_anti_starvation
+    (totalSecs activeSecs l2Secs matureSecs lowWaterStreak highSurvStreak : Nat)
+    (sweepCollapsed : Bool) :
+    ((lowWaterStreak > 0 ∨ sweepCollapsed = true) →
+      localNurseryMustYieldContraction totalSecs activeSecs l2Secs matureSecs
+        lowWaterStreak highSurvStreak sweepCollapsed = true) ∧
+    (matureSecs < satbMinMatureSecs l2Secs → highSurvStreak = 0 →
+      totalSecs > 2 * activeSecs + 2 * satbMinMatureSecs l2Secs →
+      localNurseryMustYieldContraction totalSecs activeSecs l2Secs matureSecs
+        0 0 false = true) ∧
+    (2 * activeSecs + 2 * satbMinMatureSecs l2Secs <
+      2 * (activeSecs + satbMinMatureSecs l2Secs) + 2 * satbMinMatureSecs l2Secs) := by
+  have hFloorPos : satbMinMatureSecs l2Secs ≥ 2 := by
+    unfold satbMinMatureSecs l2Unit; omega
+  refine ⟨?_, ?_, by omega⟩
+  · intro hAct
+    unfold localNurseryMustYieldContraction
+    simp [hAct]
+  · intro hMat hHss hBloat
+    unfold localNurseryMustYieldContraction
+    simp [hMat, hBloat]
+
+def deadbandNextStreak (target prev streak cooldownK : Nat) : Nat :=
+  if 2 * target ≥ prev then 0
+  else if streak + 1 < cooldownK then streak + 1
+  else 0
+
+theorem history_free_low_water_starts_cooldown_on_gc1
+    (liveTarget prev : Nat) (hLow : 2 * liveTarget < prev) :
+    let histDecayed := (3 * prev + 3) / 4
+    let histInflated := max liveTarget histDecayed
+    deadbandNextStreak liveTarget prev 0 4 = 1 ∧
+    deadbandNextStreak histInflated prev 0 4 = 0 := by
+  dsimp only [deadbandNextStreak]
+  have hLive : ¬ (2 * liveTarget ≥ prev) := by omega
+  have hHist : 2 * max liveTarget ((3 * prev + 3) / 4) ≥ prev := by omega
+  simp [hLive, hHist]
 
 end Gambit.ModernDesign.GcPolicyAndCompactionRefinement

@@ -50,6 +50,7 @@ typedef uint8_t ___U8;
 typedef int ___BOOL;
 
 #define ___MSECTION_SIZE 128000u
+#define ___MSECTION_FUDGE 1024u
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
 #define ___GC_MODE_ESCALATE_FULL 2
@@ -260,6 +261,10 @@ static void verify_policy_controller(void) {
   assert(gc_policy_major_min_pacing_words(l2_secs, 0) == (___SIZE_TS)(satb_fl * 2) * ___MSECTION_SIZE);
   assert(gc_policy_is_idle_heap_bloated(act_s * 2 + satb_fl * 2 + 1, act_s, l2_secs) == 1);
   assert(gc_policy_is_idle_heap_bloated(act_s * 2 + satb_fl * 2, act_s, l2_secs) == 0);
+  assert(gc_policy_local_nursery_must_yield_contraction(act_s, act_s, l2_secs, 0, 1u, 0u, 0) == 1);
+  assert(gc_policy_local_nursery_must_yield_contraction(act_s, act_s, l2_secs, 0, 0u, 0u, 1) == 1);
+  assert(gc_policy_local_nursery_must_yield_contraction(act_s * 2 + satb_fl * 2 + 1, act_s, l2_secs, 0, 0u, 0u, 0) == 1);
+  assert(gc_policy_local_nursery_must_yield_contraction(act_s * 2 + satb_fl * 2, act_s, l2_secs, 0, 0u, 0u, 0) == 0);
 
   int lazy_hr = gc_policy_lazy_smp_nursery_headroom(np, ret_s, l2_secs, 4);
   if (np <= 1 || ret_s < l2_secs)

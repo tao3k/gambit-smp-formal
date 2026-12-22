@@ -29,6 +29,7 @@
 #define ___VOLATILE volatile
 #define ___SIZE_TS size_t
 #define ___MSECTION_SIZE 128000u
+#define ___MSECTION_FUDGE 1024u
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
@@ -103,8 +104,8 @@ static void test_gc_policy_controller_direct(void) {
 
   /* Hardware-parameterized Full-span Eden, Runway, Survivor ring, Warm-pool,
    * and SATB/idle-bloat policy across multiple L2/RAM hardware profiles. */
-  const int l2_grid[5] = {1, 2, 4, 8, 16};
-  for (int li = 0; li < 5; li++) {
+  const int l2_grid[6] = {1, 2, 4, 8, 12, 16};
+  for (int li = 0; li < 6; li++) {
     int l2 = l2_grid[li];
     int sc = l2 * 16;
     int satb_fl = gc_policy_satb_min_mature_sections(l2);
@@ -113,6 +114,11 @@ static void test_gc_policy_controller_direct(void) {
     assert(gc_policy_major_min_pacing_words(l2, 0) == (___SIZE_TS)(satb_fl * 2) * ___MSECTION_SIZE);
     assert(gc_policy_is_idle_heap_bloated(10 + satb_fl * 2 + 1, 5, l2) == 1);
     assert(gc_policy_is_idle_heap_bloated(10 + satb_fl * 2, 5, l2) == 0);
+    /* Active K-step cooldown or sweep collapse yields unconditionally across all L2 sizes. */
+    assert(gc_policy_local_nursery_must_yield_contraction(98, 12, l2, 4, 1u, 0u, 0) == 1);
+    assert(gc_policy_local_nursery_must_yield_contraction(98, 12, l2, 4, 0u, 0u, 1) == 1);
+    assert(gc_policy_local_nursery_must_yield_contraction(10 + satb_fl * 2 + 1, 5, l2, 0, 0u, 0u, 0) == 1);
+    assert(gc_policy_local_nursery_must_yield_contraction(10 + satb_fl * 2, 5, l2, 0, 0u, 0u, 0) == 0);
 
     assert(gc_policy_allow_full_span_eden(1, 0, l2, 0u, 0, 32) == 0);
     assert(gc_policy_allow_full_span_eden(1, l2 - 1, l2, 0u, 0, 32) == 0);
