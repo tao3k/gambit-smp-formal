@@ -50,7 +50,7 @@ typedef uint8_t ___U8;
 typedef int ___BOOL;
 
 #define ___MSECTION_SIZE 128000u
-#define ___MSECTION_FUDGE 1024u
+#define ___MSECTION_FUDGE 8194u
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
 #define ___GC_MODE_ESCALATE_FULL 2
@@ -58,8 +58,8 @@ typedef int ___BOOL;
 #define ___GC_MODE_FULL_IMMIX 4
 
 static inline int compute_nb_msections_needed(___SIZE_TS words) {
-  ___SIZE_TS half = (___MSECTION_SIZE >> 1);
-  return (int)((words + half - 1u) / half);
+  ___SIZE_TS usable = ___MSECTION_SIZE - (2u * ___MSECTION_FUDGE);
+  return (int)((words + usable - 1u) / usable);
 }
 
 static inline int gc_high_survival_nursery_cap_sections(
@@ -268,11 +268,41 @@ static void verify_policy_controller(void) {
   assert(gc_policy_local_nursery_must_yield_contraction(act_s * 2 + satb_fl * 2 + 1, act_s, l2_secs, 0, 0u, 0u, 0) == 1);
   assert(gc_policy_local_nursery_must_yield_contraction(act_s * 2 + satb_fl * 2, act_s, l2_secs, 0, 0u, 0u, 0) == 0);
 
-  int lazy_hr = gc_policy_lazy_smp_nursery_headroom(np, ret_s, l2_secs, 4);
-  if (np <= 1 || ret_s < l2_secs)
+  int lazy_hr = gc_policy_lazy_smp_nursery_headroom(np, ret_s, l2_secs, force_c, 4);
+#ifdef MUTANT_FORCE_CONTRACT_HEADROOM
+  if (force_c && np > 1 && ret_s >= l2_secs)
+    lazy_hr = 4;
+#endif
+  if (force_c || np <= 1 || ret_s < l2_secs)
     assert(lazy_hr == 0);
   else
     assert(lazy_hr == 4);
+
+  /* Unbounded full-span no-spurious-overflow contract (Linux _gambit.js CI regression):
+   * full-span mature sections pack up to ___MSECTION_SIZE words (> usable = ___MSECTION_SIZE - 2*___MSECTION_FUDGE).
+   * Verify gc_policy_bound_target_heap_words NEVER produces free_space < overflow_res for any
+   * symbolic retained_secs in [1..256], full-span movable_words <= retained_secs * ___MSECTION_SIZE,
+   * and l2_secs in [1..16]. */
+  {
+    int fs_ret = nondet_int();
+    int fs_l2 = nondet_int();
+    ___SIZE_TS fs_mov = nondet_uint();
+    ___SIZE_TS fs_ovf = (___SIZE_TS)204808u;
+    ___SIZE_TS usable = ___MSECTION_SIZE - (2 * ___MSECTION_FUDGE);
+    __CPROVER_assume(fs_ret >= 1 && fs_ret <= 256);
+    __CPROVER_assume(fs_l2 >= 1 && fs_l2 <= 16);
+    __CPROVER_assume(fs_mov <= (___SIZE_TS)fs_ret * ___MSECTION_SIZE);
+    ___SIZE_TS raw_ths = fs_mov * 2u + fs_ovf;
+    ___SIZE_TS bounded = gc_policy_bound_target_heap_words(
+        raw_ths, fs_ret, 1, fs_mov, 0u, fs_ovf, fs_ret + 2, 1, 0u, 0u, 0, fs_l2, 256);
+#ifdef MUTANT_FULL_SPAN_SPURIOUS_OVERFLOW
+    if (fs_ret >= 200 && fs_l2 == 1 && fs_mov >= (___SIZE_TS)200u * (___MSECTION_SIZE - 64u))
+      bounded = (___SIZE_TS)(fs_ret + 14 + compute_nb_msections_needed(fs_ovf)) * usable;
+#endif
+    int non_stack_secs = compute_nb_msections_needed(bounded);
+    ___SIZE_TS free_w = (___SIZE_TS)non_stack_secs * usable;
+    assert(free_w >= fs_mov + fs_ovf);
+  }
 
   int runway = gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap);
   ___BOOL full_eden = gc_policy_allow_full_span_eden(np, ret_s, l2_secs, max_heap, custom_alloc, act_s);

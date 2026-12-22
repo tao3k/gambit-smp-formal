@@ -29,7 +29,7 @@
 #define ___VOLATILE volatile
 #define ___SIZE_TS size_t
 #define ___MSECTION_SIZE 128000u
-#define ___MSECTION_FUDGE 1024u
+#define ___MSECTION_FUDGE 8194u
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1
@@ -43,8 +43,8 @@ typedef uint8_t ___U8;
 typedef int ___BOOL;
 
 static inline int compute_nb_msections_needed(___SIZE_TS words) {
-  ___SIZE_TS half = (___MSECTION_SIZE >> 1);
-  return (int)((words + half - 1u) / half);
+  ___SIZE_TS usable = ___MSECTION_SIZE - (2u * ___MSECTION_FUDGE);
+  return (int)((words + usable - 1u) / usable);
 }
 
 static inline int gc_high_survival_nursery_cap_sections(
@@ -93,11 +93,13 @@ static void test_gc_policy_controller_direct(void) {
       }
     }
   }
-  /* Anti-Lock-In Predictive Crossover Law check:
-   *  - mat=10 < 3/4*20 with streak=0: MUST NOT fire (prevents gcbench lock-in).
+  /* Copy-Work-Dominated Predictive Crossover Law check:
+   *  - mat=14 < 3/4*20, pred=20 (E*s=6 < M=14) with streak=0: MUST NOT fire.
+   *  - mat=10 < 3/4*20, pred=26 (E*s=16 >= M=10) with streak=0: fires (copy-work dominant).
    *  - mat=16, trig=32, pred=36 with streak=1: fires (perm9 monotone build).
    *  - mat=24 >= 3/4*32, pred=36 with streak=0: fires. */
-  assert(gc_policy_should_use_full_compact(1, 10, 0, 20, 26, 0u, 0u, 0, 0, 0) == 0);
+  assert(gc_policy_should_use_full_compact(1, 14, 0, 20, 20, 0u, 0u, 0, 0, 0) == 0);
+  assert(gc_policy_should_use_full_compact(1, 10, 0, 20, 26, 0u, 0u, 0, 0, 0) == 1);
   assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 36, 1u, 0u, 0, 0, 0) == 1);
   assert(gc_policy_should_use_full_compact(1, 24, 0, 32, 36, 0u, 0u, 0, 0, 0) == 1);
   assert(gc_policy_should_use_full_compact(1, 16, 0, 32, 20, 1u, 0u, 0, 0, 0) == 0);
@@ -135,9 +137,10 @@ static void test_gc_policy_controller_direct(void) {
     assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 1, 0u) == 0);
     assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 64u << 20) == 0);
 
-    assert(gc_policy_lazy_smp_nursery_headroom(1, l2 * 2, l2, 4) == 0);
-    assert(gc_policy_lazy_smp_nursery_headroom(4, l2 - 1, l2, 4) == 0);
-    assert(gc_policy_lazy_smp_nursery_headroom(4, l2, l2, 4) == 4);
+    assert(gc_policy_lazy_smp_nursery_headroom(1, l2 * 2, l2, 0, 4) == 0);
+    assert(gc_policy_lazy_smp_nursery_headroom(4, l2 - 1, l2, 0, 4) == 0);
+    assert(gc_policy_lazy_smp_nursery_headroom(4, l2, l2, 0, 4) == 4);
+    assert(gc_policy_lazy_smp_nursery_headroom(4, l2 * 4, l2, 1, 4) == 0);
 
     assert(gc_policy_allow_survivor_ring(l2 - 1, l2, 1, 0u) == 0);
     assert(gc_policy_allow_survivor_ring(l2, l2, 1, 0u) == 1);
@@ -183,13 +186,24 @@ static void test_gc_policy_controller_direct(void) {
 
   /* Bounded MemBalancer nursery cap & non-ratcheting hysteresis cooldown. */
   ___SIZE_TS capped = gc_policy_bound_target_heap_words(
-      (___SIZE_TS)5000u * ___MSECTION_SIZE, 10, 4, 0u, 0u, 8, 4, 0u, 0u, 12, 4, 170);
+      (___SIZE_TS)5000u * ___MSECTION_SIZE, 10, 4, (___SIZE_TS)10u * ___MSECTION_SIZE,
+      0u, 0u, 8, 4, 0u, 0u, 12, 4, 170);
   assert(capped <= (___SIZE_TS)200u * ___MSECTION_SIZE);
+  /* Linux _gambit.js CI regression: 200 full-span mature sections at l2=1 must never
+   * undercut movable_words + overflow_reserve and trigger a spurious Heap overflow. */
+  {
+    ___SIZE_TS usable = ___MSECTION_SIZE - (2 * ___MSECTION_FUDGE);
+    ___SIZE_TS mov_w = (___SIZE_TS)200u * (___MSECTION_SIZE - 64u);
+    ___SIZE_TS ovf_w = (___SIZE_TS)204808u;
+    ___SIZE_TS fs_cap = gc_policy_bound_target_heap_words(
+        mov_w * 2u + ovf_w, 200, 1, mov_w, 0u, ovf_w, 202, 1, 0u, 0u, 0, 1, 256);
+    assert((___SIZE_TS)compute_nb_msections_needed(fs_cap) * usable >= mov_w + ovf_w);
+  }
   unsigned int streak = 0u;
   assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 1, 0, 0u, &streak) == 9 && streak == 0u);
   assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 0, 64u << 20, &streak) == 9 && streak == 0u);
   for (unsigned int t = 1u; t < ___GC_HYSTERESIS_COOLDOWN_K; t++)
-    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 20 && streak == t);
+    assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 12 && streak == t);
   assert(gc_policy_apply_contraction_deadband(9, 20, 12, 2, 4, 0u, 0, 1, 0u, &streak) == 9 && streak == 0u);
   /* Active working band (>= 50% of prev) resets streak without contracting below target. */
   streak = 2u;

@@ -20,6 +20,56 @@ namespace Gambit.ModernDesign.HeapSizingTailHoleAndCrossoverRefinement
 def ceilDiv (a b : Nat) : Nat :=
   (a + b - 1) / b
 
+theorem ceilDiv_mul_ge (a b : Nat) (hB : b > 0) :
+    ceilDiv a b * b ≥ a := by
+  unfold ceilDiv
+  have hMod : (a + b - 1) % b < b := Nat.mod_lt _ hB
+  have hDivMod : b * ((a + b - 1) / b) + (a + b - 1) % b = a + b - 1 :=
+    Nat.div_add_mod (a + b - 1) b
+  have hComm : ((a + b - 1) / b) * b = b * ((a + b - 1) / b) := Nat.mul_comm _ _
+  omega
+
+/-- Exact Linux `_gambit.js` CI counterexample: full-span mature sections pack up to
+    `___MSECTION_SIZE - 64 = 127936 > usable = 111612` words, so capping non-stack
+    sections using raw `retainedSecs` instead of `max retainedSecs (ceilDiv movable usable)`
+    undercuts `movable + overflowRes` and triggers a spurious `Heap overflow` when
+    `l2Secs = 1` (`nurseryCap = 14`). -/
+theorem naive_retained_secs_cap_spurious_overflow :
+    let usable := 111612
+    let retainedSecs := 200
+    let movableWords := 200 * 127936
+    let nurseryCap := 14
+    let overflowRes := 204808
+    let stillRes := ceilDiv overflowRes usable
+    (retainedSecs + nurseryCap + stillRes) * usable < movableWords + overflowRes := by
+  decide
+
+/-- Unbounded `Nat` guarantee: anchoring `liveBase := max retainedSecs (ceilDiv movableWords usable)`
+    ensures `(liveBase + nurseryCap + ceilDiv (stillWords + overflowRes) usable) * usable ≥
+    movableWords + overflowRes`, eliminating spurious unbounded `Heap overflow` for all
+    full-span packing densities and L2 sizes. -/
+theorem live_base_cap_never_spurious_overflow
+    (retainedSecs movableWords stillWords overflowRes nurseryCap usable : Nat)
+    (hU : usable > 0) :
+    let liveBase := max retainedSecs (ceilDiv movableWords usable)
+    let stillRes := ceilDiv (stillWords + overflowRes) usable
+    (liveBase + nurseryCap + stillRes) * usable ≥ movableWords + overflowRes := by
+  dsimp only
+  have hMov : ceilDiv movableWords usable * usable ≥ movableWords :=
+    ceilDiv_mul_ge movableWords usable hU
+  have hLive : max retainedSecs (ceilDiv movableWords usable) * usable ≥
+      ceilDiv movableWords usable * usable :=
+    Nat.mul_le_mul_right usable (Nat.le_max_right _ _)
+  have hOv : ceilDiv (stillWords + overflowRes) usable * usable ≥ stillWords + overflowRes :=
+    ceilDiv_mul_ge (stillWords + overflowRes) usable hU
+  have hDist : (max retainedSecs (ceilDiv movableWords usable) + nurseryCap +
+                ceilDiv (stillWords + overflowRes) usable) * usable =
+               max retainedSecs (ceilDiv movableWords usable) * usable +
+               nurseryCap * usable +
+               ceilDiv (stillWords + overflowRes) usable * usable := by
+    rw [Nat.add_mul, Nat.add_mul]
+  omega
+
 theorem exact_section_budget_roundtrip
     (nonStackSecs stackSecs usable : Nat)
     (hU : usable > 0) :
@@ -54,13 +104,19 @@ theorem naive_fudge_stack_encoding_inflates
 
 def l2Unit (l2Secs : Nat) : Nat := max 1 l2Secs
 
-def lazySmpHeadroom (targetProcs retainedSecs l2Secs rawHeadroom : Nat) : Nat :=
-  if targetProcs ≤ 1 ∨ retainedSecs < l2Unit l2Secs then 0 else rawHeadroom
+def lazySmpHeadroom (targetProcs retainedSecs l2Secs : Nat) (forceContract : Bool) (rawHeadroom : Nat) : Nat :=
+  if forceContract ∨ targetProcs ≤ 1 ∨ retainedSecs < l2Unit l2Secs then 0 else rawHeadroom
+
+theorem lazy_smp_headroom_force_contract_zero
+    (targetProcs retainedSecs l2Secs rawHeadroom : Nat) :
+    lazySmpHeadroom targetProcs retainedSecs l2Secs true rawHeadroom = 0 := by
+  unfold lazySmpHeadroom
+  simp
 
 theorem lazy_smp_headroom_small_heap_zero
     (targetProcs retainedSecs l2Secs rawHeadroom : Nat)
     (hSmall : retainedSecs < l2Unit l2Secs) :
-    lazySmpHeadroom targetProcs retainedSecs l2Secs rawHeadroom = 0 := by
+    lazySmpHeadroom targetProcs retainedSecs l2Secs false rawHeadroom = 0 := by
   unfold lazySmpHeadroom
   simp [hSmall]
 
@@ -68,7 +124,7 @@ theorem lazy_smp_headroom_large_heap_full
     (targetProcs retainedSecs l2Secs rawHeadroom : Nat)
     (hSmp : targetProcs > 1)
     (hLarge : retainedSecs ≥ l2Unit l2Secs) :
-    lazySmpHeadroom targetProcs retainedSecs l2Secs rawHeadroom = rawHeadroom := by
+    lazySmpHeadroom targetProcs retainedSecs l2Secs false rawHeadroom = rawHeadroom := by
   unfold lazySmpHeadroom
   have h1 : ¬ (targetProcs ≤ 1 ∨ retainedSecs < l2Unit l2Secs) := by omega
   simp [h1]
@@ -137,7 +193,7 @@ theorem cooldown_non_ratcheting_tospace
   simp [hPos, hTospace]
   omega
 
-/-! ### Part 4: Closed-World `BackwardSystem` + 6 Blocking Mutants -/
+/-! ### Part 4: Closed-World `BackwardSystem` + 8 Blocking Mutants -/
 
 structure HeapPackingState where
   budgetInflated : Bool
@@ -146,6 +202,8 @@ structure HeapPackingState where
   sealScanRace : Bool
   crossoverDoubleCopy : Bool
   cooldownRatchet : Bool
+  fullSpanSpuriousOverflow : Bool
+  forceContractHeadroomBloat : Bool
   deriving DecidableEq, Repr, BEq
 
 inductive HeapPackingAct where
@@ -161,6 +219,8 @@ inductive HeapPackingAct where
   | mutTailHoleSealScanAllCards
   | mutCrossoverSkipDominantEden
   | mutCooldownRatchetTospace
+  | mutCapRawRetainedOverflow
+  | mutForceContractAddsSmpHeadroom
   deriving DecidableEq, Repr, BEq
 
 def hpInitState : HeapPackingState :=
@@ -169,7 +229,9 @@ def hpInitState : HeapPackingState :=
     dirtyTailOverlap := false
     sealScanRace := false
     crossoverDoubleCopy := false
-    cooldownRatchet := false }
+    cooldownRatchet := false
+    fullSpanSpuriousOverflow := false
+    forceContractHeadroomBloat := false }
 
 def hpSafeInv (s : HeapPackingState) : Prop :=
   s.budgetInflated = false ∧
@@ -177,7 +239,9 @@ def hpSafeInv (s : HeapPackingState) : Prop :=
   s.dirtyTailOverlap = false ∧
   s.sealScanRace = false ∧
   s.crossoverDoubleCopy = false ∧
-  s.cooldownRatchet = false
+  s.cooldownRatchet = false ∧
+  s.fullSpanSpuriousOverflow = false ∧
+  s.forceContractHeadroomBloat = false
 
 def hpStep (mut? : Option HeapPackingAct) (s : HeapPackingState) (a : HeapPackingAct) :
     Option HeapPackingState :=
@@ -212,6 +276,14 @@ def hpStep (mut? : Option HeapPackingAct) (s : HeapPackingState) (a : HeapPackin
       if mut? = some .mutCooldownRatchetTospace && !s.cooldownRatchet then
         some { s with cooldownRatchet := true }
       else none
+  | .mutCapRawRetainedOverflow =>
+      if mut? = some .mutCapRawRetainedOverflow && !s.fullSpanSpuriousOverflow then
+        some { s with fullSpanSpuriousOverflow := true }
+      else none
+  | .mutForceContractAddsSmpHeadroom =>
+      if mut? = some .mutForceContractAddsSmpHeadroom && !s.forceContractHeadroomBloat then
+        some { s with forceContractHeadroomBloat := true }
+      else none
 
 inductive HpReachable : HeapPackingState → Prop where
   | init : HpReachable hpInitState
@@ -220,7 +292,7 @@ inductive HpReachable : HeapPackingState → Prop where
 
 theorem hp_unbounded_safe {s : HeapPackingState} (hr : HpReachable s) : hpSafeInv s := by
   induction hr with
-  | init => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  | init => exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   | @step s0 s1 a _ hStep ih =>
       cases a <;> simp [hpStep] at hStep
       all_goals subst hStep; exact ih
@@ -252,7 +324,13 @@ def hpCandidatePreds (mut? : Option HeapPackingAct) (s' : HeapPackingState) :
   let m6 : List (HeapPackingAct × HeapPackingState) :=
     if mut? = some .mutCooldownRatchetTospace && s'.cooldownRatchet then
       [(.mutCooldownRatchetTospace, { s' with cooldownRatchet := false })] else []
-  base ++ m1 ++ m2 ++ m3 ++ m4 ++ m5 ++ m6
+  let m7 : List (HeapPackingAct × HeapPackingState) :=
+    if mut? = some .mutCapRawRetainedOverflow && s'.fullSpanSpuriousOverflow then
+      [(.mutCapRawRetainedOverflow, { s' with fullSpanSpuriousOverflow := false })] else []
+  let m8 : List (HeapPackingAct × HeapPackingState) :=
+    if mut? = some .mutForceContractAddsSmpHeadroom && s'.forceContractHeadroomBloat then
+      [(.mutForceContractAddsSmpHeadroom, { s' with forceContractHeadroomBloat := false })] else []
+  base ++ m1 ++ m2 ++ m3 ++ m4 ++ m5 ++ m6 ++ m7 ++ m8
 
 theorem hpCandidatePreds_sound (mut? : Option HeapPackingAct) (s' : HeapPackingState)
     (a : HeapPackingAct) (s : HeapPackingState)
@@ -260,7 +338,7 @@ theorem hpCandidatePreds_sound (mut? : Option HeapPackingAct) (s' : HeapPackingS
     hpStep mut? s a = some s' := by
   unfold hpCandidatePreds at hMem
   simp only [List.mem_append] at hMem
-  rcases hMem with (((((hBase | h1) | h2) | h3) | h4) | h5) | h6
+  rcases hMem with (((((((hBase | h1) | h2) | h3) | h4) | h5) | h6) | h7) | h8
   · simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hBase
     rcases hBase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
   · split at h1
@@ -281,6 +359,12 @@ theorem hpCandidatePreds_sound (mut? : Option HeapPackingAct) (s' : HeapPackingS
   · split at h6
     · rename_i hCond; simp at h6 hCond; rcases h6 with ⟨rfl, rfl⟩; cases s'; simp_all [hpStep]
     · simp at h6
+  · split at h7
+    · rename_i hCond; simp at h7 hCond; rcases h7 with ⟨rfl, rfl⟩; cases s'; simp_all [hpStep]
+    · simp at h7
+  · split at h8
+    · rename_i hCond; simp at h8 hCond; rcases h8 with ⟨rfl, rfl⟩; cases s'; simp_all [hpStep]
+    · simp at h8
 
 def mkHeapPackingSys (mut? : Option HeapPackingAct) :
     LeanPoo.Verification.BackwardSystem HeapPackingState HeapPackingAct :=
@@ -297,18 +381,22 @@ def hpBadFor (fault : Nat) : List HeapPackingState :=
   | 4 => [{ hpInitState with sealScanRace := true }]
   | 5 => [{ hpInitState with crossoverDoubleCopy := true }]
   | 6 => [{ hpInitState with cooldownRatchet := true }]
+  | 7 => [{ hpInitState with fullSpanSpuriousOverflow := true }]
+  | 8 => [{ hpInitState with forceContractHeadroomBloat := true }]
   | _ =>
       [ { hpInitState with budgetInflated := true },
         { hpInitState with smpHeadroomBloat := true },
         { hpInitState with dirtyTailOverlap := true },
         { hpInitState with sealScanRace := true },
         { hpInitState with crossoverDoubleCopy := true },
-        { hpInitState with cooldownRatchet := true } ]
+        { hpInitState with cooldownRatchet := true },
+        { hpInitState with fullSpanSpuriousOverflow := true },
+        { hpInitState with forceContractHeadroomBloat := true } ]
 
 def hpAllBadStates : List HeapPackingState := hpBadFor 0
 
 def encodeHpState (s : HeapPackingState) : String :=
-  s!"(hp-state (inflated {s.budgetInflated}) (smp-bloat {s.smpHeadroomBloat}) (tail-overlap {s.dirtyTailOverlap}) (seal-race {s.sealScanRace}) (double-copy {s.crossoverDoubleCopy}) (ratchet {s.cooldownRatchet}))"
+  s!"(hp-state (inflated {s.budgetInflated}) (smp-bloat {s.smpHeadroomBloat}) (tail-overlap {s.dirtyTailOverlap}) (seal-race {s.sealScanRace}) (double-copy {s.crossoverDoubleCopy}) (ratchet {s.cooldownRatchet}) (fullspan-ovf {s.fullSpanSpuriousOverflow}) (fc-headroom {s.forceContractHeadroomBloat}))"
 
 def encodeHpAct : HeapPackingAct → String
   | .encodeExactBudget => "encodeExactBudget"
@@ -323,6 +411,8 @@ def encodeHpAct : HeapPackingAct → String
   | .mutTailHoleSealScanAllCards => "MUTANT_TAIL_HOLE_SEAL_SCAN_ALL_CARDS"
   | .mutCrossoverSkipDominantEden => "MUTANT_CROSSOVER_SKIP_DOMINANT_EDEN"
   | .mutCooldownRatchetTospace => "MUTANT_COOLDOWN_RATCHET_TOSPACE"
+  | .mutCapRawRetainedOverflow => "MUTANT_CAP_RAW_RETAINED_OVERFLOW"
+  | .mutForceContractAddsSmpHeadroom => "MUTANT_FORCE_CONTRACT_ADDS_SMP_HEADROOM"
 
 theorem hp_hardened_no_bug :
     (match LeanPoo.Verification.backwardSearch (mkHeapPackingSys none) hpAllBadStates 4 64 256 with
@@ -363,6 +453,18 @@ theorem hp_mut5_crossover_skip_dominant_eden_refuted :
 theorem hp_mut6_cooldown_ratchet_tospace_refuted :
     (match LeanPoo.Verification.backwardSearch (mkHeapPackingSys (some .mutCooldownRatchetTospace)) (hpBadFor 6) 4 64 256 with
      | .refuted tr => tr.steps.any (fun st => st.1 == .mutCooldownRatchetTospace)
+     | _ => false) = true := by
+  decide
+
+theorem hp_mut7_cap_raw_retained_overflow_refuted :
+    (match LeanPoo.Verification.backwardSearch (mkHeapPackingSys (some .mutCapRawRetainedOverflow)) (hpBadFor 7) 4 64 256 with
+     | .refuted tr => tr.steps.any (fun st => st.1 == .mutCapRawRetainedOverflow)
+     | _ => false) = true := by
+  decide
+
+theorem hp_mut8_force_contract_adds_smp_headroom_refuted :
+    (match LeanPoo.Verification.backwardSearch (mkHeapPackingSys (some .mutForceContractAddsSmpHeadroom)) (hpBadFor 8) 4 64 256 with
+     | .refuted tr => tr.steps.any (fun st => st.1 == .mutForceContractAddsSmpHeadroom)
      | _ => false) = true := by
   decide
 
