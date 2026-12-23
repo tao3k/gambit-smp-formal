@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =immix_evacuation_and_slab= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 13 asserts, 1 negative mutant toggle)
+- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (5 specs) · CBMC PSO (2 harnesses, 21 asserts, 4 negative mutant toggles)
 - *Production Sources*: =lib/_mem/capacity-resize.inc=
 - *Tracked Entry Symbols*: =gc_gen_nursery_cap_sections=
 
@@ -73,6 +73,7 @@ stateDiagram-v2
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
 | [[file:cbmc/immix_evac_and_slab_cbmc.c][=immix_evac_and_slab_cbmc.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 13 | =USE_SLAB_LOCK=0= |
+| [[file:cbmc/cbmc_real_still_escalation_wb_and_promo_pacing.c][=cbmc_real_still_escalation_wb_and_promo_pacing.c=]] | Direct-source (`gc-policy-controller.inc`, `immix-pacing.inc`, `write-barrier.inc`) | 8 | =MUTANT_STILL_CACHE_BOUNDARY=, =MUTANT_DROP_PAR_PROMO_FLOOR=, =MUTANT_IGNORE_STILL_ESCALATION= |
 
 * Verification Commands
 
