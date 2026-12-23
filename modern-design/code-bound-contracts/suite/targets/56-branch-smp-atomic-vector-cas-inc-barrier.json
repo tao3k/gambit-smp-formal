@@ -1,0 +1,30 @@
+{
+  "name": "branch-smp-atomic-vector-cas-inc-barrier",
+  "extends": [
+    "gambit-smp-branch",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-230",
+  "domains": [
+    "srfi-230",
+    "asymmetric-gc-handshake"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-230/quint/atomic_vector_cas_inc_barrier_smp.qnt",
+  "main": "atomic_vector_cas_inc_barrier_smp",
+  "scmTest": "06-thread/smp_concurrency_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/gsc/_prims/expanders-chars-and-vectors.scm",
+    "${self.gambitRoot}/lib/gambit/vector/vector.scm",
+    "${self.gambitRoot}/include/_gambit/runtime_mem_setup_exports.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_objects.h.in"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-smp-atomic-vector-cas-inc-barrier-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

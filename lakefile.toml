@@ -278,7 +278,7 @@ roots = [
 [[lean_lib]]
 name = "Srfi230"
 srcDir = "modern-design/srfi-230/lean"
-roots = ["Srfi230AtomicsAndNursery", "Srfi230AtomicsChaseLevRefinement"]
+roots = ["Srfi230AtomicsAndNursery", "Srfi230AtomicsChaseLevRefinement", "AtomicVectorBarrierBackwardRefutation"]
 
 [[lean_lib]]
 name = "Srfi226Fibers"
