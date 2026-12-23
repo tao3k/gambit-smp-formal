@@ -126,6 +126,7 @@ static void mock_gen_write_barrier(___processor_state ps, ___SCMOBJ container,
 /* Provide CBMC-friendly atomic primitives for lib/_conc/srfi230.h */
 #define ___CONC_PRIMITIVES_H
 #define ___CONC_ALWAYS_INLINE static inline
+#define ___CONC_CPU_RELAX() ((void)0)
 #define ___SHARED_MEMORY_BARRIER() __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence")
 
 static inline ___WORD ___WORD_LOAD_RELAXED(volatile ___WORD *p) { return *p; }
