@@ -40,6 +40,17 @@
         "include/_gambit/zero_gc_bare_arena.h.in",
         "include/_gambit/zero_gc_ipc_inline.h.in"
       ]
+    },
+    "gambit-production": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "production",
+      "envVar": "GAMBIT_PRODUCTION_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/mem.c",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_conc/srfi230.h",
+        "lib/_zero_gc/region.inc"
+      ]
     }
   },
   "premiseTarget": "gambit",
@@ -187,6 +198,21 @@
       "extends": "gambit-cbmc-pso",
       "gambitRoot": "${source.gambit-zero-gc}",
       "gambitBuild": "${source.gambit-zero-gc}"
+    },
+    "gambit-production-cbmc-pso": {
+      "extends": "gambit-cbmc-pso",
+      "gambitRoot": "${source.gambit-production}",
+      "gambitBuild": "${source.gambit-production}"
+    },
+    "gambit-production-smp": {
+      "extends": "gambit-native-base",
+      "gambitRoot": "${source.gambit-production}",
+      "gambitBuild": "${source.gambit-production}",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "GAMBOPT=p4 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+      ]
     }
   },
   "includes": [

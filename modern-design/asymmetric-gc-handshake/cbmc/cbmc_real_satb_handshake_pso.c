@@ -43,7 +43,9 @@ extern int nondet_int(void);
 #define ___HIDDEN static
 #define ___VOLATILE volatile
 #define ___SIZE_TS size_t
+#define ___LWS 3
 #define ___MSECTION_SIZE 1024u
+#define ___MSECTION_FUDGE 64u
 
 #define ___GC_MODE_FULL 0
 #define ___GC_MODE_MINOR 1

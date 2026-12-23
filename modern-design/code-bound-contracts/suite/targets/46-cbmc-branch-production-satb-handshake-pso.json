@@ -1,0 +1,28 @@
+{
+  "name": "cbmc-branch-production-satb-handshake-pso",
+  "extends": [
+    "gambit-production-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "asymmetric-gc-handshake",
+  "domains": [
+    "asymmetric-gc-handshake"
+  ],
+  "spec": "${self.formalRoot}/modern-design/asymmetric-gc-handshake/quint/asymmetric_gc_deep_protocols.qnt",
+  "main": "asymmetric_gc_deep_protocols",
+  "cbmcHarness": "cbmc_real_satb_handshake_pso",
+  "cbmcFlags": "--bounds-check",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc",
+    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-production-satb-handshake-pso-safe",
+      "predicate": "inv",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

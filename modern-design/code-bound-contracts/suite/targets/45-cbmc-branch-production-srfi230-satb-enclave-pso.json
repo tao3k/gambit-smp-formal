@@ -1,0 +1,30 @@
+{
+  "name": "cbmc-branch-production-srfi230-satb-enclave-pso",
+  "extends": [
+    "gambit-production-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "asymmetric-gc-handshake",
+  "domains": [
+    "asymmetric-gc-handshake",
+    "srfi-230"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-230/quint/srfi230_atomic_pair_cas_and_order_smp.qnt",
+  "main": "srfi230_atomic_pair_cas_and_order_smp",
+  "cbmcHarness": "cbmc_real_srfi230_satb_enclave_pso",
+  "cbmcFlags": "--bounds-check",
+  "sources": [
+    "${self.gambitRoot}/lib/_conc/srfi230.h",
+    "${self.gambitRoot}/lib/_kernel/srfi230-atomics.scm",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-production-srfi230-satb-enclave-pso-safe",
+      "predicate": "safety",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}
