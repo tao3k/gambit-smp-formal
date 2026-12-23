@@ -283,6 +283,9 @@ static int gc_os_cpu_count(void) { return 4; }
 static ___msection *gc_radix_lookup_msection(___virtual_machine_state vms, ___WORD *p) {
   (void)vms; (void)p; return 0;
 }
+static inline ___SIZE_TS gc_occupied_words_still_load(___virtual_machine_state vms) {
+  return vms->mem.occupied_words_still_;
+}
 
 /* Directly include production `immix-pacing.inc` and `immix-holes.inc`! */
 #include "lib/_mem/immix-pacing.inc"

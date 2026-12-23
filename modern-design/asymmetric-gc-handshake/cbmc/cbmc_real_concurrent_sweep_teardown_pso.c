@@ -195,6 +195,10 @@ struct mock_vms {
     double nb_gcs_;
     ___SIZE_TS occupied_words_mature_movable_;
     ___SIZE_TS occupied_words_still_;
+    int l2_sections_;
+    ___SIZE_TS major_confirmed_live_words_;
+    ___SIZE_TS major_confirmed_still_words_;
+    unsigned int major_idle_backoff_;
     int evac_tracked_count_;
     ___msection *evac_tracked_secs_[4];
   } mem;
@@ -272,6 +276,18 @@ static void major_sweep_nm(___virtual_machine_state vms, ___msection *s, ___BOOL
   s->major_sweep_state = 2;
   s->gc_role = 1;
 }
+
+static inline ___SIZE_TS gc_occupied_words_still_load(___virtual_machine_state vms) {
+  return vms->mem.occupied_words_still_;
+}
+static inline void gc_occupied_words_still_store(___virtual_machine_state vms, ___SIZE_TS v) {
+  vms->mem.occupied_words_still_ = v;
+}
+static void gc_policy_record_major_confirmed_live(
+    ___SIZE_TS a, ___SIZE_TS b, int c, ___SIZE_TS *d, ___SIZE_TS *e, unsigned int *f) {
+  (void)a; (void)b; (void)c; (void)d; (void)e; (void)f;
+}
+static int gc_policy_satb_min_mature_sections(int l2) { return (l2 > 2) ? l2 : 2; }
 
 /* Directly include production `lib/_mem/concurrent-immix-sweep.inc`! */
 #include "lib/_mem/concurrent-immix-sweep.inc"

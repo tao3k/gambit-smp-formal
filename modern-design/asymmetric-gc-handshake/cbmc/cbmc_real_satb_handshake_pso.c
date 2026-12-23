@@ -314,6 +314,10 @@ static ___BOOL major_concurrent_sweep_prepare_coord(___virtual_machine_state v, 
   return 1;
 }
 
+static inline ___SIZE_TS gc_occupied_words_still_load(___virtual_machine_state vms) {
+  return vms->mem.occupied_words_still_;
+}
+
 void ___gc_poll_async_major_handshake(___processor_state ___ps, int regs_flushed);
 
 /* Direct #include of production 4-phase asynchronous SATB handshake protocol. */
