@@ -51,6 +51,16 @@
         "lib/_conc/srfi230.h",
         "lib/_zero_gc/region.inc"
       ]
+    },
+    "gambit-srfi-226": {
+      "repo": "https://github.com/tao3k/gambit.git",
+      "branch": "srfi-226",
+      "envVar": "GAMBIT_SRFI226_SOURCE_ROOT",
+      "markerFiles": [
+        "lib/srfi/226/226.sld",
+        "lib/srfi/226/226.scm",
+        "lib/srfi/226/impl-state.scm"
+      ]
     }
   },
   "premiseTarget": "gambit",
@@ -213,6 +223,21 @@
         "-c",
         "GAMBOPT=p4 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
+    },
+    "gambit-srfi226-branch": {
+      "extends": "gambit-native-base",
+      "gambitRoot": "${source.gambit-srfi-226}",
+      "gambitBuild": "${source.gambit-srfi-226}",
+      "implCmd": "/bin/sh",
+      "implArgs": [
+        "-c",
+        "GAMBOPT=p4 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+      ]
+    },
+    "gambit-srfi226-cbmc-pso": {
+      "extends": "gambit-cbmc-pso",
+      "gambitRoot": "${source.gambit-srfi-226}",
+      "gambitBuild": "${source.gambit-srfi-226}"
     }
   },
   "includes": [

@@ -1,0 +1,29 @@
+{
+  "name": "cbmc-branch-srfi226-call-in-and-transactional-barrier-pso",
+  "extends": [
+    "gambit-srfi226-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-226-fibers",
+  "domains": [
+    "srfi-226-fibers",
+    "continuation-restore-and-guards"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-226-fibers/quint/call_in_continuation_and_resume_throw_smp.qnt",
+  "main": "call_in_continuation_and_resume_throw_smp",
+  "cbmcHarness": "call_in_continuation_resume_throw_pso",
+  "cbmcFlags": "--bounds-check --unwind 6",
+  "sources": [
+    "${self.gambitRoot}/lib/srfi/226/impl-cont.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-srfi226-call-in-resume-throw-pso-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

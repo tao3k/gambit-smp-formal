@@ -1,0 +1,30 @@
+{
+  "name": "cbmc-branch-srfi226-barrier-and-oneshot-pso",
+  "extends": [
+    "gambit-srfi226-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-226-fibers",
+  "domains": [
+    "srfi-226-fibers",
+    "continuation-restore-and-guards"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-226-fibers/quint/srfi226_barrier_full_extent_and_oneshot_precheck_smp.qnt",
+  "main": "srfi226_noncomp_lca_diff_and_oneshot_precheck_smp",
+  "cbmcHarness": "srfi226_barrier_oneshot_pso",
+  "cbmcFlags": "--bounds-check --unwind 6",
+  "sources": [
+    "${self.gambitRoot}/lib/srfi/226/impl-prompt.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-unwind.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-srfi226-barrier-oneshot-pso-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}

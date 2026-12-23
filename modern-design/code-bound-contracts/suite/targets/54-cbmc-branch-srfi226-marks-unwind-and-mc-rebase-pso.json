@@ -1,0 +1,30 @@
+{
+  "name": "cbmc-branch-srfi226-marks-unwind-and-mc-rebase-pso",
+  "extends": [
+    "gambit-srfi226-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-226-fibers",
+  "domains": [
+    "srfi-226-fibers",
+    "continuation-restore-and-guards"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-226-fibers/quint/srfi226_marks_dynamic_unwind_and_immediate_smp.qnt",
+  "main": "srfi226_marks_dynamic_unwind_and_immediate_smp",
+  "cbmcHarness": "srfi226_marks_dynamic_unwind_pso",
+  "cbmcFlags": "--bounds-check --unwind 6",
+  "sources": [
+    "${self.gambitRoot}/lib/srfi/226/impl-marks.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-unwind.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-control.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-srfi226-marks-unwind-pso-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ]
+}
