@@ -26,12 +26,21 @@
  *      `local_young_escaped_` or invoking SATB/WB. Inside enclave
  *      (`zero_gc_region_active_ == 1`), `___SRFI230_PRE_WRITE_IMM` traps BEFORE
  *      mutating external memory.
+ *   4. SATB-Capturing `___srfi230_store_scmobj` Acquire DRF-0:
+ *      Producer initializes a cons cell `(car=42, cdr=99)` and publishes it via
+ *      `___srfi230_store_scmobj(..., ___SRFI230_MO_RELAXED)` (upgraded to
+ *      RELEASE). Consumer overwrites the same slot while `satb_active_ != 0`
+ *      via `___srfi230_store_scmobj(..., ___SRFI230_MO_RELAXED)`, which
+ *      exchanges out `oldval` with at least ACQUIRE before calling
+ *      `___gc_satb_barrier_val` -> guaranteed C11 synchronizes-with edge before
+ *      reading `oldval`'s header/fields.
  *
- * Adversarial Mutants (all 4 MUST be killed with rc=10 under cbmc --mm pso):
+ * Adversarial Mutants (all 5 MUST be killed with rc=10 under cbmc --mm pso):
  *   -DMUTANT_PAIR_DROP_CELL_ACQUIRE : weakens `___srfi230_load_pair_cell` to relaxed load
  *   -DMUTANT_PAIR_DROP_PTR_RELEASE  : drops RELAXED->RELEASE upgrade on heap-pointer store
  *   -DMUTANT_POLL_DROP_COLD_ACQUIRE : drops cold acquire on `stack_trip` in handler
  *   -DMUTANT_IMM_ENCLAVE_BYPASS     : disables `___SRFI230_PRE_WRITE_IMM` enclave trap
+ *   -DMUTANT_SATB_STORE_DROP_ACQUIRE: drops acquire ordering on SATB-capturing store xchg
  */
 
 #include <assert.h>
@@ -89,6 +98,8 @@ static int g_satb_calls;
 static int g_enclave_trapped;
 static int g_acq_witness_pair;
 static int g_acq_witness_poll;
+static int g_acq_witness_satb_xchg;
+static int g_satb_check_hdr_active;
 
 static ___SCMOBJ g_pair_slot;
 static ___SCMOBJ g_imm_slot;
@@ -98,7 +109,11 @@ static ___processor_state_struct g_ps_poll;
 
 static void ___gc_satb_barrier_val(___processor_state ps, ___SCMOBJ val) {
   (void)ps;
-  (void)val;
+  if (g_satb_check_hdr_active && val == PAIR_PUB) {
+    assert(g_acq_witness_satb_xchg == 1);
+    assert(___CAR(val) == (___SCMOBJ)42);
+    assert(___CDR(val) == (___SCMOBJ)99);
+  }
   g_satb_calls++;
 }
 
@@ -128,7 +143,10 @@ static void mock_gen_wb(___processor_state ps, ___SCMOBJ obj,
 #define ___CONC_ALWAYS_INLINE static inline
 #define ___CONC_CPU_RELAX() ((void)0)
 #define ___SHARED_MEMORY_BARRIER() \
-  __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence")
+  do { \
+    __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence"); \
+    g_acq_witness_satb_xchg = 1; \
+  } while (0)
 
 static inline ___WORD ___WORD_LOAD_RELAXED(volatile ___WORD *p) { return *p; }
 static inline ___WORD ___WORD_LOAD_ACQUIRE(volatile ___WORD *p) {
@@ -190,35 +208,65 @@ static void enclave_checked_store_imm(___processor_state ps,
 }
 
 int main(void) {
-  /* =========================================================================
-   * Verification 1: Atomic-Pair Pointer Publication + Cell-Load DRF-0
-   * ========================================================================= */
+  int scenario = nondet_int();
+  __CPROVER_assume(scenario >= 0 && scenario <= 3);
+
+  /* Common initial state (single 2-thread PSO instance per scenario) */
   g_pair_car[1] = 10; g_pair_cdr[1] = 20;
   g_pair_car[2] = 0;  g_pair_cdr[2] = 0;
   g_pair_car[3] = 7;  g_pair_cdr[3] = 8;
   g_pair_slot = PAIR_INIT;
   g_acq_witness_pair = 0;
+  g_acq_witness_poll = 0;
+  g_acq_witness_satb_xchg = 0;
+  g_satb_check_hdr_active = (scenario == 3);
 
   g_ps_pub.mem.satb_active_ = 0;  g_ps_pub.mem.local_young_escaped_ = 0;
   g_ps_pub.zero_gc_region_active_ = 0; g_ps_pub.trap_triggered_ = 0;
-  g_ps_cons.mem.satb_active_ = 0; g_ps_cons.mem.local_young_escaped_ = 0;
+  g_ps_cons.mem.satb_active_ = (scenario == 2 || scenario == 3) ? 1 : 0;
+  g_ps_cons.mem.local_young_escaped_ = 0;
   g_ps_cons.zero_gc_region_active_ = 0; g_ps_cons.trap_triggered_ = 0;
 
+  g_ps_poll.stack_limit = 100;
+  g_ps_poll.stack_start = 400;
+  g_ps_poll.stack_trip  = g_ps_poll.stack_limit;
+  g_intr_payload = 0;
+
   g_pub_done = 0;
+  g_trip_done = 0;
+
   __CPROVER_ASYNC_1: {
-    g_pair_car[2] = 42;
-    g_pair_cdr[2] = 99;
+    if (scenario == 0) {
+      /* Verification 1 producer: Atomic-Pair Pointer Publication */
+      g_pair_car[2] = 42;
+      g_pair_cdr[2] = 99;
 #ifdef MUTANT_PAIR_DROP_PTR_RELEASE
-    ___WORD_STORE_RELAXED((volatile ___WORD *)&g_pair_slot, PAIR_PUB);
+      ___WORD_STORE_RELAXED((volatile ___WORD *)&g_pair_slot, PAIR_PUB);
 #else
-    ___srfi230_store_scmobj(&g_ps_pub, PAIR_INIT, &g_pair_slot,
-                            PAIR_PUB, ___SRFI230_MO_RELAXED);
+      ___srfi230_store_scmobj(&g_ps_pub, PAIR_INIT, &g_pair_slot,
+                              PAIR_PUB, ___SRFI230_MO_RELAXED);
 #endif
-    __CPROVER_fence("WWfence", "RWfence");
-    g_pub_done = 1;
+      __CPROVER_fence("WWfence", "RWfence");
+      g_pub_done = 1;
+    } else if (scenario == 1) {
+      /* Verification 2 producer: Remote sibling publishes interrupt & trips stack */
+      g_intr_payload = 77;
+      ___WORD_STORE_RELEASE(&g_ps_poll.stack_trip, g_ps_poll.stack_start);
+      g_trip_done = 1;
+    } else if (scenario == 3) {
+      /* Verification 4 producer: Publish heap cell for SATB-capturing store */
+      g_pair_car[2] = 42;
+      g_pair_cdr[2] = 99;
+      ___srfi230_store_scmobj(&g_ps_pub, PAIR_INIT, &g_pair_slot,
+                              PAIR_PUB, ___SRFI230_MO_RELAXED);
+      g_pub_done = 1;
+    }
   }
 
-  {
+  if (scenario == 0) {
+    /* =========================================================================
+     * Verification 1: Atomic-Pair Pointer Publication + Cell-Load DRF-0
+     * ========================================================================= */
     int use_cas = nondet_int();
     ___SCMOBJ seen;
     if (use_cas) {
@@ -237,28 +285,11 @@ int main(void) {
       assert(___CAR(seen) == (___SCMOBJ)42);
       assert(___CDR(seen) == (___SCMOBJ)99);
     }
-  }
-  __CPROVER_assume(g_pub_done == 1);
-  __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence");
-
-  /* =========================================================================
-   * Verification 2: ___STACK_TRIPPED Relaxed Poll + Cold Handler Acquire DRF-0
-   * ========================================================================= */
-  g_ps_poll.stack_limit = 100;
-  g_ps_poll.stack_start = 400;
-  g_ps_poll.stack_trip  = g_ps_poll.stack_limit;
-  g_intr_payload = 0;
-  g_acq_witness_poll = 0;
-  g_trip_done = 0;
-
-  __CPROVER_ASYNC_2: {
-    /* Remote sibling publishes interrupt / handshake state, then trips stack */
-    g_intr_payload = 77;
-    ___WORD_STORE_RELEASE(&g_ps_poll.stack_trip, g_ps_poll.stack_start);
-    g_trip_done = 1;
-  }
-
-  {
+    __CPROVER_assume(g_pub_done == 1);
+  } else if (scenario == 1) {
+    /* =========================================================================
+     * Verification 2: ___STACK_TRIPPED Relaxed Poll + Cold Handler Acquire DRF-0
+     * ========================================================================= */
     ___WORD fp = 250; /* stack_limit <= fp < stack_start */
     /* Hot poll path: relaxed load (___STACK_TRIPPED) */
     if (fp < ___WORD_LOAD_RELAXED(&g_ps_poll.stack_trip)) {
@@ -269,34 +300,48 @@ int main(void) {
       assert(g_acq_witness_poll == 1);
       assert(g_intr_payload == 77);
     }
+    __CPROVER_assume(g_trip_done == 1);
+  } else if (scenario == 2) {
+    /* =========================================================================
+     * Verification 3: Immediate-Only Enclave Isolation & Zero-Escape Invariant
+     * ========================================================================= */
+    g_imm_slot = ___FIX(11);
+    g_imm_wb_calls = 0;
+    g_satb_calls = 0;
+    g_enclave_trapped = 0;
+
+    /* Outside enclave: immediate store never touches SATB/WB or local_young_escaped_ */
+    ___srfi230_store_imm(&g_ps_cons, &g_imm_slot, ___FIX(22), ___SRFI230_MO_RELAXED);
+    assert(g_imm_slot == ___FIX(22));
+    assert(g_ps_cons.mem.local_young_escaped_ == 0);
+    assert(g_imm_wb_calls == 0);
+    assert(g_satb_calls == 0);
+
+    /* Inside enclave: immediate-only path MUST fail-closed trap BEFORE mutation */
+    g_ps_cons.zero_gc_region_active_ = 1;
+    g_ps_cons.trap_triggered_ = 0;
+    enclave_checked_store_imm(&g_ps_cons, &g_imm_slot, ___FIX(33));
+    assert(g_enclave_trapped == 1);
+    assert(g_imm_slot == ___FIX(22));
+  } else {
+    /* =========================================================================
+     * Verification 4: SATB-Capturing ___srfi230_store_scmobj Acquire DRF-0
+     * Reproduces TSan CI race when ___srfi230_store_scmobj(..., RELAXED) under
+     * satb_active_ != 0 exchanges out a freshly published pointer without acquire
+     * before ___gc_satb_barrier_val reads its header.
+     * ========================================================================= */
+#ifdef MUTANT_SATB_STORE_DROP_ACQUIRE
+    {
+      ___SCMOBJ oldv = ___WORD_XCHG_RELEASE((volatile ___WORD *)&g_pair_slot, PAIR_ALT);
+      if (___MEM_ALLOCATED(oldv))
+        ___gc_satb_barrier_val(&g_ps_cons, oldv);
+    }
+#else
+    ___srfi230_store_scmobj(&g_ps_cons, PAIR_INIT, &g_pair_slot,
+                            PAIR_ALT, ___SRFI230_MO_RELAXED);
+#endif
+    __CPROVER_assume(g_pub_done == 1);
   }
-  __CPROVER_assume(g_trip_done == 1);
-
-  /* =========================================================================
-   * Verification 3: Immediate-Only Enclave Isolation & Zero-Escape Invariant
-   * ========================================================================= */
-  g_imm_slot = ___FIX(11);
-  g_imm_wb_calls = 0;
-  g_satb_calls = 0;
-  g_enclave_trapped = 0;
-  g_ps_cons.mem.satb_active_ = 1;
-  g_ps_cons.mem.local_young_escaped_ = 0;
-  g_ps_cons.zero_gc_region_active_ = 0;
-  g_ps_cons.trap_triggered_ = 0;
-
-  /* Outside enclave: immediate store never touches SATB/WB or local_young_escaped_ */
-  ___srfi230_store_imm(&g_ps_cons, &g_imm_slot, ___FIX(22), ___SRFI230_MO_RELAXED);
-  assert(g_imm_slot == ___FIX(22));
-  assert(g_ps_cons.mem.local_young_escaped_ == 0);
-  assert(g_imm_wb_calls == 0);
-  assert(g_satb_calls == 0);
-
-  /* Inside enclave: immediate-only path MUST fail-closed trap BEFORE mutation */
-  g_ps_cons.zero_gc_region_active_ = 1;
-  g_ps_cons.trap_triggered_ = 0;
-  enclave_checked_store_imm(&g_ps_cons, &g_imm_slot, ___FIX(33));
-  assert(g_enclave_trapped == 1);
-  assert(g_imm_slot == ___FIX(22));
 
   return 0;
 }

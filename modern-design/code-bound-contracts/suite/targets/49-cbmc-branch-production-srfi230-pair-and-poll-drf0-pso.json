@@ -12,7 +12,7 @@
   "spec": "${self.formalRoot}/modern-design/srfi-230/quint/srfi230_atomic_pair_cas_and_order_smp.qnt",
   "main": "srfi230_atomic_pair_cas_and_order_smp",
   "cbmcHarness": "cbmc_real_srfi230_pair_and_poll_drf0_pso",
-  "cbmcFlags": "--bounds-check",
+  "cbmcFlags": "--bounds-check --unwind 4",
   "sources": [
     "${self.gambitRoot}/lib/_conc/srfi230.h",
     "${self.gambitRoot}/lib/_kernel/srfi230-atomics.scm",
