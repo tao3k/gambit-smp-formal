@@ -10,7 +10,10 @@
     "modern-design/srfi-230/lean/Srfi230AtomicsChaseLevRefinement.lean",
     "modern-design/srfi-230/lean/AtomicVectorBarrierBackwardRefutation.lean",
     "modern-design/srfi-230/quint/atomic_vector_cas_inc_barrier_smp.qnt",
-    "modern-design/srfi-230/cbmc/cbmc_real_atomic_vector_cas_inc_pso.c"
+    "modern-design/srfi-230/cbmc/cbmc_real_atomic_vector_cas_inc_pso.c",
+    "modern-design/srfi-230/lean/SymkeyLockfreeSeqlockRefutation.lean",
+    "modern-design/srfi-230/quint/symkey_lockfree_seqlock_smp.qnt",
+    "modern-design/srfi-230/cbmc/cbmc_real_symkey_lockfree_seqlock_pso.c"
   ],
   "scan_files": [
     "lib/_conc/srfi230.h",
@@ -19,7 +22,11 @@
     "lib/srfi/230/230#.scm",
     "lib/gambit/vector/vector.scm",
     "gsc/_prims/expanders-chars-and-vectors.scm",
-    "include/_gambit/runtime_mem_setup_exports.h.in"
+    "include/_gambit/runtime_mem_setup_exports.h.in",
+    "lib/_mem/symbols-and-keywords.inc",
+    "lib/_mem/mem-setup-cleanup.inc",
+    "include/_gambit/memory_state.h.in",
+    "include/_gambit/gvm_operations_objects.h.in"
   ],
   "symbol_patterns": [
     "atomic-box",

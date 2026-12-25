@@ -1,0 +1,30 @@
+{
+  "name": "branch-smp-symkey-lockfree-seqlock",
+  "extends": [
+    "gambit-smp-branch",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-230",
+  "domains": [
+    "srfi-230",
+    "asymmetric-gc-handshake"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-230/quint/symkey_lockfree_seqlock_smp.qnt",
+  "main": "symkey_lockfree_seqlock_smp",
+  "scmTest": "15-misc/smp_symkey_lockfree_stress.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/_mem/symbols-and-keywords.inc",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc",
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/gvm_operations_objects.h.in"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-smp-symkey-lockfree-seqlock-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 2000,
+      "maxSteps": 20
+    }
+  ]
+}

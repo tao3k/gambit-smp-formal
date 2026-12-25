@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_srfi230_atomics= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 modules, 29 theorems) · Quint (4 specs) · CBMC PSO (3 harnesses, 25 asserts, 11 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (5 specs) · CBMC PSO (4 harnesses, 36 asserts, 16 negative mutant toggles)
 - *Production Sources*: =lib/srfi/230/230.scm=, =lib/srfi/230/230#.scm=
 - *Tracked Entry Symbols*: =atomic-box=
 
@@ -47,6 +47,7 @@ flowchart LR
 | [[file:lean/Srfi230AtomicsAndNursery.lean][=Srfi230AtomicsAndNursery.lean=]] | =HeapState=, =PairCell=, =Placement=, =MemOrder= | *8*: =promote_preserves_disjointness=, =srfi230_publish_sound=, =local_minor_gc_preserves_all_processors=, =sibling_nursery_untouched=, (+4 more) |
 | [[file:lean/Srfi230AtomicsChaseLevRefinement.lean][=Srfi230AtomicsChaseLevRefinement.lean=]] | =AtomicBoxState=, =ImmutablePair= | *16*: =isTaggedFixnum_iff_mod4=, =isTaggedFixnum_iff_bits01=, =fxbox_add_preserves_tag=, =fxbox_sub_preserves_tag=, (+12 more) |
 | [[file:lean/AtomicVectorBarrierBackwardRefutation.lean][=AtomicVectorBarrierBackwardRefutation.lean=]] | =AtomicVecState=, =AtomicVecAct= | *5*: =atomic_vector_hardened_no_bad_state=, =atomic_vector_unchecked_inc_refuted=, =atomic_vector_toctou_inc_refuted=, =atomic_vector_cas_evac_skip_refuted=, =atomic_vector_enclave_bypass_refuted= =[BackwardSearch]= |
+| [[file:lean/SymkeyLockfreeSeqlockRefutation.lean][=SymkeyLockfreeSeqlockRefutation.lean=]] | =SymkeyState=, =SymkeyAct=, =ResizePhase= | *6*: =symkey_lockfree_hardened_no_bad_state=, =symkey_drop_node_publish_release_refuted=, =symkey_relink_before_odd_seq_refuted=, =symkey_skip_midwalk_seq_check_refuted=, =symkey_skip_final_seq_check_refuted=, =symkey_plain_interned_pred_race_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -56,6 +57,7 @@ flowchart LR
 | [[file:quint/srfi230_and_chase_lev_deque.qnt][=srfi230_and_chase_lev_deque.qnt=]] | 21: =majorPhase=, =boxSlot=, =boxCardDirty=, (+18 more) | =startMajorMark=, =atomicBoxExchange=, =atomicBoxCas=, =minorGcCheck=, (+12 more) | =safe=, =inv= |
 | [[file:quint/srfi230_atomic_pair_cas_and_order_smp.qnt][=srfi230_atomic_pair_cas_and_order_smp.qnt=]] | 8: =curVal=, =curStamp=, =totalSuccessCas=, (+5 more) | =pairCasMatch=, =pairCasMismatch=, =checkOrderAndBounds=, =buggyRawLoadOrderInPairCas=, (+1 more) | =invMonotonicStamp=, =invZeroMismatchAllocs=, =invSatbComplete=, =invValidOrders= |
 | [[file:quint/atomic_vector_cas_inc_barrier_smp.qnt][=atomic_vector_cas_inc_barrier_smp.qnt=]] | 13: =slotKind=, =evacTracked=, =enclaveActive=, (+10 more) | =safeVectorIncCas=, =safeVectorCasUnified=, =concurrentFlipToPtr=, =buggySafeIncToctou=, (+7 more) | =invNoTagCorruption=, =invNoEvacDangling=, =invNoEnclaveEscape=, =invNoSatbLost=, =invAll= |
+| [[file:quint/symkey_lockfree_seqlock_smp.qnt][=symkey_lockfree_seqlock_smp.qnt=]] | 13: =resizeSeq=, =tableGen=, =resizing=, =relinked=, (+9 more) | =writerInternNode=, =writerBeginResize=, =writerRelinkNext=, =writerPublishAndEndResize=, =readerWalkOrFinishSafe=, (+8 more) | =invNoUninitRead=, =invNoResizeCycle=, =invNoFalseMiss=, =invNoInternedPredRace=, =invAll= · neg:5 |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -64,6 +66,7 @@ flowchart LR
 | [[file:cbmc/srfi230_and_chase_lev_cbmc.c][=srfi230_and_chase_lev_cbmc.c=]] | 6 threads, 1 PSO fences, 6 atomic blocks | 11 | =USE_ATOMIC_EXCHANGE_SATB=0=, =USE_CARD_BARRIER=0=, =USE_CHASE_LEV_SEQ_CST=0= |
 | [[file:cbmc/srfi230_atomic_pair_cas_order_pso.c][=srfi230_atomic_pair_cas_order_pso.c=]] | 2 threads, 1 PSO fences, 1 atomic blocks | 8 | =INJECT_BUG_EAGER_ALLOC_ON_MISMATCH=, =INJECT_BUG_RELEASE_LOAD_ORDER=, =INJECT_BUG_SKIP_SATB_SHADE_ON_PAIR_CAS=, =INJECT_BUG_UNCHECKED_VEC_OOB= |
 | [[file:cbmc/cbmc_real_atomic_vector_cas_inc_pso.c][=cbmc_real_atomic_vector_cas_inc_pso.c=]] | 2 threads, PSO weak memory, 4 atomic blocks | 6 | =MUTANT_SAFE_INC_TOCTOU=, =MUTANT_CAS_DROP_EVAC_TRACKED=, =MUTANT_CAS_BYPASS_ENCLAVE=, =MUTANT_INC_BYPASS_ENCLAVE= |
+| [[file:cbmc/cbmc_real_symkey_lockfree_seqlock_pso.c][=cbmc_real_symkey_lockfree_seqlock_pso.c=]] | 2 threads, PSO weak memory, 4 scenarios, 4 fences | 11 | =MUTANT_DROP_NODE_PUBLISH_RELEASE=, =MUTANT_RELINK_BEFORE_ODD_SEQ=, =MUTANT_SKIP_MIDWALK_SEQ_CHECK=, =MUTANT_SKIP_FINAL_SEQ_CHECK=, =MUTANT_PLAIN_INTERNED_PRED_READ= |
 
 * Verification Commands
 
