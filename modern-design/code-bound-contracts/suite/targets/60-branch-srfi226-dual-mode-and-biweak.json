@@ -1,0 +1,31 @@
+{
+  "name": "branch-srfi226-dual-mode-and-biweak",
+  "extends": [
+    "gambit-srfi226-branch",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-226-fibers",
+  "domains": [
+    "srfi-226-fibers",
+    "continuation-restore-and-guards"
+  ],
+  "spec": "${self.formalRoot}/modern-design/srfi-226-fibers/quint/srfi226_dual_mode_and_biweak_smp.qnt",
+  "main": "srfi226_dual_mode_and_biweak_smp",
+  "scmTest": "15-misc/smp_srfi226_conformance.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/srfi/226/impl-state-cells.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-types.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-threads.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-capture.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-control.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-srfi226-dual-mode-and-biweak-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 2000,
+      "maxSteps": 20
+    }
+  ]
+}

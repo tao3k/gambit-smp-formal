@@ -59,7 +59,9 @@
       "markerFiles": [
         "lib/srfi/226/226.sld",
         "lib/srfi/226/226.scm",
-        "lib/srfi/226/impl-state.scm"
+        "lib/srfi/226/impl-state-types.scm",
+        "lib/srfi/226/impl-state-cells.scm",
+        "lib/srfi/226/impl-threads.scm"
       ]
     }
   },

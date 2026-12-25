@@ -15,7 +15,8 @@
   "cbmcFlags": "--bounds-check --unwind 6",
   "sources": [
     "${self.gambitRoot}/lib/srfi/226/impl-prompt.scm",
-    "${self.gambitRoot}/lib/srfi/226/impl-cont.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-replay.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-capture.scm",
     "${self.gambitRoot}/lib/srfi/226/impl-unwind.scm"
   ],
   "adversarialGoals": [

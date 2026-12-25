@@ -309,6 +309,7 @@ roots = [
   "Srfi226RedBlueShadowStackAuditProof",
   "Srfi226ScopedPromptDenvInplaceRewindProof",
   "Srfi226ZeroCloneRebindSparseOscClearProof",
+  "Srfi226DualModeAndBiWeakRefutation",
 ]
 
 [[lean_lib]]

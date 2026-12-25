@@ -14,8 +14,10 @@
   "cbmcHarness": "call_in_continuation_resume_throw_pso",
   "cbmcFlags": "--bounds-check --unwind 6",
   "sources": [
-    "${self.gambitRoot}/lib/srfi/226/impl-cont.scm",
-    "${self.gambitRoot}/lib/srfi/226/impl-state.scm"
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-thunk.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-callin.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-types.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-cells.scm"
   ],
   "adversarialGoals": [
     {
