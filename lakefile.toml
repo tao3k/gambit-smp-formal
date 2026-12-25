@@ -198,6 +198,7 @@ roots = [
   "IdleEnlistCrossoverAndBarrierRefinement",
   "TwoTierAdaptiveGcRefinement",
   "HeapSizingTailHoleAndCrossoverRefinement",
+  "ConcurrentStillSweepAndSurvRoleRefutation",
 ]
 
 [[lean_lib]]

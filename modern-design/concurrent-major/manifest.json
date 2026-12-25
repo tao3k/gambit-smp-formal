@@ -36,7 +36,10 @@
     "modern-design/concurrent-major/lean/GcPolicyAndCompactionRefinement.lean",
     "modern-design/concurrent-major/quint/idle_enlist_crossover_and_barrier.qnt",
     "modern-design/concurrent-major/lean/IdleEnlistCrossoverAndBarrierRefinement.lean",
-    "modern-design/concurrent-major/quint/cross_subsystem_gc_robustness.qnt"
+    "modern-design/concurrent-major/quint/cross_subsystem_gc_robustness.qnt",
+    "modern-design/concurrent-major/lean/ConcurrentStillSweepAndSurvRoleRefutation.lean",
+    "modern-design/concurrent-major/quint/concurrent_still_sweep_and_surv_role_smp.qnt",
+    "modern-design/concurrent-major/cbmc/concurrent_still_sweep_and_surv_role_pso.c"
   ],
   "scan_files": [
     "lib/_mem/concurrent-satb-mark.inc",
