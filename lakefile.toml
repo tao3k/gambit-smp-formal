@@ -177,6 +177,7 @@ roots = [
   "WriteGroupPlanRefinement",
   "SmpRestNurseryRefinement",
   "EagerEscapePromotionRefinement",
+  "LazySymkeyCasAndRangeBarrierRefutation",
 ]
 
 [[lean_lib]]

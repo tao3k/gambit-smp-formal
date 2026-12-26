@@ -837,7 +837,12 @@ def check_whole_c_atomic_pairing(root: pathlib.Path) -> list[str]:
 
 
 def check_whole_codebase_ast_invariants(root: pathlib.Path) -> list[str]:
-    """Run all 7 whole-codebase AST structural laws."""
+    """Run all 9 whole-codebase AST structural laws."""
+    from .gc_barrier_parity_gates import (
+        check_bootstrap_scm_c_barrier_parity,
+        check_c_code_heap_slot_barriers,
+    )
+
     errors: list[str] = []
     errors.extend(check_whole_c_foreign_borrow_discipline(root))
     errors.extend(check_whole_scheme_scoped_mutexes(root))
@@ -846,6 +851,8 @@ def check_whole_codebase_ast_invariants(root: pathlib.Path) -> list[str]:
     errors.extend(check_c_process_registration_unification(root))
     errors.extend(check_c_stage_cas_and_priority_lock_discipline(root))
     errors.extend(check_whole_c_atomic_pairing(root))
+    errors.extend(check_c_code_heap_slot_barriers(root))
+    errors.extend(check_bootstrap_scm_c_barrier_parity(root))
     return errors
 
 

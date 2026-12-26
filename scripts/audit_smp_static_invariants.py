@@ -620,6 +620,55 @@ def run_self_tests() -> None:
         mem_p13d.write_text(orig_mem13d, encoding="utf-8")
         print("PASS [SELF-TEST 13d]: AST-LAW7 caught plain ___GCHASHTABLE_FLAGS read in gc_hash_table_rehash_in_situ")
 
+        # 13e. AST-LAW8: unbarriered ___COMPARE_AND_SWAP_WORD on ___SYMKEY_NAME_FIELD in lib/gambit/symkey/symkey.scm
+        sym_dir = base / "lib" / "gambit" / "symkey"
+        sym_dir.mkdir(parents=True, exist_ok=True)
+        sym_p13e = sym_dir / "symkey.scm"
+        sym_p13e.write_text(
+            '(define (s sym exp fresh)\n'
+            '  (macro-case-target\n'
+            '   ((c C) (##c-code "___SCMOBJ prev = ___COMPARE_AND_SWAP_WORD(&___SYMKEY_NAME_FIELD(___ARG1), ___ARG2, ___ARG3);" sym exp fresh))\n'
+            '   (else fresh)))\n',
+            encoding="utf-8",
+        )
+        e13e = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW8[unbarriered-slot-cas]" in e for e in e13e), f"Self-test 13e failed: {e13e}"
+        sym_p13e.unlink()
+        print("PASS [SELF-TEST 13e]: AST-LAW8 caught unbarriered ___COMPARE_AND_SWAP_WORD on ___SYMKEY_NAME_FIELD")
+
+        # 13f. AST-LAW8: unbarriered memmove on pointer-bearing ___VECTORELEM / ___FIELD(BOXVALUES, ...)
+        std_hdr = base / "lib" / "_std#.scm"
+        std_hdr.write_text(
+            '(define (mv a b c d e)\n'
+            '  (macro-case-target\n'
+            '   ((c C) (##c-code "void *dst = &___FIELD(BOXVALUES,___ARG4,0); memmove(dst, src, len);" a b c d e))\n'
+            '   (else d)))\n',
+            encoding="utf-8",
+        )
+        e13f = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW8[unbarriered-slot-memmove]" in e for e in e13f), f"Self-test 13f failed: {e13f}"
+        std_hdr.unlink()
+        print("PASS [SELF-TEST 13f]: AST-LAW8 caught unbarriered memmove on pointer-bearing BOXVALUES slot")
+
+        # 13g. AST-LAW9: bootstrap .scm vs .c barrier drift (_std#.scm vs _std.c)
+        std_scm = base / "lib" / "_std.scm"
+        std_c = base / "lib" / "_std.c"
+        std_scm.write_text('(define (ok x) x)\n', encoding="utf-8")
+        std_hdr.write_text(
+            '(define (mv a)\n'
+            '  (macro-case-target\n'
+            '   ((c C) (##c-code "___WORD *dst = &___VECTORELEM(___ARG1,0); ___GC_WRITE_BARRIER_RANGE(___ps, ___ARG1, dst, 1); memmove(dst, dst, 8);" a))\n'
+            '   (else a)))\n',
+            encoding="utf-8",
+        )
+        std_c.write_text("/* stale _std.c missing ___GC_WRITE_BARRIER_RANGE */\n", encoding="utf-8")
+        e13g = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW9[bootstrap-barrier-parity]" in e for e in e13g), f"Self-test 13g failed: {e13g}"
+        std_scm.unlink()
+        std_hdr.unlink()
+        std_c.unlink()
+        print("PASS [SELF-TEST 13g]: AST-LAW9 caught bootstrap .scm vs .c GC barrier parity drift")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")

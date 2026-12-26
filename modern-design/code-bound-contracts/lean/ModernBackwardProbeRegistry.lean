@@ -57,6 +57,7 @@ import WaiterKernelBackwardRefutation
 import SymkeyLockfreeSeqlockRefutation
 import Srfi226DualModeAndBiWeakRefutation
 import ConcurrentStillSweepAndSurvRoleRefutation
+import LazySymkeyCasAndRangeBarrierRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -99,6 +100,7 @@ open Gambit.ModernDesign.ZeroGcMpscRingRefinement
 open Gambit.ModernDesign.SymkeyLockfreeSeqlockRefutation
 open Gambit.ModernDesign.Srfi226DualModeAndBiWeakRefutation
 open Gambit.ModernDesign.ConcurrentStillSweepAndSurvRoleRefutation
+open Gambit.ModernDesign.LazySymkeyCasAndRangeBarrierRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -890,6 +892,15 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-sweep-skip-hints-overflow" "backward:MUTANT_STILL_SWEEP_SKIP_HINTS_OVERFLOW" (mkStillSweepSys (some .badSweepFreeSkipStillHintsOverflow)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-sweep-free-before-unlink" "backward:MUTANT_STILL_SWEEP_FREE_BEFORE_UNLINK" (mkStillSweepSys (some .badSweepFreeBeforeUnlink)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-keep-wb-hot-across-rm-sync2" "backward:MUTANT_STILL_KEEP_WB_HOT_RM_SYNC2" (mkStillSweepSys (some .badKeepWbHotStillAcrossRmSync2)) badStillWbMissStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-flush-satb-idle-teardown" "backward:MUTANT_STILL_FLUSH_SATB_IDLE_TEARDOWN" (mkStillSweepSys (some .badFlushSatbDuringIdleTeardown)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-flush-satb-idle-teardown" "backward:MUTANT_STILL_FLUSH_SATB_IDLE_TEARDOWN" (mkStillSweepSys (some .badFlushSatbDuringIdleTeardown)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
+     -- Lazy Uninterned Symkey CAS Materialization & Subvector/Subvalues Range Write-Barrier Safety (8 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-lazy-symkey-cas-barrier-hardened" "backward:gc-lazy-symkey-cas-barrier-safe" (mkSymkeyCasSys none) allSymkeyCasBadStates false encodeSymkeyCasState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-lazy-symkey-raw-cas-no-barrier" "backward:MUTANT_RAW_SYMKEY_CAS_NO_BARRIER" (mkSymkeyCasSys (some .badRawSymkeyCasNoBarrier)) badSymkeyUafStates true encodeSymkeyCasState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-lazy-symkey-card-dirty-no-escape" "backward:MUTANT_SYMKEY_CARD_DIRTY_NO_LOCAL_ESCAPE" (mkSymkeyCasSys (some .badSymkeyCardDirtyNoLocalEscape)) badSymkeyUafStates true encodeSymkeyCasState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-lazy-symkey-overwrite-no-satb" "backward:MUTANT_SYMKEY_OVERWRITE_NO_SATB" (mkSymkeyCasSys (some .badSymkeyOverwriteNoSatb)) badSymkeySatbStates true encodeSymkeyCasState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-subvect-range-wb-hardened" "backward:gc-subvect-range-wb-safe" (mkRangeWbSys none) allRangeWbBadStates false encodeRangeWbState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-subvect-move-skip-range-wb" "backward:MUTANT_SUBVECT_MOVE_SKIP_RANGE_WB" (mkRangeWbSys (some .badSubvectMoveSkipRangeBarrier)) badRangeUafStates true encodeRangeWbState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-range-wb-skip-satb-preshade" "backward:MUTANT_RANGE_WB_SKIP_SATB_PRESHADE" (mkRangeWbSys (some .badRangeBarrierSkipSatbPreShade)) badRangeSatbStates true encodeRangeWbState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-range-wb-allow-off-arena-enclave" "backward:MUTANT_RANGE_WB_ALLOW_OFF_ARENA_ENCLAVE" (mkRangeWbSys (some .badRangeBarrierAllowOffArenaEnclave)) badRangeEnclaveStates true encodeRangeWbState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
