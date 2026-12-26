@@ -1,5 +1,5 @@
 """Modular verbatim source-bound CBMC verification harnesses."""
-from .common import extract_c_function, run_cbmc
+from .common import extract_c_function, read_modular_text, run_cbmc
 from .runtime_mem_harnesses import (
     build_proc_intr_harness,
     build_gcht_rehash_harness,

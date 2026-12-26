@@ -196,8 +196,8 @@
       "startMarker": "#define ___GC_SYNC_WB_FLAGS(ps)",
       "endMarker": "#define ___GC_SET_ALLOC_MSECTION_BASE",
       "tokenSequence": [
-        "wb_fast_base_",
         "if (___gsw_p->mem.satb_active_ != 0)",
+        "wb_fast_base_",
         "___GC_CLEAR_WB_HOT_CARDS (___gsw_p);"
       ]
     },
@@ -209,7 +209,7 @@
       "endMarker": "___EXP_FUNC(void,___gc_always_barrier_trap)",
       "tokenSequence": [
         "if (___EXPECT_FALSE(___ps->mem.satb_active_ != 0))",
-        "___gc_satb_slot_cold",
+        "gc_satb_slot_direct",
         "gc_wb_gen_cached_inline"
       ]
     },

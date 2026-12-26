@@ -54,6 +54,9 @@ import ShardedTgroupSatbLifoRefinement
 import HeapSizingTailHoleAndCrossoverRefinement
 import FiberChannelBackwardRefutation
 import WaiterKernelBackwardRefutation
+import SymkeyLockfreeSeqlockRefutation
+import Srfi226DualModeAndBiWeakRefutation
+import ConcurrentStillSweepAndSurvRoleRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -93,6 +96,9 @@ open Gambit.ModernDesign.IncrementalRemarkAsyncSweepRefinement
 open Gambit.ModernDesign.ZeroGcHotpathIsolationRefinement
 open Gambit.ModernDesign.ZeroGcSpscRingRefinement
 open Gambit.ModernDesign.ZeroGcMpscRingRefinement
+open Gambit.ModernDesign.SymkeyLockfreeSeqlockRefutation
+open Gambit.ModernDesign.Srfi226DualModeAndBiWeakRefutation
+open Gambit.ModernDesign.ConcurrentStillSweepAndSurvRoleRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -648,12 +654,12 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-evac-pinned" "backward:MUTANT_IMMIX_EVAC_PINNED" (mkImmixSys (some .badEvacPinnedObj)) immixBadPinned true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-double-forward" "backward:MUTANT_IMMIX_DOUBLE_FORWARD" (mkImmixSys (some .badDoubleForward)) immixBadDoubleFwd true encodeImmixState encodeImmixAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 64 "immix-munmap-live-slab" "backward:MUTANT_IMMIX_MUNMAP_LIVE_SLAB" (mkImmixSys (some .badMunmapLiveSlab)) immixBadMunmap true encodeImmixState encodeImmixAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 256 "gc-opt-hardened" "backward:gc-opt-safe" (mkGcOptSys none) gcOptBadStates false encodeGcOptState encodeGcOptAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-leaf-clear-with-ptr" "backward:MUTANT_GC_OPT_LEAF_CLEAR_WITH_PTR" (mkGcOptSys (some .mutLeafClearWithPtr)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-hole-claim-skip-set-ptrs" "backward:MUTANT_GC_OPT_HOLE_CLAIM_SKIP_SET_PTRS" (mkGcOptSys (some .mutHoleClaimSkipSetPtrs)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-plab-overlap-snap" "backward:MUTANT_GC_OPT_PLAB_OVERLAP_SNAP" (mkGcOptSys (some .mutPlabOverlapSweepSnap)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-dead-recycle-with-live" "backward:MUTANT_GC_OPT_DEAD_RECYCLE_WITH_LIVE" (mkGcOptSys (some .mutDeadRecycleWithLive)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
-     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-opt-weak-clear-after-sweep" "backward:MUTANT_GC_OPT_WEAK_CLEAR_AFTER_SWEEP" (mkGcOptSys (some .mutWeakClearAfterSweep)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-hardened" "backward:gc-opt-safe" (mkGcOptSys none) gcOptBadStates false encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-leaf-clear-with-ptr" "backward:MUTANT_GC_OPT_LEAF_CLEAR_WITH_PTR" (mkGcOptSys (some .mutLeafClearWithPtr)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-hole-claim-skip-set-ptrs" "backward:MUTANT_GC_OPT_HOLE_CLAIM_SKIP_SET_PTRS" (mkGcOptSys (some .mutHoleClaimSkipSetPtrs)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-plab-overlap-snap" "backward:MUTANT_GC_OPT_PLAB_OVERLAP_SNAP" (mkGcOptSys (some .mutPlabOverlapSweepSnap)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-dead-recycle-with-live" "backward:MUTANT_GC_OPT_DEAD_RECYCLE_WITH_LIVE" (mkGcOptSys (some .mutDeadRecycleWithLive)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
+     runLiveBackwardProbe policy coreGcBin exportDir? profile 6 512 "gc-opt-weak-clear-after-sweep" "backward:MUTANT_GC_OPT_WEAK_CLEAR_AFTER_SWEEP" (mkGcOptSys (some .mutWeakClearAfterSweep)) gcOptBadStates true encodeGcOptState encodeGcOptAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-hardened" "backward:gc-dirty-hint-safe" (mkDirtyHintSys none) dirtyHintBadStates false encodeDirtyHintState encodeDirtyHintAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-bypass" "backward:MUTANT_GC_DIRTY_HINT_BYPASS" (mkDirtyHintSys (some .mutBypassHintOnDirty)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
      runLiveBackwardProbe policy coreGcBin exportDir? profile 6 128 "gc-dirty-hint-dup-scan" "backward:MUTANT_GC_DIRTY_HINT_DUP_SCAN" (mkDirtyHintSys (some .mutSkipDedupGuard)) dirtyHintBadStates true encodeDirtyHintState encodeDirtyHintAct,
@@ -691,7 +697,23 @@ def buildGcControlFiberProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-kernel-hardened" "backward:waiter-kernel-safe" (mkWaiterSys none) waiterAllBadStates false encodeWaiterState encodeWaiterAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-timeout-clobber" "backward:MUTANT_WAITER_TIMEOUT_CLOBBER" (mkWaiterSys (some .badTimeoutClobbersWoken)) waiterBadLostWake true encodeWaiterState encodeWaiterAct,
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-double-wake" "backward:MUTANT_WAITER_DOUBLE_WAKE" (mkWaiterSys (some .badDoubleClaimWake)) waiterBadDoubleWake true encodeWaiterState encodeWaiterAct,
-     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct ]
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "waiter-wake-before-publish" "backward:MUTANT_WAITER_WAKE_BEFORE_PUBLISH" (mkWaiterSys (some .badWakeBeforePublish)) waiterBadStaleValue true encodeWaiterState encodeWaiterAct,
+     -- L3/L5 Seqlock Lock-Free Symkey Reader (6 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-lockfree-seqlock-hardened" "backward:symkey-lockfree-seqlock-safe" (mkSymkeySys none) symkeyAllBadStates false (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-drop-node-publish-release" "backward:MUTANT_SYMKEY_DROP_NODE_RELEASE" (mkSymkeySys (some .badDropNodePublishRelease)) badUninitStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-relink-before-odd-seq" "backward:MUTANT_SYMKEY_RELINK_BEFORE_ODD" (mkSymkeySys (some .badRelinkBeforeOddSeq)) badCycleIdleStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-skip-midwalk-seq-check" "backward:MUTANT_SYMKEY_SKIP_MIDWALK_SEQ" (mkSymkeySys (some .badSkipMidWalkSeqCheck)) badCycleRelinkedStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-skip-final-seq-check" "backward:MUTANT_SYMKEY_SKIP_FINAL_SEQ" (mkSymkeySys (some .badSkipFinalSeqCheckOnMiss)) badFalseMissStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 8 256 "symkey-plain-interned-pred-race" "backward:MUTANT_SYMKEY_PLAIN_INTERNED_PRED" (mkSymkeySys (some .badPlainInternedPredRead)) badInternedPredRaceStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     -- L4 SRFI 226 Dual-Mode One-Shot & Bi-Weak Thread Reclamation (8 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-dual-oneshot-hardened" "backward:srfi226-dual-oneshot-safe" (mkDualOneshotSys none) allOneshotBadStates false encodeOneshotState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-interp-nonatomic-cas" "backward:MUTANT_SRFI226_INTERP_NONATOMIC_CAS" (mkDualOneshotSys (some .badInterpNonAtomicCas)) badOneshotDoubleStates true encodeOneshotState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-disjoint-mutex-vs-hw-cas" "backward:MUTANT_SRFI226_DISJOINT_MUTEX_VS_HW_CAS" (mkDualOneshotSys (some .badDisjointMutexVsHwCas)) badOneshotDoubleStates true encodeOneshotState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-clear-drop-satb" "backward:MUTANT_SRFI226_CLEAR_DROP_SATB" (mkDualOneshotSys (some .badClearDropSatb)) badOneshotSatbStates true encodeOneshotState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-biweak-thread-hardened" "backward:srfi226-biweak-thread-safe" (mkBiWeakThreadSys none) allBiWeakBadStates false (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-weak-keys-only-cycle-leak" "backward:MUTANT_SRFI226_WEAK_KEYS_ONLY_CYCLE" (mkBiWeakThreadSys (some .badWeakKeysOnlyTable)) badWeakKeysCycleStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-skip-exit-sever-leak" "backward:MUTANT_SRFI226_SKIP_EXIT_SEVER" (mkBiWeakThreadSys (some .badSkipExitSever)) badSkipExitSeverStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "srfi226-biweak-without-tc-anchor" "backward:MUTANT_SRFI226_BIWEAK_NO_TC_ANCHOR" (mkBiWeakThreadSys (some .badBiWeakWithoutTcAnchor)) badPrematureCollectStates true (fun s => Lean.Json.str (reprStr s)) (fun a => Lean.Json.str (reprStr a)) ]
 
 private def encodeSentinelEvacIpcState (s : SentinelEvacIpcState) : Lean.Json :=
   Lean.Json.mkObj
@@ -810,11 +832,11 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-const-rodata-mutation" "backward:MUTANT_CONST_RODATA_MUTATION" (mkUnifiedProbeSys 12) (unifiedBadFor 12) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-static-stack-budget-overflow" "backward:MUTANT_STATIC_STACK_BUDGET_OVERFLOW" (mkUnifiedProbeSys 13) (unifiedBadFor 13) true encodeUnifiedProbeState encodeUnifiedProbeAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "unified-wire-codec-oob-unchecked" "backward:MUTANT_WIRE_CODEC_OOB_UNCHECKED" (mkUnifiedProbeSys 14) (unifiedBadFor 14) true encodeUnifiedProbeState encodeUnifiedProbeAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-bloom-and-hot-card-hardened" "backward:gc-im-sync1-bloom-hot-card-safe" (mkBloomWbSys none) bloomWbBadStates false encodeBloomWbState encodeBloomWbAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-skip-parked-ack-stamp" "backward:MUTANT_IM_SYNC1_SKIP_PARKED_ACK" (mkBloomWbSys (some .mutSkipParkedAckStamp)) (bloomWbBadFor 1) true encodeBloomWbState encodeBloomWbAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-memset-before-ready-clear" "backward:MUTANT_IM_SYNC1_MEMSET_BEFORE_CLEAR" (mkBloomWbSys (some .mutMemsetBeforeReadyClear)) (bloomWbBadFor 2) true encodeBloomWbState encodeBloomWbAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-im-sync1-ignore-torn-target-tag" "backward:MUTANT_IM_SYNC1_IGNORE_TORN_TAG" (mkBloomWbSys (some .mutIgnoreTornTargetTag)) (bloomWbBadFor 3) true encodeBloomWbState encodeBloomWbAct,
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 2048 "gc-im-sync1-bloom-and-hot-card-hardened" "backward:gc-im-sync1-bloom-hot-card-safe" (mkBloomWbSys none) bloomWbBadStates false encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 2048 "gc-im-sync1-skip-parked-ack-stamp" "backward:MUTANT_IM_SYNC1_SKIP_PARKED_ACK" (mkBloomWbSys (some .mutSkipParkedAckStamp)) (bloomWbBadFor 1) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 2048 "gc-im-sync1-memset-before-ready-clear" "backward:MUTANT_IM_SYNC1_MEMSET_BEFORE_CLEAR" (mkBloomWbSys (some .mutMemsetBeforeReadyClear)) (bloomWbBadFor 2) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 2048 "gc-im-sync1-ignore-torn-target-tag" "backward:MUTANT_IM_SYNC1_IGNORE_TORN_TAG" (mkBloomWbSys (some .mutIgnoreTornTargetTag)) (bloomWbBadFor 3) true encodeBloomWbState encodeBloomWbAct,
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 2048 "gc-wb-stale-hot-card-under-satb" "backward:MUTANT_WB_STALE_HOT_CARD_SATB" (mkBloomWbSys (some .mutStaleHotCardUnderSatb)) (bloomWbBadFor 4) true encodeBloomWbState encodeBloomWbAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-concurrent-sweep-teardown-hardened" "backward:gc-concurrent-sweep-teardown-safe" (mkSweepTeardownSys none) sweepTeardownBadStates false encodeSweepTeardownState encodeSweepTeardownAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-skip-limit-zero-before-drain" "backward:MUTANT_SWEEP_SKIP_LIMIT_ZERO_DRAIN" (mkSweepTeardownSys (some .mutSkipLimitZeroBeforeDrain)) (sweepTeardownBadFor 1) true encodeSweepTeardownState encodeSweepTeardownAct,
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 8 256 "gc-sweep-reset-cursor-while-active" "backward:MUTANT_SWEEP_RESET_CURSOR_ACTIVE" (mkSweepTeardownSys (some .mutResetCursorWhileActive)) (sweepTeardownBadFor 2) true encodeSweepTeardownState encodeSweepTeardownAct,
@@ -859,6 +881,15 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-crossover-skip-dominant-eden" "backward:MUTANT_CROSSOVER_SKIP_DOMINANT_EDEN" (mkHeapPackingSys (some .mutCrossoverSkipDominantEden)) (hpBadFor 5) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-cooldown-ratchet-tospace" "backward:MUTANT_COOLDOWN_RATCHET_TOSPACE" (mkHeapPackingSys (some .mutCooldownRatchetTospace)) (hpBadFor 6) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
      runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-cap-raw-retained-overflow" "backward:MUTANT_CAP_RAW_RETAINED_OVERFLOW" (mkHeapPackingSys (some .mutCapRawRetainedOverflow)) (hpBadFor 7) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
-     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-force-contract-adds-smp-headroom" "backward:MUTANT_FORCE_CONTRACT_ADDS_SMP_HEADROOM" (mkHeapPackingSys (some .mutForceContractAddsSmpHeadroom)) (hpBadFor 8) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)) ]
+     runLiveBackwardProbe policy realStillSweepBin exportDir? profile 4 64 "gc-force-contract-adds-smp-headroom" "backward:MUTANT_FORCE_CONTRACT_ADDS_SMP_HEADROOM" (mkHeapPackingSys (some .mutForceContractAddsSmpHeadroom)) (hpBadFor 8) true (fun s => Lean.Json.str (encodeHpState s)) (fun a => Lean.Json.str (encodeHpAct a)),
+     -- Parallel Survivor Chunk Role Publication & Zero-STW Mature-Still Sweep Hint Safety (8 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "gc-surv-chunk-role-release-hardened" "backward:gc-surv-chunk-role-release-safe" (mkSurvRoleSys none) allSurvRoleBadStates false encodeSurvRoleState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "gc-surv-nonatomic-role-seal" "backward:MUTANT_SURV_NONATOMIC_ROLE_SEAL" (mkSurvRoleSys (some .badNonAtomicSurvRoleSeal)) badSurvRoleRaceStates true encodeSurvRoleState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 96 "gc-surv-publish-chunk-before-role" "backward:MUTANT_SURV_PUBLISH_BEFORE_ROLE" (mkSurvRoleSys (some .badPublishSurvChunkBeforeRole)) badSurvMissedCardStates true encodeSurvRoleState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-zero-stw-still-sweep-hints-hardened" "backward:gc-zero-stw-still-sweep-hints-safe" (mkStillSweepSys none) allStillSweepBadStates false encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-sweep-skip-hints-overflow" "backward:MUTANT_STILL_SWEEP_SKIP_HINTS_OVERFLOW" (mkStillSweepSys (some .badSweepFreeSkipStillHintsOverflow)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-sweep-free-before-unlink" "backward:MUTANT_STILL_SWEEP_FREE_BEFORE_UNLINK" (mkStillSweepSys (some .badSweepFreeBeforeUnlink)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-keep-wb-hot-across-rm-sync2" "backward:MUTANT_STILL_KEEP_WB_HOT_RM_SYNC2" (mkStillSweepSys (some .badKeepWbHotStillAcrossRmSync2)) badStillWbMissStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 96 "gc-still-flush-satb-idle-teardown" "backward:MUTANT_STILL_FLUSH_SATB_IDLE_TEARDOWN" (mkStillSweepSys (some .badFlushSatbDuringIdleTeardown)) badStillUafStates true encodeStillSweepState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

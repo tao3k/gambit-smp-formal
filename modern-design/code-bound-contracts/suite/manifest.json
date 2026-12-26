@@ -168,7 +168,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "GAMBOPT=p4 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+        "GAMBOPT=p4,h262144 \"${self.gambitBuild}/gsi/gsi\" -:p4,h262144,~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
     },
     "gambit-cbmc-pso": {
@@ -188,7 +188,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+        "GAMBOPT=h262144 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:h262144,~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
     },
     "gambit-smp-branch": {
@@ -198,7 +198,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "GAMBOPT=p4 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+        "GAMBOPT=p4,h262144 \"${self.gambitBuild}/gsi/gsi\" -:p4,h262144,~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
     },
     "gambit-smp-cbmc-pso": {
@@ -223,7 +223,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "GAMBOPT=p4 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+        "GAMBOPT=p4,h262144 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:p4,h262144,~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
     },
     "gambit-srfi226-branch": {
@@ -233,7 +233,7 @@
       "implCmd": "/bin/sh",
       "implArgs": [
         "-c",
-        "GAMBOPT=p4 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
+        "GAMBOPT=p4,h262144 GAMBIT_GC_VERIFY=2 \"${self.gambitBuild}/gsi/gsi\" -:p4,h262144,~~bin=\"${self.gambitBuild}/bin\",~~lib=\"${self.gambitBuild}/lib\",~~include=\"${self.gambitBuild}/include\" -f \"${self.gambitRoot}/tests/unit-tests/${self.scmTest}\""
       ]
     },
     "gambit-srfi226-cbmc-pso": {

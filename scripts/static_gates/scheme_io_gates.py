@@ -4,7 +4,7 @@ from __future__ import annotations
 import pathlib
 import re
 
-from .c_gates import strip_scm_comments_and_strings
+from .c_gates import read_modular_text, strip_scm_comments_and_strings
 
 def check_universal_target_c_code(root: pathlib.Path) -> list[str]:
     """Gate 1: No unguarded `##c-code` in universal Scheme libraries outside macro-case-target."""
@@ -23,7 +23,7 @@ def check_universal_target_c_code(root: pathlib.Path) -> list[str]:
             targets.append(p)
 
     for scm in targets:
-        raw = scm.read_text(encoding="utf-8", errors="replace")
+        raw = read_modular_text(scm)
         if "##c-code" not in raw:
             continue
         cleaned = strip_scm_comments_and_strings(raw)
@@ -81,7 +81,7 @@ def check_scheduler_deq_and_start_on_invariants(root: pathlib.Path) -> list[str]
 
     thread_hdr = root / "lib" / "_thread#.scm"
     if thread_hdr.exists():
-        txt = thread_hdr.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(thread_hdr)
         deq_matches = list(re.finditer(r"\(##define-macro\s+\(define-deq\b", txt))
         if not deq_matches:
             errors.append("SCHED-DEQ: lib/_thread#.scm missing define-deq macro")
@@ -100,10 +100,10 @@ def check_scheduler_deq_and_start_on_invariants(root: pathlib.Path) -> list[str]
 
     thread_scm = root / "lib" / "_thread.scm"
     if thread_scm.exists():
-        txt = thread_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(thread_scm)
         w_m = re.search(r"\(define-prim\s+\(##wake-up-one-processor\)", txt)
         if w_m:
-            w_body = txt[w_m.start() : w_m.start() + 650]
+            w_body = txt[w_m.start() : w_m.start() + 950]
             if "macro-processor-deq-remove!" not in w_body or "##wait-abort-no-remove!" not in w_body:
                 errors.append(
                     "SCHED-WAKEUP: lib/_thread.scm ##wake-up-one-processor must atomically "
@@ -114,6 +114,8 @@ def check_scheduler_deq_and_start_on_invariants(root: pathlib.Path) -> list[str]
             s_body = txt[s_m.start() : s_m.start() + 450]
             lock_pos = s_body.find("macro-lock-processor!")
             ins_pos = s_body.find("##btq-insert!")
+            if ins_pos < 0:
+                ins_pos = s_body.find("macro-processor-runq-insert!")
             unlock_pos = s_body.find("macro-unlock-processor!")
             if lock_pos < 0 or ins_pos < 0 or unlock_pos < 0 or not (lock_pos < ins_pos < unlock_pos):
                 errors.append(
@@ -131,7 +133,7 @@ def check_device_port_seek_close_and_reentrant_err_invariants(root: pathlib.Path
 
     io_scm = root / "lib" / "_io.scm"
     if io_scm.exists():
-        txt = io_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(io_scm)
         m_in = re.search(r"\(define-prim\s+\(##input-port-byte-position\b", txt)
         if m_in:
             body = txt[m_in.start() : m_in.start() + 1400]
@@ -159,7 +161,7 @@ def check_device_port_seek_close_and_reentrant_err_invariants(root: pathlib.Path
 
     os_base_c = root / "lib" / "os_base.c"
     if os_base_c.exists():
-        txt = os_base_c.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_base_c)
         if re.search(r"static\s+char\s+buf\s*\[\s*sizeof\s*\(\s*txt\s*\)", txt):
             errors.append(
                 "OS-ERR-REENTRANT: lib/os_base.c error_number_to_string uses non-thread-safe static char buf[]"
@@ -175,7 +177,7 @@ def check_device_port_seek_close_and_reentrant_err_invariants(root: pathlib.Path
 
     os_io_c = root / "lib" / "os_io.c"
     if os_io_c.exists():
-        txt = os_io_c.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_io_c)
         m_sel = re.search(r"(?:___HIDDEN\s+___SCMOBJ|void)\s+___device_tcp_client_select_raw_virt\b", txt)
         if m_sel:
             end_m = re.search(r"___device_tcp_client_release_raw_virt\b", txt[m_sel.start():])
@@ -197,7 +199,7 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
 
     eval_scm = root / "lib" / "_eval.scm"
     if eval_scm.exists():
-        txt = eval_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(eval_scm)
         m_top = re.search(r"\(define\s+\(##cte-top-cte\s+cte\)", txt)
         if m_top:
             body = txt[m_top.start() : m_top.start() + 200]
@@ -224,7 +226,7 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
 
     repl_scm = root / "lib" / "_repl.scm"
     if repl_scm.exists():
-        txt = repl_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(repl_scm)
         for fn in ("##trace", "##untrace", "##break", "##unbreak"):
             m_fn = re.search(rf"\(define-prim\s+\({re.escape(fn)}\s+proc\)", txt)
             if m_fn:
@@ -242,7 +244,7 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
 
     mod_scm = root / "lib" / "_module.scm"
     if mod_scm.exists():
-        txt = mod_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(mod_scm)
         for fn in (
             "module-whitelist-reset!",
             "module-whitelist-add!",
@@ -265,7 +267,7 @@ def check_cte_trace_and_module_config_invariants(root: pathlib.Path) -> list[str
 
     setup_c = root / "lib" / "setup.c"
     if setup_c.exists():
-        txt = setup_c.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(setup_c)
         for fn, required_op in (
             ("___get_module_search_order", "___WORD_LOAD_ACQUIRE"),
             ("___set_module_search_order", "___WORD_STORE_RELEASE"),

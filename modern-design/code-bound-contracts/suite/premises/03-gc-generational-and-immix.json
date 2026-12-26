@@ -288,12 +288,13 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/generational-minor-order.inc"
       ],
-      "startMarker": "gc_select_minor_or_full",
-      "endMarker": "setup_stack_heap_vmstate_minor",
+      "startMarker": "gc_admit_full_immix",
+      "endMarker": "gc_admit_full_compact",
       "requiredTokens": [
-        "young_sec - used_full_eden < 2 * np",
+        "young_sec - used_full_eden < fc_need_young",
+        "young_sec - used_full_eden < 2 * np && bounded_fc_safe",
         "___GC_MODE_FULL"
       ]
     },
@@ -333,14 +334,14 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/continuation-and-resize.inc"
+        "lib/_mem/gc-bounded-budget.inc"
       ],
-      "startMarker": "if (___GSTATE->setup_params.max_heap > 0)",
-      "endMarker": "if (overflow) break;",
+      "startMarker": "gc_policy_heap_cap_sections",
+      "endMarker": "gc_policy_ondemand_splice_allowed",
       "requiredTokens": [
-        "max_heap_words",
-        "occupied_words_still >= max_heap_words",
-        "avail_sections"
+        "max_w = max_heap >> ___LWS;",
+        "if (still_words >= max_w)",
+        "(max_w - still_words) / ___MSECTION_SIZE"
       ]
     },
     {
@@ -348,6 +349,8 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
+        "lib/_mem/immix-pacing.inc",
+        "lib/_mem/gc-bounded-budget.inc",
         "lib/_mem/immix-holes.inc",
         "lib/_mem/gc-roots-and-marking.inc",
         "lib/_mem/gc-stack-and-obj-scan.inc",
@@ -356,7 +359,7 @@
       "requiredTokens": [
         "gc_addr_is_full_fromspace",
         "UNMARKED_MOVABLE",
-        "___GSTATE->setup_params.max_heap == 0"
+        "if (max_heap == 0)"
       ]
     },
     {
@@ -557,6 +560,7 @@
         "include/_gambit/runtime_mem_setup_exports.h.in",
         "lib/_mem/heap-sections.inc",
         "lib/_mem/heap-limits-and-stats.inc",
+        "lib/_mem/generational-minor-order.inc",
         "lib/_mem/generational-minor.inc",
         "lib/_mem/generational-survivor.inc",
         "lib/_mem/write-barrier.inc",
@@ -572,7 +576,7 @@
         "s->gc_role = 8;",
         "result->gc_role == 8",
         "heap_msection->gc_full_span == 0",
-        "admit_full_immix:"
+        "gc_admit_full_immix"
       ]
     },
     {

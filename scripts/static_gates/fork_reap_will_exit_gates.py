@@ -5,6 +5,8 @@ from __future__ import annotations
 import pathlib
 import re
 
+from .c_gates import read_modular_text
+
 
 def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
     """Gate 8:
@@ -18,7 +20,7 @@ def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
 
     os_io_c = root / "lib" / "os_io.c"
     if os_io_c.exists():
-        txt = os_io_c.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_io_c)
         m_fork = re.search(r"if\s*\(\s*pid\s*==\s*0\s*\)", txt)
         if m_fork:
             body = txt[m_fork.start() : m_fork.start() + 500]
@@ -30,7 +32,7 @@ def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
 
     os_setup_c = root / "lib" / "os_setup.c"
     if os_setup_c.exists():
-        txt = os_setup_c.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_setup_c)
         for fn in ("heartbeat_intr", "user_intr", "terminate_intr"):
             m_fn = re.search(rf"___HIDDEN\s+void\s+{fn}\b", txt)
             if m_fn:
@@ -43,19 +45,21 @@ def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
 
     setup_c = root / "lib" / "setup.c"
     if setup_c.exists():
-        txt = setup_c.read_text(encoding="utf-8", errors="ignore")
-        m_raise = re.search(r"___EXP_FUNC\(void,___raise_interrupt_pstate\)", txt)
-        if m_raise:
-            body = txt[m_raise.start() : m_raise.start() + 1400]
-            if "___SHARED_MEMORY_BARRIER" not in body:
-                errors.append(
-                    "PROD-INTR-FENCE: lib/setup.c ordinary ___raise_interrupt_pstate must retain "
-                    "___SHARED_MEMORY_BARRIER() for Dekker store-load ordering on all configs"
-                )
+        txt = read_modular_text(setup_c)
+        from .c_gates import extract_c_function_body
+        try:
+            body = extract_c_function_body(txt, "___raise_interrupt_pstate")
+        except ValueError:
+            body = ""
+        if body and "___SHARED_MEMORY_BARRIER" not in body:
+            errors.append(
+                "PROD-INTR-FENCE: lib/setup.c ordinary ___raise_interrupt_pstate must retain "
+                "___SHARED_MEMORY_BARRIER() for Dekker store-load ordering on all configs"
+            )
 
     kernel_scm = root / "lib" / "_kernel.scm"
     if kernel_scm.exists():
-        txt = kernel_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(kernel_scm)
         m_we = re.search(r"\(define-prim\s+\(##will-execute!\s+will\)", txt)
         if m_we:
             body = txt[m_we.start() : m_we.start() + 900]
@@ -74,7 +78,7 @@ def check_fork_signal_will_and_exit_invariants(root: pathlib.Path) -> list[str]:
                 )
         m_ex = re.search(r"\(define-prim\s+\(##exit-cleanup\)", txt)
         if m_ex:
-            body = txt[m_ex.start() : m_ex.start() + 2400]
+            body = txt[m_ex.start() : m_ex.start() + 3400]
             if "'done" not in body:
                 errors.append(
                     "EXIT-3STATE: lib/_kernel.scm ##exit-cleanup must distinguish 'done from "

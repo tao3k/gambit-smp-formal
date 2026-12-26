@@ -124,7 +124,7 @@ module zero_gc_bare_metal_profile {
 
   // --- 6 Adversarial Mutants ---
 
-  action stepMutEmitMallocSymbol = all {
+  action rawMutEmitMallocSymbol = all {
     phase == 2,
     phase' = 3,
     target_fpu' = target_fpu,
@@ -139,7 +139,7 @@ module zero_gc_bare_metal_profile {
     steps' = steps + 1,
   }
 
-  action stepMutEmitGambitHeaderDep = all {
+  action rawMutEmitGambitHeaderDep = all {
     phase == 2,
     phase' = 3,
     target_fpu' = target_fpu,
@@ -154,7 +154,7 @@ module zero_gc_bare_metal_profile {
     steps' = steps + 1,
   }
 
-  action stepMutAllowCycleInCallDag = all {
+  action rawMutAllowCycleInCallDag = all {
     phase == 1,
     phase' = 3,
     target_fpu' = target_fpu,
@@ -169,7 +169,7 @@ module zero_gc_bare_metal_profile {
     steps' = steps + 1,
   }
 
-  action stepMutExceedStaticArenaCap = all {
+  action rawMutExceedStaticArenaCap = all {
     phase == 1,
     phase' = 3,
     target_fpu' = target_fpu,
@@ -184,7 +184,7 @@ module zero_gc_bare_metal_profile {
     steps' = steps + 1,
   }
 
-  action stepMutAllowSoftDoubleOnF32Target = all {
+  action rawMutAllowSoftDoubleOnF32Target = all {
     phase == 0,
     phase' = 3,
     target_fpu' = 0,
@@ -199,7 +199,7 @@ module zero_gc_bare_metal_profile {
     steps' = steps + 1,
   }
 
-  action stepMutAllowScmObjInBareTarget = all {
+  action rawMutAllowScmObjInBareTarget = all {
     phase == 2,
     phase' = 3,
     target_fpu' = target_fpu,
@@ -221,12 +221,12 @@ module zero_gc_bare_metal_profile {
     stepDifferentialVerifyReset,
   }
 
-  action step_mut_emit_malloc = any { step, stepMutEmitMallocSymbol }
-  action step_mut_emit_gambit_h = any { step, stepMutEmitGambitHeaderDep }
-  action step_mut_dag_cycle = any { step, stepMutAllowCycleInCallDag }
-  action step_mut_arena_cap = any { step, stepMutExceedStaticArenaCap }
-  action step_mut_soft_double = any { step, stepMutAllowSoftDoubleOnF32Target }
-  action step_mut_scmobj = any { step, stepMutAllowScmObjInBareTarget }
+  action stepMutEmitMallocSymbol = any { step, rawMutEmitMallocSymbol }
+  action stepMutEmitGambitHeaderDep = any { step, rawMutEmitGambitHeaderDep }
+  action stepMutAllowCycleInCallDag = any { step, rawMutAllowCycleInCallDag }
+  action stepMutExceedStaticArenaCap = any { step, rawMutExceedStaticArenaCap }
+  action stepMutAllowSoftDoubleOnF32Target = any { step, rawMutAllowSoftDoubleOnF32Target }
+  action stepMutAllowScmObjInBareTarget = any { step, rawMutAllowScmObjInBareTarget }
 
   val inv_bare_metal_sound = all {
     not(emits_heap_sym),

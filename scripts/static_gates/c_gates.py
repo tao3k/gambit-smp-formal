@@ -4,6 +4,33 @@ from __future__ import annotations
 import pathlib
 import re
 
+_C_MOD_INC_RE = re.compile(r'^[ \t]*#include\s+"(_[^"]+)"\s*$')
+_SCM_MOD_INC_RE = re.compile(r'^[ \t]*\(##include\s+"(_[^"]+)"\)\s*$')
+
+
+def read_modular_text(path: pathlib.Path, _seen: set[pathlib.Path] | None = None) -> str:
+    """Read a Gambit C/Scheme source file, expanding local modular underscore includes."""
+    seen = set() if _seen is None else _seen
+    rp = path.resolve()
+    if rp in seen:
+        return ""
+    seen.add(rp)
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    is_scm = path.suffix == ".scm"
+    rx = _SCM_MOD_INC_RE if is_scm else _C_MOD_INC_RE
+    out: list[str] = []
+    for line in raw.splitlines(keepends=True):
+        m = rx.match(line)
+        if m:
+            inc_path = path.parent / m.group(1)
+            if inc_path.is_file():
+                out.append(read_modular_text(inc_path, seen))
+                if out[-1] and not out[-1].endswith("\n"):
+                    out.append("\n")
+                continue
+        out.append(line)
+    return "".join(out)
+
 
 def strip_c_comments(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
@@ -17,14 +44,34 @@ def extract_c_function_body(source: str, func_name: str) -> str:
         rf"(?:___EXP_FUNC\([^)]+,\s*{re.escape(func_name)}\s*\)|\b{re.escape(func_name)}\b)\s*(?:\n|\s)*___P\s*\(",
         re.MULTILINE,
     )
-    m = pat.search(source)
-    if not m:
+    brace_start = -1
+    for m in pat.finditer(source):
+        # Skip forward prototypes like `void fn ___P((...), ());` where `();` precedes `{`.
+        p_open = source.find("(", m.end() - 1)
+        p_depth = 0
+        p_end = p_open
+        while p_end < len(source):
+            if source[p_end] == "(":
+                p_depth += 1
+            elif source[p_end] == ")":
+                p_depth -= 1
+                if p_depth == 0:
+                    p_end += 1
+                    break
+            p_end += 1
+        tail = source[p_end : p_end + 40].lstrip()
+        if tail.startswith(";"):
+            continue
+        brace_start = source.find("{", p_end)
+        if brace_start >= 0:
+            break
+    if brace_start < 0:
         # Fallback for plain ANSI/K&R header without ___P
         pat2 = re.compile(rf"\b{re.escape(func_name)}\b[^{{;]*\{{", re.MULTILINE)
-        m = pat2.search(source)
-        if not m:
+        m2 = pat2.search(source)
+        if not m2:
             raise ValueError(f"Could not locate C function {func_name}")
-    brace_start = source.find("{", m.start())
+        brace_start = source.find("{", m2.start())
     if brace_start < 0:
         raise ValueError(f"Missing '{{' for {func_name}")
     depth = 0
@@ -113,7 +160,7 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
     if not os_io.is_file():
         return [f"Missing file: {os_io}"]
     body_sigchld = strip_c_comments(
-        extract_c_function_body(os_io.read_text(encoding="utf-8", errors="replace"), "sigchld_signal_handler")
+        extract_c_function_body(read_modular_text(os_io), "sigchld_signal_handler")
     )
     forbidden_sigchld = [
         (r"\b(?:___waitpid_no_EINTR|waitpid)\s*\(\s*-1\b", "waitpid(-1) steals unregistered children across SMP cores"),
@@ -129,7 +176,7 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
     setup_c = root / "lib" / "setup.c"
     if not setup_c.is_file():
         return errors + [f"Missing file: {setup_c}"]
-    setup_txt = setup_c.read_text(encoding="utf-8", errors="replace")
+    setup_txt = read_modular_text(setup_c)
     try:
         body_sig_raise = strip_c_comments(
             extract_c_function_body(setup_txt, "___raise_interrupt_from_signal_pstate")
@@ -157,7 +204,7 @@ def check_signal_handler_async_safety(root: pathlib.Path) -> list[str]:
     os_tty = root / "lib" / "os_tty.c"
     if os_tty.is_file():
         body_tty_sig = strip_c_comments(
-            extract_c_function_body(os_tty.read_text(encoding="utf-8", errors="replace"), "tty_signal_handler")
+            extract_c_function_body(read_modular_text(os_tty), "tty_signal_handler")
         )
         forbidden_tty_sig = [
             (r"\bmode_save_stack\b", "SIGWINCH must not traverse mutable mode_save_stack inside signal context"),
@@ -198,7 +245,7 @@ def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
     )
 
     for p in sorted(lib_dir.glob("*.c")):
-        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        src = strip_c_comments(read_modular_text(p))
         held: dict[str, int] = {}
         for lineno, line in enumerate(src.splitlines(), 1):
             stripped = line.strip()
@@ -238,7 +285,7 @@ def check_mutex_unlock_before_destroy(root: pathlib.Path) -> list[str]:
     unlock_re = re.compile(r"\b___MUTEX_UNLOCK\s*\(\s*([^)]+?)\s*\)")
     destroy_re = re.compile(r"\b___MUTEX_DESTROY\s*\(\s*([^)]+?)\s*\)")
     for p in sorted(lib_dir.glob("*.c")):
-        src = strip_c_comments(p.read_text(encoding="utf-8", errors="replace"))
+        src = strip_c_comments(read_modular_text(p))
         locked: dict[str, int] = {}
         for lineno, line in enumerate(src.splitlines(), 1):
             stripped = line.strip()

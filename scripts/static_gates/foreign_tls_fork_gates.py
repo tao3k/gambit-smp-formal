@@ -7,6 +7,8 @@ from __future__ import annotations
 import pathlib
 import re
 
+from .c_gates import read_modular_text
+
 
 def _extract_c_block(text: str, marker: str, limit: int = 3000) -> str:
     idx = text.find(marker)
@@ -20,7 +22,7 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
 
     c_intf = root / "lib" / "c_intf.c"
     if c_intf.exists():
-        txt = c_intf.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(c_intf)
         rel_fn = _extract_c_block(txt, "___EXP_FUNC(___SCMOBJ,___release_foreign)", 1800)
         if rel_fn:
             for tok in (
@@ -46,7 +48,7 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
 
     kernel_scm = root / "lib" / "_kernel.scm"
     if kernel_scm.exists():
-        txt = kernel_scm.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(kernel_scm)
         frel = _extract_c_block(txt, "(define-prim (##foreign-released?", 400)
         if frel and "___WORD_LOAD_ACQUIRE" not in frel:
             errors.append(
@@ -55,7 +57,7 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
 
     os_io = root / "lib" / "os_io.c"
     if os_io.exists():
-        txt = os_io.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_io)
         if "device_borrow_from_foreign" in txt or "___FOREIGN_PTR_FIELD" in txt:
             borrow_fn = (
                 _extract_c_block(txt, "___device *___device_borrow_from_foreign", 900)
@@ -149,7 +151,7 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
 
     os_dyn = root / "lib" / "os_dyn.c"
     if os_dyn.exists():
-        txt = os_dyn.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_dyn)
         if re.search(r"___NONNULLCHARSTRING_to_SCMOBJ\s*\([^;]*dlerror\s*\(\s*\)", txt, re.S):
             errors.append(
                 "DLERROR-NULL: lib/os_dyn.c passes dlerror() directly to ___NONNULLCHARSTRING_to_SCMOBJ without NULL guard"
@@ -158,14 +160,14 @@ def check_foreign_tls_fork_and_dyn_safety(root: pathlib.Path) -> list[str]:
     os_tty = root / "lib" / "os_tty.c"
     os_tty_h = root / "lib" / "os_tty.h"
     if os_tty.exists():
-        txt = os_tty.read_text(encoding="utf-8", errors="ignore")
+        txt = read_modular_text(os_tty)
         if "static char alt_seq" in txt:
             errors.append(
                 "TTY-ALT-SEQ: lib/os_tty.c uses shared `static char alt_seq`; move to per-device `d->alt_seq`"
             )
     if os_tty_h.exists() and os_tty.exists():
-        h_txt = os_tty_h.read_text(encoding="utf-8", errors="ignore")
-        c_txt = os_tty.read_text(encoding="utf-8", errors="ignore")
+        h_txt = read_modular_text(os_tty_h)
+        c_txt = read_modular_text(os_tty)
         if "char *key_seq;" in h_txt and ("char alt_seq[3];" not in h_txt or "d->alt_seq" not in c_txt):
             errors.append(
                 "TTY-ALT-SEQ: Win32 ___device_tty_struct must declare `char alt_seq[3];` used as `d->alt_seq`"

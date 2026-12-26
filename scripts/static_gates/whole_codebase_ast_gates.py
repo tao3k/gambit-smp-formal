@@ -31,6 +31,8 @@ from __future__ import annotations
 import dataclasses
 import pathlib
 import re
+
+from .c_gates import read_modular_text
 from typing import Any
 
 
@@ -412,7 +414,7 @@ def check_whole_c_foreign_borrow_discipline(root: pathlib.Path) -> list[str]:
     """Law 1: Flag every raw ___FOREIGN_PTR_FIELD access outside authorized borrow core."""
     errors: list[str] = []
     for path in _handwritten_c_files(root):
-        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(path))
         lines = cleaned.splitlines()
         if path.name == "c_intf.c":
             continue
@@ -431,7 +433,7 @@ def check_whole_c_foreign_borrow_discipline(root: pathlib.Path) -> list[str]:
 
     # Also check Scheme embedded C snippets in lib/_*.scm for non-acquire ___FOREIGN_PTR_FIELD
     for path in _scheme_runtime_files(root):
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = read_modular_text(path)
         for idx, line in enumerate(text.splitlines(), start=1):
             if "___FOREIGN_PTR_FIELD" not in line:
                 continue
@@ -484,7 +486,7 @@ def check_whole_scheme_scoped_mutexes(root: pathlib.Path) -> list[str]:
     """Law 2: Flag bare macro-mutex-lock! / ##mutex-lock! outside scoped guards."""
     errors: list[str] = []
     for path in _scheme_runtime_files(root):
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = read_modular_text(path)
         forms = parse_scheme_file(text)
 
         def visit(node: Any, anc: tuple[Any, ...]) -> None:
@@ -544,7 +546,7 @@ def check_whole_scheme_no_spin_waits(root: pathlib.Path) -> list[str]:
     errors: list[str] = []
     sync_ops = {"##vector-cas!", "##vector-ref-acquire", "##serial-number-lock-peek"}
     for path in _scheme_runtime_files(root):
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = read_modular_text(path)
         forms = parse_scheme_file(text)
 
         def visit(node: Any, anc: tuple[Any, ...]) -> None:
@@ -585,7 +587,7 @@ def check_whole_scheme_atomic_pairing(root: pathlib.Path) -> list[str]:
     cas_globals: dict[str, set[str]] = {}
 
     for path in _scheme_runtime_files(root):
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = read_modular_text(path)
         forms = parse_scheme_file(text)
         parsed_files.append((path, forms))
 
@@ -627,7 +629,7 @@ def check_c_process_registration_unification(root: pathlib.Path) -> list[str]:
     os_io = root / "lib" / "os_io.c"
     if not os_io.is_file():
         return errors
-    cleaned = strip_c_comments_preserve_lines(os_io.read_text(encoding="utf-8", errors="ignore"))
+    cleaned = strip_c_comments_preserve_lines(read_modular_text(os_io))
     # Verify both ___device_process_setup_from_pid and ___os_device_process_fork
     # enforce post-registration WNOHANG reap check or call unified helper.
     for fn_name in ("___device_process_setup_from_pid", "___os_device_process_fork"):
@@ -679,7 +681,7 @@ def check_c_stage_cas_and_priority_lock_discipline(root: pathlib.Path) -> list[s
         r"___COMPARE_AND_SWAP_WORD\s*\(\s*[^,]+,\s*___STAGE_CLOSED\s*,\s*___STAGE_OPEN\s*\)"
     )
     for path in _handwritten_c_files(root):
-        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(path))
         for m in cas_stage_re.finditer(cleaned):
             lineno = cleaned.count("\n", 0, m.start()) + 1
             errors.append(
@@ -691,7 +693,7 @@ def check_c_stage_cas_and_priority_lock_discipline(root: pathlib.Path) -> list[s
     # Part B: Scheme SMP effective-priority mutation discipline in lib/_thread.scm
     th_scm = root / "lib" / "_thread.scm"
     if th_scm.is_file():
-        src = th_scm.read_text(encoding="utf-8", errors="ignore")
+        src = read_modular_text(th_scm)
         # Only inspect the SMP branch (before the single-threaded `(else` fallback around line 5000+)
         lines = src.splitlines()
         smp_cutoff = len(lines)
@@ -722,6 +724,7 @@ def check_c_stage_cas_and_priority_lock_discipline(root: pathlib.Path) -> list[s
 
 _C_ATOMIC_LINE_RE = re.compile(
     r"___WORD_LOAD_ACQUIRE|___WORD_STORE_RELEASE|___PTR_LOAD_ACQUIRE|___PTR_STORE_RELEASE|"
+    r"___AW_LOAD_|___AW_STORE_|___AW_SIGNAL_STORE_|___AW_CAS|___AW_FETCH_|"
     r"___SIGNAL_SAFE_|___COMPARE_AND_SWAP_WORD|___WORD_CAS_ACQUIRE|___FETCH_AND_ADD_WORD|"
     r"DEVICE_STAGE_LOAD|DEVICE_STAGE_STORE|__atomic_|__sync_|#define|typedef|struct |volatile |___VOLATILE"
 )
@@ -757,7 +760,7 @@ def check_whole_c_atomic_pairing(root: pathlib.Path) -> list[str]:
         for fld in _C_STRICT_ATOMIC_WRITE_FIELDS
     ]
     for path in _handwritten_c_files(root):
-        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(path))
         lines = cleaned.splitlines()
         in_st_fallback = False
         st_depth = 0

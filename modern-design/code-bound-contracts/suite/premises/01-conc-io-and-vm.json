@@ -193,6 +193,7 @@
         "list-max-head": "config-hook",
         "load-source-if-more-recent": "config-hook",
         "locat-with-end-position?": "config-hook",
+        "six-escape-to-scheme": "config-hook",
         "macro-descr": "config-hook",
         "macro-expand": "config-hook",
         "macro-lookup": "config-hook",

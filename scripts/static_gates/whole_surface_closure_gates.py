@@ -22,6 +22,8 @@ from __future__ import annotations
 import pathlib
 import re
 
+from .c_gates import read_modular_text
+
 NON_REENTRANT_LIBC_RE = re.compile(
     r"\b(strerror|strtok|asctime|ctime|gmtime|localtime|rand|srand|tmpnam|"
     r"gethostbyname|gethostbyaddr|getservbyname|getservbyport|getprotobyname|getprotobynumber|"
@@ -69,7 +71,7 @@ def check_whole_surface_closure(root: pathlib.Path) -> list[str]:
     for c_path in _handwritten_c_files(root):
         fname = c_path.name
         text = _strip_block_comments_preserve_lines(
-            c_path.read_text(encoding="utf-8", errors="replace")
+            read_modular_text(c_path)
         )
         lines = text.splitlines()
 

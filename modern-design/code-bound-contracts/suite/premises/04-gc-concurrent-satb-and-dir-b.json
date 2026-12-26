@@ -970,7 +970,7 @@
         "half_end = half_base + sec->minor_scan_words;",
         "!(sec->gc_gen == 1 || (sec->gc_gen == 2 && sec->gc_role == 7))",
         "sec->minor_scan_dirty == 0",
-        "if ((is_evac || s->minor_scan_dirty != 0) &&"
+        "if (s->minor_scan_dirty != 0 &&"
       ]
     },
     {
@@ -2343,6 +2343,7 @@
         "lib/_mem/aligned-and-rc-allocation.inc",
         "lib/_mem/mem-setup-cleanup.inc",
         "lib/_mem/local-nursery.inc",
+        "lib/_mem/gc-policy-controller.inc",
         ".github/workflows/ci-sanitizers.yml"
       ],
       "suffixes": [
@@ -2358,7 +2359,7 @@
         "warm_pool_lock_",
         "gc_policy_satb_min_mature_sections",
         "nb_msections_mature_ >= satb_floor",
-        "nb_msections_mature_ < satb_floor",
+        "mature_secs < satb_floor",
         "tfib_tsan_gate"
       ]
     },

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from source_bound_checks import (
     extract_c_function,
+    read_modular_text,
     run_cbmc,
     build_proc_intr_harness,
     build_gcht_rehash_harness,
@@ -42,16 +43,16 @@ from source_bound_checks import (
 
 
 def verify_source_tree(gambit_src: Path, cbmc_bin: str) -> int:
-    setup_c = (gambit_src / "lib" / "setup.c").read_text(encoding="utf-8", errors="replace")
-    mem_c = (gambit_src / "lib" / "mem.c").read_text(encoding="utf-8", errors="replace")
-    c_intf_c = (gambit_src / "lib" / "c_intf.c").read_text(encoding="utf-8", errors="replace")
-    os_io_c = (gambit_src / "lib" / "os_io.c").read_text(encoding="utf-8", errors="replace")
-    os_dyn_c = (gambit_src / "lib" / "os_dyn.c").read_text(encoding="utf-8", errors="replace")
-    os_shell_c = (gambit_src / "lib" / "os_shell.c").read_text(encoding="utf-8", errors="replace")
-    os_tty_c = (gambit_src / "lib" / "os_tty.c").read_text(encoding="utf-8", errors="replace")
-    os_setup_c = (gambit_src / "lib" / "os_setup.c").read_text(encoding="utf-8", errors="replace")
-    os_base_c = (gambit_src / "lib" / "os_base.c").read_text(encoding="utf-8", errors="replace")
-    os_time_c = (gambit_src / "lib" / "os_time.c").read_text(encoding="utf-8", errors="replace")
+    setup_c = read_modular_text(gambit_src / "lib" / "setup.c")
+    mem_c = read_modular_text(gambit_src / "lib" / "mem.c")
+    c_intf_c = read_modular_text(gambit_src / "lib" / "c_intf.c")
+    os_io_c = read_modular_text(gambit_src / "lib" / "os_io.c")
+    os_dyn_c = read_modular_text(gambit_src / "lib" / "os_dyn.c")
+    os_shell_c = read_modular_text(gambit_src / "lib" / "os_shell.c")
+    os_tty_c = read_modular_text(gambit_src / "lib" / "os_tty.c")
+    os_setup_c = read_modular_text(gambit_src / "lib" / "os_setup.c")
+    os_base_c = read_modular_text(gambit_src / "lib" / "os_base.c")
+    os_time_c = read_modular_text(gambit_src / "lib" / "os_time.c")
 
     proc_intr_fn = extract_c_function(setup_c, r"^___HIDDEN\s+___SCMOBJ\s+service_procedural_interrupts_pstate\b")
     gcht_rehash_fn = extract_c_function(mem_c, r"^___HIDDEN\s+void\s+gc_hash_table_rehash_exclusive\b")

@@ -10,8 +10,8 @@
     "generational-nursery",
     "two-tier-adaptive-gc"
   ],
-  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/lxr_immix_pacing_and_evac.qnt",
-  "main": "lxr_immix_pacing_and_evac",
+  "spec": "${self.formalRoot}/modern-design/lxr-immix/quint/gc_liveness_amplification_and_ceiling.qnt",
+  "main": "gc_liveness_amplification_and_ceiling",
   "cbmcHarness": "cbmc_real_still_escalation_wb_and_promo_pacing",
   "cbmcFlags": "--bounds-check",
   "sources": [
@@ -24,7 +24,7 @@
   "adversarialGoals": [
     {
       "name": "inv-cbmc-production-still-escalation-wb-and-promo-pacing-safe",
-      "predicate": "safety",
+      "predicate": "invAll",
       "mode": "refute",
       "maxSamples": 1000,
       "maxSteps": 20

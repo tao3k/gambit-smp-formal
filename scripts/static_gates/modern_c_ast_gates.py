@@ -23,6 +23,8 @@ from __future__ import annotations
 import argparse
 import pathlib
 import re
+
+from .c_gates import read_modular_text
 import sys
 import tempfile
 
@@ -70,7 +72,7 @@ def check_m_law1_typed_device_borrow(root: pathlib.Path) -> list[str]:
     errors: list[str] = []
     allowed_def = re.compile(r"\b(?:___)?device_borrow_from_foreign\b")
     for path in _iter_inc_c_files(root, ("lib/_os_io", "lib/_os_tty")):
-        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(path))
         lines = cleaned.splitlines()
         in_borrow_helper = False
         brace_depth = 0
@@ -99,7 +101,7 @@ def check_m_law2_atomic_stage_and_sigchld(root: pathlib.Path) -> list[str]:
         for sym in ("read_stage", "write_stage", "sigchld_pending")
     ]
     for path in _iter_inc_c_files(root, ("lib/_os_io", "lib/_os_tty")):
-        cleaned = strip_c_comments_preserve_lines(path.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(path))
         lines = cleaned.splitlines()
         for idx, ln in _strip_single_threaded_else(lines):
             prev = lines[idx - 2] if idx >= 2 else ""
@@ -118,7 +120,7 @@ def check_m_law3_atomic_condvar_owner(root: pathlib.Path) -> list[str]:
     """M-LAW3: Zero plain ___BTQ_OWNER_FIELD accesses across lib/_os_io/*.inc."""
     errors: list[str] = []
     for target in _iter_inc_c_files(root, ("lib/_os_io",)):
-        cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(target))
         lines = cleaned.splitlines()
         rel = target.relative_to(root)
         for idx, ln in _strip_single_threaded_else(lines):
@@ -138,7 +140,7 @@ def check_m_law4_atomic_gcht_flags(root: pathlib.Path) -> list[str]:
         target = root / rel_path
         if not target.is_file():
             continue
-        cleaned = strip_c_comments_preserve_lines(target.read_text(encoding="utf-8", errors="ignore"))
+        cleaned = strip_c_comments_preserve_lines(read_modular_text(target))
         m = re.search(r"\b___gc_hash_table_rehash\b", cleaned)
         if not m:
             continue

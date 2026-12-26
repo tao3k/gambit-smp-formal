@@ -16,6 +16,8 @@ from __future__ import annotations
 import pathlib
 import re
 
+from .c_gates import read_modular_text
+
 CAS_BOX_DISCOVERY_RE = re.compile(r"\(\s*##vector-cas!\s+(##[^\s\)\(;\"]+)")
 VECTOR_SET_RE = re.compile(r"\(\s*##vector-set!\s+(##[^\s\)\(;\"]+)")
 GLOBAL_SET_RE = re.compile(r"\(\s*set!\s+(##[^\s\)\(;\"]+)\s+(.*)")
@@ -57,7 +59,7 @@ def check_scheme_structural_closure(root: pathlib.Path) -> list[str]:
     for p in scm_files:
         lines = [
             _strip_scheme_line_comment(raw)
-            for raw in p.read_text(encoding="utf-8", errors="ignore").splitlines()
+            for raw in read_modular_text(p).splitlines()
         ]
         cleaned_lines[p.name] = lines
         for code in lines:
