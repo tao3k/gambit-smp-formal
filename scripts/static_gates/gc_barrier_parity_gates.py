@@ -42,6 +42,7 @@ _CAS_BARRIER_OK_RE = re.compile(
 )
 
 _PARITY_TOKENS = (
+    "___GC_MOVE_SLOTS",
     "___GC_WRITE_BARRIER_RANGE",
     "___gc_slot_cas_barrier",
     "___GC_SATB_STACK_BREAK_BARRIER",
@@ -81,14 +82,19 @@ def _walk_c_code_forms(node: Any, rel_path: str, errors: list[str]) -> None:
                         f"___gc_slot_cas_barrier / ___GC_WRITE_BARRIER"
                     )
 
-        # (b) Pointer-slot memmove range write-barrier check
-        if "memmove" in combined:
+        # (b) Pointer-slot raw memmove/memcpy prohibition: bulk pointer-slot copies
+        #     MUST use C11 atomic release-aware ___GC_MOVE_SLOTS, never raw memmove/memcpy
+        #     (which races with concurrent SATB major_scan_slot ___WORD_LOAD_ACQUIRE).
+        if "memmove" in combined or "memcpy" in combined or _DST_PTR_HEAP_SLOT_RE.search(combined):
             for ln, chunk in cleaned_chunks:
                 if _DST_PTR_HEAP_SLOT_RE.search(chunk):
-                    if "___GC_WRITE_BARRIER_RANGE" not in chunk:
+                    has_raw_copy = ("memmove" in chunk) or ("memcpy" in chunk)
+                    has_move_slots = "___GC_MOVE_SLOTS" in chunk
+                    if has_raw_copy or (("memmove" in combined or "memcpy" in combined) and not has_move_slots):
                         errors.append(
-                            f"AST-LAW8[unbarriered-slot-memmove] {rel_path}:{ln}: "
-                            f"pointer-slot dst in memmove ##c-code lacks ___GC_WRITE_BARRIER_RANGE"
+                            f"AST-LAW8[nonatomic-slot-memmove] {rel_path}:{ln}: "
+                            f"pointer-slot dst in raw memmove/memcpy ##c-code races with concurrent "
+                            f"SATB major_scan_slot; use ___GC_MOVE_SLOTS"
                         )
         return
 
@@ -108,7 +114,7 @@ def check_c_code_heap_slot_barriers(root: pathlib.Path) -> list[str]:
             continue
         rel = scm_path.relative_to(root).as_posix()
         text = scm_path.read_text(encoding="utf-8", errors="replace")
-        if "___COMPARE_AND_SWAP_WORD" not in text and "memmove" not in text:
+        if "___COMPARE_AND_SWAP_WORD" not in text and "memmove" not in text and "memcpy" not in text:
             continue
         for top in parse_scheme_file(text):
             _walk_c_code_forms(top, rel, errors)

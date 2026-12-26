@@ -636,19 +636,20 @@ def run_self_tests() -> None:
         sym_p13e.unlink()
         print("PASS [SELF-TEST 13e]: AST-LAW8 caught unbarriered ___COMPARE_AND_SWAP_WORD on ___SYMKEY_NAME_FIELD")
 
-        # 13f. AST-LAW8: unbarriered memmove on pointer-bearing ___VECTORELEM / ___FIELD(BOXVALUES, ...)
+        # 13f. AST-LAW8: raw memmove on pointer-bearing ___VECTORELEM / ___FIELD(BOXVALUES, ...)
+        #      (rejected even when ___GC_WRITE_BARRIER_RANGE is present; requires ___GC_MOVE_SLOTS)
         std_hdr = base / "lib" / "_std#.scm"
         std_hdr.write_text(
             '(define (mv a b c d e)\n'
             '  (macro-case-target\n'
-            '   ((c C) (##c-code "void *dst = &___FIELD(BOXVALUES,___ARG4,0); memmove(dst, src, len);" a b c d e))\n'
+            '   ((c C) (##c-code "___WORD *dst = &___FIELD(BOXVALUES,___ARG4,0); ___GC_WRITE_BARRIER_RANGE(___ps, ___ARG4, dst, 1); memmove(dst, src, len);" a b c d e))\n'
             '   (else d)))\n',
             encoding="utf-8",
         )
         e13f = check_whole_codebase_ast_invariants(base)
-        assert any("AST-LAW8[unbarriered-slot-memmove]" in e for e in e13f), f"Self-test 13f failed: {e13f}"
+        assert any("AST-LAW8[nonatomic-slot-memmove]" in e for e in e13f), f"Self-test 13f failed: {e13f}"
         std_hdr.unlink()
-        print("PASS [SELF-TEST 13f]: AST-LAW8 caught unbarriered memmove on pointer-bearing BOXVALUES slot")
+        print("PASS [SELF-TEST 13f]: AST-LAW8 caught non-atomic memmove on pointer-bearing BOXVALUES slot")
 
         # 13g. AST-LAW9: bootstrap .scm vs .c barrier drift (_std#.scm vs _std.c)
         std_scm = base / "lib" / "_std.scm"
@@ -657,17 +658,31 @@ def run_self_tests() -> None:
         std_hdr.write_text(
             '(define (mv a)\n'
             '  (macro-case-target\n'
-            '   ((c C) (##c-code "___WORD *dst = &___VECTORELEM(___ARG1,0); ___GC_WRITE_BARRIER_RANGE(___ps, ___ARG1, dst, 1); memmove(dst, dst, 8);" a))\n'
+            '   ((c C) (##c-code "___WORD *dst = &___VECTORELEM(___ARG1,0); ___GC_MOVE_SLOTS(___ps, ___ARG1, dst, dst, 1);" a))\n'
             '   (else a)))\n',
             encoding="utf-8",
         )
-        std_c.write_text("/* stale _std.c missing ___GC_WRITE_BARRIER_RANGE */\n", encoding="utf-8")
+        std_c.write_text("/* stale _std.c missing ___GC_MOVE_SLOTS */\n", encoding="utf-8")
         e13g = check_whole_codebase_ast_invariants(base)
         assert any("AST-LAW9[bootstrap-barrier-parity]" in e for e in e13g), f"Self-test 13g failed: {e13g}"
         std_scm.unlink()
         std_hdr.unlink()
         std_c.unlink()
         print("PASS [SELF-TEST 13g]: AST-LAW9 caught bootstrap .scm vs .c GC barrier parity drift")
+
+        # 13h. AST-LAW7: plain non-atomic msection ->gc_role read/write in mem.c
+        mem_p13h = base / "lib" / "mem.c"
+        orig_mem13h = mem_p13h.read_text(encoding="utf-8")
+        mem_p13h.write_text(
+            "int bad_surv_budget(___msection *cs) {\n"
+            "  return (cs->gc_role == 7) ? 1 : 0;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e13h = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW7[unpaired-c-atomic]" in e and "gc_role" in e for e in e13h), f"Self-test 13h failed: {e13h}"
+        mem_p13h.write_text(orig_mem13h, encoding="utf-8")
+        print("PASS [SELF-TEST 13h]: AST-LAW7 caught plain non-atomic msection ->gc_role access")
 
 
 def main() -> int:

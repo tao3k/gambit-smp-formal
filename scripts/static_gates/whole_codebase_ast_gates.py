@@ -724,6 +724,7 @@ def check_c_stage_cas_and_priority_lock_discipline(root: pathlib.Path) -> list[s
 
 _C_ATOMIC_LINE_RE = re.compile(
     r"___WORD_LOAD_ACQUIRE|___WORD_STORE_RELEASE|___PTR_LOAD_ACQUIRE|___PTR_STORE_RELEASE|"
+    r"___U8_LOAD_|___U8_STORE_|"
     r"___AW_LOAD_|___AW_STORE_|___AW_SIGNAL_STORE_|___AW_CAS|___AW_FETCH_|"
     r"___SIGNAL_SAFE_|___COMPARE_AND_SWAP_WORD|___WORD_CAS_ACQUIRE|___FETCH_AND_ADD_WORD|"
     r"DEVICE_STAGE_LOAD|DEVICE_STAGE_STORE|__atomic_|__sync_|#define|typedef|struct |volatile |___VOLATILE"
@@ -738,6 +739,7 @@ _C_STRICT_ATOMIC_SYMBOLS = (
     "write_stage",
     "sigchld_pending",
     "openssl_initialized",
+    "gc_role",
 )
 
 # Owner-written / cross-thread-read fields where ANY plain WRITE is a C11 data race.

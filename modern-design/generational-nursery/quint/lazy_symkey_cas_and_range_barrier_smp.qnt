@@ -30,6 +30,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
   var danglingSymNameBug: bool
   var danglingRangeElemBug: bool
   var lostSatbSnapshotBug: bool
+  var rangeMoveNonAtomicRaceBug: bool
+  var survRolePlainReadRaceBug: bool
 
   action init = all {
     symMatureHasYoungName' = false,
@@ -50,6 +52,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = false,
     danglingRangeElemBug' = false,
     lostSatbSnapshotBug' = false,
+    rangeMoveNonAtomicRaceBug' = false,
+    survRolePlainReadRaceBug' = false,
   }
 
   action armConcurrentSatb = all {
@@ -72,6 +76,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action casLazySymkeyBarriered = all {
@@ -95,6 +101,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action subvectOrValuesMoveBarriered = all {
@@ -118,6 +126,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action runLocalNurseryCollect = all {
@@ -140,6 +150,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     enclaveViolationTrapped' = enclaveViolationTrapped,
     enclaveOffArenaMutated' = enclaveOffArenaMutated,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action runMinorGc = all {
@@ -161,6 +173,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     enclaveViolationTrapped' = enclaveViolationTrapped,
     enclaveOffArenaMutated' = enclaveOffArenaMutated,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action finishMajorSatbRemark = all {
@@ -187,6 +201,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     enclaveOffArenaMutated' = enclaveOffArenaMutated,
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action enterEnclaveAndAttemptOffArenaRangeMove = all {
@@ -208,6 +224,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action exitEnclave = all {
@@ -230,6 +248,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action step = any {
@@ -265,6 +285,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action rawMutSymkeyCardDirtyNoEscape = all {
@@ -287,6 +309,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action rawMutSymkeyOverwriteNoSatb = all {
@@ -310,6 +334,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action rawMutSubvectMoveSkipRangeWb = all {
@@ -332,6 +358,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action rawMutRangeWbSkipSatbPreShade = all {
@@ -355,6 +383,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action rawMutRangeWbAllowOffArenaEnclave = all {
@@ -376,6 +406,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     danglingSymNameBug' = danglingSymNameBug,
     danglingRangeElemBug' = danglingRangeElemBug,
     lostSatbSnapshotBug' = lostSatbSnapshotBug,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
   }
 
   action stepMutRawSymkeyCasNoBarrier = any { step, rawMutSymkeyCasNoBarrier }
@@ -385,12 +417,65 @@ module lazy_symkey_cas_and_range_barrier_smp {
   action stepMutRangeWbSkipSatbPreShade = any { step, rawMutRangeWbSkipSatbPreShade }
   action stepMutRangeWbAllowOffArenaEnclave = any { step, rawMutRangeWbAllowOffArenaEnclave }
 
+  action rawMutRangeMoveNonAtomicUnderSatb = all {
+    satbActive,
+    not(enclaveActive),
+    vecOldHasYoungSlice' = true,
+    vecRangeCardDirty' = true,
+    localYoungEscaped' = true,
+    vecOverwrittenDuringSatb' = true,
+    vecOldElemSatbShaded' = true,
+    rangeMoveNonAtomicRaceBug' = true,
+    survRolePlainReadRaceBug' = survRolePlainReadRaceBug,
+    symMatureHasYoungName' = symMatureHasYoungName,
+    symCardDirty' = symCardDirty,
+    satbActive' = satbActive,
+    symOldSnapshotLive' = symOldSnapshotLive,
+    symOverwrittenDuringSatb' = symOverwrittenDuringSatb,
+    symOldSatbShaded' = symOldSatbShaded,
+    vecOldElemSnapshotLive' = vecOldElemSnapshotLive,
+    enclaveActive' = enclaveActive,
+    enclaveViolationTrapped' = enclaveViolationTrapped,
+    enclaveOffArenaMutated' = enclaveOffArenaMutated,
+    danglingSymNameBug' = danglingSymNameBug,
+    danglingRangeElemBug' = danglingRangeElemBug,
+    lostSatbSnapshotBug' = lostSatbSnapshotBug,
+  }
+
+  action rawMutSurvBudgetPlainRoleRead = all {
+    survRolePlainReadRaceBug' = true,
+    rangeMoveNonAtomicRaceBug' = rangeMoveNonAtomicRaceBug,
+    symMatureHasYoungName' = symMatureHasYoungName,
+    symCardDirty' = symCardDirty,
+    localYoungEscaped' = localYoungEscaped,
+    satbActive' = satbActive,
+    symOldSnapshotLive' = symOldSnapshotLive,
+    symOverwrittenDuringSatb' = symOverwrittenDuringSatb,
+    symOldSatbShaded' = symOldSatbShaded,
+    vecOldHasYoungSlice' = vecOldHasYoungSlice,
+    vecRangeCardDirty' = vecRangeCardDirty,
+    vecOldElemSnapshotLive' = vecOldElemSnapshotLive,
+    vecOverwrittenDuringSatb' = vecOverwrittenDuringSatb,
+    vecOldElemSatbShaded' = vecOldElemSatbShaded,
+    enclaveActive' = enclaveActive,
+    enclaveViolationTrapped' = enclaveViolationTrapped,
+    enclaveOffArenaMutated' = enclaveOffArenaMutated,
+    danglingSymNameBug' = danglingSymNameBug,
+    danglingRangeElemBug' = danglingRangeElemBug,
+    lostSatbSnapshotBug' = lostSatbSnapshotBug,
+  }
+
+  action stepMutRangeMoveNonAtomicUnderSatb = any { step, rawMutRangeMoveNonAtomicUnderSatb }
+  action stepMutSurvBudgetPlainRoleRead = any { step, rawMutSurvBudgetPlainRoleRead }
+
   // --- Safety invariants ---
 
   val invNoDanglingSymkeyName = not(danglingSymNameBug)
   val invNoDanglingRangeElem = not(danglingRangeElemBug)
   val invNoLostSatbSnapshot = not(lostSatbSnapshotBug)
   val invNoOffArenaEnclaveMutation = not(enclaveOffArenaMutated)
+  val invNoRangeMoveNonAtomicRace = not(rangeMoveNonAtomicRaceBug)
+  val invNoSurvRolePlainReadRace = not(survRolePlainReadRaceBug)
   val invMatureYoungEdgesTracked = (
     (not(symMatureHasYoungName) or (symCardDirty and localYoungEscaped))
     and (not(vecOldHasYoungSlice) or (vecRangeCardDirty and localYoungEscaped))
@@ -401,6 +486,8 @@ module lazy_symkey_cas_and_range_barrier_smp {
     and invNoDanglingRangeElem
     and invNoLostSatbSnapshot
     and invNoOffArenaEnclaveMutation
+    and invNoRangeMoveNonAtomicRace
+    and invNoSurvRolePlainReadRace
     and invMatureYoungEdgesTracked
   )
 }

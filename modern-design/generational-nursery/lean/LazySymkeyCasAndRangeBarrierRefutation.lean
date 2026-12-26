@@ -185,20 +185,18 @@ def symkeyOverwriteNoSatbResult : BackwardRefuteResult SymkeyCasState SymkeyCasA
   backwardSearch (mkSymkeyCasSys (some .badSymkeyOverwriteNoSatb)) badSymkeySatbStates 6 32 96
 
 
-/-! ### Part 2: Subvector / Subvalues Bulk Range Write Barrier (`___GC_WRITE_BARRIER_RANGE`) -/
+/-! ### Part 2: Subvector / Subvalues Bulk Slot Move (`___GC_MOVE_SLOTS` & `___GC_WRITE_BARRIER_RANGE`) -/
 
+/-- `faultKind`: 0 = clean, 1 = dangling slot UAF, 2 = SATB snapshot lost,
+    3 = Zero-GC enclave off-arena escape, 4 = non-atomic memmove race under SATB. -/
 structure RangeWbState where
-  bulkMovedYoungToOld   : Bool
-  rangeDirtyAndEscaped  : Bool
-  danglingRangeSlotUaf  : Bool
-  satbRangeSnapshotLost : Bool
-  enclaveOffArenaEscape : Bool
+  bulkMovedYoungToOld  : Bool
+  rangeDirtyAndEscaped : Bool
+  faultKind            : Nat
   deriving DecidableEq, Repr
 
 def rangeWbInit : RangeWbState :=
-  { bulkMovedYoungToOld := false, rangeDirtyAndEscaped := false,
-    danglingRangeSlotUaf := false, satbRangeSnapshotLost := false,
-    enclaveOffArenaEscape := false }
+  { bulkMovedYoungToOld := false, rangeDirtyAndEscaped := false, faultKind := 0 }
 
 inductive RangeWbAct where
   | subvectOrValuesMoveBarriered
@@ -207,45 +205,50 @@ inductive RangeWbAct where
   | badSubvectMoveSkipRangeBarrier
   | badRangeBarrierSkipSatbPreShade
   | badRangeBarrierAllowOffArenaEnclave
+  | badRangeMoveNonAtomicUnderSatb
   deriving DecidableEq, Repr
 
 def encodeRangeWbState (s : RangeWbState) : Lean.Json :=
   Lean.Json.mkObj
     [ ("bulkMovedYoungToOld", Lean.toJson s.bulkMovedYoungToOld),
       ("rangeDirtyAndEscaped", Lean.toJson s.rangeDirtyAndEscaped),
-      ("danglingRangeSlotUaf", Lean.toJson s.danglingRangeSlotUaf),
-      ("satbRangeSnapshotLost", Lean.toJson s.satbRangeSnapshotLost),
-      ("enclaveOffArenaEscape", Lean.toJson s.enclaveOffArenaEscape) ]
+      ("faultKind", Lean.toJson s.faultKind) ]
 
 def rangeWbStep (allowMut : Option RangeWbAct) (s : RangeWbState) (a : RangeWbAct) :
     Option RangeWbState :=
   match a with
   | .subvectOrValuesMoveBarriered =>
-      if !s.bulkMovedYoungToOld then
+      if s.faultKind == 0 && !s.bulkMovedYoungToOld then
         some { s with bulkMovedYoungToOld := true, rangeDirtyAndEscaped := true }
       else none
   | .minorOrLocalGcTraceRangeSafe =>
-      if s.bulkMovedYoungToOld then
+      if s.faultKind == 0 && s.bulkMovedYoungToOld then
         if s.rangeDirtyAndEscaped then
           some { s with bulkMovedYoungToOld := false, rangeDirtyAndEscaped := false }
         else
-          some { s with danglingRangeSlotUaf := true }
+          some { s with faultKind := 1 }
       else none
   | .enclaveSubvectOffArenaTrapped =>
-      if !s.enclaveOffArenaEscape then some s else none
+      if s.faultKind == 0 then some s else none
   | .badSubvectMoveSkipRangeBarrier =>
-      if allowMut == some .badSubvectMoveSkipRangeBarrier && !s.bulkMovedYoungToOld then
+      if allowMut == some .badSubvectMoveSkipRangeBarrier && s.faultKind == 0 && !s.bulkMovedYoungToOld then
         some { s with bulkMovedYoungToOld := true, rangeDirtyAndEscaped := false }
       else none
   | .badRangeBarrierSkipSatbPreShade =>
-      if allowMut == some .badRangeBarrierSkipSatbPreShade && !s.satbRangeSnapshotLost then
+      if allowMut == some .badRangeBarrierSkipSatbPreShade && s.faultKind == 0 then
         some { s with bulkMovedYoungToOld := true,
                       rangeDirtyAndEscaped := true,
-                      satbRangeSnapshotLost := true }
+                      faultKind := 2 }
       else none
   | .badRangeBarrierAllowOffArenaEnclave =>
-      if allowMut == some .badRangeBarrierAllowOffArenaEnclave && !s.enclaveOffArenaEscape then
-        some { s with enclaveOffArenaEscape := true }
+      if allowMut == some .badRangeBarrierAllowOffArenaEnclave && s.faultKind == 0 then
+        some { s with faultKind := 3 }
+      else none
+  | .badRangeMoveNonAtomicUnderSatb =>
+      if allowMut == some .badRangeMoveNonAtomicUnderSatb && s.faultKind == 0 then
+        some { s with bulkMovedYoungToOld := true,
+                      rangeDirtyAndEscaped := true,
+                      faultKind := 4 }
       else none
 
 def rangeWbStepList (allowMut : Option RangeWbAct) (s : RangeWbState) :
@@ -253,18 +256,17 @@ def rangeWbStepList (allowMut : Option RangeWbAct) (s : RangeWbState) :
   let acts : List RangeWbAct :=
     [ .subvectOrValuesMoveBarriered, .minorOrLocalGcTraceRangeSafe,
       .enclaveSubvectOffArenaTrapped, .badSubvectMoveSkipRangeBarrier,
-      .badRangeBarrierSkipSatbPreShade, .badRangeBarrierAllowOffArenaEnclave ]
+      .badRangeBarrierSkipSatbPreShade, .badRangeBarrierAllowOffArenaEnclave,
+      .badRangeMoveNonAtomicUnderSatb ]
   acts.filterMap fun a => (rangeWbStep allowMut s a).map fun s' => (a, s')
+
+private def allFaultKinds : List Nat := [0, 1, 2, 3, 4]
 
 private def allRangeWbStates : List RangeWbState :=
   allBools.flatMap fun b1 =>
   allBools.flatMap fun b2 =>
-  allBools.flatMap fun b3 =>
-  allBools.flatMap fun b4 =>
-  allBools.map fun b5 =>
-    { bulkMovedYoungToOld := b1, rangeDirtyAndEscaped := b2,
-      danglingRangeSlotUaf := b3, satbRangeSnapshotLost := b4,
-      enclaveOffArenaEscape := b5 }
+  allFaultKinds.map fun fk =>
+    { bulkMovedYoungToOld := b1, rangeDirtyAndEscaped := b2, faultKind := fk }
 
 def rangeWbPredecessors (allowMut : Option RangeWbAct) (target : RangeWbState) :
     List (RangeWbAct × RangeWbState) :=
@@ -299,29 +301,132 @@ def mkRangeWbSys (allowMut : Option RangeWbAct) :
   pred_sound := fun s' a s h => rangeWbPredecessors_sound allowMut s' a s h
 
 def badRangeUafStates : List RangeWbState :=
-  allRangeWbStates.filter fun s => s.danglingRangeSlotUaf
+  allRangeWbStates.filter fun s => s.faultKind == 1
 
 def badRangeSatbStates : List RangeWbState :=
-  allRangeWbStates.filter fun s => s.satbRangeSnapshotLost
+  allRangeWbStates.filter fun s => s.faultKind == 2
 
 def badRangeEnclaveStates : List RangeWbState :=
-  allRangeWbStates.filter fun s => s.enclaveOffArenaEscape
+  allRangeWbStates.filter fun s => s.faultKind == 3
+
+def badRangeNonAtomicScanStates : List RangeWbState :=
+  allRangeWbStates.filter fun s => s.faultKind == 4
 
 def allRangeWbBadStates : List RangeWbState :=
-  allRangeWbStates.filter fun s =>
-    s.danglingRangeSlotUaf || s.satbRangeSnapshotLost || s.enclaveOffArenaEscape
+  allRangeWbStates.filter fun s => s.faultKind != 0
 
 def rangeWbHardenedResult : BackwardRefuteResult RangeWbState RangeWbAct :=
-  backwardSearch (mkRangeWbSys none) allRangeWbBadStates 6 32 96
+  backwardSearch (mkRangeWbSys none) allRangeWbBadStates 5 20 64
 
 def rangeSkipSubvectMoveResult : BackwardRefuteResult RangeWbState RangeWbAct :=
-  backwardSearch (mkRangeWbSys (some .badSubvectMoveSkipRangeBarrier)) badRangeUafStates 6 32 96
+  backwardSearch (mkRangeWbSys (some .badSubvectMoveSkipRangeBarrier)) badRangeUafStates 5 20 64
 
 def rangeSkipSatbPreShadeResult : BackwardRefuteResult RangeWbState RangeWbAct :=
-  backwardSearch (mkRangeWbSys (some .badRangeBarrierSkipSatbPreShade)) badRangeSatbStates 6 32 96
+  backwardSearch (mkRangeWbSys (some .badRangeBarrierSkipSatbPreShade)) badRangeSatbStates 5 20 64
 
 def rangeAllowOffArenaEnclaveResult : BackwardRefuteResult RangeWbState RangeWbAct :=
-  backwardSearch (mkRangeWbSys (some .badRangeBarrierAllowOffArenaEnclave)) badRangeEnclaveStates 6 32 96
+  backwardSearch (mkRangeWbSys (some .badRangeBarrierAllowOffArenaEnclave)) badRangeEnclaveStates 5 20 64
+
+def rangeMoveNonAtomicUnderSatbResult : BackwardRefuteResult RangeWbState RangeWbAct :=
+  backwardSearch (mkRangeWbSys (some .badRangeMoveNonAtomicUnderSatb)) badRangeNonAtomicScanStates 5 20 64
+
+
+/-! ### Part 3: Bounded-Heap Survivor `gc_role` Acquire-Release Discipline -/
+
+structure SurvBudgetRoleState where
+  workerSealedSurvRole : Bool
+  matureWordsPublished : Bool
+  budgetReadAcquireOk  : Bool
+  gcRoleDataRace       : Bool
+  deriving DecidableEq, Repr
+
+def survBudgetRoleInit : SurvBudgetRoleState :=
+  { workerSealedSurvRole := false, matureWordsPublished := false,
+    budgetReadAcquireOk := false, gcRoleDataRace := false }
+
+inductive SurvBudgetRoleAct where
+  | workerSealSurvSectionRelease
+  | peerBudgetCountAcquireSafe
+  | badPeerBudgetPlainRoleRead
+  deriving DecidableEq, Repr
+
+def encodeSurvBudgetRoleState (s : SurvBudgetRoleState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("workerSealedSurvRole", Lean.toJson s.workerSealedSurvRole),
+      ("matureWordsPublished", Lean.toJson s.matureWordsPublished),
+      ("budgetReadAcquireOk", Lean.toJson s.budgetReadAcquireOk),
+      ("gcRoleDataRace", Lean.toJson s.gcRoleDataRace) ]
+
+def survBudgetRoleStep (allowMut : Option SurvBudgetRoleAct)
+    (s : SurvBudgetRoleState) (a : SurvBudgetRoleAct) : Option SurvBudgetRoleState :=
+  match a with
+  | .workerSealSurvSectionRelease =>
+      if !s.workerSealedSurvRole then
+        some { s with workerSealedSurvRole := true, matureWordsPublished := true }
+      else none
+  | .peerBudgetCountAcquireSafe =>
+      if s.workerSealedSurvRole && s.matureWordsPublished && !s.gcRoleDataRace then
+        some { s with budgetReadAcquireOk := true }
+      else none
+  | .badPeerBudgetPlainRoleRead =>
+      if allowMut == some .badPeerBudgetPlainRoleRead && s.workerSealedSurvRole && !s.gcRoleDataRace then
+        some { s with gcRoleDataRace := true }
+      else none
+
+def survBudgetRoleStepList (allowMut : Option SurvBudgetRoleAct) (s : SurvBudgetRoleState) :
+    List (SurvBudgetRoleAct × SurvBudgetRoleState) :=
+  let acts : List SurvBudgetRoleAct :=
+    [ .workerSealSurvSectionRelease, .peerBudgetCountAcquireSafe, .badPeerBudgetPlainRoleRead ]
+  acts.filterMap fun a => (survBudgetRoleStep allowMut s a).map fun s' => (a, s')
+
+private def allSurvBudgetRoleStates : List SurvBudgetRoleState :=
+  allBools.flatMap fun b1 =>
+  allBools.flatMap fun b2 =>
+  allBools.flatMap fun b3 =>
+  allBools.map fun b4 =>
+    { workerSealedSurvRole := b1, matureWordsPublished := b2,
+      budgetReadAcquireOk := b3, gcRoleDataRace := b4 }
+
+def survBudgetRolePredecessors (allowMut : Option SurvBudgetRoleAct)
+    (target : SurvBudgetRoleState) : List (SurvBudgetRoleAct × SurvBudgetRoleState) :=
+  allSurvBudgetRoleStates.flatMap fun s =>
+    (survBudgetRoleStepList allowMut s).filterMap fun (a, next) =>
+      if next == target then some (a, s) else none
+
+theorem survBudgetRolePredecessors_sound (allowMut : Option SurvBudgetRoleAct)
+    (target : SurvBudgetRoleState) (a : SurvBudgetRoleAct) (s : SurvBudgetRoleState)
+    (hMem : (a, s) ∈ survBudgetRolePredecessors allowMut target) :
+    (a, target) ∈ survBudgetRoleStepList allowMut s := by
+  unfold survBudgetRolePredecessors at hMem
+  rw [List.mem_flatMap] at hMem
+  rcases hMem with ⟨s0, _, hFilt⟩
+  rw [List.mem_filterMap] at hFilt
+  rcases hFilt with ⟨⟨a0, next⟩, hStep, hEq⟩
+  dsimp only at hEq
+  split at hEq
+  · rename_i hBeq
+    have hTarget : next = target := beq_iff_eq.mp hBeq
+    injection hEq with hPair
+    injection hPair with hA hS
+    subst hA hS hTarget
+    exact hStep
+  · cases hEq
+
+def mkSurvBudgetRoleSys (allowMut : Option SurvBudgetRoleAct) :
+    BackwardSystem SurvBudgetRoleState SurvBudgetRoleAct where
+  isInit := fun s => s == survBudgetRoleInit
+  stepRel := fun s a s' => (a, s') ∈ survBudgetRoleStepList allowMut s
+  predecessors := survBudgetRolePredecessors allowMut
+  pred_sound := fun s' a s h => survBudgetRolePredecessors_sound allowMut s' a s h
+
+def allSurvBudgetRoleBadStates : List SurvBudgetRoleState :=
+  allSurvBudgetRoleStates.filter fun s => s.gcRoleDataRace
+
+def survBudgetRoleHardenedResult : BackwardRefuteResult SurvBudgetRoleState SurvBudgetRoleAct :=
+  backwardSearch (mkSurvBudgetRoleSys none) allSurvBudgetRoleBadStates 5 16 48
+
+def survBudgetPlainRoleReadResult : BackwardRefuteResult SurvBudgetRoleState SurvBudgetRoleAct :=
+  backwardSearch (mkSurvBudgetRoleSys (some .badPeerBudgetPlainRoleRead)) allSurvBudgetRoleBadStates 5 16 48
 
 
 /-! ### Kernel-Verified Exhaustion & Mutant Refutation Theorems -/
@@ -371,6 +476,24 @@ theorem range_wb_skip_satb_preshade_refuted :
 theorem range_wb_allow_off_arena_enclave_refuted :
     (match rangeAllowOffArenaEnclaveResult with
      | .refuted tr => tr.steps.any (fun st => st.1 == .badRangeBarrierAllowOffArenaEnclave)
+     | _ => false) = true := by
+  decide
+
+theorem range_move_nonatomic_under_satb_refuted :
+    (match rangeMoveNonAtomicUnderSatbResult with
+     | .refuted tr => tr.steps.any (fun st => st.1 == .badRangeMoveNonAtomicUnderSatb)
+     | _ => false) = true := by
+  decide
+
+theorem surv_budget_role_hardened_safe :
+    (match survBudgetRoleHardenedResult with | .exhausted _ => true | _ => false) = true := by
+  decide
+
+theorem surv_budget_plain_role_read_refuted :
+    (match survBudgetPlainRoleReadResult with
+     | .refuted tr =>
+         tr.steps.any (fun st => st.1 == .workerSealSurvSectionRelease) &&
+         tr.steps.any (fun st => st.1 == .badPeerBudgetPlainRoleRead)
      | _ => false) = true := by
   decide
 
