@@ -59,6 +59,7 @@ import Srfi226DualModeAndBiWeakRefutation
 import ConcurrentStillSweepAndSurvRoleRefutation
 import LazySymkeyCasAndRangeBarrierRefutation
 import StillVectorCardBitmapAndOverflowRefutation
+import StickyHotCardsAndGchtBitmapRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -103,6 +104,7 @@ open Gambit.ModernDesign.Srfi226DualModeAndBiWeakRefutation
 open Gambit.ModernDesign.ConcurrentStillSweepAndSurvRoleRefutation
 open Gambit.ModernDesign.LazySymkeyCasAndRangeBarrierRefutation
 open Gambit.ModernDesign.StillVectorCardBitmapAndOverflowRefutation
+open Gambit.ModernDesign.StickyHotCardsAndGchtBitmapRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -920,6 +922,22 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-cffi-large-still-skip-words" "backward:MUTANT_LARGE_STILL_SKIP_WORDS_STILL_OBJS" (mkCffiStillSys (some .badLargeStillSkipWordsStillObjs)) (cffiStillBadFor 3) true encodeCffiStillState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-overflow-hardened" "backward:gc-bounded-overflow-safe" (mkBoundedOverflowSys none) allBoundedOverflowBadStates false encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-credit-unsealed-payload" "backward:MUTANT_BOUNDED_CREDIT_UNSEALED_PAYLOAD" (mkBoundedOverflowSys (some .badCreditUnsealedPayloadSpaceThrash)) (boundedOverflowBadFor 1) true encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-unsigned-underflow-wrap" "backward:MUTANT_BOUNDED_FREE_SPACE_UNDERFLOW" (mkBoundedOverflowSys (some .badUnsignedUnderflowFreeSpace)) (boundedOverflowBadFor 2) true encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-unsigned-underflow-wrap" "backward:MUTANT_BOUNDED_FREE_SPACE_UNDERFLOW" (mkBoundedOverflowSys (some .badUnsignedUnderflowFreeSpace)) (boundedOverflowBadFor 2) true encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)),
+     -- Sticky Hot Cards, Large ___sWEAK GC Hash-Table Dirty-Card Bitmaps & Dense-Immix / Post-Spike Probe (15 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-sticky-hot-cards-hardened" "backward:gc-sticky-hot-cards-safe" (mkStickyHotCardSys none) allStickyHotCardBadStates false encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-sticky-skip-redirty-on-minor" "backward:MUTANT_STICKY_SKIP_REDIRTY_ON_MINOR" (mkStickyHotCardSys (some .badPinSkipRedirtyOnMinor)) (stickyHotCardBadFor 1) true encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-sticky-cache-without-local-escape" "backward:MUTANT_STICKY_CACHE_WITHOUT_LOCAL_ESCAPE" (mkStickyHotCardSys (some .badCacheStickyWithoutLocalEscape)) (stickyHotCardBadFor 2) true encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-sticky-keep-cache-under-evac" "backward:MUTANT_STICKY_KEEP_CACHE_UNDER_EVAC_TRACKED" (mkStickyHotCardSys (some .badKeepCachedCardUnderEvacTracked)) (stickyHotCardBadFor 3) true encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-sticky-keep-across-full-compact" "backward:MUTANT_STICKY_KEEP_ACROSS_FULL_COMPACT" (mkStickyHotCardSys (some .badKeepStickyAcrossFullCompact)) (stickyHotCardBadFor 4) true encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-sticky-infinite-lease-no-unpin" "backward:MUTANT_STICKY_INFINITE_LEASE_NO_UNPIN" (mkStickyHotCardSys (some .badInfiniteStickyLeaseNoUnpin)) (stickyHotCardBadFor 5) true encodeStickyHotCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 48 "gc-still-gcht-bitmap-hardened" "backward:gc-still-gcht-bitmap-safe" (mkStillGchtBitmapSys none) allStillGchtBitmapBadStates false encodeStillGchtBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-strong-gcht-skip-key-moved" "backward:MUTANT_STRONG_GCHT_SKIP_KEY_MOVED" (mkStillGchtBitmapSys (some .badStrongGchtSkipKeyMovedOnCard)) (stillGchtBitmapBadFor 1) true encodeStillGchtBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-weak-gcht-clear-bitmap-phase1" "backward:MUTANT_WEAK_GCHT_CLEAR_BITMAP_PHASE1" (mkStillGchtBitmapSys (some .badWeakGchtPhase1ClearBitmapBeforePhase2)) (stillGchtBitmapBadFor 2) true encodeStillGchtBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-weak-gcht-drop-straddling-pair" "backward:MUTANT_WEAK_GCHT_DROP_STRADDLING_PAIR" (mkStillGchtBitmapSys (some .badWeakGchtClipDropStraddlingPair)) (stillGchtBitmapBadFor 3) true encodeStillGchtBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-retained-cards-ignore-dense" "backward:MUTANT_RETAINED_CARDS_SKIP_DENSE_CROSSOVER" (mkStillGchtBitmapSys (some .badRetainedCardsIgnoreDenseThreshold)) (stillGchtBitmapBadFor 4) true encodeStillGchtBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-immix-dense-and-spike-probe-hardened" "backward:gc-immix-dense-and-spike-probe-safe" (mkImmixSpikePolicySys none) allImmixSpikePolicyBadStates false encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-copy-dense-large-mature" "backward:MUTANT_COPY_DENSE_LARGE_MATURE" (mkImmixSpikePolicySys (some .badCopyDenseLargeMatureGraph)) (immixSpikePolicyBadFor 1) true encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-never-probe-post-spike" "backward:MUTANT_NEVER_PROBE_POST_SPIKE" (mkImmixSpikePolicySys (some .badNeverProbePostSpikeQuiet)) (immixSpikePolicyBadFor 2) true encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-repeat-probe-confirmed-immortal" "backward:MUTANT_REPEAT_PROBE_CONFIRMED_IMMORTAL" (mkImmixSpikePolicySys (some .badRepeatProbeConfirmedImmortalGraph)) (immixSpikePolicyBadFor 3) true encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

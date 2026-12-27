@@ -179,6 +179,7 @@ roots = [
   "EagerEscapePromotionRefinement",
   "LazySymkeyCasAndRangeBarrierRefutation",
   "StillVectorCardBitmapAndOverflowRefutation",
+  "StickyHotCardsAndGchtBitmapRefutation",
 ]
 
 [[lean_lib]]

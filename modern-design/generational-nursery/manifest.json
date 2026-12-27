@@ -84,11 +84,15 @@
         "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c",
         "modern-design/generational-nursery/lean/StillVectorCardBitmapAndOverflowRefutation.lean",
         "modern-design/generational-nursery/quint/still_vector_card_bitmap_and_overflow_smp.qnt",
-        "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c"
+        "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c",
+        "modern-design/generational-nursery/lean/StickyHotCardsAndGchtBitmapRefutation.lean",
+        "modern-design/generational-nursery/quint/sticky_hot_cards_and_gcht_bitmap_smp.qnt",
+        "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c"
       ],
       "scan_files": [
         "lib/_mem/write-barrier.inc",
         "lib/_mem/still-card-bitmap.inc",
+        "lib/_mem/sticky-hot-cards.inc",
         "lib/_mem/generational-minor.inc"
       ],
       "symbol_patterns": [
@@ -141,6 +145,22 @@
           "role": "still_survivor_hint_compaction",
           "modeled_in": [
             "still_bitmap_hardened_safe"
+          ]
+        },
+        {
+          "file": "lib/_mem/sticky-hot-cards.inc",
+          "scope": "gc_wb_note_sticky_mature_card",
+          "role": "sticky_hot_card_storm_promotion",
+          "modeled_in": [
+            "stickyHotCard_hardened_safe"
+          ]
+        },
+        {
+          "file": "lib/_mem/sticky-hot-cards.inc",
+          "scope": "gc_wb_advance_sticky_cards_post_gc",
+          "role": "sticky_hot_card_lease_and_redirty",
+          "modeled_in": [
+            "stickyHotCard_hardened_safe"
           ]
         },
         {
@@ -225,6 +245,9 @@
     "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c",
     "modern-design/generational-nursery/lean/StillVectorCardBitmapAndOverflowRefutation.lean",
     "modern-design/generational-nursery/quint/still_vector_card_bitmap_and_overflow_smp.qnt",
-    "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c"
+    "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c",
+    "modern-design/generational-nursery/lean/StickyHotCardsAndGchtBitmapRefutation.lean",
+    "modern-design/generational-nursery/quint/sticky_hot_cards_and_gcht_bitmap_smp.qnt",
+    "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c"
   ]
 }
