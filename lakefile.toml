@@ -181,6 +181,7 @@ roots = [
   "StillVectorCardBitmapAndOverflowRefutation",
   "StickyHotCardsAndGchtBitmapRefutation",
   "CanonicalLineImmixRefutation",
+  "MatureRhsEnlistAndHandoffRefutation",
 ]
 
 [[lean_lib]]

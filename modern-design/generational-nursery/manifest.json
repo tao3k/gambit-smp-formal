@@ -90,7 +90,10 @@
         "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c",
         "modern-design/generational-nursery/lean/CanonicalLineImmixRefutation.lean",
         "modern-design/generational-nursery/quint/canonical_line_immix_smp.qnt",
-        "modern-design/generational-nursery/cbmc/canonical_line_immix_pso.c"
+        "modern-design/generational-nursery/cbmc/canonical_line_immix_pso.c",
+        "modern-design/generational-nursery/lean/MatureRhsEnlistAndHandoffRefutation.lean",
+        "modern-design/generational-nursery/quint/mature_rhs_enlist_handoff_smp.qnt",
+        "modern-design/generational-nursery/cbmc/mature_rhs_enlist_handoff_pso.c"
       ],
       "scan_files": [
         "lib/_mem/write-barrier.inc",

@@ -61,6 +61,7 @@ import LazySymkeyCasAndRangeBarrierRefutation
 import StillVectorCardBitmapAndOverflowRefutation
 import StickyHotCardsAndGchtBitmapRefutation
 import CanonicalLineImmixRefutation
+import MatureRhsEnlistAndHandoffRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -107,6 +108,7 @@ open Gambit.ModernDesign.LazySymkeyCasAndRangeBarrierRefutation
 open Gambit.ModernDesign.StillVectorCardBitmapAndOverflowRefutation
 open Gambit.ModernDesign.StickyHotCardsAndGchtBitmapRefutation
 open Gambit.ModernDesign.CanonicalLineImmixRefutation
+open Gambit.ModernDesign.MatureRhsEnlistAndHandoffRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -959,6 +961,19 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-ignore-subline-stranded-oom" "backward:MUTANT_IGNORE_SUBLINE_STRANDED_WASTE" (mkStrandedEvacPlabSys (some .badIgnoreSubLineStrandedBoundedOom)) (strandedEvacPlabBadFor 2) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-plab-skip-virgin-tail" "backward:MUTANT_PLAB_SKIP_VIRGIN_TAIL" (mkStrandedEvacPlabSys (some .badPlabSkipVirginTailAndDropTailHole)) (strandedEvacPlabBadFor 3) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-plab-stay-in-mature-prefix" "backward:MUTANT_PLAB_STAY_IN_MATURE_PREFIX" (mkStrandedEvacPlabSys (some .badPlabStayInMaturePrefixClobberByImSync)) (strandedEvacPlabBadFor 4) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-drop-upper-half-promo-capacity" "backward:MUTANT_DROP_UPPER_HALF_PROMO_CAPACITY" (mkStrandedEvacPlabSys (some .badDropUpperHalfPromoCapacity)) (strandedEvacPlabBadFor 5) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-drop-upper-half-promo-capacity" "backward:MUTANT_DROP_UPPER_HALF_PROMO_CAPACITY" (mkStrandedEvacPlabSys (some .badDropUpperHalfPromoCapacity)) (strandedEvacPlabBadFor 5) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 48 "gc-wb-mature-rhs-and-pso-nursery-hardened" "backward:gc-wb-mature-rhs-and-pso-nursery-safe" (mkWbFastBaseRhsSys none) allWbFastBaseRhsBadStates false encodeWbFastBaseRhsState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-wb-elide-mature-rhs-when-satb" "backward:MUTANT_ELIDE_MATURE_RHS_WHEN_SATB" (mkWbFastBaseRhsSys (some .badElideMatureRhsWhenSatbActive)) (wbFastBaseRhsBadFor 1) true encodeWbFastBaseRhsState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-wb-elide-mature-rhs-when-evac" "backward:MUTANT_ELIDE_MATURE_RHS_WHEN_EVAC_TRACKED" (mkWbFastBaseRhsSys (some .badElideMatureRhsWhenEvacTracked)) (wbFastBaseRhsBadFor 2) true encodeWbFastBaseRhsState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-wb-zero-alloc-base-no-sentinel" "backward:MUTANT_ZERO_ALLOC_BASE_NO_TOP_SENTINEL" (mkWbFastBaseRhsSys (some .badZeroAllocBaseFalseTrap)) (wbFastBaseRhsBadFor 3) true encodeWbFastBaseRhsState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-wb-relaxed-store-after-escape" "backward:MUTANT_RELAXED_STORE_AFTER_NURSERY_ESCAPE" (mkWbFastBaseRhsSys (some .badRelaxedStoreAfterNurseryEscape)) (wbFastBaseRhsBadFor 4) true encodeWbFastBaseRhsState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 48 "gc-enlist-and-decoupled-runway-hardened" "backward:gc-enlist-and-decoupled-runway-safe" (mkEnlistAndRunwaySys none) allEnlistAndRunwayBadStates false encodeEnlistAndRunwayState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-enlist-on-dormant-total-heap" "backward:MUTANT_ENLIST_ON_TOTAL_DORMANT_HEAP" (mkEnlistAndRunwaySys (some .badEnlistOnTotalDormantMatureHeap)) (enlistAndRunwayBadFor 1) true encodeEnlistAndRunwayState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-enlist-ffi-or-zerogc-core" "backward:MUTANT_ENLIST_FFI_OR_ZEROGC_CORE" (mkEnlistAndRunwaySys (some .badEnlistFfiOrZeroGcCore)) (enlistAndRunwayBadFor 2) true encodeEnlistAndRunwayState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-min-heap-zeroes-nursery-runway" "backward:MUTANT_MIN_HEAP_EXPLICIT_ZEROES_NURSERY" (mkEnlistAndRunwaySys (some .badMinHeapExplicitZeroesNurseryRunway)) (enlistAndRunwayBadFor 3) true encodeEnlistAndRunwayState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "sched-local-handoff-wake-hardened" "backward:sched-local-handoff-wake-safe" (mkLocalHandoffWakeSys none) allLocalHandoffWakeBadStates false encodeLocalHandoffWakeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "sched-eager-wake-zero-to-one" "backward:MUTANT_EAGER_WAKE_ZERO_TO_ONE_HANDOFF" (mkLocalHandoffWakeSys (some .badEagerWakeOnZeroToOneHandoff)) (localHandoffWakeBadFor 1) true encodeLocalHandoffWakeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "sched-drop-safepoint-flush-starves" "backward:MUTANT_DROP_SAFEPOINT_UNNOTIFIED_FLUSH" (mkLocalHandoffWakeSys (some .badDropSafepointFlushStarvesSingleWaiter)) (localHandoffWakeBadFor 2) true encodeLocalHandoffWakeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "sched-double-wake-futex-and-pipe" "backward:MUTANT_DOUBLE_WAKE_FUTEX_AND_PIPE" (mkLocalHandoffWakeSys (some .badDoubleWakeFutexAndPipe)) (localHandoffWakeBadFor 3) true encodeLocalHandoffWakeState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry
