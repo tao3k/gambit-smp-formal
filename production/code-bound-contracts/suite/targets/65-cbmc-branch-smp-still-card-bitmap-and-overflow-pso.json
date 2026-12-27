@@ -1,0 +1,36 @@
+{
+  "name": "cbmc-branch-smp-still-card-bitmap-and-overflow-pso",
+  "extends": [
+    "gambit-smp-cbmc-pso",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "generational-nursery",
+  "domains": [
+    "generational-nursery",
+    "concurrent-major"
+  ],
+  "spec": "${self.formalRoot}/generational-gc/generational-nursery/quint/still_vector_card_bitmap_and_overflow_smp.qnt",
+  "main": "still_vector_card_bitmap_and_overflow_smp",
+  "cbmcHarness": "still_vector_card_bitmap_and_overflow_pso",
+  "cbmcFlags": "--bounds-check --unwind 6",
+  "sources": [
+    "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/object_access.h.in",
+    "${self.gambitRoot}/include/_gambit/runtime_mem_setup_exports.h.in",
+    "${self.gambitRoot}/lib/_mem/still-card-bitmap.inc",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
+    "${self.gambitRoot}/lib/_mem/still-and-object-allocation.inc",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
+    "${self.gambitRoot}/lib/os_setup.c"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-cbmc-production-still-card-bitmap-and-overflow-pso-safe",
+      "predicate": "invAll",
+      "mode": "refute",
+      "maxSamples": 2000,
+      "maxSteps": 20
+    }
+  ],
+  "track": "generational-gc"
+}

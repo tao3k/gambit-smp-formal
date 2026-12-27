@@ -20,7 +20,7 @@ import FastBackwardSearch
 namespace Gambit.Common.RuntimeLayerSeamRefutation
 
 open LeanPoo.Verification
-open GambitModernDesign.FastBackwardSearch
+open GambitProductionDesign.FastBackwardSearch
 
 /-! ## Seam 6: L3 SATB / Immix Evacuation <-> L4 Shadow Mark Stack & Stack Wrap -/
 

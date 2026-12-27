@@ -6,12 +6,16 @@ defaultTargets = [
   "ConcurrencySubstrateLaws",
   "GambitCommonQuint",
   "GambitOfficialQuint",
-  "GambitModernQuint",
+  "GambitProductionQuint",
   "GambitQuintAudit",
   "GambitOfficialCodeBound",
-  "GambitModernCodeBound",
+  "GambitPrCodeBound",
   "GambitOfficial",
-  "GambitModern",
+  "GambitGenerationalGc",
+  "GambitZeroGc",
+  "GambitSmpRuntime",
+  "GambitSrfi226",
+  "GambitProduction",
 ]
 
 [[require]]
@@ -68,7 +72,7 @@ roots = [
 ]
 
 [[lean_lib]]
-name = "GambitModernQuint"
+name = "GambitProductionQuint"
 srcDir = "common/lean"
 roots = [
   "PooQuintModernCacheOwnerSpecs",
@@ -127,17 +131,17 @@ roots = [
 ]
 
 [[lean_lib]]
-name = "GambitModernCodeBound"
-srcDir = "modern-design/code-bound-contracts/lean"
+name = "GambitPrCodeBound"
+srcDir = "production/code-bound-contracts/lean"
 roots = [
-  "ModernCodeBoundGovernance",
-  "ModernBackwardProbeRegistry",
+  "PrCodeBoundGovernance",
+  "PrBackwardProbeRegistry",
 ]
 
 [[lean_exe]]
-name = "gambit-modern-replay"
-srcDir = "modern-design/code-bound-contracts/lean"
-root = "ModernAttackReplayMain"
+name = "gambit-pr-replay"
+srcDir = "production/code-bound-contracts/lean"
+root = "PrAttackReplayMain"
 
 [[lean_exe]]
 name = "gambit-manifest-verify"
@@ -167,7 +171,7 @@ roots = [
 # Modular Modern Design domain libraries
 [[lean_lib]]
 name = "GenerationalNursery"
-srcDir = "modern-design/generational-nursery/lean"
+srcDir = "generational-gc/generational-nursery/lean"
 roots = [
   "GenerationalNurseryAndBarrier",
   "GuardPublication",
@@ -182,11 +186,12 @@ roots = [
   "StickyHotCardsAndGchtBitmapRefutation",
   "CanonicalLineImmixRefutation",
   "MatureRhsEnlistAndHandoffRefutation",
+  "PerWindowNurserySoloLeaseAndStickyEvacRefutation",
 ]
 
 [[lean_lib]]
 name = "ConcurrentMajor"
-srcDir = "modern-design/concurrent-major/lean"
+srcDir = "smp-runtime/concurrent-major/lean"
 roots = [
   "ConcurrentMajorSatbAndHandshake",
   "ConcurrentMajorBackwardRefutation",
@@ -208,7 +213,7 @@ roots = [
 
 [[lean_lib]]
 name = "LxrImmix"
-srcDir = "modern-design/lxr-immix/lean"
+srcDir = "generational-gc/lxr-immix/lean"
 roots = [
   "ImmixEvacuationAndSlab",
   "RelocationSlots",
@@ -218,12 +223,12 @@ roots = [
 
 [[lean_lib]]
 name = "DynamicDomains"
-srcDir = "modern-design/dynamic-domains/lean"
+srcDir = "smp-runtime/dynamic-domains/lean"
 roots = ["DynamicVmDomainsAndPacing", "SmpSpawnAndRestFastpathRefinement"]
 
 [[lean_lib]]
 name = "IoReactor"
-srcDir = "modern-design/io-reactor/lean"
+srcDir = "smp-runtime/io-reactor/lean"
 roots = [
   "EventedIoReactorAndSplitRefcount",
   "ReactorBackwardRefutation",
@@ -283,12 +288,12 @@ roots = [
 
 [[lean_lib]]
 name = "Srfi230"
-srcDir = "modern-design/srfi-230/lean"
+srcDir = "smp-runtime/srfi-230/lean"
 roots = ["Srfi230AtomicsAndNursery", "Srfi230AtomicsChaseLevRefinement", "AtomicVectorBarrierBackwardRefutation", "SymkeyLockfreeSeqlockRefutation"]
 
 [[lean_lib]]
 name = "Srfi226Fibers"
-srcDir = "modern-design/srfi-226-fibers/lean"
+srcDir = "srfi-226/srfi-226-fibers/lean"
 roots = [
   "FiberWaiterAndOneshotContinuations",
   "Srfi226DirectPromptAndSparseClearLaws",
@@ -320,7 +325,7 @@ roots = [
 
 [[lean_lib]]
 name = "FiberChannels"
-srcDir = "modern-design/fiber-channels/lean"
+srcDir = "srfi-226/fiber-channels/lean"
 roots = [
   "FiberChannelsAndSyncPrimitives",
   "FiberSpscChannelAndTickerRefinement",
@@ -357,7 +362,7 @@ roots = [
 
 [[lean_lib]]
 name = "WorkStealing"
-srcDir = "modern-design/work-stealing/lean"
+srcDir = "smp-runtime/work-stealing/lean"
 roots = [
   "ParallelWorkStealingAndDeque",
   "CoreBtqWorkStealingArch",
@@ -382,12 +387,12 @@ roots = [
 
 [[lean_lib]]
 name = "GcPacingAndRefc"
-srcDir = "modern-design/gc-pacing-and-refc/lean"
+srcDir = "generational-gc/gc-pacing-and-refc/lean"
 roots = ["GcPacingRefcAndPackedLocks"]
 
 [[lean_lib]]
 name = "EffectHandlers"
-srcDir = "modern-design/effect-handlers/lean"
+srcDir = "srfi-226/effect-handlers/lean"
 roots = [
   "EffectHandlersAndDynwindBarriers",
   "EffectInlineMacrosDirectTailGuardCapFastProof",
@@ -405,7 +410,7 @@ roots = [
 
 [[lean_lib]]
 name = "AdaptiveHeapScaling"
-srcDir = "modern-design/adaptive-heap-scaling/lean"
+srcDir = "generational-gc/adaptive-heap-scaling/lean"
 roots = [
   "AdaptiveHeapScalingAndSafepoints",
   "AdversarialGCHighOrderRefinement",
@@ -415,7 +420,7 @@ roots = [
 
 [[lean_lib]]
 name = "FiberNurseries"
-srcDir = "modern-design/fiber-nurseries/lean"
+srcDir = "srfi-226/fiber-nurseries/lean"
 roots = [
   "FiberNurseriesAndUnwindGuards",
   "FiberUnifiedWaiterKernelRefinement",
@@ -465,7 +470,7 @@ roots = [
 
 [[lean_lib]]
 name = "ParallelFutures"
-srcDir = "modern-design/parallel-futures/lean"
+srcDir = "smp-runtime/parallel-futures/lean"
 roots = [
   "ParallelFuturesAndPoolShutdown",
   "FutureBarrierEscapeIsolationAndPoolDekkerRefinement",
@@ -476,7 +481,7 @@ roots = [
 
 [[lean_lib]]
 name = "GeneratorsAndUnwind"
-srcDir = "modern-design/generators-and-unwind/lean"
+srcDir = "srfi-226/generators-and-unwind/lean"
 roots = [
   "GeneratorsAndWindingGuards",
   "GeneratorUnwindBackwardRefutation",
@@ -487,12 +492,12 @@ roots = [
 
 [[lean_lib]]
 name = "ConcurrentTablesAndQueues"
-srcDir = "modern-design/concurrent-tables-and-queues/lean"
+srcDir = "smp-runtime/concurrent-tables-and-queues/lean"
 roots = ["ConcurrentQueuesAndWeakTables"]
 
 [[lean_lib]]
 name = "HeterogeneousSchedulingLaws"
-srcDir = "modern-design/heterogeneous-parker-and-affinity/lean"
+srcDir = "smp-runtime/heterogeneous-parker-and-affinity/lean"
 roots = [
   "HeterogeneousSchedulingLaws",
   "EpochParkerAndAffinityArch",
@@ -516,27 +521,27 @@ roots = [
 
 [[lean_lib]]
 name = "OldGenPartitionAndReclaimLaws"
-srcDir = "modern-design/ffi-roots-and-oldgen-reclaim/lean"
+srcDir = "generational-gc/ffi-roots-and-oldgen-reclaim/lean"
 roots = ["OldGenPartitionAndReclaimLaws", "GcFfiRootRefinement", "GcFromspaceReclaimRefinement"]
 
 [[lean_lib]]
 name = "SnapshotAndCapabilityLaws"
-srcDir = "modern-design/multishot-replay-and-capabilities/lean"
+srcDir = "srfi-226/multishot-replay-and-capabilities/lean"
 roots = ["SnapshotAndCapabilityLaws", "MultishotReplaySnapshotImmutabilityRefinement"]
 
 [[lean_lib]]
 name = "AsymmetricHandshakeLaws"
-srcDir = "modern-design/asymmetric-gc-handshake/lean"
+srcDir = "zero-gc/asymmetric-gc-handshake/lean"
 roots = ["AsymmetricHandshakeLaws", "SyncBarrierBackwardRefutation", "ZeroGcHotpathIsolationRefinement", "ZeroGcSpscRingRefinement", "ZeroGcMpscRingRefinement", "ZeroGcBatchAndFutexRefinement", "ZeroGcSpmcBroadcastRefinement", "ZeroGcSlabPoolRefinement", "ZeroGcSlabShardedRefinement", "ZeroGcSlabFdIoRefinement", "ZeroGcSlabFdIovRefinement", "ZeroGcStaticAllocSoundness", "ZeroGcPollerReactorSoundness", "ZeroGcCrossModuleSoundness", "ZeroGcUnboxedAbiSoundness", "ZeroGcEscapeAndScratchSoundness", "ZeroGcBareMetalProfileSoundness", "ZeroGcCrossLayerSeamRefutation", "ZeroGcShmAttachSoundness", "GcLeafSkipPlabSweepSoundness", "ZeroGcShmBroadcastSlabAndReentrantArenaSoundness", "GcDirtySecHintsAndMaxHeapSoundness", "ZeroGcStructValuesSroaAndShmTypedSoundness", "GcCleanupBarrierRemarkHintsAndLocalLifoSoundness", "ZeroGcShmSpanBorrowAndCrossModuleArenaSoundness", "GcSweepMarkBitPreclearAndShmRingSpanSoundness", "GcHoleHintsO1FinalizeAndTypedShmBcastSoundness", "GcEvacHintsYoungWatermarkAndMvSubsliceSoundness", "GcSentinelWbEvacRemsetAndDirectIpcSoundness", "UnifiedGcHeapRefinement", "EndToEndGcSoundness"]
 
 [[lean_lib]]
 name = "BindingActivationLaws"
-srcDir = "modern-design/binding-read-activation/lean"
+srcDir = "srfi-226/binding-read-activation/lean"
 roots = ["BindingActivationLaws"]
 
 [[lean_lib]]
 name = "CacheReadyPublicationLaws"
-srcDir = "modern-design/cache-ready-publication/lean"
+srcDir = "smp-runtime/cache-ready-publication/lean"
 roots = [
   "CacheReadyPublicationLaws",
   "WorkerOwnedCacheRefinement",
@@ -544,52 +549,52 @@ roots = [
 
 [[lean_lib]]
 name = "AtomicOwnerOutcomeLaws"
-srcDir = "modern-design/atomic-owner-outcomes/lean"
+srcDir = "smp-runtime/atomic-owner-outcomes/lean"
 roots = ["AtomicOwnerOutcomeLaws"]
 
 [[lean_lib]]
 name = "CapacityChargeAndCohortLaws"
-srcDir = "modern-design/capacity-charge-and-cohorts/lean"
+srcDir = "generational-gc/capacity-charge-and-cohorts/lean"
 roots = ["CapacityChargeAndCohortLaws"]
 
 [[lean_lib]]
 name = "ControlWordLifecycleLaws"
-srcDir = "modern-design/control-word-lifecycle/lean"
+srcDir = "smp-runtime/control-word-lifecycle/lean"
 roots = ["ControlWordLifecycleLaws"]
 
 [[lean_lib]]
 name = "DispatchJointCustodyLaws"
-srcDir = "modern-design/dispatch-joint-and-custody/lean"
+srcDir = "srfi-226/dispatch-joint-and-custody/lean"
 roots = ["DispatchJointCustodyLaws"]
 
 [[lean_lib]]
 name = "ExitDomainDrainAndEmissionLaws"
-srcDir = "modern-design/exit-domain-drain-and-emission/lean"
+srcDir = "smp-runtime/exit-domain-drain-and-emission/lean"
 roots = ["ExitDomainDrainAndEmissionLaws"]
 
 [[lean_lib]]
 name = "CatcherSettlementAndEscrowLaws"
-srcDir = "modern-design/catcher-settlement-and-escrow/lean"
+srcDir = "srfi-226/catcher-settlement-and-escrow/lean"
 roots = ["CatcherSettlementAndEscrowLaws"]
 
 [[lean_lib]]
 name = "AllocationTicketCaptureLaws"
-srcDir = "modern-design/allocation-ticket-and-capture/lean"
+srcDir = "generational-gc/allocation-ticket-and-capture/lean"
 roots = ["AllocationTicketCaptureLaws"]
 
 [[lean_lib]]
 name = "CallbackProducerCarryLaws"
-srcDir = "modern-design/callback-producer-and-carry/lean"
+srcDir = "srfi-226/callback-producer-and-carry/lean"
 roots = ["CallbackProducerCarryLaws"]
 
 [[lean_lib]]
 name = "WillCutAndDrainLaws"
-srcDir = "modern-design/will-cut-and-drain/lean"
+srcDir = "generational-gc/will-cut-and-drain/lean"
 roots = ["WillCutAndDrainLaws", "SmpMigrationAndWillsRefinement"]
 
 [[lean_lib]]
 name = "VmRegistryResizeLaws"
-srcDir = "modern-design/vm-registry-and-resize-transaction/lean"
+srcDir = "smp-runtime/vm-registry-and-resize-transaction/lean"
 roots = [
   "VmRegistryResizeLaws",
   "VmRegistryBackwardRefutation",
@@ -599,12 +604,12 @@ roots = [
 
 [[lean_lib]]
 name = "DelayedLedgerAccountingLaws"
-srcDir = "modern-design/delayed-ledger-and-accounting/lean"
+srcDir = "generational-gc/delayed-ledger-and-accounting/lean"
 roots = ["DelayedLedgerAccountingLaws"]
 
 [[lean_lib]]
 name = "WeakAdmissionCoverageLaws"
-srcDir = "modern-design/weak-admission-and-coverage/lean"
+srcDir = "generational-gc/weak-admission-and-coverage/lean"
 roots = [
   "WeakAdmissionCoverageLaws",
   "WeakTableOverflowAndSerialLaws",
@@ -612,22 +617,22 @@ roots = [
 
 [[lean_lib]]
 name = "ConverterOwnerBridgeLaws"
-srcDir = "modern-design/converter-owner-bridge-and-escape/lean"
+srcDir = "srfi-226/converter-owner-bridge-and-escape/lean"
 roots = ["ConverterOwnerBridgeLaws"]
 
 [[lean_lib]]
 name = "EscrowCriticalTailCustodyLaws"
-srcDir = "modern-design/escrow-critical-tail-and-copy-custody/lean"
+srcDir = "generational-gc/escrow-critical-tail-and-copy-custody/lean"
 roots = ["EscrowCriticalTailCustodyLaws"]
 
 [[lean_lib]]
 name = "ChainSealDerivationLaws"
-srcDir = "modern-design/chain-seal-and-derivation/lean"
+srcDir = "srfi-226/chain-seal-and-derivation/lean"
 roots = ["ChainSealDerivationLaws"]
 
 [[lean_lib]]
 name = "ContinuationRestoreGuardsLaws"
-srcDir = "modern-design/continuation-restore-and-guards/lean"
+srcDir = "srfi-226/continuation-restore-and-guards/lean"
 roots = [
   "ContinuationRestoreGuardsLaws",
   "ContinuationSegments",
@@ -640,72 +645,72 @@ roots = [
 
 [[lean_lib]]
 name = "FrameActivationCommitLaws"
-srcDir = "modern-design/frame-activation-and-commit/lean"
+srcDir = "srfi-226/frame-activation-and-commit/lean"
 roots = ["FrameActivationCommitLaws"]
 
 [[lean_lib]]
 name = "RcStorageGraceLaws"
-srcDir = "modern-design/rc-storage-and-grace/lean"
+srcDir = "generational-gc/rc-storage-and-grace/lean"
 roots = ["RcStorageGraceLaws"]
 
 [[lean_lib]]
 name = "LazySplitNodePoolLaws"
-srcDir = "modern-design/lazy-split-and-node-pool/lean"
+srcDir = "generational-gc/lazy-split-and-node-pool/lean"
 roots = ["LazySplitNodePoolLaws"]
 
 [[lean_lib]]
 name = "NrInflightAnchorLaws"
-srcDir = "modern-design/nr-inflight-and-anchor-retirement/lean"
+srcDir = "smp-runtime/nr-inflight-and-anchor-retirement/lean"
 roots = ["NrInflightAnchorLaws"]
 
 [[lean_lib]]
 name = "RuntimeTlsImageLaws"
-srcDir = "modern-design/runtime-tls-and-image-enrollment/lean"
+srcDir = "smp-runtime/runtime-tls-and-image-enrollment/lean"
 roots = ["RuntimeTlsImageLaws"]
 
 [[lean_lib]]
 name = "SfunAdmissionLeasesLaws"
-srcDir = "modern-design/sfun-admission-and-section-leases/lean"
+srcDir = "generational-gc/sfun-admission-and-section-leases/lean"
 roots = ["SfunAdmissionLeasesLaws"]
 
 [[lean_lib]]
 name = "DedicatedCopyLeasesLaws"
-srcDir = "modern-design/dedicated-copy-and-default-leases/lean"
+srcDir = "generational-gc/dedicated-copy-and-default-leases/lean"
 roots = ["DedicatedCopyLeasesLaws"]
 
 [[lean_lib]]
 name = "EmissionViewStorageLaws"
-srcDir = "modern-design/emission-view-and-node-storage/lean"
+srcDir = "smp-runtime/emission-view-and-node-storage/lean"
 roots = ["EmissionViewStorageLaws"]
 
 [[lean_lib]]
 name = "GlobalUnloadModuleHandleLaws"
-srcDir = "modern-design/global-unload-and-module-handles/lean"
+srcDir = "smp-runtime/global-unload-and-module-handles/lean"
 roots = ["GlobalUnloadModuleHandleLaws"]
 
 [[lean_lib]]
 name = "FrameCursorRootsLaws"
-srcDir = "modern-design/frame-cursor-and-roots/lean"
+srcDir = "srfi-226/frame-cursor-and-roots/lean"
 roots = ["FrameCursorRootsLaws"]
 
 [[lean_lib]]
 name = "BindingObserverReentryLaws"
-srcDir = "modern-design/binding-observer-and-reentry/lean"
+srcDir = "srfi-226/binding-observer-and-reentry/lean"
 roots = ["BindingObserverReentryLaws"]
 
 [[lean_lib]]
 name = "BootstrapStartupCapacityLaws"
-srcDir = "modern-design/bootstrap-and-startup-capacity/lean"
+srcDir = "smp-runtime/bootstrap-and-startup-capacity/lean"
 roots = ["BootstrapStartupCapacityLaws"]
 
 [[lean_lib]]
 name = "CollectorTicketCleanupIngressLaws"
-srcDir = "modern-design/collector-ticket-and-cleanup-ingress/lean"
+srcDir = "generational-gc/collector-ticket-and-cleanup-ingress/lean"
 roots = ["CollectorTicketCleanupIngressLaws"]
 
 [[lean_lib]]
 name = "HostAdmissionPlatformLeasesLaws"
-srcDir = "modern-design/host-admission-and-platform-leases/lean"
+srcDir = "smp-runtime/host-admission-and-platform-leases/lean"
 roots = [
   "HostAdmissionPlatformLeasesLaws",
   "CompiledHostRefinement",
@@ -714,9 +719,29 @@ roots = [
 ]
 
 [[lean_lib]]
-name = "GambitModern"
-srcDir = "modern-design"
-roots = ["ModernSurfaceReuse", "VerifyModernDesign"]
+name = "GambitGenerationalGc"
+srcDir = "generational-gc"
+roots = ["VerifyGenerationalGc"]
+
+[[lean_lib]]
+name = "GambitZeroGc"
+srcDir = "zero-gc"
+roots = ["VerifyZeroGc"]
+
+[[lean_lib]]
+name = "GambitSmpRuntime"
+srcDir = "smp-runtime"
+roots = ["VerifySmpRuntime"]
+
+[[lean_lib]]
+name = "GambitSrfi226"
+srcDir = "srfi-226"
+roots = ["VerifySrfi226"]
+
+[[lean_lib]]
+name = "GambitProduction"
+srcDir = "production"
+roots = ["PrSurfaceReuse", "VerifyProduction"]
 
 # Shared adversarial environment mixins & cross-layer seam refutations
 [[lean_lib]]
@@ -724,8 +749,8 @@ name = "GambitAdversarial"
 srcDir = "common/lean"
 roots = ["FastBackwardSearch", "PooAdversarialMixins", "CrossLayerSeamRefutation", "RuntimeLayerSeamRefutation"]
 
-# Modern-design unified concurrency substrate (generational handles, ranked tiers, reap, promises)
+# PR-track unified concurrency substrate (generational handles, ranked tiers, reap, promises)
 [[lean_lib]]
 name = "ConcurrencySubstrateLaws"
-srcDir = "modern-design/concurrency-substrate/lean"
+srcDir = "smp-runtime/concurrency-substrate/lean"
 roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilSmpRuntimeRefinement", "TicketLockBackoffRefinement"]

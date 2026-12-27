@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Converter-Owner Bridge Escape Settlement and Global Unload Module-Handle Drain.
 
   Composes reusable `PooQuintTraits` combinators (`safepointLockInvExpr`,

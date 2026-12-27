@@ -1,0 +1,29 @@
+{
+  "name": "vm-registry",
+  "extends": "gambit-formal-replay",
+  "domain": "vm-registry-and-resize-transaction",
+  "domains": [
+    "vm-registry",
+    "vm-registry"
+  ],
+  "main": "vm_registry",
+  "replaySrc": "replay_vm_registry_resize",
+  "sources": [
+    "${self.gambitRoot}/lib/_setup/vm-registry.inc",
+    "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc",
+    "${self.gambitRoot}/lib/_setup/program-setup.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-vm-registry-safe",
+      "predicate": "safe",
+      "mode": "refute"
+    },
+    {
+      "name": "reach-drained-primary",
+      "predicate": "s.drained",
+      "mode": "reach"
+    }
+  ],
+  "track": "smp-runtime"
+}

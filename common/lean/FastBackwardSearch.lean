@@ -4,7 +4,7 @@
   Provides TWO kernel-proved (`0 sorryAx`, `0 native_decide`) backward BFS engines
   using an amortized `O(1)` two-list BFS queue (eliminating `O(n^2)` `rest ++ nexts`):
     1. `fastBackwardSearch`: `O(1)` amortized `Std.HashSet`-backed visited set for
-       compiled runtime refutation probes (`gambit-modern-replay`).
+       compiled runtime refutation probes (`gambit-pr-replay`).
     2. `fastBackwardSearchBounded`: `O(log n)` pure height-balanced AVL tree set
        (`FastTreeSet` over `[Ord S]`), 100% transparent to Lean 4's kernel `decide`
        reducer (no opaque `USize` hashing).
@@ -13,7 +13,7 @@
 import PooContracts
 import Std.Data.HashSet
 
-namespace GambitModernDesign.FastBackwardSearch
+namespace GambitProductionDesign.FastBackwardSearch
 
 open LeanPoo.Verification
 
@@ -338,4 +338,4 @@ theorem fastBackwardSearchBounded_refutes_reachable {S A : Type} [Ord S]
   rcases fastBackwardSearchBounded_sound sys badStates maxDepth maxQueue maxNodes tr hRef with ⟨hInit, hVal, hMem⟩
   exact hBad tr.finalState hMem (hAll tr.finalState (tr.valid_reachable sys.isInit sys.stepRel hInit hVal))
 
-end GambitModernDesign.FastBackwardSearch
+end GambitProductionDesign.FastBackwardSearch

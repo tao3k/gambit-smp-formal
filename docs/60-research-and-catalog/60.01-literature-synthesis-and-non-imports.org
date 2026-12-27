@@ -3,7 +3,7 @@
 
 * Purpose
 
-Every architectural choice in =modern-design/= is grounded in peer-reviewed
+Every architectural choice in =pr-tracks/= is grounded in peer-reviewed
 programming-language/systems papers and direct primary-source C runtime audits
 (=vendor/ocaml= 5.5.1, =vendor/chez= 10, =vendor/erlang-otp= OTP-28.0). Equally
 important for Gambit's C/GVM architecture, every paper carries an *Explicit
@@ -35,7 +35,7 @@ flowchart LR
         S3["Lemon kqueue USENIX'01, Gammo epoll OLS'04"]
     end
 
-    GC_Lit -->|"20-memory-and-gc"| Target["Gambit SMP Modern Design"]
+    GC_Lit -->|"20-memory-and-gc"| Target["Gambit SMP Split PR Tracks"]
     Ctrl_Lit -->|"30-control-and-continuations"| Target
     Conc_Lit -->|"40-concurrency-scheduler-and-io"| Target
 #+end_src
@@ -103,7 +103,7 @@ flowchart LR
 Direct inspection of primary C runtime source code across four production
 functional runtimes confirms every structural choice above:
 
-| Runtime Dimension | =vendor/ocaml= 5.5.1 | =vendor/chez= 10 | =vendor/erlang-otp= 28.0 | Gambit SMP (=modern-design=) |
+| Runtime Dimension | =vendor/ocaml= 5.5.1 | =vendor/chez= 10 | =vendor/erlang-otp= 28.0 | Gambit SMP (=pr-tracks=) |
 |---|---|---|---|---|
 | *Idle Heap / Nursery Floor* | =config.h:203= =Minor_heap_def= 2 MiB/domain; *0 L3 queries* | =alloc.c:48= =default_collect_trip_bytes= 4 MiB; =segment.c= retains =heap_reserve_ratio * live=; *0 L3 queries* | =erl_gc.c:2049= =H_MIN_SIZE= 233 words; shrinks when =4*need < heap=; *0 L3 queries* | =max(2 MiB, min(L2/2, phys_mem/cpus/256, max_heap/8))=; *0 L3 queries*; explicit =-:m= honored verbatim |
 | *Per-Domain Metadata Slabs* | Per-domain =caml_domain_state= + =shared_heap.c= local pools | Per-thread =tc= dynamically linked via =S_threads= (=gc.c:1724=) | Per-scheduler =ErtsSchedulerData= + local allocators (=erl_alloc.c:714=) | Per-domain geometrically-growing non-relocating chunked slabs (zero compile-time slot ceiling) |

@@ -14,7 +14,7 @@ discharges without duplicating models across layers.
 | [`docs/`](docs/00-index/00.01-architecture-index.org) | Johnny.Decimal technical reference, literature synthesis, and domain catalog |
 | [`common/`](common/) | GC-agnostic SMP protocols, LeanPoo object/MOP/trait layer, and POO-QNT emitter |
 | [`official-gambit/`](official-gambit/) | Upstream STW-GC SMP contracts (`smp-fixes` track) |
-| [`modern-design/`](modern-design/) | Next-generation modular runtime domains (each with `README.org`, `justfile`, `manifest.json`) |
+| [`generational-gc/`](generational-gc/), [`zero-gc/`](zero-gc/), [`smp-runtime/`](smp-runtime/), [`srfi-226/`](srfi-226/), [`production/`](production/) | Next-generation modular runtime domains (each with `README.org`, `justfile`, `manifest.json`) |
 | [`scripts/`](scripts/) | Quint cached runner, verbatim CBMC extractor, static gates, and doc audits |
 
 ## Documentation References (Johnny.Decimal)
@@ -34,7 +34,7 @@ discharges without duplicating models across layers.
 | `40.02` | [`docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org`](docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org) | Chase-Lev work-stealing, P+E epoch parker, 5-state waiter kernel, fibers, channels, SRFI-230 |
 | `50.01` | [`docs/50-official-gambit-track/50.01-common-traits-and-official-track.org`](docs/50-official-gambit-track/50.01-common-traits-and-official-track.org) | 6 GC-agnostic `RuntimeArchitectureTraits` (12/12 refinements) & `official-gambit/` track |
 | `60.01` | [`docs/60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org`](docs/60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org) | Primary paper ledger (adopted vs non-imports) & OCaml/Chez/OTP-28/Gambit runtime audit |
-| `60.02` | [`docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org`](docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org) | Complete index of all `modern-design/` domains and local `README.org` references |
+| `60.02` | [`docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org`](docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org) | Complete index of all `pr-tracks/` domains and local `README.org` references |
 | `60.03` | [`docs/60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org`](docs/60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org) | Beyond Rust Tokio: architecture, 1:1 formal proof mapping & empirical 12-core evidence |
 
 ## Quick Commands
@@ -43,8 +43,8 @@ discharges without duplicating models across layers.
 just --list                                             # List top-level recipes and domain modules
 just verify-common                                      # Shared GC-agnostic Lean/Quint/CBMC contracts
 just verify-official                                    # Official Gambit SMP track (common + official-gambit)
-just verify-modern-design                               # Modern Design track (common + all domain modules)
-just modern-design <domain> verify                      # Run a single modern-design domain standalone
+just verify-pr-tracks                                   # All 5 split PR tracks track (common + all domain modules)
+just <pr-track> <domain> verify                      # Run a single pr-tracks domain standalone
 just verify-quint-emit                                  # Check POO-QNT zero-drift emission
 just verify-quint-loaded                                # Run direct disk-loaded .qnt specs via LeanPoo.Quint.Loader
 just verify-source-bound /path/to/gambit                # Verbatim C CBMC + static gates + live entry-point scan

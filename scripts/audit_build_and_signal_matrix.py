@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Automated Build-Config, Emulated-Sync Signal-Path, Non-Atomic Compile-Guard,
-and Reactor OOM Fault-Injection Gate for gambit-modern-design.
+and Reactor OOM Fault-Injection Gate for gambit-pr-tracks.
 
 Prevents configuration-matrix, signal-path mutex regression, non-atomic fallback,
-and OOM-boundary blind spots from ever re-entering modern-design.
+and OOM-boundary blind spots from ever re-entering pr-tracks.
 """
 
 import os
@@ -227,7 +227,7 @@ def check_non_atomic_compile_guard(cc: str, src_dir: Path, env):
 
 
 def check_reactor_oom_fault_injection(cc: str, formal_dir: Path, env):
-    harness = formal_dir / "modern-design" / "io-reactor" / "test_reactor_oom_fault_injection.c"
+    harness = formal_dir / "smp-runtime" / "io-reactor" / "test_reactor_oom_fault_injection.c"
     with tempfile.TemporaryDirectory(prefix="reactor_oom_") as td:
         exe = Path(td) / "test_reactor_oom"
         run([cc, "-O2", "-Wall", "-Wextra", "-Werror", str(harness), "-o", str(exe)], check=True, env=env)

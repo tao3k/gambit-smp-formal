@@ -5,7 +5,7 @@ import PooContracts
   (`GambitCommon`), built directly on `LeanPoo.Object.MOP` and
   `LeanPoo.Proof.DispatchProtocol`.
 
-  Covers BOTH `official-gambit` and `modern-design` tracks via Lean 4 native
+  Covers BOTH `official-gambit` and `pr-tracks` tracks via Lean 4 native
   OOP (`inductive` + `class C4Dispatch` instances) driving 2-axis C4 multiple
   dispatch (`RuntimeContext × RuntimeOp`):
     1. Inherited capability boundaries (`Restricted` → `AsyncSignal`,
@@ -15,7 +15,7 @@ import PooContracts
        (`leafLockHolders > 0`) forbids GC-triggering `HeapAlloc` even in
        ordinary `Mutator` context.
     3. Monotonic track specialization via `contribute` / `registerWhen`
-       (`officialGambitCapabilityPolicy`, `modernDesignCapabilityPolicy`) with
+       (`officialGambitCapabilityPolicy`, `productionCapabilityPolicy`) with
        automatic `ProtocolRefinement` and `cachedPolicyProtocol` trace safety.
     4. Kernel-verified Red-Team vs Blue-Team proofs (0 `sorryAx`, 0 `native_decide`).
 -/
@@ -32,7 +32,7 @@ open Gambit.PooContracts
 
 /-! ## 1. Orthogonal Runtime Axes (`C4Dispatch` Instances) -/
 
-/-- Axis 1: Execution context hierarchy across Official Gambit and Modern Design. -/
+/-- Axis 1: Execution context hierarchy across Official Gambit and Split PR Tracks. -/
 inductive RuntimeContext where
   | mutator
   | restricted
@@ -142,7 +142,7 @@ theorem gambitCapabilityBasePolicy_combine :
       SimplePolicy.all.reduce (checks.toList.map (fun check => check args)) :=
   rfl
 
-/-! ## 3. Monotonic Track Extensions (`Official Gambit` & `Modern Design`) -/
+/-! ## 3. Monotonic Track Extensions (`Official Gambit` & `Split PR Tracks`) -/
 
 /-- Official Gambit specialization: monotonically forbids Scheme-level
     `BlockingSync` inside `ForeignCallback` via `contribute`. -/
@@ -159,9 +159,9 @@ theorem officialGambit_contribute_ok :
       .ok officialGambitCapabilityPolicy :=
   rfl
 
-/-- Modern Design specialization: monotonically forbids `HeapAlloc` while
+/-- Split PR Tracks specialization: monotonically forbids `HeapAlloc` while
     `gcActive = true` via value-guarded `registerWhen`. -/
-def modernDesignCapabilityPolicy :
+def productionCapabilityPolicy :
     Multimethod CapabilityInput (CapabilityInput → Bool) Bool :=
   { gambitCapabilityBasePolicy with
     index := gambitCapabilityBasePolicy.index.prepend
@@ -169,28 +169,28 @@ def modernDesignCapabilityPolicy :
       (.when (fun inp => inp.1.gcActive) (fun _ => false))
     cache := {} }
 
-theorem modernDesign_registerWhen_ok :
+theorem production_registerWhen_ok :
     gambitCapabilityBasePolicy.registerWhen
       (on2 "Mutator" "HeapAlloc")
       (fun inp => inp.1.gcActive)
       (fun _ => false) =
-      .ok modernDesignCapabilityPolicy :=
+      .ok productionCapabilityPolicy :=
   rfl
 
 /-- **BLUE TEAM**: Both `officialGambitCapabilityPolicy` and
-    `modernDesignCapabilityPolicy` monotonically refine `gambitCapabilityBasePolicy`
+    `productionCapabilityPolicy` monotonically refine `gambitCapabilityBasePolicy`
     and preserve `CacheSound` with ZERO re-proof of base transitions. -/
 theorem blue_official_and_modern_tracks_monotonically_refine_base :
     officialGambitCapabilityPolicy.CacheSound ∧
-    modernDesignCapabilityPolicy.CacheSound ∧
+    productionCapabilityPolicy.CacheSound ∧
     (∀ inp, officialGambitCapabilityPolicy.referenceCall inp = .ok true →
       gambitCapabilityBasePolicy.referenceCall inp = .ok true) ∧
-    (∀ inp, modernDesignCapabilityPolicy.referenceCall inp = .ok true →
+    (∀ inp, productionCapabilityPolicy.referenceCall inp = .ok true →
       gambitCapabilityBasePolicy.referenceCall inp = .ok true) := by
   have hOff := conjunctive_contribute_refines
     gambitCapabilityBasePolicy_combine officialGambit_contribute_ok
   have hMod := conjunctive_registerWhen_refines
-    gambitCapabilityBasePolicy_combine modernDesign_registerWhen_ok
+    gambitCapabilityBasePolicy_combine production_registerWhen_ok
   exact ⟨hOff.1, hMod.1, hOff.2.2, hMod.2.2⟩
 
 /-- Explicit `ProtocolRefinement` lifting Official Gambit capability traces onto
@@ -204,15 +204,15 @@ def officialGambitCapabilityRefinement :
     gambitCapabilityBasePolicy officialGambitCapabilityPolicy
     blue_official_and_modern_tracks_monotonically_refine_base.2.2.1
 
-/-- Explicit `ProtocolRefinement` lifting Modern Design capability traces onto
+/-- Explicit `ProtocolRefinement` lifting Split PR Tracks capability traces onto
     the shared base capability protocol. -/
-def modernDesignCapabilityRefinement :
+def productionCapabilityRefinement :
     ProtocolRefinement
-      (withMopPolicy runtimeDispatchBaseProtocol modernDesignCapabilityPolicy).authorized
-      (withMopPolicy runtimeDispatchBaseProtocol modernDesignCapabilityPolicy).transition
+      (withMopPolicy runtimeDispatchBaseProtocol productionCapabilityPolicy).authorized
+      (withMopPolicy runtimeDispatchBaseProtocol productionCapabilityPolicy).transition
       (withMopPolicy runtimeDispatchBaseProtocol gambitCapabilityBasePolicy) :=
   conjunctivePolicyRefinement runtimeDispatchBaseProtocol
-    gambitCapabilityBasePolicy modernDesignCapabilityPolicy
+    gambitCapabilityBasePolicy productionCapabilityPolicy
     blue_official_and_modern_tracks_monotonically_refine_base.2.2.2
 
 /-- Live cached MOP execution preserves BOTH `runtimeDispatchInv` AND
@@ -261,7 +261,7 @@ def leafLockHeldState : RuntimeDispatchState := ⟨1, false, 0, 0, 0⟩
 macro "eval_gambit_mop" : tactic =>
   `(tactic| simp [
       gambitCapabilityBasePolicy, officialGambitCapabilityPolicy,
-      modernDesignCapabilityPolicy, emptyCapabilityPolicy,
+      productionCapabilityPolicy, emptyCapabilityPolicy,
       conjunctivePolicy2, conjunctivePolicy,
       cleanRuntimeState, leafLockHeldState,
       on1, on2, onAny,
@@ -367,10 +367,10 @@ theorem red_register_overwrite_reopens_signal_blocking :
 
 /-- **BLUE TEAM 4 (Track Specialization Enforcement)**: `officialGambitCapabilityPolicy`
     rejects `ForeignCallback × BlockingSync` (which base permits), and
-    `modernDesignCapabilityPolicy` rejects `Mutator × HeapAlloc` during `gcActive = true`. -/
+    `productionCapabilityPolicy` rejects `Mutator × HeapAlloc` during `gcActive = true`. -/
 theorem blue_track_specializations_enforce_extra_guards :
     officialGambitCapabilityPolicy.referenceCall (cleanRuntimeState, (.foreignCallback, .blockingSync)) = .ok false ∧
-    modernDesignCapabilityPolicy.referenceCall (⟨0, true, 0, 0, 0⟩, (.mutator, .heapAlloc 4)) = .ok false := by
+    productionCapabilityPolicy.referenceCall (⟨0, true, 0, 0, 0⟩, (.mutator, .heapAlloc 4)) = .ok false := by
   constructor <;> eval_gambit_mop
 
 /-! ## 5. CLOS Standard Method Combination (`:around`/`:before`/`:primary`/`:after`) Lifecycle Protocol -/

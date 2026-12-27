@@ -484,7 +484,7 @@ def load_manifest(path: Path) -> Dict:
 
     Supported layouts when `path` is a directory:
       - `<dir>/*.json` (e.g. `official-gambit/manifests/<domain>.json`)
-      - `<dir>/*/manifest.json` (e.g. `modern-design/<domain-folder>/manifest.json`)
+      - `<dir>/*/manifest.json` (e.g. `pr-tracks/<domain-folder>/manifest.json`)
     Each file may contain either a single domain object `{"domain": ...}` or `{"domains": [...]}`.
     """
     if path.is_file():

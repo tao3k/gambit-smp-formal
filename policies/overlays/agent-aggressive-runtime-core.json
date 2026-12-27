@@ -5,7 +5,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-work-stealing",
-      "match": "modern-design/work-stealing/",
+      "match": "smp-runtime/work-stealing/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -15,7 +15,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-hetero-parker",
-      "match": "modern-design/heterogeneous-parker-and-affinity/",
+      "match": "smp-runtime/heterogeneous-parker-and-affinity/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -25,7 +25,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-vm-registry",
-      "match": "modern-design/vm-registry-and-resize-transaction/",
+      "match": "smp-runtime/vm-registry-and-resize-transaction/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -35,7 +35,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-fiber-channels",
-      "match": "modern-design/fiber-channels/",
+      "match": "srfi-226/fiber-channels/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -45,7 +45,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-fiber-nurseries",
-      "match": "modern-design/fiber-nurseries/",
+      "match": "srfi-226/fiber-nurseries/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -55,7 +55,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-deep-concurrent-major",
-      "match": "modern-design/concurrent-major/",
+      "match": "smp-runtime/concurrent-major/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -65,7 +65,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-srfi226-fibers",
-      "match": "modern-design/srfi-226-fibers/",
+      "match": "srfi-226/srfi-226-fibers/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -75,7 +75,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-deep-generational-nursery",
-      "match": "modern-design/generational-nursery/",
+      "match": "generational-gc/generational-nursery/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -85,7 +85,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-deep-lxr-immix",
-      "match": "modern-design/lxr-immix/",
+      "match": "generational-gc/lxr-immix/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -95,7 +95,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-effect-handlers",
-      "match": "modern-design/effect-handlers/",
+      "match": "srfi-226/effect-handlers/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,
@@ -105,7 +105,7 @@
     {
       "extends": "critical-concurrency",
       "name": "agent-deep-srfi230",
-      "match": "modern-design/srfi-230/",
+      "match": "smp-runtime/srfi-230/",
       "profile": "aggressive",
       "simSamples": 10000,
       "simSteps": 40,

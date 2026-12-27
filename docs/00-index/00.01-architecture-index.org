@@ -12,7 +12,7 @@ ABI, and *how* every mechanism is discharged across Lean 4, Quint, CBMC PSO,
 and code-bound refinement premises.
 
 Domain-local invariants, artifact lists, and standalone verification commands
-live in each =modern-design/<domain>/README.org=.
+live in each =pr-tracks/<domain>/README.org=.
 
 * Johnny.Decimal Structure
 
@@ -51,6 +51,6 @@ flowchart TB
 | =40.02= | [[file:../40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][40.02-workstealing-parker-and-fibers.org]] | Mitzenmacher P2C, Chase-Lev C11 work-stealing, heterogeneous P+E Dekker epoch parker, unified 5-state waiter kernel, Vyukov channels, async fiber I/O, SRFI-230 |
 | =50.01= | [[file:../50-official-gambit-track/50.01-common-traits-and-official-track.org][50.01-common-traits-and-official-track.org]] | 6 GC-agnostic =RuntimeArchitectureTraits= (12/12 =ProtocolRefinement= matrix) and =official-gambit/= STW-GC contracts |
 | =60.01= | [[file:../60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org][60.01-literature-synthesis-and-non-imports.org]] | Primary academic paper ledger (Adopted Mechanisms vs Explicit Non-Imports) & primary-source audit (OCaml 5.5.1 vs Chez 10 vs Erlang OTP-28 vs Gambit) |
-| =60.02= | [[file:../60-research-and-catalog/60.02-modern-design-domain-catalog.org][60.02-modern-design-domain-catalog.org]] | Complete catalog of all =modern-design/= domains linking directly to each local =README.org= and =manifest.json= |
+| =60.02= | [[file:../60-research-and-catalog/60.02-pr-track-domain-catalog.org][60.02-pr-track-domain-catalog.org]] | Complete catalog of all =pr-tracks/= domains linking directly to each local =README.org= and =manifest.json= |
 | =60.03= | [[file:../60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org][60.03-beyond-tokio-design-and-evidence.org]] | Beyond Rust Tokio: architectural comparison, 1:1 formal proof mapping, empirical 12-core M2 Pro benchmarks & negative ablations |
 | =60.04= | [[file:../60-research-and-catalog/60.04-zero-gc-realtime-robotics-and-embedded.org][60.04-zero-gc-realtime-robotics-and-embedded.org]] | Zero-GC real-time robotics & embedded systems: Gambit VM vs. Scheme-ROS layer boundary, industry benchmark comparison, 1 kHz--10 kHz static zero-alloc optimization, and bare-metal/RTOS MCU profile |

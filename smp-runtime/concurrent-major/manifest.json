@@ -1,0 +1,112 @@
+{
+  "domain": "concurrent_major_satb",
+  "formal_artifacts": [
+    "smp-runtime/concurrent-major/lean/ConcurrentMajorSatbAndHandshake.lean",
+    "smp-runtime/concurrent-major/quint/concurrent_major_satb_contracts.qnt",
+    "smp-runtime/concurrent-major/quint/concurrent_major_satb_cycle.qnt",
+    "smp-runtime/concurrent-major/cbmc/concurrent_major_satb_cbmc.c",
+    "smp-runtime/concurrent-major/quint/major_remark_chez_quiescence_smp.qnt",
+    "smp-runtime/concurrent-major/quint/quiescence_root_guard_and_fused_park_switch_smp.qnt",
+    "smp-runtime/concurrent-major/quint/satb_watermark_fused_direct_switch_smp.qnt",
+    "smp-runtime/concurrent-major/lean/ConcurrentMajorBackwardRefutation.lean",
+    "smp-runtime/concurrent-major/cbmc/dual_bloom_satb_young_scan_card_pso.c",
+    "smp-runtime/concurrent-major/cbmc/single_source_mature_bloom_satb_pso.c",
+    "smp-runtime/concurrent-major/quint/satb_watermark_fused_switch_ext.qnt",
+    "smp-runtime/concurrent-major/lean/LongTermUnifiedRefinement.lean",
+    "smp-runtime/concurrent-major/lean/MajorRemarkChezQuiescenceRefinement.lean",
+    "smp-runtime/concurrent-major/lean/QuiescenceRootGuardFusedSwitchRefinement.lean",
+    "smp-runtime/concurrent-major/lean/SatbWatermarkFusedSwitchRefinement.lean",
+    "smp-runtime/concurrent-major/lean/ShardedQuiescenceRefinement.lean",
+    "smp-runtime/concurrent-major/cbmc/major_remark_chez_quiescence_pso.c",
+    "smp-runtime/concurrent-major/cbmc/satb_watermark_fused_switch_pso.c",
+    "smp-runtime/concurrent-major/cbmc/satb_major_pso.c",
+    "smp-runtime/concurrent-major/cbmc/satb_concurrent_slot_store_pso.c",
+    "smp-runtime/concurrent-major/cbmc/gcht_rehash_and_sfun_marker_satb_pso.c",
+    "smp-runtime/concurrent-major/quint/dlg_async_handshake_satb.qnt",
+    "smp-runtime/concurrent-major/cbmc/dlg_async_handshake_satb_pso.c",
+    "smp-runtime/concurrent-major/lean/DlgAsyncHandshakeRefinement.lean",
+    "smp-runtime/concurrent-major/quint/incremental_remark_and_async_sweep_finalize.qnt",
+    "smp-runtime/concurrent-major/cbmc/incremental_remark_and_async_sweep_finalize_pso.c",
+    "smp-runtime/concurrent-major/lean/IncrementalRemarkAsyncSweepRefinement.lean",
+    "smp-runtime/concurrent-major/quint/im_sync1_still_bloom_and_hot_card.qnt",
+    "smp-runtime/concurrent-major/lean/ImSync1BloomAndHotCardRefinement.lean",
+    "smp-runtime/concurrent-major/quint/concurrent_sweep_teardown.qnt",
+    "smp-runtime/concurrent-major/lean/ConcurrentSweepTeardownRefinement.lean",
+    "smp-runtime/concurrent-major/quint/gc_policy_and_compaction.qnt",
+    "smp-runtime/concurrent-major/lean/GcPolicyAndCompactionRefinement.lean",
+    "smp-runtime/concurrent-major/quint/idle_enlist_crossover_and_barrier.qnt",
+    "smp-runtime/concurrent-major/lean/IdleEnlistCrossoverAndBarrierRefinement.lean",
+    "smp-runtime/concurrent-major/quint/cross_subsystem_gc_robustness.qnt",
+    "smp-runtime/concurrent-major/lean/ConcurrentStillSweepAndSurvRoleRefutation.lean",
+    "smp-runtime/concurrent-major/quint/concurrent_still_sweep_and_surv_role_smp.qnt",
+    "smp-runtime/concurrent-major/cbmc/concurrent_still_sweep_and_surv_role_pso.c"
+  ],
+  "scan_files": [
+    "lib/_mem/concurrent-satb-mark.inc",
+    "lib/_mem/concurrent-satb-remark.inc",
+    "lib/_mem/concurrent-immix-sweep.inc"
+  ],
+  "symbol_patterns": [
+    "major_sweep_nm",
+    "major_initial_mark_begin",
+    "major_initial_mark_clear_parallel",
+    "major_initial_mark_seed_static_dirty_parallel",
+    "major_remark_phase_a_parallel",
+    "major_remark_phase_b_coord",
+    "major_remark_phase_c_parallel",
+    "major_remark_phase_d_coord"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "scope": "<file-scope>",
+      "role": "concurrent_satb_mark_definitions",
+      "modeled_in": [
+        "satb_preserves_reachability",
+        "safe_start_initial_mark"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "<file-scope>",
+      "role": "concurrent_satb_remark_definitions",
+      "modeled_in": [
+        "safe_remark_drain_to_sweep",
+        "safe_sweep_step"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "major_remark_phase_a_parallel",
+      "role": "remark_root_reseed",
+      "modeled_in": [
+        "satb_preserves_reachability"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "major_remark_phase_c_parallel",
+      "role": "parallel_sweep_prep",
+      "modeled_in": [
+        "safe_sweep_step"
+      ]
+    },
+    {
+      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "scope": "major_gc_piggyback_at_minor_end",
+      "role": "cycle_state_machine",
+      "modeled_in": [
+        "safe_start_initial_mark",
+        "safe_remark_drain_to_sweep",
+        "MUTANT_SKIP_WEAK_CLEAR"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded object graph reachability preservation under SATB barriers and parallel mark/sweep in Lean 4 + Quint.",
+    "non_local_or_error_flow": "SATB buffer overflow falls back to complete remark drain without losing reachable snapshot edges.",
+    "external_observers": "Weak tables/wills are cleared atomically at STW Remark before non-moving sweep prevents resurrection UAF.",
+    "liveness_or_bounded_progress": "Work-stealing mark drain strictly decreases termination measure and never stalls on parked FFI cores.",
+    "platform_macro_or_startup": "Verified under weak-memory PSO (cbmc --mm pso) with SATB read/write barriers and local mark buffer flushes."
+  }
+}

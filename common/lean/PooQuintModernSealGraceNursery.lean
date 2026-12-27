@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Chain Sealing & Derivation Receipts, RC Storage Reader-Grace & Cohort
   Retirement, and Generational Write Barrier & Local Young Nursery Reclamation.
 

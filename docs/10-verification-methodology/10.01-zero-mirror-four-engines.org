@@ -67,14 +67,14 @@ flowchart LR
 ** Engine 1 — Lean 4 + =LeanPoo=
 - *Kernel Purity*: Every proof library in =lakefile.toml= compiles with
   =-DwarningAsError=true= and is audited by =#print axioms= in
-  =VerifyCommon.lean=, =VerifyAll.lean=, and =VerifyModernDesign.lean=. Zero
+  =VerifyCommon.lean=, =VerifyAll.lean=, and =VerifyProduction.lean=. Zero
   =sorryAx= and zero =Lean.ofReduceBool= (=native_decide=) are permitted.
 - *Proof Reuse via =LeanPoo=*: Shared runtime laws (exclusive ownership
   transfer, monotonic 3-state publication, refcount reclamation, safepoint
   disjointness, execution-context capability boundaries, owner-partitioned
   isolation) are proved once in =common/lean/= and instantiated via
   =ProtocolRefinement= homomorphisms across both =official-gambit/= and
-  =modern-design/=.
+  =pr-tracks/=.
 - *Unified Entry Point Over =LeanPoo.Quint.Loader=*: Existing =.qnt=
   specifications on disk are loaded and verified directly via
   =LeanPoo.Quint.Loader=, and extended without rewriting base state machines

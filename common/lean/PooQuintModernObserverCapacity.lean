@@ -1,10 +1,10 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Observer Reentry, Startup Capacity, and Cohort Admission.
 
-  Migrates three pure-scalar `modern-design/*/quint/` interleaving specifications onto
+  Migrates three pure-scalar `pr-tracks/*/quint/` interleaving specifications onto
   `LeanPoo.Quint` (`QntSpec.Mixin`, `composeSpecByC4`, `QntSpec.deriveMutant`, and
   `BoundedQuintProjection`) with zero hand-copied frame conditions and zero `sed` mutants.
 -/

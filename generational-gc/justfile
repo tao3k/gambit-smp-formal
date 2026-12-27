@@ -1,0 +1,54 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LEAN := env("LEAN", "lean")
+LAKE := env("LAKE", "lake")
+
+mod adaptive-heap-scaling
+mod allocation-ticket-and-capture
+mod capacity-charge-and-cohorts
+mod collector-ticket-and-cleanup-ingress
+mod dedicated-copy-and-default-leases
+mod delayed-ledger-and-accounting
+mod escrow-critical-tail-and-copy-custody
+mod ffi-roots-and-oldgen-reclaim
+mod gc-pacing-and-refc
+mod generational-nursery
+mod lazy-split-and-node-pool
+mod lxr-immix
+mod rc-storage-and-grace
+mod sfun-admission-and-section-leases
+mod weak-admission-and-coverage
+mod will-cut-and-drain
+
+# Run full generational-gc PR track formal verification gate (16 domains)
+verify: verify-lean verify-quint-loaded verify-cbmc verify-cbmc-mutants
+    @echo "[TRACK-PASS] generational-gc formal verification gate succeeded."
+
+verify-lean:
+    "{{LAKE}}" --dir .. build GambitCommon GambitGenerationalGc
+    @OUT="$("{{LAKE}}" --dir .. env lean VerifyGenerationalGc.lean)"; \
+      if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
+        echo "FAIL: sorryAx or native_decide detected in generational-gc proofs!"; exit 1; \
+      fi
+    "{{LAKE}}" --dir .. exe gambit-manifest-verify --formal-root .. --manifests-dir generational-gc --min-domains 16 --schema-only
+
+verify-quint-loaded:
+    ../scripts/quint-runner.sh --policy policies/quint-suite.json --profile conservative --scan generational-gc --root .. --workers "${QUINT_WORKERS:-8}" --quiet
+
+verify-quint-tlc-only:
+    ../scripts/quint-runner.sh --verify --tlc --only generational-gc/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-quint-apalache-only:
+    ../scripts/quint-runner.sh --verify --apalache --only generational-gc/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-poo-quint-mutants:
+    ../scripts/quint-runner.sh --verify --mutants --only generational-gc/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-cbmc:
+    python3 ../scripts/verify_cbmc_domain.py --track generational-gc --mode pos --workers "${CBMC_WORKERS:-4}"
+
+verify-cbmc-mutants:
+    python3 ../scripts/verify_cbmc_domain.py --track generational-gc --mode mutants --workers "${CBMC_WORKERS:-4}"
+
+verify-mutants-only: verify-poo-quint-mutants verify-cbmc-mutants

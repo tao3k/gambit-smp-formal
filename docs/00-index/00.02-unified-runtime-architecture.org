@@ -4,7 +4,7 @@
 * Architectural Thesis
 
 This document specifies the *unified end-to-end architecture* of Gambit SMP's
-modern runtime (=modern-design=) as a single coherent machine. Whereas
+modern runtime (=pr-tracks=) as a single coherent machine. Whereas
 [[file:../20-memory-and-gc/20.01-why-not-stw-copying.org][20.01]] proves why
 upstream STW semispace copying cannot scale on 8–128 core SMP hardware, this
 specification defines how all four runtime subsystems compose without breaking
@@ -173,11 +173,11 @@ flowchart TD
   custody + =lib/_setup/= transactional resize), and scheduler hardening
   (bitmap work-stealing + epoch parker), guarded continuously by =p0=–=p12= and
   live C replay harnesses in
-  [[file:../../modern-design/code-bound-contracts/README.org][code-bound-contracts]].
+  [[file:../../production/code-bound-contracts/README.org][code-bound-contracts]].
 - *Direction B (Next-Phase Runtime Architecture — Formally Discharged Here)*:
   Encompasses L3 (generational per-core nurseries + non-moving Immix +
   concurrent SATB major GC + MemBalancer), L4 (unified =FrameSpec= + SRFI-226 +
   effect handlers + generators), and L5 (M:N fiber scheduler, unified waiter
   kernel, lock-free channels, async fiber I/O, SRFI-230). Every domain in
-  =modern-design/= discharges its mathematical model, Quint interleavings, and
+  =pr-tracks/= discharges its mathematical model, Quint interleavings, and
   CBMC PSO weak-memory contracts prior to C/Scheme production integration.

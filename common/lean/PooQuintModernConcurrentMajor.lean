@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Concurrent SATB Major GC, Immix Line-Hole Recycling, Per-Processor Local
   Mark-Stack Buffers, Weak-Clear-Before-Sweep, Blocking-FFI Roots, and
   Interrupt-Idle Dekker Wakeup (`concurrent_major_satb_contracts`).

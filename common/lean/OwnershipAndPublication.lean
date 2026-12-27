@@ -6,7 +6,7 @@ import PooContracts
 
   Three orthogonal, GC-agnostic runtime architecture protocols parameterized
   purely over abstract state and transitions (zero target-specific strings or
-  lists). Both `official-gambit/` and `modern-design/` instantiate these traits
+  lists). Both `official-gambit/` and `pr-tracks/` instantiate these traits
   via `ProtocolRefinement` homomorphisms to inherit unbounded trace safety.
 -/
 

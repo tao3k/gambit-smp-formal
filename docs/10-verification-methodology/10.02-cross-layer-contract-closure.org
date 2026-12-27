@@ -14,7 +14,7 @@ isolated formal proof stays green while production crashes.
 =gambit-smp-formal= eliminates this failure mode mechanically via
 =LeanPoo.Verification.ContractClosureModel= (=callsiteMustGuard= and
 =assumeGuaranteeClosure=) in
-[[file:../../modern-design/code-bound-contracts/suite/premises.json][modern-design/code-bound-contracts/suite/premises.json]].
+[[file:../../production/code-bound-contracts/suite/premises.json][production/code-bound-contracts/suite/premises.json]].
 
 * Whole-Codebase Refinement Premises (=p0=–=p12=)
 
@@ -62,7 +62,7 @@ flowchart TD
 2. Any rank inversion (cycle) fails closed.
 3. Any forbidden prose-assumption marker (="source premise"=, ="assumed
    externally"=, ="TODO: verify"=, ="FIXME: verify"=) anywhere in
-   =modern-design/**/*.{qnt,c}= fails closed.
+   =pr-tracks/**/*.{qnt,c}= fails closed.
 
 * Three-Tier Real-Code Verification Linkage (LeanPoo)
 
@@ -81,7 +81,7 @@ conformance harnesses, every production C and Gambit Scheme module binds to
 In addition to forward invariants, =LeanPoo.Verification.BackwardSearch= proves
 exhaustiveness (=.exhausted=) on 26 hardened protocols and synthesizes 54
 shortest concrete =AttackTrace= counterexamples (=.refuted=, exported as both
-=.json= and Gambit Scheme =.scm= S-expressions by =gambit-modern-replay --backward-only --export-traces <dir>=) in the Lean 4 kernel (=by decide=, zero =sorryAx=, zero =native_decide=):
+=.json= and Gambit Scheme =.scm= S-expressions by =gambit-pr-replay --backward-only --export-traces <dir>=) in the Lean 4 kernel (=by decide=, zero =sorryAx=, zero =native_decide=):
 
 | Domain / Seam | Lean Module | Probes (Safe + Mutant) | Synthesized Mutant Counterexamples |
 |---|---|---|---|

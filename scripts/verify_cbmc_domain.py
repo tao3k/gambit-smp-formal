@@ -3,7 +3,7 @@
 
 Usage:
   python3 scripts/verify_cbmc_domain.py <domain_dir> [<domain_dir> ...] [--mode pos|mutants|all] [--workers 4]
-  python3 scripts/verify_cbmc_domain.py --all-modern [--include-common] [--include-official] [--mode all] [--workers 8]
+  python3 scripts/verify_cbmc_domain.py --all-pr-tracks [--include-common] [--include-official] [--mode all] [--workers 8]
 
 Exit contract:
   - Positive runs (`pos`) MUST exit with return code 0 (VERIFICATION SUCCESSFUL).
@@ -56,7 +56,7 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "smp_global_mem_cbmc.c": OFFICIAL_SMP_FLAGS,
     "smp_fork_reap_exit_cbmc.c": OFFICIAL_SMP_FLAGS,
     "smp_foreign_tls_fork_cbmc.c": OFFICIAL_SMP_FLAGS,
-    # Modern Design harnesses
+    # Split PR Track harnesses
     "adaptive_heap_scaling_cbmc.c": ["--mm", "pso", "--unwind", "18"],
     "bulk_rebalance_pso.c": ["--mm", "pso", "--unwind", "65"],
     "concurrent_lfq_wsdeque_table_pso.c": ["--mm", "pso", "--unwind", "65"],
@@ -277,8 +277,14 @@ def resolve_domain_dirs(args: argparse.Namespace) -> List[Path]:
         dirs.append(REPO_ROOT / "common")
     if args.include_official:
         dirs.append(REPO_ROOT / "official-gambit")
-    if args.all_modern:
-        md = REPO_ROOT / "modern-design"
+    for trk in args.track:
+        td = REPO_ROOT / trk
+        if td.is_dir():
+            for sub in sorted(td.iterdir()):
+                if sub.is_dir() and (sub / "cbmc").is_dir():
+                    domains.append(sub)
+    if args.all_pr_tracks:
+        md = REPO_ROOT / "pr-tracks"
         for sub in sorted(md.iterdir()):
             if sub.is_dir() and (sub / "cbmc").is_dir():
                 dirs.append(sub)
@@ -299,7 +305,8 @@ def main() -> int:
     t0 = time.monotonic()
     parser = argparse.ArgumentParser(description="Verify CBMC PSO positive and negative mutants.")
     parser.add_argument("domain_dirs", nargs="*", type=Path, help="Domain directories containing cbmc/")
-    parser.add_argument("--all-modern", action="store_true", help="Scan all modern-design/*/cbmc directories")
+    parser.add_argument("--all-pr-tracks", action="store_true", help="Scan all split PR track */cbmc directories")
+    parser.add_argument("--track", action="append", default=[], help="Scan all */cbmc directories inside a specific PR track")
     parser.add_argument("--include-common", action="store_true", help="Include common/cbmc")
     parser.add_argument("--include-official", action="store_true", help="Include official-gambit/cbmc")
     parser.add_argument("--mode", choices=["pos", "mutants", "all"], default="all")
@@ -322,7 +329,7 @@ def main() -> int:
 
     domain_dirs = resolve_domain_dirs(args)
     if not domain_dirs:
-        parser.error("Provide at least one domain_dir or --all-modern/--include-common/--include-official")
+        parser.error("Provide at least one domain_dir or --all-pr-tracks/--include-common/--include-official")
 
     cbmc_bin = os.environ.get("CBMC", "cbmc")
     only_set = set(args.only)

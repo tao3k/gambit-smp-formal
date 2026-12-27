@@ -1,0 +1,110 @@
+#+TITLE: Continuation Restore & Guards — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_continuation_restore_and_guards= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (7 modules, 32 theorems) · Quint (19 specs) · CBMC PSO (1 harness, 21 asserts, 6 negative mutant toggles)
+- *Production Sources*: =lib/_mem/continuation-roots.inc=, =lib/srfi/226/unwind.scm=
+- *Tracked Entry Symbols*: =continuation=, =unwind=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/continuation-roots.inc= | =continuation= | =continuation_restore_and_guards= | =ContinuationRestoreGuardsLaws=, =MUTANT_CONTINUATION_RESTORE_AND_GUARDS_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Img["ContinuationSegments Image(slots, version, denv)"] -->|"copy_gate Acquired"| Restore["Bounded Chunk Restore (<=64 frames / <=512w)"]
+    Restore -->|"Reserve ___MSECTION_FUDGE"| Dest["Active Stack MSection"]
+    Restore -->|"satb_active_ != 0"| Shade["Shade ALL nframes Restored"]
+    Dest -->|"replaceImage"| Next["Monotonic version' > version"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=RestoreState=* (=ContinuationRestoreGuardsLaws.lean=): =(frozen : Bool, oversize : Bool, allocFailed : Bool, slot0Ready : Bool, slot1Ready : Bool, r0 : Nat, … (+5))=
+- *=Image=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat)=
+- *=View=* (=ContinuationSegments.lean=): =(slots : Nat → Nat, version : Nat, denv : Nat, sharedHeap : Nat → Nat)=
+- *=DenvThreadState=* (=SingleGateRestoreDenvRefinement.lean=): =(curDenv : Nat, cacheDenvTag : Nat, h_consistent : cacheDenvTag = curDenv)=
+- *=ScopeState=* (=TransactionalExcUnwindLifoRefinement.lean=): =(promptLive : Bool, marksLive : Bool, tailLive : Bool, capLive : Bool)=
+- *=McFrame=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =(kind : McFrameKind, hasEscapeK : Bool, hasHook : Bool)=
+- *=CapGuardState=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =(guardOnMc : Bool, capLive : Bool)=
+- *=ForkJoinGuard=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =(inEh : Bool, suspended : Bool, returned : Bool, guardOnMc : Bool, rightJoins : Nat)=
+- *=RestoreOutcome=* (=ContinuationRestoreGuardsLaws.lean=): =pending / accepted / rejected=
+- *=RestoreAct=* (=ContinuationRestoreGuardsLaws.lean=): =freezeNormal / freezeOversize / prepareSlot0 / prepareSlot1 / sealAccept / sealReject / allocFail / denyMutation=
+- *=ImageHistory=* (=ContinuationSegments.lean=): =refl / update=
+- *=CleanupEvent=* (=TransactionalExcUnwindLifoRefinement.lean=): =innerDwAfter / outerFinally / deliverCatcher=
+- *=GenState=* (=TwoPhaseWindingGuardAndGenFaultRefinement.lean=): =suspended / running / done=
+- *=ExcTarget=* (=TwoPhaseWindingGuardAndGenFaultRefinement.lean=): =resumerCatcher / caller1TimeTravel=
+- *=McFrameKind=* (=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=): =prompt / underflow / unwindGuard=
+- *Multi-Actor Quint State* (=continuation_restore_guards_interleaving.qnt=): =(frozen, oversize, alloc_failed, slot0_ready, slot1_ready, r0, r1, cap0, cap1, outcome) (+1 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=ContinuationRestoreGuardsLaws.lean=* (2 theorems): =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound=.
+- *=ContinuationSegments.lean=* (6 theorems): =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, =preparationPreservesSharedHeapIdentity=, =sameVersionAloneDoesNotCertifySlots=.
+- *=SingleGateRestoreDenvRefinement.lean=* (4 theorems): =same_denv_skip_preserves_cache_consistency=, =single_gate_merged_fudge_headroom=, =single_gate_no_abba_wait=, =fused_direct_handoff_fifo=.
+- *=TransactionalExcUnwindLifoRefinement.lean=* (5 theorems): =escaping_eh_with_inner_dw_keeps_scope_live_during_after=, =escaping_eh_strict_lifo_dw_before_finally=, =after_abort_to_enclosing_prompt_succeeds=, =continuable_eh_never_unwinds_inner_dw=, =escaping_cleanup_wrapper_preserves_escaping_predicate=.
+- *=TwoPhaseWindingGuardAndGenFaultRefinement.lean=* (5 theorems): =phase1_caller_after_raise_leaks_zero_mc_frames=, =phase1_caller_after_raise_transitions_gen_to_done=, =phase1_suspending_effect_preserves_gen_running=, =phase2_target_before_raise_routes_to_resumer_and_cleans_gen=, =two_phase_lca_no_before_skips_gframe=.
+- *=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=* (5 theorems): =mc_return_never_derefs_null_escape_k=, =tail_cap_escape_leaves_zero_stale_guard=, =tail_cap_continuable_return_restores_guard_and_liveness=, =fork_join_continuable_preserves_left_and_joins_right_once=, =fork_join_escape_or_abort_joins_right_once_and_pops_guard=.
+- (+1 additional Lean modules proving 5 theorems; see table below.)
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ContinuationRestoreGuardsLaws.lean][=ContinuationRestoreGuardsLaws.lean=]] | =RestoreState=, =RestoreOutcome=, =RestoreAct= | *2*: =continuation_restore_accepted_bounds=, =continuation_restore_guarded_mixin_sound= |
+| [[file:lean/ContinuationSegments.lean][=ContinuationSegments.lean=]] | =Image=, =View=, =ImageHistory= | *6*: =historyVersionMonotone=, =unchangedVersionPreservesImage=, =issuedViewRemainsCoherent=, =newlyPreparedViewIsCoherent=, (+2 more) |
+| [[file:lean/SingleGateRestoreDenvRefinement.lean][=SingleGateRestoreDenvRefinement.lean=]] | =DenvThreadState= | *4*: =same_denv_skip_preserves_cache_consistency=, =single_gate_merged_fudge_headroom=, =single_gate_no_abba_wait=, =fused_direct_handoff_fifo= |
+| [[file:lean/TransactionalExcUnwindLifoRefinement.lean][=TransactionalExcUnwindLifoRefinement.lean=]] | =ScopeState=, =CleanupEvent= | *5*: =escaping_eh_with_inner_dw_keeps_scope_live_during_after=, =escaping_eh_strict_lifo_dw_before_finally=, =after_abort_to_enclosing_prompt_succeeds=, =continuable_eh_never_unwinds_inner_dw=, (+1 more) |
+| [[file:lean/TwoPhaseWindingGuardAndGenFaultRefinement.lean][=TwoPhaseWindingGuardAndGenFaultRefinement.lean=]] | =GenState=, =ExcTarget= | *5*: =phase1_caller_after_raise_leaks_zero_mc_frames=, =phase1_caller_after_raise_transitions_gen_to_done=, =phase1_suspending_effect_preserves_gen_running=, =phase2_target_before_raise_routes_to_resumer_and_cleans_gen=, (+1 more) |
+| [[file:lean/UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean][=UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean=]] | =McFrame=, =CapGuardState=, =ForkJoinGuard=, =McFrameKind= | *5*: =mc_return_never_derefs_null_escape_k=, =tail_cap_escape_leaves_zero_stale_guard=, =tail_cap_continuable_return_restores_guard_and_liveness=, =fork_join_continuable_preserves_left_and_joins_right_once=, (+1 more) |
+| [[file:lean/WindingGuardRoutingAndRewindLevelRefinement.lean][=WindingGuardRoutingAndRewindLevelRefinement.lean=]] | — | *5*: =dw_has_before_false_when_sub_zero=, =dw_has_before_true_when_target_deeper=, =noncomp_winding_guard_routes_to_resumer=, =rewind_level_inner_after_sees_suspending=, (+1 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/continuation_restore_guards_interleaving.qnt][=continuation_restore_guards_interleaving.qnt=]] | 11: =frozen=, =oversize=, =alloc_failed=, (+8 more) | =freeze_normal=, =freeze_oversize=, =prepare_slot0=, =prepare_slot1=, (+5 more) | =inv_no_frozen_mutation=, =inv_accepted_bounds=, =invAll= · neg:3 |
+| [[file:quint/continuation_restore_plan.qnt][=continuation_restore_plan.qnt=]] | 1: =s= | =freezeSmall=, =freezeLarge=, =freezeOversize=, =share0=, (+10 more) | =safe=, =invSafe= |
+| [[file:quint/continuation_segments.qnt][=continuation_segments.qnt=]] | 1: =s= | =installPrompt=, =mismatchTag=, =chooseEscapeOnly=, =captureFull=, (+31 more) | =safe= |
+| [[file:quint/formatter_legal_output.qnt][=formatter_legal_output.qnt=]] | 1: =s= | =prepare=, =enter=, =fill=, =timeout=, (+17 more) | =safe=, =invSafe= |
+| [[file:quint/formatter_restore_reentry.qnt][=formatter_restore_reentry.qnt=]] | 1: =s= | =beginScope=, =bodyReturns=, =restoreOwned=, =escapeOwned=, (+27 more) | =safe=, =invSafe= |
+| [[file:quint/frontier_continuation_smp.qnt][=frontier_continuation_smp.qnt=]] | 10: =contState=, =oneShotClaims=, =cowResumes=, (+7 more) | =startSatbMajor=, =finishSatbMajor=, =gcShadeContinuation=, =claimOneShot=, (+3 more) | =allInvariants= |
+| [[file:quint/frontier_continuation_smp_ext.qnt][=frontier_continuation_smp_ext.qnt=]] | inherits =frontier_continuation_smp= | =stepNeg_disarm_watermark_without_shading=, =stepNeg_double_oneshot_claim=, =buggy_disarm_watermark_without_shading=, =buggy_double_oneshot_claim= | =run:safeSatbShadeAndOneShotClaimTest=, =run:redTeamUnshadedWatermarkDisarmKilledTest=, =run:redTeamDoubleOneShotClaimKilledTest= |
+| [[file:quint/guard_publication.qnt][=guard_publication.qnt=]] | 1: =g= | =raiseContextLimit=, =writeProcessorField=, =refreshTrip=, =allocateDescriptor=, (+3 more) | =cursorInside=, =admitted= |
+| [[file:quint/guard_thread_admission.qnt][=guard_thread_admission.qnt=]] | 1: =s= | =arrive=, =cancelBeforeRegistration=, =maskConfirmed=, =maskOutcomeUnknown=, (+27 more) | =safe=, =invSafe= |
+| [[file:quint/private_stack_section_reuse.qnt][=private_stack_section_reuse.qnt=]] | 1: =pool= | =p1TakesFresh=, =p1Releases=, =p1Reuses=, =p2TriesP1List=, (+1 more) | =run:sameProcessorReusesWithoutFreshTest=, =run:otherProcessorCannotTakePrivateSectionTest=, =run:secondProcessorOverflowsWhileFirstHoldsReusableTest= |
+| [[file:quint/restore_entry_guard.qnt][=restore_entry_guard.qnt=]] | 1: =s= | =reserveInitial0=, =publishRoot0=, =enterInitial0=, =internalGraft0=, (+31 more) | =safe=, =invSafe= |
+| [[file:quint/restore_entry_issuers.qnt][=restore_entry_issuers.qnt=]] | 1: =s= | =classifyFresh=, =classifyNavigation=, =classifyScheduler=, =classifyForeign=, (+21 more) | =safe=, =invSafe= |
+| [[file:quint/smp_resume_barrier_bridge.qnt][=smp_resume_barrier_bridge.qnt=]] | 1: =s= | =readerExit=, =arrive0=, =arrive1=, =barrierRelease=, (+6 more) | =safe=, =invSafe= |
+| [[file:quint/smp_resume_closure_extent.qnt][=smp_resume_closure_extent.qnt=]] | 3: =w=, =slot=, =c= | =install=, =acknowledge=, =repair=, =reserve=, (+17 more) | =safe= |
+| [[file:quint/smp_resume_fudge_bounds.qnt][=smp_resume_fudge_bounds.qnt=]] | — | =boundedFudgeTest=, =noNormalizationControlTest=, =pollThresholdIsNotPhysicalEndTest=, =shortReplacementControlTest=, (+2 more) | =region=, =hp=, =end=, =poll= |
+| [[file:quint/smp_resume_owner_handoff.qnt][=smp_resume_owner_handoff.qnt=]] | 1: =s= | =loseOwner=, =changeContext=, =changeCaller=, =handoff=, (+2 more) | =safe=, =invSafe= |
+| [[file:quint/smp_resume_publication_tfib.qnt][=smp_resume_publication_tfib.qnt=]] | — | =currentReloadAdmitsWriteTest=, =foreignInRangeControlTest=, =staleEpochInRangeControlTest=, =wrongSectionWithSameBoundsRefusedTest=, (+32 more) | =run:currentReloadAdmitsWriteTest=, =run:foreignInRangeControlTest=, =run:staleEpochInRangeControlTest= |
+| [[file:quint/smp_resume_section_interval.qnt][=smp_resume_section_interval.qnt=]] | — | =validIntervalTest=, =wrongHalfNegativeTest=, =invertedCursorNegativeTest=, =pastEndNegativeTest=, (+1 more) | =run:validIntervalTest=, =run:wrongHalfNegativeTest=, =run:invertedCursorNegativeTest= |
+| [[file:quint/smp_tfib_cost_recurrence.qnt][=smp_tfib_cost_recurrence.qnt=]] | 1: =s= | =advance= | =historicalP1CeilingMicros= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/chunk_restore_tail_marks_pso.c][=chunk_restore_tail_marks_pso.c=]] | sequential/bounds | 21 | =INJECT_BUG_CHUNK_OVERRUN=, =INJECT_BUG_IGNORE_FUDGE_ZONE=, =INJECT_BUG_REWIND_DURING_SATB=, =INJECT_BUG_SHADE_ONLY_TOP_FRAME=, =INJECT_BUG_TAIL_MARK_STACK_GROWTH=, (+1 more) |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks continuation-restore-and-guards verify
+just pr-tracks continuation-restore-and-guards verify-lean
+just pr-tracks continuation-restore-and-guards verify-quint-loaded
+just pr-tracks continuation-restore-and-guards verify-cbmc
+just pr-tracks continuation-restore-and-guards verify-cbmc-mutants
+just pr-tracks continuation-restore-and-guards verify-mutants
+#+end_src

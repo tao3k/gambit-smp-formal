@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Dynamic Per-Domain Internal VM Tables, Zero-Leak OOM Rollback, Exclusive
   `sync_targets` Custody, and O(live) Adaptive GC Copy Worker Sizing
   (`dynamic_vm_domains_contracts`).

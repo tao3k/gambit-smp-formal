@@ -1,0 +1,39 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify SRFI-230 atomics, promote-on-share nursery, and Chase-Lev deque standalone
+verify: verify-lean verify-quint-tlc verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] smp-runtime/srfi-230 verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (srfi-230): Srfi230AtomicsAndNursery + Srfi230AtomicsChaseLevRefinement ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/Srfi230AtomicsAndNursery.olean" lean/Srfi230AtomicsAndNursery.lean; \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/Srfi230AtomicsChaseLevRefinement.olean" lean/Srfi230AtomicsChaseLevRefinement.lean; \
+    else \
+      "{{LEAN}}" lean/Srfi230AtomicsAndNursery.lean; \
+      "{{LEAN}}" lean/Srfi230AtomicsChaseLevRefinement.lean; \
+    fi
+
+verify-quint-tlc:
+    ../../scripts/quint-runner.sh --verify --tlc --only srfi230_and_chase_lev_contracts --root ../..
+
+verify-quint-apalache:
+    ../../scripts/quint-runner.sh --verify --apalache --only srfi230_and_chase_lev_contracts --root ../..
+
+verify-quint-mutants:
+    ../../scripts/quint-runner.sh --verify --mutants --only srfi230_and_chase_lev_contracts --root ../..
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan smp-runtime/srfi-230/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

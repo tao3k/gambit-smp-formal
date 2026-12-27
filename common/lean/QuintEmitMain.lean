@@ -172,107 +172,107 @@ private def verifyTargets : List LazyVerifyTarget :=
       "lifecycle_memory_io_contracts" 10 (fun _ => lifecycleMemoryIoProjection),
     mkTarget "official-gambit/quint/shared_runtime_structures.qnt"
       "shared_runtime_structures" 12 (fun _ => sharedRuntimeStructuresProjection),
-    -- Modern Design track (49/49 = 100% POO-QNT)
-    mkTarget "modern-design/quint/modern_runtime_trait_contracts.qnt"
-      "modern_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
-    mkTarget "modern-design/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
+    -- Split PR Tracks track (49/49 = 100% POO-QNT)
+    mkTarget "production/quint/production_runtime_trait_contracts.qnt"
+      "production_runtime_trait_contracts" 10 (fun _ => modernTrackProjection),
+    mkTarget "smp-runtime/cache-ready-publication/quint/cache_ready_publication_interleaving.qnt"
       "cache_ready_publication_interleaving" 10 (fun _ => cacheReadyPublicationProjection),
-    mkTarget "modern-design/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
+    mkTarget "smp-runtime/atomic-owner-outcomes/quint/atomic_owner_claim_interleaving.qnt"
       "atomic_owner_claim_interleaving" 10 (fun _ => atomicOwnerClaimProjection),
-    mkTarget "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt"
+    mkTarget "zero-gc/asymmetric-gc-handshake/quint/asymmetric_handshake_interleaving.qnt"
       "asymmetric_handshake_interleaving" 8 (fun _ => asymmetricHandshakeProjection),
-    mkTarget "modern-design/binding-read-activation/quint/binding_activation_interleaving.qnt"
+    mkTarget "srfi-226/binding-read-activation/quint/binding_activation_interleaving.qnt"
       "binding_activation_interleaving" 8 (fun _ => bindingActivationProjection),
-    mkTarget "modern-design/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
+    mkTarget "srfi-226/callback-producer-and-carry/quint/callback_producer_carry_interleaving.qnt"
       "callback_producer_carry_interleaving" 10 (fun _ => callbackProducerCarryProjection),
-    mkTarget "modern-design/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt"
+    mkTarget "smp-runtime/control-word-lifecycle/quint/control_word_lifecycle_interleaving.qnt"
       "control_word_lifecycle_interleaving" 10 (fun _ => controlWordLifecycleProjection),
-    mkTarget "modern-design/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt"
+    mkTarget "srfi-226/binding-observer-and-reentry/quint/binding_observer_reentry_interleaving.qnt"
       "binding_observer_reentry_interleaving" 10 (fun _ => bindingObserverReentryProjection),
-    mkTarget "modern-design/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt"
+    mkTarget "smp-runtime/bootstrap-and-startup-capacity/quint/bootstrap_startup_capacity_interleaving.qnt"
       "bootstrap_startup_capacity_interleaving" 10 (fun _ => bootstrapStartupCapacityProjection),
-    mkTarget "modern-design/capacity-charge-and-cohorts/quint/cohort_admission_interleaving.qnt"
+    mkTarget "generational-gc/capacity-charge-and-cohorts/quint/cohort_admission_interleaving.qnt"
       "cohort_admission_interleaving" 10 (fun _ => cohortAdmissionProjection),
-    mkTarget "modern-design/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt"
+    mkTarget "srfi-226/catcher-settlement-and-escrow/quint/catcher_settlement_escrow_interleaving.qnt"
       "catcher_settlement_escrow_interleaving" 10 (fun _ => catcherSettlementProjection),
-    mkTarget "modern-design/collector-ticket-and-cleanup-ingress/quint/collector_ticket_cleanup_ingress_interleaving.qnt"
+    mkTarget "generational-gc/collector-ticket-and-cleanup-ingress/quint/collector_ticket_cleanup_ingress_interleaving.qnt"
       "collector_ticket_cleanup_ingress_interleaving" 10 (fun _ => collectorTicketIngressProjection),
-    mkTarget "modern-design/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt"
+    mkTarget "srfi-226/frame-cursor-and-roots/quint/frame_cursor_roots_interleaving.qnt"
       "frame_cursor_roots_interleaving" 10 (fun _ => frameCursorRootsProjection),
-    mkTarget "modern-design/dedicated-copy-and-default-leases/quint/dedicated_copy_leases_interleaving.qnt"
+    mkTarget "generational-gc/dedicated-copy-and-default-leases/quint/dedicated_copy_leases_interleaving.qnt"
       "dedicated_copy_leases_interleaving" 10 (fun _ => dedicatedCopyLeasesProjection),
-    mkTarget "modern-design/dispatch-joint-and-custody/quint/dispatch_joint_custody_interleaving.qnt"
+    mkTarget "srfi-226/dispatch-joint-and-custody/quint/dispatch_joint_custody_interleaving.qnt"
       "dispatch_joint_custody_interleaving" 10 (fun _ => dispatchJointCustodyProjection),
-    mkTarget "modern-design/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt"
+    mkTarget "smp-runtime/emission-view-and-node-storage/quint/emission_view_storage_interleaving.qnt"
       "emission_view_storage_interleaving" 10 (fun _ => emissionViewStorageProjection),
-    mkTarget "modern-design/host-admission-and-platform-leases/quint/host_admission_platform_leases_interleaving.qnt"
+    mkTarget "smp-runtime/host-admission-and-platform-leases/quint/host_admission_platform_leases_interleaving.qnt"
       "host_admission_platform_leases_interleaving" 10 (fun _ => hostAdmissionPlatformLeasesProjection),
-    mkTarget "modern-design/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt"
+    mkTarget "generational-gc/lazy-split-and-node-pool/quint/lazy_split_node_pool_interleaving.qnt"
       "lazy_split_node_pool_interleaving" 10 (fun _ => lazySplitNodePoolProjection),
-    mkTarget "modern-design/nr-inflight-and-anchor-retirement/quint/nr_inflight_anchor_interleaving.qnt"
+    mkTarget "smp-runtime/nr-inflight-and-anchor-retirement/quint/nr_inflight_anchor_interleaving.qnt"
       "nr_inflight_anchor_interleaving" 10 (fun _ => nrInflightAnchorProjection),
-    mkTarget "modern-design/concurrent-tables-and-queues/quint/concurrent_tables_and_queues_contracts.qnt"
+    mkTarget "smp-runtime/concurrent-tables-and-queues/quint/concurrent_tables_and_queues_contracts.qnt"
       "concurrent_tables_and_queues_contracts" 10 (fun _ => concurrentTablesQueuesProjection),
-    mkTarget "modern-design/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt"
+    mkTarget "generational-gc/delayed-ledger-and-accounting/quint/delayed_ledger_interleaving.qnt"
       "delayed_ledger_interleaving" 10 (fun _ => delayedLedgerProjection),
-    mkTarget "modern-design/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail_interleaving.qnt"
+    mkTarget "generational-gc/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail_interleaving.qnt"
       "escrow_critical_tail_interleaving" 10 (fun _ => escrowCriticalTailProjection),
-    mkTarget "modern-design/exit-domain-drain-and-emission/quint/exit_domain_drain_interleaving.qnt"
+    mkTarget "smp-runtime/exit-domain-drain-and-emission/quint/exit_domain_drain_interleaving.qnt"
       "exit_domain_drain_interleaving" 10 (fun _ => exitDomainDrainProjection),
-    mkTarget "modern-design/ffi-roots-and-oldgen-reclaim/quint/ffi_drain_and_scrub_interleaving.qnt"
+    mkTarget "generational-gc/ffi-roots-and-oldgen-reclaim/quint/ffi_drain_and_scrub_interleaving.qnt"
       "ffi_drain_and_scrub_interleaving" 8 (fun _ => ffiDrainScrubProjection),
-    mkTarget "modern-design/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt"
+    mkTarget "generational-gc/weak-admission-and-coverage/quint/weak_admission_coverage_interleaving.qnt"
       "weak_admission_coverage_interleaving" 10 (fun _ => weakAdmissionCoverageProjection),
-    mkTarget "modern-design/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt"
+    mkTarget "generational-gc/will-cut-and-drain/quint/will_cut_drain_interleaving.qnt"
       "will_cut_drain_interleaving" 10 (fun _ => willCutDrainProjection),
-    mkTarget "modern-design/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt"
+    mkTarget "smp-runtime/heterogeneous-parker-and-affinity/quint/dekker_parker_interleaving.qnt"
       "dekker_parker_interleaving" 8 (fun _ => dekkerParkerProjection),
-    mkTarget "modern-design/gc-pacing-and-refc/quint/gc_pacing_and_refc_contracts.qnt"
+    mkTarget "generational-gc/gc-pacing-and-refc/quint/gc_pacing_and_refc_contracts.qnt"
       "gc_pacing_and_refc_contracts" 8 (fun _ => gcPacingRefcProjection),
-    mkTarget "modern-design/io-reactor/quint/evented_io_reactor_park_contracts.qnt"
+    mkTarget "smp-runtime/io-reactor/quint/evented_io_reactor_park_contracts.qnt"
       "evented_io_reactor_park_contracts" 8 (fun _ => eventedIoReactorProjection),
-    mkTarget "modern-design/converter-owner-bridge-and-escape/quint/converter_owner_bridge_interleaving.qnt"
+    mkTarget "srfi-226/converter-owner-bridge-and-escape/quint/converter_owner_bridge_interleaving.qnt"
       "converter_owner_bridge_interleaving" 10 (fun _ => converterOwnerBridgeProjection),
-    mkTarget "modern-design/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt"
+    mkTarget "smp-runtime/global-unload-and-module-handles/quint/global_unload_module_handle_interleaving.qnt"
       "global_unload_module_handle_interleaving" 10 (fun _ => globalUnloadModuleHandleProjection),
-    mkTarget "modern-design/runtime-tls-and-image-enrollment/quint/runtime_tls_image_interleaving.qnt"
+    mkTarget "smp-runtime/runtime-tls-and-image-enrollment/quint/runtime_tls_image_interleaving.qnt"
       "runtime_tls_image_interleaving" 10 (fun _ => runtimeTlsImageProjection),
-    mkTarget "modern-design/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt"
+    mkTarget "generational-gc/sfun-admission-and-section-leases/quint/sfun_admission_leases_interleaving.qnt"
       "sfun_admission_leases_interleaving" 10 (fun _ => sfunAdmissionLeasesProjection),
-    mkTarget "modern-design/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt"
+    mkTarget "generational-gc/allocation-ticket-and-capture/quint/allocation_ticket_capture_interleaving.qnt"
       "allocation_ticket_capture_interleaving" 10 (fun _ => allocationTicketCaptureProjection),
-    mkTarget "modern-design/frame-activation-and-commit/quint/frame_activation_commit_interleaving.qnt"
+    mkTarget "srfi-226/frame-activation-and-commit/quint/frame_activation_commit_interleaving.qnt"
       "frame_activation_commit_interleaving" 10 (fun _ => frameActivationCommitProjection),
-    mkTarget "modern-design/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt"
+    mkTarget "smp-runtime/vm-registry-and-resize-transaction/quint/vm_registry_resize_interleaving.qnt"
       "vm_registry_resize_interleaving" 10 (fun _ => vmRegistryResizeProjection),
-    mkTarget "modern-design/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt"
+    mkTarget "srfi-226/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt"
       "continuation_restore_guards_interleaving" 10 (fun _ => continuationRestoreGuardsProjection),
-    mkTarget "modern-design/multishot-replay-and-capabilities/quint/multishot_freeze_and_cap_interleaving.qnt"
+    mkTarget "srfi-226/multishot-replay-and-capabilities/quint/multishot_freeze_and_cap_interleaving.qnt"
       "multishot_freeze_and_cap_interleaving" 8 (fun _ => multishotFreezeCapProjection),
-    mkTarget "modern-design/chain-seal-and-derivation/quint/chain_seal_derivation_interleaving.qnt"
+    mkTarget "srfi-226/chain-seal-and-derivation/quint/chain_seal_derivation_interleaving.qnt"
       "chain_seal_derivation_interleaving" 10 (fun _ => chainSealDerivationProjection),
-    mkTarget "modern-design/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt"
+    mkTarget "generational-gc/rc-storage-and-grace/quint/rc_storage_grace_interleaving.qnt"
       "rc_storage_grace_interleaving" 10 (fun _ => rcStorageGraceProjection),
-    mkTarget "modern-design/generational-nursery/quint/generational_nursery_contracts.qnt"
+    mkTarget "generational-gc/generational-nursery/quint/generational_nursery_contracts.qnt"
       "generational_nursery_contracts" 10 (fun _ => generationalNurseryProjection),
-    mkTarget "modern-design/generators-and-unwind/quint/generators_and_unwind_contracts.qnt"
+    mkTarget "srfi-226/generators-and-unwind/quint/generators_and_unwind_contracts.qnt"
       "generators_and_unwind_contracts" 10 (fun _ => generatorsAndUnwindProjection),
-    mkTarget "modern-design/parallel-futures/quint/parallel_futures_contracts.qnt"
+    mkTarget "smp-runtime/parallel-futures/quint/parallel_futures_contracts.qnt"
       "parallel_futures_contracts" 10 (fun _ => parallelFuturesProjection),
-    mkTarget "modern-design/fiber-nurseries/quint/fiber_nursery_contracts.qnt"
+    mkTarget "srfi-226/fiber-nurseries/quint/fiber_nursery_contracts.qnt"
       "fiber_nursery_contracts" 8 (fun _ => fiberNurseryProjection),
-    mkTarget "modern-design/lxr-immix/quint/immix_evac_and_slab_contracts.qnt"
+    mkTarget "generational-gc/lxr-immix/quint/immix_evac_and_slab_contracts.qnt"
       "immix_evac_and_slab_contracts" 4 (fun _ => immixEvacAndSlabProjection)
       (some "immix_evac_and_slab_base"),
-    mkTarget "modern-design/srfi-230/quint/srfi230_and_chase_lev_contracts.qnt"
+    mkTarget "smp-runtime/srfi-230/quint/srfi230_and_chase_lev_contracts.qnt"
       "srfi230_and_chase_lev_contracts" 6 (fun _ => srfi230AndChaseLevProjection)
       (some "srfi230_and_chase_lev_base"),
-    mkTarget "modern-design/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt"
+    mkTarget "smp-runtime/dynamic-domains/quint/dynamic_vm_domains_contracts.qnt"
       "dynamic_vm_domains_contracts" 6 (fun _ => dynamicVmDomainsProjection)
       (some "dynamic_vm_domains_base"),
-    mkTarget "modern-design/effect-handlers/quint/effect_handlers_contracts.qnt"
+    mkTarget "srfi-226/effect-handlers/quint/effect_handlers_contracts.qnt"
       "effect_handlers_contracts" 8 (fun _ => effectHandlersProjection),
-    mkTarget "modern-design/concurrent-major/quint/concurrent_major_satb_contracts.qnt"
+    mkTarget "smp-runtime/concurrent-major/quint/concurrent_major_satb_contracts.qnt"
       "concurrent_major_satb_contracts" 6 (fun _ => concurrentMajorSatbProjection)
       (some "concurrent_major_satb_base") ] ++
   (concurrencyLoadedExtensions ++ srfi226AndWeakLoadedExtensions ++

@@ -219,7 +219,7 @@ flowchart LR
 * Formal Verification Grounding
 
 Every Zero-GC mechanism cited in the quantitative comparison above is already
-discharged in [[file:../../modern-design/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] across Lean 4, Quint, CBMC PSO
+discharged in [[file:../../zero-gc/asymmetric-gc-handshake/README.org][asymmetric-gc-handshake]] across Lean 4, Quint, CBMC PSO
 (=--mm pso=), and code-bound premises:
 
 | Real-Time Robotics Guarantee | Lean 4 Proof | Quint Specification | CBMC Weak-Memory PSO Harness |

@@ -64,7 +64,7 @@ private def fnv64HashFileIfExists (p : System.FilePath) : IO (Option String) := 
 
 private def resolveTargetPath (formalRoot : System.FilePath) (gambitSrc : Option System.FilePath)
     (rel : String) : Option System.FilePath :=
-  if rel.startsWith "official-gambit/" || rel.startsWith "common/" || rel.startsWith "modern-design/" then
+  if rel.startsWith "official-gambit/" || rel.startsWith "common/" || rel.startsWith "generational-gc/" || rel.startsWith "zero-gc/" || rel.startsWith "smp-runtime/" || rel.startsWith "srfi-226/" || rel.startsWith "production/" then
     some (formalRoot / rel)
   else
     gambitSrc.map (· / rel)
@@ -91,7 +91,7 @@ private def parseCliArgs (args : List String) : CliOpts :=
   go args {}
 
 /-- Discover both flat `*.json` manifests (e.g. `official-gambit/manifests/*.json`)
-    and modular per-folder `<subdir>/manifest.json` (e.g. `modern-design/*/manifest.json`). -/
+    and modular per-folder `<subdir>/manifest.json` (e.g. `pr-tracks/*/manifest.json`). -/
 private def discoverManifestFiles (formalRoot : System.FilePath) (relDir : String) :
     IO (List (String × System.FilePath)) := do
   let baseDir := formalRoot / relDir

@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Structured Fiber Nurseries (`fiber_nursery_contracts`) with cooperative
   cancellation, automatic cancellation on first error, strict `active == 0`
   quiescence before nursery exit, and scheduler/context guards.

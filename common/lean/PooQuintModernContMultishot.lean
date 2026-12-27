@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Continuation Restore & Guard Admission and Oneshot/Multishot CAS Promotion
   & Modal Capability Regions.
 

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 FORMAL_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MANIFEST = FORMAL_ROOT / "modern-design" / "code-bound-contracts" / "suite" / "manifest.json"
+DEFAULT_MANIFEST = FORMAL_ROOT / "production" / "code-bound-contracts" / "suite" / "manifest.json"
 FORBIDDEN_LOCAL_KEYS = {"defaultRoot", "localPath", "localRoot", "worktreePath", "absolutePath"}
 LOCAL_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"((?:lib|include)/[^"]+)"', re.MULTILINE)
 

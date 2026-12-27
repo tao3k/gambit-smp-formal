@@ -1,0 +1,35 @@
+{
+  "name": "branch-srfi226-lockfree-oneshot-and-prompts",
+  "extends": [
+    "gambit-srfi226-branch",
+    "gambit-risk-aggressive"
+  ],
+  "domain": "srfi-226-fibers",
+  "domains": [
+    "srfi-226-fibers",
+    "continuation-restore-and-guards"
+  ],
+  "spec": "${self.formalRoot}/srfi-226/srfi-226-fibers/quint/srfi226_lockfree_oneshot_smp.qnt",
+  "main": "srfi226_lockfree_oneshot_smp",
+  "scmTest": "15-misc/smp_srfi226_conformance.scm",
+  "sources": [
+    "${self.gambitRoot}/lib/srfi/226/226.sld",
+    "${self.gambitRoot}/lib/srfi/226/226.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-types.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-window.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-state-cells.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-prompt.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-replay.scm",
+    "${self.gambitRoot}/lib/srfi/226/impl-cont-capture.scm"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-srfi226-lockfree-oneshot-safe",
+      "predicate": "allInvariants",
+      "mode": "refute",
+      "maxSamples": 1000,
+      "maxSteps": 20
+    }
+  ],
+  "track": "srfi-226"
+}

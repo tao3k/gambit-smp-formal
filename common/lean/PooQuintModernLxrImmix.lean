@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Immix Selective Evacuation, Adaptive Major Trigger Pacing, Sub-Linear
   Generational Nursery Sizing, and Medium Still Page-Backed Slabs
   (`immix_evac_and_slab_contracts`).

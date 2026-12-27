@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Heterogeneous Dekker Parker / Searching Permits and Off-Heap RefC / Major Mark Pacing.
 
   Migrates `dekker_parker_interleaving` and `gc_pacing_and_refc_contracts` onto

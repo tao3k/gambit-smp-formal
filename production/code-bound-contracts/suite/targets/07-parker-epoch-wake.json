@@ -1,0 +1,37 @@
+{
+  "name": "parker-epoch-wake",
+  "extends": "gambit-formal-replay",
+  "domain": "heterogeneous-parker-and-affinity",
+  "domains": [
+    "parker-sched",
+    "parker"
+  ],
+  "main": "epoch_parker_affinity_arch",
+  "replaySrc": "replay_parker_worksteal",
+  "sources": [
+    "${self.gambitRoot}/lib/os_thread.c",
+    "${self.gambitRoot}/lib/_os_thread/cpu-topology.inc",
+    "${self.gambitRoot}/lib/_os_thread/affinity-pstate.inc",
+    "${self.gambitRoot}/lib/_os_thread/thread-lifecycle.inc",
+    "${self.gambitRoot}/lib/_thread/smp-btq-and-toq.scm",
+    "${self.gambitRoot}/lib/_setup/interrupts-and-sync.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-epoch-parker-all",
+      "predicate": "invAll",
+      "mode": "refute"
+    },
+    {
+      "name": "reach-idle-parked-proc",
+      "predicate": "idleCount > 0",
+      "mode": "reach"
+    },
+    {
+      "name": "reach-shrink-unlink-proc2",
+      "predicate": "not(activeProcs.contains(2))",
+      "mode": "reach"
+    }
+  ],
+  "track": "smp-runtime"
+}

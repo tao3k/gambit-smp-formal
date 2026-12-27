@@ -1,0 +1,58 @@
+{
+  "domain": "modern_continuation_restore_and_guards",
+  "formal_artifacts": [
+    "srfi-226/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean",
+    "srfi-226/continuation-restore-and-guards/quint/continuation_restore_guards_interleaving.qnt",
+    "srfi-226/continuation-restore-and-guards/lean/ContinuationSegments.lean",
+    "srfi-226/continuation-restore-and-guards/quint/continuation_segments.qnt",
+    "srfi-226/continuation-restore-and-guards/cbmc/chunk_restore_tail_marks_pso.c",
+    "srfi-226/continuation-restore-and-guards/quint/continuation_restore_plan.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/formatter_legal_output.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/formatter_restore_reentry.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/frontier_continuation_smp.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/guard_publication.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/guard_thread_admission.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/private_stack_section_reuse.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/restore_entry_guard.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/restore_entry_issuers.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_barrier_bridge.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_closure_extent.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_fudge_bounds.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_owner_handoff.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_publication_tfib.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_resume_section_interval.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/smp_tfib_cost_recurrence.qnt",
+    "srfi-226/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt",
+    "srfi-226/continuation-restore-and-guards/lean/SingleGateRestoreDenvRefinement.lean",
+    "srfi-226/continuation-restore-and-guards/lean/TransactionalExcUnwindLifoRefinement.lean",
+    "srfi-226/continuation-restore-and-guards/lean/TwoPhaseWindingGuardAndGenFaultRefinement.lean",
+    "srfi-226/continuation-restore-and-guards/lean/UnwindGuardReturnSafetyCapPopAndForkJoinRefinement.lean",
+    "srfi-226/continuation-restore-and-guards/lean/WindingGuardRoutingAndRewindLevelRefinement.lean"
+  ],
+  "scan_files": [
+    "lib/_mem/continuation-roots.inc",
+    "lib/srfi/226/unwind.scm"
+  ],
+  "symbol_patterns": [
+    "continuation",
+    "unwind"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/continuation-roots.inc",
+      "scope": "continuation",
+      "role": "continuation_restore_and_guards",
+      "modeled_in": [
+        "ContinuationRestoreGuardsLaws",
+        "MUTANT_CONTINUATION_RESTORE_AND_GUARDS_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in srfi-226/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Evented SMP I/O Reactor, Persistent FD-Generation Custody, Blocking-FFI
   Park/Unpark, Full-Sync Wakeup, and Mature Atomic-Box Barrier.
 

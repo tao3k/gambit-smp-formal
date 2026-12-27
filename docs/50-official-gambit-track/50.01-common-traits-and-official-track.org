@@ -8,7 +8,7 @@ one GC-agnostic shared core (=common/=):
 
 - *=official-gambit/=*: Verifies upstream Gambit's existing STW-GC SMP runtime
   (=smp-fixes= branch) without requiring generational/concurrent GC changes.
-- *=modern-design/=*: Verifies the next-generation low-contention substrate,
+- *=pr-tracks/=*: Verifies the next-generation low-contention substrate,
   generational/concurrent GC, SRFI-226 continuations, and M:N fiber runtime.
 
 Both tracks share the exact same six orthogonal =LeanPoo= architecture traits
@@ -36,7 +36,7 @@ flowchart TB
         O6["OsDbMutexState"]
     end
 
-    subgraph Modern["modern-design/ (Next-Generation Track)"]
+    subgraph Modern["pr-tracks/ (Next-Generation Track)"]
         M1["OneShot CellState"]
         M2["CacheEntryState"]
         M3["SplitStream State"]
@@ -56,7 +56,7 @@ flowchart TB
 
 * Six-Trait =ProtocolRefinement= Matrix (12/12 Kernel-Verified)
 
-| # | =GambitCommon= Trait | Official Gambit (=PooRuntimeRefinements.lean=) | Modern Design (=ModernSurfaceReuse.lean=) |
+| # | =GambitCommon= Trait | Official Gambit (=PooRuntimeRefinements.lean=) | Split PR Tracks (=PrSurfaceReuse.lean=) |
 |---|---|---|---|
 | 1 | =ownershipTransferProtocol= | =foreignReleaseRefinement= (=ForeignReleaseState=) | =oneshotCellRefinement= (=CellState=) |
 | 2 | =monotonicPublicationProtocol= | =opensslInitRefinement= (=OpensslInitState=) | =cacheEntryPublicationRefinement= (=CacheEntryState=) |

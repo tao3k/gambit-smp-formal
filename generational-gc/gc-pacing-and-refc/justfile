@@ -1,0 +1,36 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+LEAN := env("LEAN", "lean")
+CBMC := env("CBMC", "cbmc")
+
+verify: verify-lean-standalone verify-quint-tlc verify-quint-apalache verify-cbmc verify-mutants
+    @echo "[GC-PACING-REFC-PASS] Packed generation barrier, pacing, phantom RSS & RefC verification succeeded."
+
+verify-lean out_dir:
+    @echo "--- Lean 4 (generational-gc/gc-pacing-and-refc): GcPacingRefcAndPackedLocks ---"
+    @mkdir -p "{{out_dir}}"
+    LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/GcPacingRefcAndPackedLocks.olean" lean/GcPacingRefcAndPackedLocks.lean
+
+verify-lean-standalone:
+    @trap 'rm -rf .lean-build' EXIT; just verify-lean "$PWD/.lean-build"
+
+verify-quint-tlc:
+    ../../scripts/quint-runner.sh --verify --tlc --only gc_pacing_and_refc_contracts --root ../..
+
+verify-quint-apalache:
+    ../../scripts/quint-runner.sh --verify --apalache --only gc_pacing_and_refc_contracts --root ../..
+
+verify-quint-mutants:
+    ../../scripts/quint-runner.sh --verify --mutants --only gc_pacing_and_refc_contracts --root ../..
+
+verify-mutants: verify-quint-mutants
+    @just verify-cbmc-mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan generational-gc/gc-pacing-and-refc/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

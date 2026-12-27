@@ -1,0 +1,86 @@
+{
+  "ruleTemplates": {
+    "blocking-base": {
+      "tier": "blocking",
+      "$sealed": [
+        "tier"
+      ]
+    },
+    "c-runtime": {
+      "extends": "blocking-base",
+      "suffixes": [
+        ".c",
+        ".inc",
+        ".h",
+        ".h.in"
+      ],
+      "commentPrefixes": [
+        "//",
+        "/*",
+        "*"
+      ]
+    },
+    "scm-runtime": {
+      "extends": "blocking-base",
+      "suffixes": [
+        ".scm"
+      ],
+      "commentPrefixes": [
+        ";"
+      ]
+    },
+    "reactor-backend": {
+      "extends": "c-runtime",
+      "domain": "io-reactor",
+      "roots": [
+        "lib/_os_io/device-select-${self.backend}.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___fd_op_lock",
+        "___fd_close_gen_load",
+        "want_dev->dev_gen"
+      ],
+      "$appendOnly": [
+        "requiredTokens"
+      ]
+    },
+    "domain-code-binding": {
+      "extends": "blocking-base",
+      "suffixes": [
+        ".c",
+        ".inc",
+        ".h",
+        ".h.in",
+        ".scm"
+      ],
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "name": "p0-code-binding-${self.domain}",
+      "roots": {
+        "$import": "verification/gambit-smp-formal/${self.track}/${self.domain}/manifest.json#scan_files"
+      },
+      "requiredTokens": {
+        "$import": "verification/gambit-smp-formal/${self.track}/${self.domain}/manifest.json#symbol_patterns"
+      },
+      "$sealed": [
+        "roots",
+        "requiredTokens"
+      ]
+    },
+    "c-tokens-contract": {
+      "extends": "c-runtime",
+      "kind": "requireAllTokens",
+      "$appendOnly": [
+        "requiredTokens"
+      ]
+    },
+    "c-across-files-contract": {
+      "extends": "c-tokens-contract",
+      "scope": "acrossFiles"
+    }
+  },
+  "includes": [
+    "./premises"
+  ]
+}

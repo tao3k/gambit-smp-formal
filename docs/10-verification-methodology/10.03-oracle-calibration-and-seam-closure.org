@@ -42,7 +42,7 @@ flowchart TB
     Mixins["Loaded-Quint Extension Mixins (QuintLoadedMixins.lean)"]
     MemExt["Section 20 GC/Memory Extensions (QuintMemoryExtensions.lean)"]
     SysExt["Section 30/40 Control & Runtime Extensions (QuintSystemsExtensions.lean)"]
-    DiskQnt["On-Disk Domain .qnt Contracts (modern-design/*/quint/*.qnt)"]
+    DiskQnt["On-Disk Domain .qnt Contracts (pr-tracks/*/quint/*.qnt)"]
     Seams["7 Cross-Layer Seam Refutations (CrossLayerSeamRefutation + RuntimeLayerSeamRefutation)"]
     Quality["Mechanical Quality Gate (scripts/audit_formal_quality.py)"]
 

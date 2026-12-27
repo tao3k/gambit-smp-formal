@@ -1,0 +1,76 @@
+#+TITLE: Weak Admission & Coverage — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_weak_admission_and_coverage= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 13 theorems) · Quint (5 specs) · CBMC PSO (1 harness, 5 asserts, 4 negative mutant toggles)
+- *Production Sources*: =lib/_mem/weak-tables.inc=, =lib/_mem/hash-table-api.inc=
+- *Tracked Entry Symbols*: =weak=, =___GCHASHTABLE_FLAGS=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/weak-tables.inc= | =weak= | =weak_admission_and_coverage= | =WeakAdmissionCoverageLaws=, =MUTANT_WEAK_ADMISSION_AND_COVERAGE_VIOLATION= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> StrongActive
+    StrongActive --> StrongFrozen: freezeStrong (Strong Tracing Complete)
+    StrongFrozen --> WeakOpen: openWeak (Admit Weak Producers)
+    WeakOpen --> WeakFinished: settleTask (All Producers Settled)
+    WeakFinished --> CleanedUp: cleanup (Persistent Multi-Chunk Weak Clear Before Sweep)
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=WeakAdmissionState=* (=WeakAdmissionCoverageLaws.lean=): =(strongFrozen : Bool, weakOpen : Bool, weakFinished : Bool, cleanedUp : Bool, admittedTotal : Nat, pendingTasks : Nat, … (+1))=
+- *=SpanObj=* (=WeakTableOverflowAndSerialLaws.lean=): =(id : Nat, lo : Nat, hi : Nat)=
+- *=SerialReg=* (=WeakTableOverflowAndSerialLaws.lean=): =(forward : Nat → Option Nat, reverse : Nat → Option Nat)=
+- *=ProducerKind=* (=WeakAdmissionCoverageLaws.lean=): =list=
+- *=WeakAdmissionAct=* (=WeakAdmissionCoverageLaws.lean=): =freezeStrong / openWeak / admitProducer / settleTask / finishWeak / cleanup=
+- *Multi-Actor Quint State* (=weak_admission_coverage_interleaving.qnt=): =(strong_frozen, weak_open, weak_finished, cleaned_up, admitted, pending, settled, premature_weak, finished_with_pending, cleaned_before_finish)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=WeakAdmissionCoverageLaws.lean=* (3 theorems): =weak_admission_authorized_trace_sound=, =weak_cleanup_implies_full_producer_coverage=, =weak_guard_mixin_trace_sound=.
+- *=WeakTableOverflowAndSerialLaws.lean=* (10 theorems): =scanWithCursor_append=, =persistent_cursor_multi_chunk_equiv=, =persistent_cursor_scans_spanning_weak_once=, =resetting_cursor_double_scans_spanning_weak=, =special_sentinel_disjoint_from_idle_and_aligned=, =nextCyclicSn_in_bounds=, (+4 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/WeakAdmissionCoverageLaws.lean][=WeakAdmissionCoverageLaws.lean=]] | =WeakAdmissionState=, =ProducerKind=, =WeakAdmissionAct= | *3*: =weak_admission_authorized_trace_sound=, =weak_cleanup_implies_full_producer_coverage=, =weak_guard_mixin_trace_sound= |
+| [[file:lean/WeakTableOverflowAndSerialLaws.lean][=WeakTableOverflowAndSerialLaws.lean=]] | =SpanObj=, =SerialReg= | *10*: =scanWithCursor_append=, =persistent_cursor_multi_chunk_equiv=, =persistent_cursor_scans_spanning_weak_once=, =resetting_cursor_double_scans_spanning_weak=, (+6 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/weak_admission_coverage_interleaving.qnt][=weak_admission_coverage_interleaving.qnt=]] | 10: =strong_frozen=, =weak_open=, =weak_finished=, (+7 more) | =freeze_strong=, =open_weak=, =admit_producer=, =settle_task=, (+3 more) | =inv_weak_admission=, =invAll= · neg:3 |
+| [[file:quint/weak_done_coverage.qnt][=weak_done_coverage.qnt=]] | 1: =s= | =configStrong=, =configWeakKey=, =configWeakVal=, =configWeakBoth=, (+15 more) | =safe=, =invSafe= |
+| [[file:quint/weak_producer_admission.qnt][=weak_producer_admission.qnt=]] | 1: =s= | =drainStrong=, =freezeStrong=, =classifyA=, =classifyB=, (+13 more) | =safe=, =invSafe= |
+| [[file:quint/weak_table_overflow_and_serial.qnt][=weak_table_overflow_and_serial.qnt=]] | 1: =st= | =gcStartMinorOverflow=, =gcScanNextTableInCard=, =gcFinishCard=, =gcInjectAdversarialDupEnqueue=, (+23 more) | =hitBoundary=, =inv_NoDuplicateWeakScan=, =inv_NoReachedChainCycleOrSever=, =inv_NoDuplicateCleanup= |
+| [[file:quint/weak_table_overflow_and_serial_ext.qnt][=weak_table_overflow_and_serial_ext.qnt=]] | inherits =weak_table_overflow_and_serial_smp= | =stepNeg_false_overwrite_serial=, =buggy_false_overwrite_serial= | =run:nominalOverflowGcAndSerialLifecycleTest=, =run:redTeamOverflowResetsCursorKilledTest=, =run:redTeamClippedVectorCursorKilledTest= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/weak_table_multichunk_clear_pso.c][=weak_table_multichunk_clear_pso.c=]] | 3 threads, 3 PSO fences | 5 | =MUTANT_WEAK_READER_MISSES_SATB_SHADE=, =MUTANT_WEAK_RELAXED_CLEAR_PUBLISH=, =MUTANT_WEAK_SKIP_SECOND_CHUNK=, =MUTANT_WEAK_SWEEP_BEFORE_CLEAR= |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks weak-admission-and-coverage verify
+just pr-tracks weak-admission-and-coverage verify-quint-loaded
+just pr-tracks weak-admission-and-coverage verify-cbmc
+just pr-tracks weak-admission-and-coverage verify-cbmc-mutants
+just pr-tracks weak-admission-and-coverage verify-mutants
+#+end_src

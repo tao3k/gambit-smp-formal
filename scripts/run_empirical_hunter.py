@@ -8,7 +8,7 @@ compiled runtime binary (zero self-certified shortcuts):
   3. Verbatim C Source-Bound CBMC (21 checks + 27 real C mutants)
   4. Quint .itf.json <-> Live Compiled `gsi` Differential Replay (3 domains + 6 bidirectional kills)
   5. Live Gambit SMP Adversarial Runtime Stress + Optional Strict Clang TSan / ASan+UBSan
-  6. Lean 4 Axiom Purity Audit (`VerifyCommon`, `VerifyAll`, `VerifyModernDesign`)
+  6. Lean 4 Axiom Purity Audit (`VerifyCommon`, `VerifyAll`, `VerifyProduction`)
 
 Computes FNV-1a 64-bit content digests matching `gambit-manifest-verify`, emits
 `empirical_receipt.json` (`selfCertified: false`), and invokes LeanPoo's kernel
@@ -58,7 +58,7 @@ def compute_manifest_bundle_digest(
     oracle_rel = f"official-gambit/manifests/{manifest_path.name}"
     pairs: list[tuple[str, str]] = []
     for sf in m["scan_files"]:
-        fp = (formal_root / sf) if sf.startswith(("official-gambit/", "common/", "modern-design/")) else (gambit_src / sf)
+        fp = (formal_root / sf) if sf.startswith(("official-gambit/", "common/", "generational-gc/", "zero-gc/", "smp-runtime/", "srfi-226/", "production/")) else (gambit_src / sf)
         pairs.append((sf, fnv1a64_hex(fp.read_bytes())))
     qnt_specs = [a for a in m["formal_artifacts"] if a.endswith(".qnt")]
     primary_spec = qnt_specs[0] if qnt_specs else (m["formal_artifacts"][0] if m["formal_artifacts"] else "")
@@ -202,7 +202,7 @@ def main() -> int:
 
     # 8. Lean 4 Axiom Purity Audit (0 sorryAx, 0 native_decide)
     axiom_pure = True
-    for vf in ("common/lean/VerifyCommon.lean", "official-gambit/lean/VerifyAll.lean", "modern-design/VerifyModernDesign.lean"):
+    for vf in ("common/lean/VerifyCommon.lean", "official-gambit/lean/VerifyAll.lean", "generational-gc/VerifyGenerationalGc.lean", "zero-gc/VerifyZeroGc.lean", "smp-runtime/VerifySmpRuntime.lean", "srfi-226/VerifySrfi226.lean", "production/VerifyProduction.lean"):
         rc_ax, out_ax, _ = run_step(f"axiom-audit:{pathlib.Path(vf).name}", ["lake", "env", "lean", vf], formal_root)
         if rc_ax != 0 or re.search(r"sorryAx|Lean\.ofReduceBool", out_ax):
             axiom_pure = False

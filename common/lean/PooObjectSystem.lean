@@ -17,7 +17,7 @@ import LeanPoo.C4.Precedence
        fixed-point uniqueness (`closed_unique`) and cross-slot certified
        invariants (`prepareCertified`).
     3. `LeanPoo.C4.Precedence` — kernel-verified C4 diamond linearization
-       (`mergeReferenceWithFuel`) for official-gambit and modern-design
+       (`mergeReferenceWithFuel`) for official-gambit and pr-tracks
        runtime profiles (`rfl`, zero axioms).
     4. `LeanPoo.Object.MultimethodSemantics` / `MultimethodCombination` —
        2-argument `(RuntimeTarget × Subsystem)` MOP dispatch with qualified
@@ -165,15 +165,15 @@ def universalJsRuntimeLayer : MetaPrototype.Layer RuntimeFields :=
 theorem universalJsRuntime_local : RuntimeLocal universalJsRuntimeLayer :=
   slotConst_local _ _
 
-/-- `ModernDesignRuntime` extends `[CTargetRuntime]`: shared base for the
+/-- `ProductionRuntime` extends `[CTargetRuntime]`: shared base for the
     modern C runtime architecture. -/
-def modernDesignRuntimeLayer : MetaPrototype.Layer RuntimeFields :=
+def productionRuntimeLayer : MetaPrototype.Layer RuntimeFields :=
   slotConst .atomicWordMode (fun _ => "c11-atomic-relaxed-acqrel")
 
-theorem modernDesignRuntime_local : RuntimeLocal modernDesignRuntimeLayer :=
+theorem productionRuntime_local : RuntimeLocal productionRuntimeLayer :=
   slotConst_local _ _
 
-/-- `FiberWorkStealingMixin` extends `[ModernDesignRuntime]`: Chase-Lev
+/-- `FiberWorkStealingMixin` extends `[ProductionRuntime]`: Chase-Lev
     work-stealing + heterogeneous straggler parker + structured nurseries. -/
 def fiberWorkStealingLayer : MetaPrototype.Layer RuntimeFields :=
   slotConst .schedulerPolicy (fun _ => "chase-lev-hetero-parker-fibers")
@@ -181,7 +181,7 @@ def fiberWorkStealingLayer : MetaPrototype.Layer RuntimeFields :=
 theorem fiberWorkStealing_local : RuntimeLocal fiberWorkStealingLayer :=
   slotConst_local _ _
 
-/-- `ImmixLxrGcMixin` extends `[ModernDesignRuntime]`: generational nursery +
+/-- `ImmixLxrGcMixin` extends `[ProductionRuntime]`: generational nursery +
     Chez/Immix big-oldgen + concurrent SATB major GC. -/
 def immixLxrGcLayer : MetaPrototype.Layer RuntimeFields :=
   slotConst .gcPolicy (fun _ => "generational-immix-satb-concurrent")
@@ -200,14 +200,14 @@ def runtimePrototypeParents :
     posixSmpRuntimeLayer, posixSmpRuntime_local⟩,
   ⟨"UniversalJsRuntime", ["BaseRuntime"], ["UniversalJsRuntime", "BaseRuntime"],
     universalJsRuntimeLayer, universalJsRuntime_local⟩,
-  ⟨"ModernDesignRuntime", ["CTargetRuntime"],
-    ["ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"],
-    modernDesignRuntimeLayer, modernDesignRuntime_local⟩,
-  ⟨"FiberWorkStealingMixin", ["ModernDesignRuntime"],
-    ["FiberWorkStealingMixin", "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"],
+  ⟨"ProductionRuntime", ["CTargetRuntime"],
+    ["ProductionRuntime", "CTargetRuntime", "BaseRuntime"],
+    productionRuntimeLayer, productionRuntime_local⟩,
+  ⟨"FiberWorkStealingMixin", ["ProductionRuntime"],
+    ["FiberWorkStealingMixin", "ProductionRuntime", "CTargetRuntime", "BaseRuntime"],
     fiberWorkStealingLayer, fiberWorkStealing_local⟩,
-  ⟨"ImmixLxrGcMixin", ["ModernDesignRuntime"],
-    ["ImmixLxrGcMixin", "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"],
+  ⟨"ImmixLxrGcMixin", ["ProductionRuntime"],
+    ["ImmixLxrGcMixin", "ProductionRuntime", "CTargetRuntime", "BaseRuntime"],
     immixLxrGcLayer, immixLxrGc_local⟩
 ]
 
@@ -238,7 +238,7 @@ def closeRuntimeProfile
 
 /-- Diamond-composed `FullModernRuntime` extending
     `["FiberWorkStealingMixin", "ImmixLxrGcMixin"]` (both sharing
-    `ModernDesignRuntime` → `CTargetRuntime` → `BaseRuntime`). -/
+    `ProductionRuntime` → `CTargetRuntime` → `BaseRuntime`). -/
 def fullModernRuntimeClosed :=
   closeRuntimeProfile "FullModernRuntime"
     ["FiberWorkStealingMixin", "ImmixLxrGcMixin"]
@@ -272,14 +272,14 @@ theorem runtime_profile_closed_unique
 
 /-- Certified C4 diamond merge for `FullModernRuntime` extending
     `[FiberWorkStealingMixin, ImmixLxrGcMixin]`: shared ancestors
-    `ModernDesignRuntime`, `CTargetRuntime`, `BaseRuntime` appear strictly once
+    `ProductionRuntime`, `CTargetRuntime`, `BaseRuntime` appear strictly once
     in exact C4 order (kernel `rfl`, zero axioms). -/
 theorem full_modern_diamond_c4_merge_exact :
-    let fiberOrder := ["FiberWorkStealingMixin", "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"]
-    let gcOrder    := ["ImmixLxrGcMixin", "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"]
+    let fiberOrder := ["FiberWorkStealingMixin", "ProductionRuntime", "CTargetRuntime", "BaseRuntime"]
+    let gcOrder    := ["ImmixLxrGcMixin", "ProductionRuntime", "CTargetRuntime", "BaseRuntime"]
     (C4.Precedence.mergeReferenceWithFuel [fiberOrder, gcOrder, ["FiberWorkStealingMixin", "ImmixLxrGcMixin"]] 16).map
       (·.output) =
-      .ok ["FiberWorkStealingMixin", "ImmixLxrGcMixin", "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"] :=
+      .ok ["FiberWorkStealingMixin", "ImmixLxrGcMixin", "ProductionRuntime", "CTargetRuntime", "BaseRuntime"] :=
   rfl
 
 /-- Certified C4 precedence lists for official and modern runtime profiles. -/
@@ -291,7 +291,7 @@ def universalJsOrder : List String :=
 
 def fullModernOrder : List String :=
   ["FullModernRuntime", "FiberWorkStealingMixin", "ImmixLxrGcMixin",
-   "ModernDesignRuntime", "CTargetRuntime", "BaseRuntime"]
+   "ProductionRuntime", "CTargetRuntime", "BaseRuntime"]
 
 /-! ## 5. Executable `Object.define` / `Memoized.defineWith` Builder (Gerbil `.def`) -/
 
@@ -314,11 +314,11 @@ def buildRuntimeObjectFamily : Except C4.Error (Object.Memoized RuntimeSlot (Run
   let cTarget ← base.extendWith "CTargetRuntime" do
     Object.Declaration.Builder.value .allowCCode true
     Object.Declaration.Builder.value .atomicWordMode "c-acq-rel-cas"
-  let modernBase ← cTarget.extendWith "ModernDesignRuntime" do
+  let modernBase ← cTarget.extendWith "ProductionRuntime" do
     Object.Declaration.Builder.value .atomicWordMode "c11-atomic-relaxed-acqrel"
   let fiberMixin ← modernBase.extendWith "FiberWorkStealingMixin" do
     Object.Declaration.Builder.value .schedulerPolicy "chase-lev-hetero-parker-fibers"
-  let gcMixin ← fiberMixin.defineWith "ImmixLxrGcMixin" ["ModernDesignRuntime"] do
+  let gcMixin ← fiberMixin.defineWith "ImmixLxrGcMixin" ["ProductionRuntime"] do
     Object.Declaration.Builder.value .gcPolicy "generational-immix-satb-concurrent"
   gcMixin.defineWith "FullModernRuntime" ["FiberWorkStealingMixin", "ImmixLxrGcMixin"] do
     Object.Declaration.Builder.value .maxSpinLockDepth ⟨1, by decide⟩
@@ -375,7 +375,7 @@ def combineTargetSubsystem
 
 /-- Shared 2-argument MOP generic dispatching on `(RuntimeProfile × RuntimeSubsystemKind)`
     lineages via `LeanPoo.Object.MOP.qualified2` across both `official-gambit`
-    and `modern-design`. -/
+    and `pr-tracks`. -/
 def runtimeSubsystemGeneric :
     Multimethod TargetSubsystemRequest (Sigma MopStep)
       (List String × List String × List String) :=

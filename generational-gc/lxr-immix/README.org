@@ -1,0 +1,86 @@
+#+TITLE: LXR Immix — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =immix_evacuation_and_slab= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (5 specs) · CBMC PSO (2 harnesses, 21 asserts, 4 negative mutant toggles)
+- *Production Sources*: =lib/_mem/capacity-resize.inc=
+- *Tracked Entry Symbols*: =gc_gen_nursery_cap_sections=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/capacity-resize.inc= | =<file-scope>= | =sublinear_nursery_cap= | =gen_nursery_cap_strictly_below_linear_at_large_heaps=, =genNurseryHeadroomCap= |
+| =lib/_mem/capacity-resize.inc= | =resize_heap= | =heap_resize_caller= | =safe_resize_generational=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> LineLive: Marked Live Immix Line (128w / 2 Cards)
+    LineLive --> HoleRecycled: Sweep Coalesces >=512w Dead Span
+    HoleRecycled --> MinorDest: MAJOR_IDLE Minor GC Promotes (gc_is_dest=3)
+    MinorDest --> LineLive: Remainder Closed by Leaf ___sU8VECTOR Filler
+    LineLive --> StwEvac: Live Ratio < 50% at Explicit STW Cut
+    StwEvac --> FreeYoung: Injective Forwarding (RelocationSlots) -> Unlink
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=ImmixState=* (=ImmixEvacBackwardRefutation.lean=): =(pinnedRootScanDone : Bool, objPinned : Bool, objForwarded : Bool, slabLiveCount : Nat, pinnedMoved : Bool, doubleForwarded : Bool, … (+1))=
+- *=SlabChunkState=* (=ImmixEvacuationAndSlab.lean=): =(capacity : Nat, liveCount : Nat, freeCount : Nat, mapped : Bool)=
+- *=MachineState=* (=RawF64ScrubRefinement.lean=): =(regKind : Fin N → RegKind, dirtyRaw : Fin N → Bool, liveGcMap : Fin N → Bool, gcSafe : Bool)=
+- *=RelocationView=* (=RelocationSlots.lean=): =(admitted : Slot → Prop, before : Slot → Addr, after : Slot → Addr, forward : Addr → Addr)=
+- *=ImmixAct=* (=ImmixEvacBackwardRefutation.lean=): =pinObjectSafe / finishPinnedScanSafe / evacForwardSafe / slabAllocSafe / slabFreeSafe / slabMunmapSafe / badEvacPinnedObj / badDoubleForward / … (+1)=
+- *=HeapReachable=* (=ImmixEvacuationAndSlab.lean=): =base / step=
+- *=RegKind=* (=RawF64ScrubRefinement.lean=): =Immediate / BoxedPtr / RawF64=
+- *=FixedStep=* (=RawF64ScrubRefinement.lean=): =writeBoxed / writeRawF64 / scrubDeadUnboxed / emitRetiGcMap / gcScan=
+- *Multi-Actor Quint State* (=big_oldgen_chez_immix.qnt=): =(phase, secCleared, marked, anyMarked, localQ, remoteQ, liveWords, freeLines, promotedLines, unlinkedSec) (+1 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=ImmixEvacBackwardRefutation.lean=): =immixPredecessors_sound=, =immix_hardened_no_bad_state=, =immix_evac_pinned_refuted=, =immix_double_forward_refuted=, =immix_munmap_live_slab_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=ImmixEvacuationAndSlab.lean=* (18 theorems): =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, =evac_disjoint_from_promo_tail=, =selective_evac_requires_full_pinned_scan=, (+12 more).
+- *=RawF64ScrubRefinement.lean=* (5 theorems): =initState_safe=, =no_raw_in_gc_scan=, =evalFixed_preserves=, =trace_always_gc_safe=, =buggy_unscrubbed_reti_breaks_gc_safety=.
+- *=RelocationSlots.lean=* (7 theorems): =aliasesRemainAliases=, =equalityObservationPreserved=, =missedSourceSlotBreaksAlias=, =collapsedAddressesBreakIdentity=, =rewriteBatchAt=, =batchCoverageProducesRewrittenOn=, (+1 more).
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ImmixEvacBackwardRefutation.lean][=ImmixEvacBackwardRefutation.lean=]] | =ImmixState=, =ImmixAct= | *5*: =immixPredecessors_sound=, =immix_hardened_no_bad_state=, =immix_evac_pinned_refuted=, =immix_double_forward_refuted=, (+1 more) =[BackwardSearch]= |
+| [[file:lean/ImmixEvacuationAndSlab.lean][=ImmixEvacuationAndSlab.lean=]] | =SlabChunkState=, =HeapReachable= | *18*: =adaptive_major_trigger_always_has_floor=, =adaptive_major_trigger_small_heap_preserves_2x=, =adaptive_major_trigger_large_heap_strictly_tighter_than_2x=, =selective_evac_eliminates_dense_copy_spike=, (+14 more) |
+| [[file:lean/RawF64ScrubRefinement.lean][=RawF64ScrubRefinement.lean=]] | =MachineState=, =RegKind=, =FixedStep= | *5*: =initState_safe=, =no_raw_in_gc_scan=, =evalFixed_preserves=, =trace_always_gc_safe=, (+1 more) |
+| [[file:lean/RelocationSlots.lean][=RelocationSlots.lean=]] | =RelocationView= | *7*: =aliasesRemainAliases=, =equalityObservationPreserved=, =missedSourceSlotBreaksAlias=, =collapsedAddressesBreakIdentity=, (+3 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/big_oldgen_chez_immix.qnt][=big_oldgen_chez_immix.qnt=]] | 11: =phase=, =secCleared=, =marked=, (+8 more) | =parallelInitClear=, =beginMarking=, =drainRemote=, =scanLocal=, (+2 more) | =inv_owner_mark_disjoint=, =inv_any_marked_sound=, =inv_quiescence_complete=, =inv_immix_multi_hole_disjoint= |
+| [[file:quint/immix_evac_and_slab_contracts.qnt][=immix_evac_and_slab_contracts.qnt=]] | 31: =new_mat_promoted_count=, =new_mat_opp_half_released=, =opp_half_claimed=, (+28 more) | =safe_promote_new_mat=, =safe_update_adaptive_trigger=, =safe_resize_generational=, =safe_enter_marking=, (+16 more) | =inv_opp_half_release=, =inv_adaptive_major_trigger=, =inv_sublinear_nursery_sizing=, =inv_selective_evac= · neg:10 |
+| [[file:quint/immix_evac_and_slab_lifecycle.qnt][=immix_evac_and_slab_lifecycle.qnt=]] | 1: =s= | =safePromoteNewMat=, =safeUpdateAdaptiveTrigger=, =safeEnterMarking=, =safeFinishMarkingToIdle=, (+15 more) | =safe=, =inv= |
+| [[file:quint/immix_evac_and_slab_lifecycle_ext.qnt][=immix_evac_and_slab_lifecycle_ext.qnt=]] | inherits =immix_evac_and_slab_lifecycle= | =stepNeg_evac_during_marking=, =stepNeg_slab_munmap_live= | =run:redTeamEvacDuringMarkingKilledTest=, =run:redTeamSlabMunmapLiveKilledTest=, =run:safeMarkEvacAndSlabCycleTest= |
+| [[file:quint/lxr_chez_parallel_oldgen.qnt][=lxr_chez_parallel_oldgen.qnt=]] | 8: =objState=, =rooted=, =drc=, (+5 more) | =startSATB=, =dropRoot=, =drainSATBLog=, =markGreyToBlack=, (+3 more) | =inv_no_use_after_reclaim=, =inv_forwarding_unique=, =inv_satb_no_lost_object=, =inv_drc_nonneg= |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/immix_evac_and_slab_cbmc.c][=immix_evac_and_slab_cbmc.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 13 | =USE_SLAB_LOCK=0= |
+| [[file:cbmc/cbmc_real_still_escalation_wb_and_promo_pacing.c][=cbmc_real_still_escalation_wb_and_promo_pacing.c=]] | Direct-source (`gc-policy-controller.inc`, `immix-pacing.inc`, `write-barrier.inc`) | 8 | =MUTANT_STILL_CACHE_BOUNDARY=, =MUTANT_DROP_PAR_PROMO_FLOOR=, =MUTANT_IGNORE_STILL_ESCALATION= |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks lxr-immix verify
+just pr-tracks lxr-immix verify-quint-loaded
+just pr-tracks lxr-immix verify-cbmc
+just pr-tracks lxr-immix verify-cbmc-mutants
+just pr-tracks lxr-immix verify-mutants
+#+end_src

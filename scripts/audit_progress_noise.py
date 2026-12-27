@@ -97,7 +97,7 @@ def iter_comment_or_prose_segments(
             # Skip path entries pointing at filenames or cache dirs
             if any(
                 s in line
-                for s in (".lean", ".qnt", ".c\"", ".cache/", "modern-design/", "official-code-bound/")
+                for s in (".lean", ".qnt", ".c\"", ".cache/", "generational-gc/", "zero-gc/", "smp-runtime/", "srfi-226/", "production/", "official-code-bound/")
             ):
                 continue
             yield lineno, line

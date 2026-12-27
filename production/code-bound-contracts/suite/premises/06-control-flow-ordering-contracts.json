@@ -1,0 +1,467 @@
+{
+  "orderPremiseRules": [
+    {
+      "name": "ord01-minor-reorder-before-stack-and-promo-assign",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-minor.inc",
+      "startMarker": "setup_stack_heap_vmstate_minor",
+      "endMarker": "prepare_heap_msection",
+      "tokenSequence": [
+        "gc_reorder_young_tail_before_stacks",
+        "set_stack_msection",
+        "set_promo_heap_msection"
+      ]
+    },
+    {
+      "name": "ord02-minor-order-virgin-rotate-before-quarantine",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-minor-order.inc",
+      "startMarker": "gc_reorder_young_tail_before_stacks",
+      "endMarker": "return yh;",
+      "tokenSequence": [
+        "old_alloc->next",
+        "___U8_LOAD_ACQUIRE(&cur->gc_role) == 8",
+        "*out_quar_head = quar_head;"
+      ]
+    },
+    {
+      "name": "ord03-collection-round-gc-and-heap-verify-sequence",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/collection-round.inc",
+      "startMarker": "retry_gc:",
+      "endMarker": "gc_reset_wb_caches",
+      "tokenSequence": [
+        "garbage_collect_setup_phase",
+        "gc_verify_heap_setup_post",
+        "gc_seal_and_promote_sections_vmstate",
+        "gc_verify_heap_seal_post",
+        "gc_assign_post_gc_young_heaps_vmstate",
+        "gc_verify_heap_post_gc"
+      ]
+    },
+    {
+      "name": "ord04-seal-unlinks-dead-then-compacts-all-mature-hints",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/generational-minor-finalize.inc",
+      "startMarker": "gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
+      "tokenSequence": [
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_all_mature_hint_tables_vmstate"
+      ]
+    },
+    {
+      "name": "ord05-im-sync1-bloom-publish-before-finalize",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "major_im_publish_still_bloom_for_ps",
+      "endMarker": "major_arm_evac_tracked",
+      "tokenSequence": [
+        "major_im_publish_still_bloom_for_ps",
+        "major_im_finalize_still_bloom_coord"
+      ]
+    },
+    {
+      "name": "ord06-wb-leaf-still-no-escape-before-escaped-slowpath",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/write-barrier.inc",
+      "startMarker": "___subtype_has_scmobj_ptrs(___HD_SUBTYPE(vhead))",
+      "endMarker": "___gc_write_barrier_range",
+      "tokenSequence": [
+        "___subtype_has_scmobj_ptrs(___HD_SUBTYPE(vhead))",
+        "gc_write_barrier_slow_ex (___ps, obj, slot_ptr, 0);",
+        "gc_write_barrier_slow_ex (___ps, obj, slot_ptr, 1);"
+      ]
+    },
+    {
+      "name": "ord07-zgc-c99-binop-promotes-narrow-ints",
+      "domain": "zero-gc-compiler",
+      "file": "gsc/_t-c-1/zero-gc-c99.scm",
+      "startMarker": "(define (promote-int-ty",
+      "endMarker": "(define (emit-cmp-int",
+      "tokenSequence": [
+        "(define (promote-int-ty",
+        "(define (widen-int-hint",
+        "(define (int-fits-ty?",
+        "(define (emit-binop-int",
+        "(promote-int-ty (car ra) (car rb) safe-hint)"
+      ]
+    },
+    {
+      "name": "ord08-wb-bit0-smp-folding-preserves-trap-before-release-store",
+      "domain": "generational-nursery",
+      "file": "include/_gambit/gc_write_barrier_inline.h.in",
+      "startMarker": "#define ___GC_STORE_SLOT(ps, obj, slot_ptr, val)",
+      "endMarker": "#define ___GC_STORE_SLOT_ALWAYS",
+      "tokenSequence": [
+        "wb_fast_base_",
+        "___gc_store_barrier_trap",
+        "___gc_satb_imm_trap",
+        "___WORD_STORE_RELAXED"
+      ]
+    },
+    {
+      "name": "ord09-resize-heap-compacts-all-four-hint-tables-before-adjust",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/continuation-and-resize.inc",
+      "startMarker": "gc_policy_apply_contraction_deadband",
+      "endMarker": "gc_radix_rebuild (___vms);",
+      "tokenSequence": [
+        "gc_compact_all_mature_hint_tables_vmstate",
+        "if (target_nb_sections < prev_nb_sections)",
+        "adjust_msections",
+        "trim_warm_msection_pool"
+      ]
+    },
+    {
+      "name": "ord09b-hint-table-barrier-compacts-all-six-tables",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/hint-tables.inc",
+      "startMarker": "gc_compact_all_mature_hint_tables_vmstate",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "tokenSequence": [
+        "gc_compact_hole_sec_hints_vmstate",
+        "gc_compact_evac_cand_hints_vmstate",
+        "gc_compact_evac_tracked_vmstate",
+        "gc_compact_weak_sec_hints_vmstate",
+        "gc_compact_post_snap_sec_hints_vmstate",
+        "gc_compact_dirty_sec_hints_vmstate"
+      ]
+    },
+    {
+      "name": "ord10-sweep-phase-d-compacts-weak-hints-and-sets-collapse",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "startMarker": "major_remark_phase_d_coord",
+      "endMarker": "major_mark_stack_reset",
+      "tokenSequence": [
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_weak_sec_hints_vmstate",
+        "major_sweep_collapsed_"
+      ]
+    },
+    {
+      "name": "ord11-seal-unlinks-survivor-and-dead-then-compacts-all-hints",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/generational-minor-finalize.inc",
+      "startMarker": "gc_seal_and_promote_sections_vmstate",
+      "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
+      "tokenSequence": [
+        "gc_unlink_dying_survivor_section",
+        "gc_immix_unlink_dead_mature_section",
+        "gc_compact_all_mature_hint_tables_vmstate",
+        "free_deferred_old_msections_vmstate"
+      ]
+    },
+    {
+      "name": "ord12-async-cycle-clears-bloom-ready-before-memset",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "major_sweep_recycled_dead_",
+      "endMarker": "s = ___vms->mem.the_msections_->head;",
+      "tokenSequence": [
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "___gc_atomic_u64_zero_array (___vms->mem.major_still_bloom_, 64);"
+      ]
+    },
+    {
+      "name": "ord13-stw-cycle-clears-bloom-ready-before-memset",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "startMarker": "major_sweep_recycled_dead_",
+      "endMarker": "if (___vms->mem.the_msections_ != 0)",
+      "tokenSequence": [
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_still_bloom_ready_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "___gc_atomic_u64_zero_array (___vms->mem.major_still_bloom_, 64);"
+      ]
+    },
+    {
+      "name": "ord14-im-sync1-validates-target-tag-before-bloom-publish",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "startMarker": "target = ___GC_ATOMIC_LOAD_ACQUIRE(&___vms->mem.major_hs_target_);",
+      "endMarker": "else if (phase == ___GC_MAJOR_IM_SYNC2)",
+      "tokenSequence": [
+        "major_hs_phase_expected_tag (phase)",
+        "if (phase == ___GC_MAJOR_IM_SYNC1)",
+        "major_im_publish_still_bloom_for_ps"
+      ]
+    },
+    {
+      "name": "ord15-sync-wb-flags-clears-wb-hot-card-when-satb-active",
+      "domain": "lxr-immix",
+      "file": "include/_gambit/memory_state.h.in",
+      "startMarker": "#define ___GC_SYNC_WB_FLAGS(ps)",
+      "endMarker": "#define ___GC_SET_ALLOC_MSECTION_BASE",
+      "tokenSequence": [
+        "if (___gsw_trap)",
+        "wb_fast_base_",
+        "___GC_CLEAR_WB_HOT_CARDS (___gsw_p);"
+      ]
+    },
+    {
+      "name": "ord16-store-barrier-trap-checks-satb-before-gen-hot-card",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/write-barrier.inc",
+      "startMarker": "___EXP_FUNC(void,___gc_store_barrier_trap)",
+      "endMarker": "___EXP_FUNC(void,___gc_always_barrier_trap)",
+      "tokenSequence": [
+        "if (___EXPECT_FALSE(___ps->mem.satb_active_ != 0))",
+        "gc_satb_slot_direct",
+        "gc_wb_gen_cached_inline"
+      ]
+    },
+    {
+      "name": "ord17-resize-heap-resets-full-eden-counter-before-adjust",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/continuation-and-resize.inc",
+      "startMarker": "determine_occupied_words (___vms);",
+      "endMarker": "adjust_msections (___vms, &the_msections, target_nb_sections);",
+      "tokenSequence": [
+        "___WORD_STORE_RELAXED(&___vms->mem.nb_msections_full_eden_, 0);",
+        "recent_history = max_target_heap_space_in_recent_history",
+        "target_nb_sections"
+      ]
+    },
+    {
+      "name": "ord18-async-sweep-teardown-zeros-limit-and-drains-active-before-cursor",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "startMarker": "___HIDDEN ___BOOL major_async_try_finalize_sweep",
+      "endMarker": "___HIDDEN ___BOOL major_sweep_step",
+      "tokenSequence": [
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_limit_, 0);",
+        "___SHARED_MEMORY_BARRIER();",
+        "while (___GC_ATOMIC_LOAD_ACQUIRE(&___vms->mem.major_sweep_active_) != 0)",
+        "___GC_ATOMIC_STORE_RELEASE(&___vms->mem.major_phase_, ___GC_MAJOR_IDLE);",
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_cursor_, 0);"
+      ]
+    },
+    {
+      "name": "ord19-full-compact-quarantines-full-span-before-stack-assign",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/heap-sections.inc",
+      "startMarker": "setup_stack_heap_vmstate",
+      "endMarker": "prepare_heap_msection",
+      "tokenSequence": [
+        "___U8_STORE_RELEASE(&s->gc_role, 8);",
+        "the_msections->head = new_head;",
+        "set_stack_msection",
+        "set_promo_heap_msection"
+      ]
+    },
+    {
+      "name": "ord20-minor-setup-partitions-beltway-survivor-before-dirty-hints",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-minor.inc",
+      "startMarker": "setup_stack_heap_vmstate_minor",
+      "endMarker": "gc_reorder_young_tail_before_stacks",
+      "tokenSequence": [
+        "gc_policy_beltway_promote_age",
+        "___U8_STORE_RELEASE(&ss->gc_role, 6);",
+        "___U8_STORE_RELEASE(&ss->gc_role, 7);",
+        "dirty_sec_hints_"
+      ]
+    },
+    {
+      "name": "ord21-gen-barrier-cold-checks-beltway-gen2-before-young-cache",
+      "domain": "generational-nursery",
+      "file": "include/_gambit/runtime_mem_setup_exports.h.in",
+      "startMarker": "else if (ot == ___MOVABLE0)",
+      "endMarker": "else if (ot == ___PERM",
+      "tokenSequence": [
+        "sec->gc_gen == 2",
+        "___gc_mark_section_dirty_pstate",
+        "wb_card_cache_",
+        "wb_young_sec_cache_"
+      ]
+    },
+    {
+      "name": "ord22-always-barrier-cold-checks-beltway-gen2-before-young-cache",
+      "domain": "generational-nursery",
+      "file": "include/_gambit/runtime_mem_setup_exports.h.in",
+      "startMarker": "static ___GC_COLD_ATTR void ___gc_always_barrier_cold",
+      "endMarker": "/* Runtime single-frame barrier traps",
+      "tokenSequence": [
+        "else if (ot == ___MOVABLE0)",
+        "sec->gc_gen == 2",
+        "___gc_mark_section_dirty_pstate",
+        "wb_card_cache_",
+        "wb_young_sec_cache_"
+      ]
+    },
+    {
+      "name": "ord23-dirty-card-scan-preserves-spanning-object-survivor-cards",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/generational-card-scan.inc",
+      "startMarker": "scan_one_dirty_mature_section",
+      "endMarker": "scan_one_evac_mature_section",
+      "tokenSequence": [
+        "re_dirty_until_cidx",
+        "card_saw_surv = (cidx < re_dirty_until_cidx)",
+        "gc_dirty_mature_range (___vms, sec, p, obj_end);",
+        "if (end_cidx > re_dirty_until_cidx)"
+      ]
+    },
+    {
+      "name": "ord24-full-compact-clears-virgin-flag-on-active-stacks-before-partition",
+      "domain": "generational-nursery",
+      "file": "lib/_mem/heap-sections.inc",
+      "startMarker": "setup_stack_heap_vmstate",
+      "endMarker": "prepare_heap_msection",
+      "tokenSequence": [
+        "___ps->mem.stack_msection_->gc_flags &= ~___GC_SEC_VIRGIN_EMPTY;",
+        "___ps->mem.heap_msection_->gc_flags &= ~___GC_SEC_VIRGIN_EMPTY;",
+        "was_virgin",
+        "set_stack_msection"
+      ]
+    },
+    {
+      "name": "ord25-piggyback-sync-immix-publishes-before-lockstep-barrier",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/concurrent-immix-piggyback.inc",
+      "startMarker": "major_gc_piggyback_at_minor_end",
+      "endMarker": "major_initial_mark_clear_parallel",
+      "tokenSequence": [
+        "___vms->mem.major_sync_immix_pending_ = 0;",
+        "___vms->mem.major_sync_immix_pending_ = 1;",
+        "BARRIER();",
+        "if (___vms->mem.major_sync_immix_pending_ != 0)",
+        "major_sync_full_immix_collect (___PSPNC);"
+      ]
+    },
+    {
+      "name": "ord26-idle-enlistment-guards-enclave-and-serializes-concurrent-gc",
+      "domain": "asymmetric-gc-handshake",
+      "file": "lib/_setup/interrupts-and-sync.inc",
+      "startMarker": "void on_all_processors",
+      "endMarker": "execute_sync_op_loop (___PSP sop_ptr, 1);",
+      "tokenSequence": [
+        "life->sync_enlisting != 0 && !enlisting_mine",
+        "pk->zero_gc_region_depth_ == 0",
+        "life->sync_enlisting = 1;",
+        "___vm_work_notify_all (___vms);",
+        "life->sync_enlisted_idle_count = enlist_count;"
+      ]
+    },
+    {
+      "name": "ord27-immix-hole-claim-loads-msections-under-lock",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/immix-holes.inc",
+      "startMarker": "___HIDDEN ___BOOL gc_immix_try_claim_hole_section",
+      "endMarker": "if (hit >= 0)",
+      "tokenSequence": [
+        "ALLOC_MEM_LOCK();",
+        "ms = ___vms->mem.the_msections_;",
+        "ms->head"
+      ]
+    },
+    {
+      "name": "ord28-vm-resize-quiesces-major-before-shrink-and-commit",
+      "domain": "concurrent-major",
+      "file": "lib/_setup/vm-resize-tx.inc",
+      "startMarker": "___SCMOBJ ___vm_resize_pstate",
+      "endMarker": "___cleanup_pstate (___ps);",
+      "tokenSequence": [
+        "___GC_MAJOR_IDLE",
+        "___garbage_collect_pstate (___ps, 0);",
+        "___transfer_mem_pstate_on_shrink",
+        "OP_SET_PROCESSOR_COUNT"
+      ]
+    },
+    {
+      "name": "ord29-shrink-transfer-migrates-escaped-surv-and-bloom",
+      "domain": "concurrent-major",
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "startMarker": "void ___transfer_mem_pstate_on_shrink",
+      "endMarker": "void ___cleanup_mem_pstate",
+      "tokenSequence": [
+        "local_young_escaped_",
+        "still_surv_retained_",
+        "still_bloom_lo_",
+        "still_bloom_hi_",
+        "major_flush_satb_buf"
+      ]
+    },
+    {
+      "name": "ord30-gc-interrupt-targets-active-mutator-processor",
+      "domain": "asymmetric-gc-handshake",
+      "file": "lib/_mem/collection-round.inc",
+      "startMarker": "latest_gc_real_time = real_time;",
+      "endMarker": "prepare_mem_pstate (___ps);",
+      "tokenSequence": [
+        "___sync_processor_active(___vms, k)",
+        "___PROCESSOR_CURRENT_THREAD_FIELD(___PROCESSOR_SCMOBJ(pk)) != ___FAL",
+        "___raise_interrupt_pstate (intr_ps, ___INTR_GC);"
+      ]
+    },
+    {
+      "name": "ord31-unlink-dead-mature-calls-single-point-reset",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/immix-holes.inc",
+      "startMarker": "gc_immix_unlink_dead_mature_section",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "tokenSequence": [
+        "ms->tail = s;",
+        "gc_msection_reset_to_virgin_young (s, 1);",
+        "nb_msections_mature_--"
+      ]
+    },
+    {
+      "name": "ord32-single-point-msection-reset-clears-all-ephemeral-state",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/immix-pacing.inc",
+      "startMarker": "gc_msection_reset_ephemeral_metadata",
+      "endMarker": "gc_gen_nursery_cap_sections",
+      "tokenSequence": [
+        "s->minor_scan_words = 0;",
+        "s->minor_scan_dirty = 0;",
+        "___U8_STORE_RELAXED(&s->card_bytes_clean, 0);",
+        "___WORD_STORE_RELEASE(&s->card_dirty_any, 0);",
+        "gc_msection_reset_ephemeral_metadata (s);",
+        "s->gc_gen = 0;",
+        "gc_section_reset_cards (s);",
+        "gc_section_reset_card_starts (s);"
+      ]
+    },
+    {
+      "name": "ord33-cleanup-vmstate-frees-msections-before-destroying-warm-pool-lock",
+      "domain": "lxr-immix",
+      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "startMarker": "void ___cleanup_mem_vmstate",
+      "endMarker": "void ___cleanup_mem ___PVOID",
+      "tokenSequence": [
+        "free_deferred_old_msections_vmstate (___vms);",
+        "free_msections (___vms, &the_msections);",
+        "___MUTEX_DESTROY(___vms->mem.warm_pool_lock_);"
+      ]
+    },
+    {
+      "name": "ord34-zgc-bounds-loop-checks-invariance-before-len-and-alias-register",
+      "domain": "zero-gc-compiler",
+      "file": "gsc/_t-c-1/zero-gc-c99-bounds.scm",
+      "startMarker": "(define (zero-gc-c99-extend-loop-bctx",
+      "endMarker": "(define (zero-gc-c99-extract-bound-proofs",
+      "tokenSequence": [
+        "loop-len-vars",
+        "zero-gc-c99-loop-var-invariant?",
+        "alias-len-vars",
+        "zero-gc-c99-loop-var-invariant?"
+      ]
+    },
+    {
+      "name": "ord35-gsc-init-wb-elision-clears-fresh-young-on-safepoint-before-check",
+      "domain": "generational-nursery",
+      "file": "gsc/_t-c-2/gvm-proc-header.scm",
+      "startMarker": "(define (targ-check-conditions",
+      "endMarker": "(define (targ-start-bb",
+      "tokenSequence": [
+        "(targ-fresh-young-clear!)",
+        "\"CHECK\"",
+        "\"_HEAP\""
+      ]
+    }
+  ]
+}

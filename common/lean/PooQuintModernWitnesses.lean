@@ -4,7 +4,7 @@ import PooQuintModernEffectHandlers
 
 /-!
   Pure-`rfl` Lean-Kernel Red-Team Counterexample Witnesses (`GambitQuintAudit`)
-  for the final pure-scalar `modern-design` POO Quint specifications
+  for the final pure-scalar `pr-tracks` POO Quint specifications
   (`generators_and_unwind_contracts` and `effect_handlers_contracts`), split
   from `PooQuintKernelWitnesses.lean` to keep every audit module compact.
 -/
@@ -15,7 +15,7 @@ open Gambit.Common.PooQuintEvalBridge
 open Gambit.Common.PooQuintModernGeneratorsFutures
 open Gambit.Common.PooQuintModernEffectHandlers
 
-/-- Both pure-scalar modern-design generator/effect POO Quint specs satisfy
+/-- Both pure-scalar pr-tracks generator/effect POO Quint specs satisfy
     `invAll` at `init`. -/
 theorem modern_gen_effect_specs_init_inv_ok :
     runTraceInv generatorsAndUnwindSpec [] = some true ∧

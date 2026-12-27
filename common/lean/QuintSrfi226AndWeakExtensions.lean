@@ -65,9 +65,9 @@ def srfi226ScopedPromptExtSpec : QntSpec :=
 
 def srfi226ScopedPromptExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/srfi-226-fibers/quint/srfi226_scoped_prompt_ext.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_scoped_prompt_ext.qnt"
     "srfi226_scoped_prompt_ext"
-    "modern-design/srfi-226-fibers/quint/srfi226_scoped_prompt_denv_and_inplace_rewind.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_scoped_prompt_denv_and_inplace_rewind.qnt"
     "srfi226_scoped_prompt_denv_and_inplace_rewind_smp"
     "invAll"
     srfi226ScopedPromptBaseVars
@@ -126,9 +126,9 @@ def srfi226OneshotInspectExtSpec : QntSpec :=
 
 def srfi226OneshotInspectExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/srfi-226-fibers/quint/srfi226_oneshot_inspect_ext.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_oneshot_inspect_ext.qnt"
     "srfi226_oneshot_inspect_ext"
-    "modern-design/srfi-226-fibers/quint/srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_oneshot_atomic_inspect_and_satb_reclaim.qnt"
     "srfi226_oneshot_i6_atomic_inspect_and_satb_reclaim_smp"
     "allInvariants"
     srfi226OneshotInspectBaseVars
@@ -180,9 +180,9 @@ def srfi226DirectPromptReturnExtSpec : QntSpec :=
 
 def srfi226DirectPromptReturnExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/srfi-226-fibers/quint/srfi226_direct_prompt_return_ext.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_direct_prompt_return_ext.qnt"
     "srfi226_direct_prompt_return_ext"
-    "modern-design/srfi-226-fibers/quint/srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_direct_prompt_return_call_in_fast_and_inline_frame.qnt"
     "srfi226_direct_prompt_return_call_in_fast_and_inline_frame"
     "AllInvariants"
     srfi226DirectPromptBaseVars
@@ -237,9 +237,9 @@ def srfi226DirectScopedMarksExtSpec : QntSpec :=
 
 def srfi226DirectScopedMarksExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/srfi-226-fibers/quint/srfi226_direct_scoped_marks_ext.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_direct_scoped_marks_ext.qnt"
     "srfi226_direct_scoped_marks_ext"
-    "modern-design/srfi-226-fibers/quint/srfi226_direct_scoped_marks_barriers_and_fast_first.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_direct_scoped_marks_barriers_and_fast_first.qnt"
     "srfi226_direct_scoped_marks_barriers_and_fast_first"
     "invAll"
     srfi226DirectScopedMarksBaseVars
@@ -296,9 +296,9 @@ def srfi226ZeroCloneRebindExtSpec : QntSpec :=
 
 def srfi226ZeroCloneRebindExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/srfi-226-fibers/quint/srfi226_zero_clone_rebind_ext.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_zero_clone_rebind_ext.qnt"
     "srfi226_zero_clone_rebind_ext"
-    "modern-design/srfi-226-fibers/quint/srfi226_zero_clone_rebind_and_sparse_osc_clear.qnt"
+    "srfi-226/srfi-226-fibers/quint/srfi226_zero_clone_rebind_and_sparse_osc_clear.qnt"
     "srfi226_zero_clone_rebind_and_sparse_osc_clear"
     "AllInvariants"
     srfi226ZeroCloneRebindBaseVars
@@ -411,9 +411,9 @@ def weakTableOverflowAndSerialExtSpec : QntSpec :=
 
 def weakTableOverflowAndSerialExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial_ext.qnt"
+    "generational-gc/weak-admission-and-coverage/quint/weak_table_overflow_and_serial_ext.qnt"
     "weak_table_overflow_and_serial_ext"
-    "modern-design/weak-admission-and-coverage/quint/weak_table_overflow_and_serial.qnt"
+    "generational-gc/weak-admission-and-coverage/quint/weak_table_overflow_and_serial.qnt"
     "weak_table_overflow_and_serial_smp"
     "invAll"
     ["st"]

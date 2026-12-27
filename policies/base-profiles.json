@@ -3,7 +3,7 @@
   "scanRoots": [
     "common/quint",
     "official-gambit/quint",
-    "modern-design"
+    "generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production"
   ],
   "$appendOnly": [
     "scanRoots",

@@ -1,0 +1,37 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+CBMC := env("CBMC", "cbmc")
+LEAN := env("LEAN", "lean")
+
+# Verify concurrent SATB major GC, LXR old-gen, and asymmetric handshake standalone
+verify: verify-lean verify-quint-tlc verify-cbmc verify-mutants
+    @echo "[DOMAIN-PASS] smp-runtime/concurrent-major verified."
+
+verify-lean out_dir="":
+    @echo "--- Lean 4 (concurrent-major): ConcurrentMajorSatbAndHandshake ---"
+    @if [ -n "{{out_dir}}" ]; then \
+      LEAN_PATH="{{out_dir}}" "{{LEAN}}" -o "{{out_dir}}/ConcurrentMajorSatbAndHandshake.olean" lean/ConcurrentMajorSatbAndHandshake.lean; \
+    else \
+      "{{LEAN}}" lean/ConcurrentMajorSatbAndHandshake.lean; \
+    fi
+
+verify-quint-tlc:
+    ../../scripts/quint-runner.sh --verify --tlc --only concurrent_major_satb_contracts --root ../..
+
+verify-quint-apalache:
+    ../../scripts/quint-runner.sh --verify --apalache --only concurrent_major_satb_contracts --root ../..
+
+verify-quint-mutants:
+    ../../scripts/quint-runner.sh --verify --mutants --only concurrent_major_satb_contracts --root ../..
+
+verify-mutants: verify-quint-mutants verify-cbmc-mutants
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan smp-runtime/concurrent-major/quint --root ../..
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

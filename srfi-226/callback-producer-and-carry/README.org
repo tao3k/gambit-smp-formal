@@ -1,0 +1,54 @@
+#+TITLE: Callback Producer & Carry — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org][docs/30-control-and-continuations/30.01-framespec-and-continuation-segments.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_callback_producer_and_carry= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (1 module, 3 theorems) · Quint (3 specs)
+- *Production Sources*: =lib/_setup/c-call-handler.inc=, =lib/_c_intf/sfun-entry.inc=
+- *Tracked Entry Symbols*: =c_call=, =sfun=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_setup/c-call-handler.inc= | =c_call= | =callback_producer_and_carry= | =CallbackProducerCarryLaws=, =MUTANT_CALLBACK_PRODUCER_AND_CARRY_VIOLATION= |
+
+* Mathematical Model
+
+** State Space & Algebraic Structures
+
+- *=ProducerState=* (=CallbackProducerCarryLaws.lean=): =(rootsOpen : Bool, pendingChildren : Nat, sealed : Bool, resultPublished : Bool)=
+- *=CarryReleaseState=* (=CallbackProducerCarryLaws.lean=): =(carryPins : Nat, releaseSettled : Bool, domainRetired : Bool)=
+- *=ProducerAct=* (=CallbackProducerCarryLaws.lean=): =dispatchChild / childLanded / closeRoots / sealProducer / publishResult=
+- *=CarryAct=* (=CallbackProducerCarryLaws.lean=): =addPin / dropPin / settleRelease / retireDomain=
+- *Multi-Actor Quint State* (=callback_producer_carry_interleaving.qnt=): =(roots_open, pending_children, sealed, result_published, release_settled, domain_retired)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *=CallbackProducerCarryLaws.lean=* (3 theorems): =producer_seal_and_publish_sound=, =carry_retire_requires_zero_pins_and_settlement=, =callback_producer_carry_product_sound=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/CallbackProducerCarryLaws.lean][=CallbackProducerCarryLaws.lean=]] | =ProducerState=, =CarryReleaseState=, =ProducerAct=, =CarryAct= | *3*: =producer_seal_and_publish_sound=, =carry_retire_requires_zero_pins_and_settlement=, =callback_producer_carry_product_sound= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/callback_carry_closure.qnt][=callback_carry_closure.qnt=]] | 1: =s= | =beginLegal=, =beginInternalCarry=, =advanceFifo=, =allocateCandidate=, (+11 more) | =safe=, =invSafe= |
+| [[file:quint/callback_producer.qnt][=callback_producer.qnt=]] | 1: =s= | =closeRoots=, =dispatchChild=, =landingFirst=, =landingSecond=, (+13 more) | =safe=, =invSafe= |
+| [[file:quint/callback_producer_carry_interleaving.qnt][=callback_producer_carry_interleaving.qnt=]] | 6: =roots_open=, =pending_children=, =sealed=, (+3 more) | =dispatch_child=, =child_landed=, =close_roots=, =seal_producer=, (+4 more) | =inv_seal_requires_quiescent_children=, =inv_publish_requires_seal=, =inv_retire_requires_release_settlement=, =invAll= · neg:3 |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks callback-producer-and-carry verify
+just pr-tracks callback-producer-and-carry verify-quint-loaded
+just pr-tracks callback-producer-and-carry verify-mutants
+#+end_src

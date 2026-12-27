@@ -1,0 +1,36 @@
+{
+  "name": "io-native-device-monitor",
+  "extends": "gambit-formal-replay",
+  "domain": "io-reactor",
+  "domains": [
+    "io-reactor",
+    "io-reactor"
+  ],
+  "main": "native_device_monitor",
+  "replaySrc": "replay_device_borrow_io",
+  "sources": [
+    "${self.gambitRoot}/lib/_os_io/select-reactor.inc",
+    "${self.gambitRoot}/lib/_os_io/generic-devices.inc",
+    "${self.gambitRoot}/lib/_os_io/device-groups.inc",
+    "${self.gambitRoot}/lib/_os_io/device-open-core.inc",
+    "${self.gambitRoot}/lib/_os_io/device-select-loop.inc"
+  ],
+  "adversarialGoals": [
+    {
+      "name": "inv-device-monitor-safe",
+      "predicate": "safe",
+      "mode": "refute"
+    },
+    {
+      "name": "reach-reaper-owner",
+      "predicate": "s.owner == 2",
+      "mode": "reach"
+    },
+    {
+      "name": "reach-cleanup-phase",
+      "predicate": "s.cleaning",
+      "mode": "reach"
+    }
+  ],
+  "track": "smp-runtime"
+}

@@ -64,9 +64,9 @@ def frontierContExtSpec : QntSpec :=
 
 def frontierContExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt"
+    "srfi-226/continuation-restore-and-guards/quint/frontier_continuation_smp_ext.qnt"
     "frontier_continuation_smp_ext"
-    "modern-design/continuation-restore-and-guards/quint/frontier_continuation_smp.qnt"
+    "srfi-226/continuation-restore-and-guards/quint/frontier_continuation_smp.qnt"
     "frontier_continuation_smp"
     "allInvariants"
     frontierContBaseVars
@@ -114,9 +114,9 @@ def smpIoSelectCloseExtSpec : QntSpec :=
 
 def smpIoSelectCloseExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/io-reactor/quint/smp_io_select_close_custody_ext.qnt"
+    "smp-runtime/io-reactor/quint/smp_io_select_close_custody_ext.qnt"
     "smp_io_select_close_custody_ext"
-    "modern-design/io-reactor/quint/smp_io_select_close_custody.qnt"
+    "smp-runtime/io-reactor/quint/smp_io_select_close_custody.qnt"
     "smp_io_select_close_custody"
     "inv"
     smpIoSelectCloseBaseVars
@@ -176,9 +176,9 @@ def fiberIoSplitRefcountExtSpec : QntSpec :=
 
 def fiberIoSplitRefcountExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/io-reactor/quint/fiber_io_split_refcount_ext.qnt"
+    "smp-runtime/io-reactor/quint/fiber_io_split_refcount_ext.qnt"
     "fiber_io_split_refcount_ext"
-    "modern-design/io-reactor/quint/fiber_io_split_refcount.qnt"
+    "smp-runtime/io-reactor/quint/fiber_io_split_refcount.qnt"
     "fiber_io_split_refcount"
     "allInv"
     fiberIoSplitRefcountBaseVars
@@ -234,9 +234,9 @@ def fiberRtShutdownExtSpec : QntSpec :=
 
 def fiberRtShutdownExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/fiber-nurseries/quint/fiber_rt_admit_spawn_shutdown_ext.qnt"
+    "srfi-226/fiber-nurseries/quint/fiber_rt_admit_spawn_shutdown_ext.qnt"
     "fiber_rt_admit_spawn_shutdown_ext"
-    "modern-design/fiber-nurseries/quint/fiber_rt_admit_spawn_shutdown_smp.qnt"
+    "srfi-226/fiber-nurseries/quint/fiber_rt_admit_spawn_shutdown_smp.qnt"
     "fiber_rt_admit_spawn_shutdown_smp"
     "allInv"
     fiberRtShutdownBaseVars
@@ -274,9 +274,9 @@ def vmResizeTxExtSpec : QntSpec :=
 
 def vmResizeTxExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction_ext.qnt"
+    "smp-runtime/vm-registry-and-resize-transaction/quint/vm_resize_transaction_ext.qnt"
     "vm_resize_transaction_ext"
-    "modern-design/vm-registry-and-resize-transaction/quint/vm_resize_transaction.qnt"
+    "smp-runtime/vm-registry-and-resize-transaction/quint/vm_resize_transaction.qnt"
     "vm_resize_transaction"
     "invSafe"
     vmResizeTxBaseVars
@@ -343,9 +343,9 @@ def advantageArchExtSpec : QntSpec :=
 
 def advantageArchExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/concurrency-substrate/quint/advantage_architecture_ext.qnt"
+    "smp-runtime/concurrency-substrate/quint/advantage_architecture_ext.qnt"
     "advantage_architecture_ext"
-    "modern-design/concurrency-substrate/quint/advantage_architecture.qnt"
+    "smp-runtime/concurrency-substrate/quint/advantage_architecture.qnt"
     "advantage_architecture"
     "invSafe"
     advantageArchBaseVars
@@ -397,9 +397,9 @@ def concurrentLfqWsTableExtSpec : QntSpec :=
 
 def concurrentLfqWsTableExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_ext.qnt"
+    "smp-runtime/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_ext.qnt"
     "concurrent_lfq_wsdeque_table_ext"
-    "modern-design/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_smp.qnt"
+    "smp-runtime/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_smp.qnt"
     "concurrent_lfq_wsdeque_table_smp"
     "safety"
     concurrentLfqWsTableBaseVars
@@ -453,9 +453,9 @@ def parallelFutureSatbExtSpec : QntSpec :=
 
 def parallelFutureSatbExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/parallel-futures/quint/parallel_future_satb_pool_ext.qnt"
+    "smp-runtime/parallel-futures/quint/parallel_future_satb_pool_ext.qnt"
     "parallel_future_satb_pool_ext"
-    "modern-design/parallel-futures/quint/parallel_future_satb_and_pool_shutdown.qnt"
+    "smp-runtime/parallel-futures/quint/parallel_future_satb_and_pool_shutdown.qnt"
     "parallel_future_satb_and_pool_shutdown_smp"
     "safety"
     parallelFutureSatbBaseVars

@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   1. `generators_and_unwind_contracts`: Zero-closure inline-CAS algebraic
      effect continuations, 4-state atomic direct-style generators, multi-shot
      freeze CoW, and two-phase winding guard cleanup (3 POO mutants).

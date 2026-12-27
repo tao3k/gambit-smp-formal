@@ -73,9 +73,9 @@ def gcFromspaceReclaimExtSpec : QntSpec :=
 
 def gcFromspaceReclaimExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/generational-nursery/quint/gc_fromspace_reclaim_ext.qnt"
+    "generational-gc/generational-nursery/quint/gc_fromspace_reclaim_ext.qnt"
     "gc_fromspace_reclaim_ext"
-    "modern-design/generational-nursery/quint/gc_fromspace_reclaim.qnt"
+    "generational-gc/generational-nursery/quint/gc_fromspace_reclaim.qnt"
     "gc_fromspace_reclaim"
     "safetyInv"
     gcFromspaceReclaimBaseVars
@@ -127,9 +127,9 @@ def satbWatermarkFusedExtSpec : QntSpec :=
 
 def satbWatermarkFusedExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/concurrent-major/quint/satb_watermark_fused_switch_ext.qnt"
+    "smp-runtime/concurrent-major/quint/satb_watermark_fused_switch_ext.qnt"
     "satb_watermark_fused_switch_ext"
-    "modern-design/concurrent-major/quint/satb_watermark_fused_direct_switch_smp.qnt"
+    "smp-runtime/concurrent-major/quint/satb_watermark_fused_direct_switch_smp.qnt"
     "satb_watermark_fused_direct_switch_smp"
     "invAll"
     satbWatermarkFusedBaseVars
@@ -173,9 +173,9 @@ def immixEvacSlabExtSpec : QntSpec :=
 
 def immixEvacSlabExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/lxr-immix/quint/immix_evac_and_slab_lifecycle_ext.qnt"
+    "generational-gc/lxr-immix/quint/immix_evac_and_slab_lifecycle_ext.qnt"
     "immix_evac_and_slab_lifecycle_ext"
-    "modern-design/lxr-immix/quint/immix_evac_and_slab_lifecycle.qnt"
+    "generational-gc/lxr-immix/quint/immix_evac_and_slab_lifecycle.qnt"
     "immix_evac_and_slab_lifecycle"
     "inv"
     immixEvacSlabBaseVars
@@ -226,9 +226,9 @@ def asymmetricHandshakeExtSpec : QntSpec :=
 
 def asymmetricHandshakeExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint_ext.qnt"
+    "zero-gc/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint_ext.qnt"
     "asymmetric_handshake_safepoint_ext"
-    "modern-design/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt"
+    "zero-gc/asymmetric-gc-handshake/quint/asymmetric_handshake_safepoint.qnt"
     "asymmetric_handshake_safepoint"
     "inv_all"
     asymmetricHandshakeBaseVars
@@ -288,9 +288,9 @@ def pinRosterExtSpec : QntSpec :=
 
 def pinRosterExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle_ext.qnt"
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle_ext.qnt"
     "pin_roster_lifecycle_ext"
-    "modern-design/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle.qnt"
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle.qnt"
     "pin_roster_lifecycle"
     "invSafe"
     pinRosterBaseVars
@@ -342,9 +342,9 @@ def willActionDrainExtSpec : QntSpec :=
 
 def willActionDrainExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/will-cut-and-drain/quint/will_action_drain_ext.qnt"
+    "generational-gc/will-cut-and-drain/quint/will_action_drain_ext.qnt"
     "will_action_drain_ext"
-    "modern-design/will-cut-and-drain/quint/will_action_drain.qnt"
+    "generational-gc/will-cut-and-drain/quint/will_action_drain.qnt"
     "will_action_drain"
     "invSafe"
     willActionDrainBaseVars

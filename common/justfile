@@ -22,7 +22,7 @@ build-lean-oleans out_dir:
 # Verify unbounded common Lean 4 + LeanPoo proofs and axiom purity via Lake
 verify-lean:
     @echo "=== [POS] Lean 4 + LeanPoo Unbounded Proofs (common + POO-QNT audit) ==="
-    "{{LAKE}}" --dir .. build GambitCommon GambitCommonQuint GambitOfficialQuint GambitModernQuint GambitQuintAudit
+    "{{LAKE}}" --dir .. build GambitCommon GambitCommonQuint GambitOfficialQuint GambitProductionQuint GambitQuintAudit
     @OUT="$("{{LAKE}}" --dir .. env lean lean/VerifyCommon.lean)"; \
       echo "$OUT"; \
       if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \

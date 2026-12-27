@@ -1,0 +1,2461 @@
+{
+  "premiseRules": [
+    {
+      "name": "p14b-gc-concurrent-satb-weak-read-barrier",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/gvm_operations_sync.h.in"
+      ],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "___WILLTESTATOR",
+        "___GCHASHTABLEREF",
+        "___GCHASHTABLEFIELDREF"
+      ]
+    },
+    {
+      "name": "p14b2-gc-weak-read-barrier-inline-defined",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/runtime_mem_setup_exports.h.in"
+      ],
+      "requiredTokens": [
+        "___gc_weak_read_barrier",
+        "satb_active_"
+      ]
+    },
+    {
+      "name": "p14d-gc-native-scope-gate-and-rc-publication",
+      "domain": "ffi-roots-and-oldgen-reclaim",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/native-scope-gate.inc"
+      ],
+      "requiredTokens": [
+        "gc_native_scope_gate_acquire",
+        "gc_native_scope_gate_release",
+        "gc_native_scope_gate_close",
+        "gc_native_scope_gate_advance",
+        "rc_freeze_publication"
+      ]
+    },
+    {
+      "name": "p14e-gc-satb-flush-marks-self",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "___HIDDEN void major_flush_satb_buf",
+      "endMarker": "major_flush_local_mark_buf (___ps);",
+      "requiredTokens": [
+        "major_mark_obj",
+        "satb_buf_"
+      ]
+    },
+    {
+      "name": "p14f-gc-vm-resize-satb-custody",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "startMarker": "void ___transfer_mem_pstate_on_shrink",
+      "endMarker": "void ___cleanup_mem_pstate",
+      "requiredTokens": [
+        "major_flush_satb_buf",
+        "major_flush_local_mark_buf",
+        "satb_overflow_",
+        "gc_still_hints_"
+      ]
+    },
+    {
+      "name": "p14c-gc-remark-weak-clear-before-sweep",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "startMarker": "major_remark_phase_b_coord",
+      "endMarker": "major_clear_weak_stills_for_ps (___vms, ___PSTATE_FROM_PROCESSOR_ID(k, ___vms));",
+      "requiredTokens": [
+        "major_stw_drain_mark_stack",
+        "major_remark_clear_weak_parallel",
+        "major_clear_weak_table_body",
+        "satb_active_ = 0"
+      ]
+    },
+    {
+      "name": "p14h-gc-major-allocation-paced-anti-starvation",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-immix-piggyback.inc"
+      ],
+      "startMarker": "___HIDDEN void major_gc_piggyback_at_minor_end",
+      "endMarker": "/*---------------------------------------------------------------------------*/",
+      "requiredTokens": [
+        "minor_young_words_since_major_",
+        "occupied_words_mature_movable_",
+        "occupied_words_still_",
+        "major_initial_mark_begin"
+      ]
+    },
+    {
+      "name": "p14k-gc-concurrent-major-sweep-and-idle-coop",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MAJOR_CONCURRENT_SWEEP",
+        "major_sweep_cursor_",
+        "major_sweep_step",
+        "___gc_idle_cooperative_step",
+        "___GC_SEC_HAS_WEAK"
+      ]
+    },
+    {
+      "name": "p14n-gc-satb-traces-frame-chain-link",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "case ___sFRAME:",
+      "endMarker": "case ___sPROCEDURE:",
+      "requiredTokens": [
+        "&___FP_STK(fp, link + 1)",
+        "major_scan_slot"
+      ]
+    },
+    {
+      "name": "p14q-gc-weak-table-cas-enqueue-distinct-sentinel",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/gc-roots-and-marking.inc",
+        "lib/_mem/gc-stack-and-obj-scan.inc",
+        "lib/_mem/weak-table-sweep.inc"
+      ],
+      "requiredTokens": [
+        "___GCHASHTABLE_LIST_END",
+        "enqueue_reached_gc_hash_table",
+        "___WORD_CAS_ACQUIRE"
+      ]
+    },
+    {
+      "name": "p14s-gc-hash-table-ref-ps-barriered-rehash",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/gvm_operations_sync.h.in",
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "requiredTokens": [
+        "___gc_hash_table_ref_ps",
+        "gc_hash_table_rehash_barriered_ps",
+        "___gc_satb_barrier_range",
+        "___gc_write_barrier_range"
+      ]
+    },
+    {
+      "name": "p14t-gc-single-word-atomic-mark-quiescence",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/local-nursery.inc"
+      ],
+      "requiredTokens": [
+        "major_mark_quiescence_",
+        "major_mark_stack_pop_batch_ex",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_mark_quiescence_)"
+      ]
+    },
+    {
+      "name": "p14v-gc-satb-seen-epoch-dedup-and-neg-memo",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "requiredTokens": [
+        "___GC_SATB_SEEN_SIZE",
+        "satb_seen_",
+        "satb_seen_epoch_"
+      ]
+    },
+    {
+      "name": "p14y-gc-idle-coop-checks-atomic-stack-and-scanned",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
+      ],
+      "requiredTokens": [
+        "major_mark_stack_len_atomic_",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_mark_stack_len_atomic_)"
+      ]
+    },
+    {
+      "name": "p14z-gc-hash-table-rehash-ps-satb-read-shade",
+      "domain": "weak-admission-and-coverage",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "startMarker": "___EXP_FUNC(___SCMOBJ,___gc_hash_table_rehash_ps)",
+      "endMarker": "return ht_dst;",
+      "requiredTokens": [
+        "satb_active_",
+        "___gc_satb_barrier_val"
+      ]
+    },
+    {
+      "name": "gc-nonexec-wills-two-pass-remark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-mark.inc"
+      ],
+      "startMarker": "major_seed_pstate_roots",
+      "endMarker": "major_initial_mark_begin",
+      "requiredTokens": [
+        "executable_wills_"
+      ],
+      "forbiddenTokens": [
+        "___ps->mem.nonexecutable_wills_"
+      ]
+    },
+    {
+      "name": "gc-remark-wills-classify-before-mark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc"
+      ],
+      "startMarker": "/* Two-pass mature will processing",
+      "endMarker": "major_stw_drain_mark_stack",
+      "requiredTokens": [
+        "major_obj_is_dead",
+        "ps->mem.nonexecutable_wills_",
+        "ps->mem.executable_wills_",
+        "major_mark_obj"
+      ]
+    },
+    {
+      "name": "gc-blocking-ffi-cooperative-park-gate",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_setup/ffi-park.inc",
+        "lib/_setup/interrupts-and-sync.inc",
+        "lib/_setup/vm-resize-tx.inc",
+        "lib/c_intf.c"
+      ],
+      "requiredTokens": [
+        "sync_ffi_gate_try_enter",
+        "sync_ffi_gate_lock_and_drain",
+        "___enter_blocking_ffi",
+        "___leave_blocking_ffi",
+        "___leave_blocking_ffi_all",
+        "___enter_blocking_ffi_depth",
+        "satb_active_",
+        "sync_active_remaining"
+      ]
+    },
+    {
+      "name": "gc-active-subset-coordinator-proxy-and-rank",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
+      ],
+      "requiredTokens": [
+        "___sync_coordinator_id",
+        "___sync_processor_active",
+        "___sync_active_count",
+        "___sync_active_rank"
+      ]
+    },
+    {
+      "name": "gc-os-io-and-idle-blocking-ffi-park",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_os_io/device-select-kqueue.inc",
+        "lib/_os_io/device-select-epoll.inc",
+        "lib/_os_io/device-select-posix.inc",
+        "lib/_os_io/generic-devices.inc",
+        "lib/_setup/global-state-and-vm.inc"
+      ],
+      "requiredTokens": [
+        "___enter_blocking_ffi",
+        "___leave_blocking_ffi"
+      ]
+    },
+    {
+      "name": "gc-ffi-park-callsite-saves-gvm-registers",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_kernel/os-primitives-c.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##os-condvar-select!",
+      "endMarker": "(define-prim ##os-port-decode-chars!",
+      "requiredTokens": [
+        "___FRAME_STORE_RA(___R0)",
+        "___W_ALL",
+        "___R_ALL",
+        "___SET_R0(___FRAME_FETCH_RA)",
+        "___ps->r[___ri] = ___FAL;"
+      ],
+      "forbiddenTokens": [
+        "___BREAK_FRAME_NEXT"
+      ]
+    },
+    {
+      "name": "gc-idle-scheduler-detaches-stale-stack-break-at-nonreturning-entry",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "roots": [
+        "lib/_thread/smp-btq-and-toq.scm"
+      ],
+      "kind": "requireAllTokens",
+      "startMarker": "(define-prim (##thread-schedule-with-acquired-processor!",
+      "endMarker": "(define-prim (##thread-schedule-with-acquired-processor-retry!",
+      "requiredTokens": [
+        "___CURRENTTHREAD == ___FAL && ___ps->stack_break != 0",
+        "___GC_SATB_STACK_BREAK_BARRIER(___ps, ___FP_STK(___sb, -___BREAK_FRAME_NEXT), ___END_OF_CONT_MARKER)",
+        "___FP_SET_STK(___sb, -___BREAK_FRAME_NEXT, ___END_OF_CONT_MARKER)",
+        "___FORBID_STACK_OVERFLOW_UNDO(___sb)"
+      ]
+    },
+    {
+      "name": "gc-safe-heap-slot-publication-release",
+      "domain": "gc-barrier",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/gc_write_barrier_inline.h.in"
+      ],
+      "startMarker": "#define ___GC_STORE_SLOT(",
+      "endMarker": "#define ___GC_WRITE_BARRIER_ALWAYS(",
+      "requiredTokens": [
+        "if (___MEM_ALLOCATED(___gss_v))",
+        "___WORD_STORE_RELEASE(___CAST(___VOLATILE ___WORD*, ___gss_s), ___gss_v)"
+      ]
+    },
+    {
+      "name": "gc-dual-bloom-stw-address-prefilter",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/prologue.h",
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/write-barrier.inc"
+      ],
+      "requiredTokens": [
+        "major_mature_bloom_",
+        "major_still_bloom_",
+        "___conc_mature_bloom_block",
+        "___conc_still_bloom_hash",
+        "___conc_bloom_may_contain"
+      ]
+    },
+    {
+      "name": "gc-rehash-and-sfun-marker-satb-atomic-stores",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/wills-and-weak-tables.inc",
+        "lib/_mem/hash-table-ops.inc",
+        "lib/c_intf.c",
+        "lib/_mem/symbols-and-keywords.inc"
+      ],
+      "requiredTokens": [
+        "GCHT_REHASH_STORE_SLOT",
+        "___GC_STORE_SLOT((ps), (ht), ___ht_s, ___ht_v)",
+        "___GC_STORE_SLOT(___ps, marker, &___VECTORELEM(marker, 0), ___FAL)",
+        "___WORD_STORE_RELEASE("
+      ]
+    },
+    {
+      "name": "gc-forbid-plain-sfun-marker-clear",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/c_intf.c"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "___VECTORELEM(marker, 0) =",
+      "allowlist": []
+    },
+    {
+      "name": "gc-forbid-plain-port-char-rlo-whi-write",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "lib/_os_io/device-select-loop.inc"
+      ],
+      "suffixes": [
+        ".h",
+        ".in",
+        ".c",
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        {
+          "name": "gc-forbid-plain-port-char-rlo-write",
+          "pattern": "___PORT_CHAR_RLO_FIELD(port) ="
+        },
+        {
+          "name": "gc-forbid-plain-port-char-whi-write",
+          "pattern": "___PORT_CHAR_WHI_FIELD(port) ="
+        }
+      ]
+    },
+    {
+      "name": "gc-forbid-plain-gcht-count-free-write",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem/hash-table-ops.inc"
+      ],
+      "kind": "forbidPattern",
+      "allowlist": [],
+      "$variants": [
+        {
+          "name": "gc-forbid-plain-gcht-count-write",
+          "pattern": "___GCHASHTABLE_COUNT_FIELD(ht) ="
+        },
+        {
+          "name": "gc-forbid-plain-gcht-free-write",
+          "pattern": "___GCHASHTABLE_FREE_FIELD(ht) ="
+        }
+      ]
+    },
+    {
+      "name": "gc-remark-and-sweep-honor-still-refcount-pin",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc"
+      ],
+      "requiredTokens": [
+        "___WORD cur = ___WORD_LOAD_ACQUIRE(mp);",
+        "if (refcnt > 0 && (cur & ___STILL_MAJOR_MARK_BIT) == 0)",
+        "___WORD_FETCH_OR_RELEASE(mp, ___STILL_MAJOR_MARK_BIT)",
+        "if ((mark & ___STILL_MAJOR_MARK_BIT) == 0 && refcnt == 0)"
+      ]
+    },
+    {
+      "name": "gc-vm-grow-satb-inherits-strictly-concurrent-mark",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "startMarker": "___SCMOBJ ___setup_mem_pstate",
+      "endMarker": "___SCMOBJ ___setup_mem_vmstate",
+      "requiredTokens": [
+        "___GC_MAJOR_PHASE_SATB_MODE("
+      ],
+      "forbiddenTokens": [
+        "!= ___GC_MAJOR_IDLE"
+      ]
+    },
+    {
+      "name": "gc-emulated-sync-inline-and-prototype",
+      "domain": "concurrency-substrate",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "include/_gambit/activity_log.h.in"
+      ],
+      "requiredTokens": [
+        "___emulated_compare_and_swap_word",
+        "___emulated_shared_memory_barrier",
+        "static inline ___WORD ___word_xchg_release_fallback"
+      ],
+      "forbiddenTokens": [
+        "static ___INLINE"
+      ]
+    },
+    {
+      "name": "gc-bounded-remark-bounce-and-async-sweep-finalize",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/local-nursery.inc",
+        "lib/_mem/heap-limits-and-stats.inc",
+        "include/_gambit/gc_write_barrier_inline.h.in"
+      ],
+      "requiredTokens": [
+        "major_sweep_dead_secs_",
+        "major_sweep_active_",
+        "major_remark_bounces_",
+        "major_evac_pending_",
+        "major_stw_drain_mark_stack_bounded",
+        "major_async_try_finalize_sweep",
+        "post_phase == ___GC_MAJOR_CONCURRENT_MARK",
+        "major_hs_saw_prev_young_",
+        "___MAKE_HD((___gsh_tw - 1) << ___LWS, ___sU8VECTOR, ___MOVABLE0)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-hotpath-enclave-isolation",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_zero_gc/region.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___call_in_zero_gc_region",
+        "___enter_zero_gc_region",
+        "___leave_zero_gc_region",
+        "___zero_gc_region_trap",
+        "zero_gc_is_leaf_still_obj",
+        "zero_gc_is_valid_boundary_value",
+        "___still_obj_refcount_inc (args[i])",
+        "___thread_set_pstate (hot_ps)",
+        "___thread_set_pstate (outer_ps)",
+        "___still_obj_refcount_dec (pinned[i])",
+        "___ZERO_GC_VIOLATION_ESCAPE"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-hotpath-wb-and-alloc-guards",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/still-and-object-allocation.inc",
+        "lib/_setup/interrupts-and-sync.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "zero_gc_region_active_",
+        "___zero_gc_region_trap"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-hotpath-ffi-depth-guard",
+      "domain": "concurrent-major",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_setup/ffi-park.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___ps->ffi_park_depth <= ___ps->zero_gc_region_depth_"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-spsc-ring-waitfree-channel",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_zero_gc/ring.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___HD_TYP(hd) != ___STILL || ___HD_SUBTYPE(hd) != ___sU8VECTOR",
+        "___AW_LOAD_ACQUIRE(&hdr->line2.c.head_)",
+        "___AW_LOAD_ACQUIRE(&hdr->line1.p.tail_)",
+        "___AW_STORE_RELEASE(&hdr->line1.p.tail_, ___CAST(___WORD, t + 1))",
+        "___AW_STORE_RELEASE(&hdr->line2.c.head_, ___CAST(___WORD, h + 1))",
+        "hdr->line1.p.cached_head_ = h",
+        "hdr->line2.c.cached_tail_ = t",
+        "___make_zero_gc_ring"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-mpsc-ring-lockfree-fanin",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_zero_gc/mpsc.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "___HD_TYP(hd) != ___STILL || ___HD_SUBTYPE(hd) != ___sU8VECTOR",
+        "___AW_LOAD_ACQUIRE(seq_box)",
+        "___AW_CAS(&hdr->line1.p.enqueue_pos_",
+        "___AW_STORE_RELEASE(___CAST(___atomic_word_box*, slot_base),",
+        "___CAST(___WORD, pos + 1)",
+        "___CAST(___WORD, pos + hdr->line0.m.slot_count)",
+        "___AW_STORE_RELAXED(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + 1))",
+        "___make_zero_gc_mpsc"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-enclave-runq-evacuation",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "scm-runtime",
+      "kind": "requireAllTokens",
+      "scope": "acrossFiles",
+      "roots": [
+        "lib/_kernel/gc-and-vm-c.scm",
+        "lib/_thread/smp-thread-execution.scm"
+      ],
+      "requiredTokens": [
+        "##zero-gc-pre-enter-hook",
+        "##processor-evacuate-unpinned-runq!",
+        "macro-processor-runq-remove! self cand",
+        "macro-processor-runq-insert! target t",
+        "##toq-remove! cand",
+        "##toq-insert! target t",
+        "zero_gc_blocking_wait_",
+        "##vm-work-notify-all!",
+        "zero_gc_region_active_ == 0 && ___ps->zero_gc_region_depth_ == 0"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-mpsc-batch-fanin",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_zero_gc/wait.inc"
+      ],
+      "kind": "requireAllTokens",
+      "requiredTokens": [
+        "zero_gc_mpsc_claim_write_batch",
+        "___UWORD cap_req = (req_count > sc) ? sc : req_count;",
+        "___AW_CAS(&hdr->line1.p.enqueue_pos_,",
+        "___CAST(___WORD, pos + k)",
+        "___AW_STORE_RELEASE(&hdr->line2.c.dequeue_pos_, ___CAST(___WORD, pos + drained));",
+        "___CAST(___WORD, cur_pos + sc)",
+        "___zero_gc_mpsc_try_push_words_batch",
+        "___zero_gc_mpsc_try_pop_words_batch"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-offheap-futex-wait-wake",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/os_futex.h",
+        "lib/_zero_gc/ring.inc",
+        "lib/_zero_gc/mpsc.inc",
+        "lib/_zero_gc/wait.inc"
+      ],
+      "requiredTokens": [
+        "___conc_os_futex_wait_timeout_u32",
+        "___atomic_u32_box wait_word_;",
+        "___conc_full_fence();",
+        "uint32_t sleep_val = ((cur & ~1u) + 2u) | 1u;",
+        "___CONC_U32_CAS_ACQ_REL(wp, &expected, w & ~1u)",
+        "___CONC_FUTEX_WAIT_TIMEOUT_U32(wp, sleep_val,",
+        "___CONC_FUTEX_WAKE_ONE_U32(wp);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-spmc-broadcast-fanout",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_conc/prologue.h",
+        "lib/_zero_gc/broadcast.inc",
+        "lib/_zero_gc/broadcast-wait.inc",
+        "lib/_kernel/zero-gc-broadcast.scm"
+      ],
+      "suffixes": [
+        ".h",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___conc_release_fence",
+        "___conc_acquire_fence",
+        "___ZERO_GC_BCAST_MAGIC_HI",
+        "___HD_TYP(head) != ___STILL",
+        "___AW_STORE_RELAXED(ver_box, ___CAST(___WORD, (2 * pos) + 1));",
+        "___AW_STORE_RELEASE(ver_box, ___CAST(___WORD, 2 * (pos + 1)));",
+        "zero_gc_bcast_record_overrun",
+        "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 0x10000u)",
+        "___CONC_FUTEX_WAKE_ALL_U32(wp);",
+        "___CONC_U32_FETCH_ADD_SEQ_CST(wp, 1u) + 1u",
+        "___still_obj_refcount_inc (ring);",
+        "___enter_blocking_ffi (___ps);",
+        "(define-prim (##zero-gc-broadcast-wait-park! ring cur-pos timeout-us)",
+        "___still_obj_refcount_dec (result);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-pool-zero-copy",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/slab.inc",
+        "lib/_zero_gc/slab-io.inc",
+        "lib/_kernel/zero-gc-slab.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SLAB_MAGIC_HI",
+        "___HD_TYP(head) != ___STILL",
+        "___HD_TYP(dst_head) == ___PERM",
+        "zero_gc_slab_next_gen",
+        "zero_gc_slab_pack_head (tag + 1u",
+        "___conc_release_fence ();",
+        "___AW_CAS(&shard->line.f.free_head_",
+        "___AW_CAS(&slot->meta.s.state_",
+        "zero_gc_slab_freelist_push_shard (&shards[home], slot, idx);",
+        "(define-prim (##make-zero-gc-slab slot-count slot-bytes)",
+        "___still_obj_refcount_dec (result);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-sharded-freelist",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/processor_state.h.in",
+        "lib/_setup/pstate-vmstate-setup.inc",
+        "lib/_zero_gc/region.inc",
+        "lib/_zero_gc/slab.inc",
+        "lib/_kernel/zero-gc-slab.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SLAB_MAX_SHARDS",
+        "zero_gc_home_proc_id_",
+        "hot_ps->zero_gc_home_proc_id_ = outer_ps->zero_gc_home_proc_id_;",
+        "zero_gc_slab_choose_shards",
+        "zero_gc_slab_home_shard",
+        "zero_gc_slab_try_pop_shard",
+        "___AW_FETCH_ADD_ACQ_REL(&shards[sh].line.f.in_use_delta_, 1);",
+        "___AW_FETCH_SUB_ACQ_REL(&shards[home].line.f.in_use_delta_, 1);",
+        "sum += ___AW_LOAD_ACQUIRE(&shards[s].line.f.in_use_delta_);",
+        "(define-prim (##zero-gc-slab-shard-count slab)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-fd-io-zero-copy",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/slab-fd-io.inc",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_kernel/zero-gc-slab.scm",
+        "lib/setup.c"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in",
+        ".scm",
+        ".c"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/slab-fd-io.inc\"",
+        "zero_gc_slab_fd_pin_slot",
+        "zero_gc_slab_fd_unpin_slot",
+        "___ZERO_GC_VIOLATION_TRAP",
+        "___still_obj_refcount_inc (slab);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);",
+        "___still_obj_refcount_dec (slab);",
+        "O_NONBLOCK",
+        "(define-prim (##zero-gc-slab-fd-try-read! slab handle fd offset max-len)",
+        "(define-prim (##zero-gc-slab-fd-try-write! slab handle fd offset len)",
+        "(define-prim (##zero-gc-slab-fd-read! slab handle fd offset max-len)",
+        "(define-prim (##zero-gc-slab-fd-write! slab handle fd offset len)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-slab-fd-iov-scatter-gather",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/slab-fd-iov.inc",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_kernel/zero-gc-slab.scm",
+        "lib/setup.c"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in",
+        ".scm",
+        ".c"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/slab-fd-iov.inc\"",
+        "___ZERO_GC_SLAB_IOV_MAX",
+        "zero_gc_slab_fd_iov_unpin_range",
+        "zero_gc_slab_fd_iov_do_io",
+        "readv (",
+        "writev (",
+        "___ZERO_GC_VIOLATION_TRAP",
+        "___still_obj_refcount_inc (slab);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);",
+        "___still_obj_refcount_dec (slab);",
+        "(define-prim (##zero-gc-slab-fd-try-readv! slab handles offsets lens count fd)",
+        "(define-prim (##zero-gc-slab-fd-try-writev! slab handles offsets lens count fd)",
+        "(define-prim (##zero-gc-slab-fd-readv! slab handles offsets lens count fd)",
+        "(define-prim (##zero-gc-slab-fd-writev! slab handles offsets lens count fd)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-static-compile-time-verifier",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_ptree1/global-defs-and-env.scm",
+        "gsc/_ptree2.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/switch-and-jumps.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_laws.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define zero-gc-sym",
+        "(define-boolean-decl zero-gc-sym)",
+        "(define (zero-gc? env)",
+        "zero-gc-safe-apply-prims",
+        "zero-gc-safe-callee-names",
+        "zero-gc-mark-reachable-bbs!",
+        "zero-gc-check-instr",
+        "(define (zero-gc-verify-procs! procs)",
+        "(zero-gc-verify-procs!",
+        "targ-proc-zero-gc-allocated?",
+        "targ-proc-cur-bb-zero-gc?",
+        "law-all-primitives-kernel"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-poller-reactor-custody",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/poller.inc",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_kernel/zero-gc-poller.scm",
+        "lib/setup.c",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in",
+        ".scm",
+        ".c"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/poller.inc\"",
+        "___ZERO_GC_POLLER_MAGIC",
+        "zero_gc_poller_try_pin",
+        "zero_gc_poller_unpin",
+        "___ZERO_GC_POLLER_STATE_CLOSED",
+        "___still_obj_refcount_inc (poller);",
+        "___still_obj_refcount_inc (out_s64vec);",
+        "___enter_blocking_ffi (___ps);",
+        "___leave_blocking_ffi (___ps);",
+        "___still_obj_refcount_dec (out_s64vec);",
+        "___still_obj_refcount_dec (poller);",
+        "___zero_gc_monotonic_ns",
+        "\"##zero-gc-poller-wait!\"",
+        "\"##zero-gc-monotonic-ns\""
+      ]
+    },
+    {
+      "name": "gc-zero-gc-cross-module-linker-witness",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_gvm/bb-and-cfg.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-1/sym-key-glo-dump.scm",
+        "gsc/_t-c-1/link-file-gen.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-extern-sym",
+        "zero-gc-export-sym",
+        "(define-namable-boolean-decl zero-gc-extern-sym)",
+        "(define-namable-boolean-decl zero-gc-export-sym)",
+        "proc-obj-zero-gc-export?",
+        "*zero-gc-verified-exports*",
+        "*zero-gc-required-externs*",
+        "zero-gc-record-verified-export!",
+        "zero-gc-record-required-extern!",
+        "const int ___ZGC_VERIFIED_",
+        "extern const int ___ZGC_VERIFIED_",
+        "(void)*(volatile const int *)&___ZGC_VERIFIED_"
+      ]
+    },
+    {
+      "name": "gc-drf0-atomic-satb-idx-sweep-limit-and-minor-scan-words",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/immix-holes.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "___WORD satb_idx_;",
+        "___WORD_STORE_RELEASE(&___ps->mem.satb_idx_, satb_i + 1);",
+        "___WORD_LOAD_ACQUIRE(&___PSTATE_FROM_PROCESSOR_ID(k, ___vms)->mem.satb_idx_)",
+        "___WORD_LOAD_ACQUIRE(&___vms->mem.major_sweep_limit_)",
+        "___WORD_STORE_RELEASE(&___vms->mem.major_sweep_limit_, 0);",
+        "___SIZE_TS minor_scan_words;",
+        "unsigned char minor_scan_dirty;",
+        "s->minor_scan_words = s->mature_words;",
+        "half_end = half_base + sec->minor_scan_words;",
+        "!(sec->gc_gen == 1 || (sec->gc_gen == 2 && ___U8_LOAD_ACQUIRE(&sec->gc_role) == 7))",
+        "sec->minor_scan_dirty == 0",
+        "if (s->minor_scan_dirty != 0)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-cross-bb-unboxed-f64-and-no-poll",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_gvm/zero-gc-unboxed.scm",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/gvm-instr-gen.scm",
+        "include/_gambit/object_access.h.in"
+      ],
+      "suffixes": [
+        ".scm",
+        ".in"
+      ],
+      "requiredTokens": [
+        "(define (zero-gc-analyze-cross-bb-f64 bbs)",
+        "(define (zero-gc-f64-in-locs analysis lbl)",
+        "(define (zero-gc-f64-carried-loc? analysis lbl loc)",
+        "targ-proc-zgc-f64-analysis",
+        "(let ((eff-poll? (and poll? (not targ-proc-cur-bb-zero-gc?))))",
+        "#define ___D_F64(x)___F64 x=0.0;"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-unboxed-abi-sig-mangle-and-sroa",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_ptree1/define-and-special-forms.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_front.scm",
+        "gsc/_t-c-1/link-file-gen.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define zero-gc-sig-sym",
+        "(define (zero-gc-sig env sym)",
+        "(define (zero-gc-sig-mangle sig)",
+        "\"___ZGC_FN_\"",
+        "\"___ZGC_VERIFIED_\"",
+        "\"##make-f64vector-small\"",
+        "\"##with-zero-gc-frame\"",
+        "(define (zero-gc-c99-compile-program! program)",
+        "(targ-dump-zero-gc-c99-decls)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-bare-metal-dag-and-wc-scratch",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_parms.scm",
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "gsc/_t-c-1/link-file-gen.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "(define-boolean-decl zero-gc-bare-sym)",
+        "(define-boolean-decl zero-gc-bare-f32-sym)",
+        "(define (zero-gc-bare-verify-dag-and-wc-scratch! bare-mode?)",
+        "(define (targ-dump-zero-gc-bare-unit filename)",
+        "zgc_bare_arena_t",
+        "#define ZGC_MAX_SCRATCH_BYTES_",
+        "_Static_assert(ZGC_MAX_SCRATCH_BYTES_",
+        "(targ-dump-zero-gc-bare-unit filename)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-enclave-c-lambda-bridge-seam8",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_ptree2.scm",
+        "gsc/_front.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___ZGC_ENCLAVE_CHECK_SLICE",
+        "___ZGC_SLICE_PTR",
+        "___ZGC_SLICE_LEN",
+        "(define (zero-gc-c99-make-c-proc scheme-name fn-name sig)",
+        "(zero-gc-c99-make-c-proc",
+        "___EXT(___zero_gc_region_trap) ((ps), 2);"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-tier2-arena-lowering-and-header-seam9",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "#include \"_gambit/zero_gc_bare_arena.h.in\"",
+        "zgc_bare_arena_alloc(_zgc_arena_p,",
+        "_zgc_arena_p->hp =",
+        "(define (targ-dump-zero-gc-bare-header c-filename)",
+        "(targ-dump-zero-gc-bare-header filename)",
+        "ZGC_BARE_HOST_BRIDGE_SECTION"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-external-shm-attach-custody-seam10",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/shm-attach.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "lib/setup.c",
+        "include/_gambit/zero_gc_exports.h.in",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm",
+        ".c",
+        ".in"
+      ],
+      "requiredTokens": [
+        "#include \"_zero_gc/shm-attach.inc\"",
+        "___ZERO_GC_SHM_MAGIC_READY",
+        "___ZERO_GC_SHM_DETACHED_BIT",
+        "___AW_STORE_RELEASE(&hdr->line0.m.magic_hi_, ___ZERO_GC_SHM_MAGIC_READY);",
+        "___AW_LOAD_ACQUIRE(&hdr->line0.m.magic_hi_);",
+        "zero_gc_shm_try_pin",
+        "zero_gc_shm_unpin",
+        "___conc_full_fence ();",
+        "___still_obj_refcount_dec (result);",
+        "\"##zero-gc-shm-ring-try-push-u8!\"",
+        "\"##zero-gc-shm-ring-try-pop-u8!\""
+      ]
+    },
+    {
+      "name": "gc-leaf-skip-multi-plab-inplace-dead-and-parallel-weak",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/local-nursery-plab.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/immix-line-sweep.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_SEC_HAS_PTRS           8u",
+        "#define ___GC_MAX_LOCAL_PLABS_PER_ROUND      4u",
+        "#define ___GC_MAX_INPLACE_RECYCLED_DEAD_SECS 4",
+        "if ((sec->gc_flags & ___GC_SEC_HAS_PTRS) == 0)",
+        "s->gc_flags |= ___GC_SEC_HAS_PTRS;",
+        "gc_immix_try_recycle_dead_inplace",
+        "major_remark_clear_weak_parallel",
+        "___ps->mem.plab_acquired_this_round_ >= ___GC_MAX_LOCAL_PLABS_PER_ROUND"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-broadcast-slab-and-reentrant-arena",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_zero_gc/shm-broadcast-slab.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_gvm/zero-gc-unboxed.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "include/_gambit/zero_gc_bare_arena.h.in"
+      ],
+      "suffixes": [
+        ".inc",
+        ".scm",
+        ".in"
+      ],
+      "requiredTokens": [
+        "___ZERO_GC_SHM_BCAST_MAGIC_READY",
+        "___ZERO_GC_SHM_SLAB_MAGIC_READY",
+        "___zero_gc_shm_broadcast_publish_u8",
+        "___zero_gc_shm_slab_release",
+        "___EXT(___zero_gc_region_trap) ((ps), 2);",
+        "\"##flatan2\"",
+        "\"##flfma\"",
+        "_arena(zgc_bare_arena_t *"
+      ]
+    },
+    {
+      "name": "gc-dirty-sec-hints-parallel-overflow-and-tight-max-heap",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_mem/heap-parameters.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_DIRTY_SEC_HINT_CAP 256",
+        "___gc_mark_section_dirty_pstate",
+        "gc_mark_section_dirty_vmstate",
+        "(s->gc_gen == 1 || (s->gc_gen == 2 && ___U8_LOAD_ACQUIRE(&s->gc_role) == 7))",
+        "s->minor_scan_dirty == 0",
+        "dirty_sec_scan_[k]",
+        "if (the_msections->nb_sections < prev_nb_sections)",
+        "if (___ps->mem.still_ptr_count_ == 0 ||",
+        "if (pps->mem.still_weak_count_ == 0)",
+        "drain_budget = 0u;",
+        "if (raw_free >= 0 && heap_msection != 0 && stack_msection != heap_msection)"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-struct-values-sroa-and-shm-slab-typed",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm"
+      ],
+      "suffixes": [
+        ".scm",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "(string=? pname \"##structure\")",
+        "\"##unchecked-structure-ref\"",
+        "\"##unchecked-structure-set!\"",
+        "\"##call-with-values\"",
+        "zero-gc-c99-scratch-witness-name",
+        "___ZGC_SCRATCH_",
+        "___zero_gc_shm_slab_write_words",
+        "___zero_gc_shm_slab_read_words",
+        "\"##zero-gc-shm-slab-write-f64!\""
+      ]
+    },
+    {
+      "name": "gc-forbid-direct-card-dirty-any-bypass",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem",
+        "include/_gambit"
+      ],
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "card_dirty_any = 1",
+      "allowlist": [
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/write-barrier.inc",
+        "include/_gambit/runtime_mem_setup_exports.h.in"
+      ]
+    },
+    {
+      "name": "gc-cleanup-barrier-lifo-half-spill-and-remark-hints",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/collection-round.inc",
+        "lib/_mem/concurrent-satb-stack.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-survivor.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "#define ___GC_LOCAL_MARK_BUF_SIZE    512",
+        "#define ___GC_LOCAL_MARK_SPILL_COUNT 256",
+        "#define ___GC_POST_SNAP_HINT_CAP 256",
+        "#define ___GC_WEAK_SEC_HINT_CAP 128",
+        "unsigned char weak_hinted;",
+        "major_spill_local_mark_buf",
+        "gc_record_post_snap_sec_vmstate",
+        "gc_mark_section_has_weak_vmstate",
+        "gc_compact_weak_sec_hints_vmstate",
+        "want_surv = 0;"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-span-borrow-cross-module-arena-and-nested-sroa",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/global_state_runtime_table.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_ptree2.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "___zero_gc_shm_slab_make_span",
+        "___zero_gc_shm_slab_span_bind",
+        "___zero_gc_shm_slab_borrow_span",
+        "___zero_gc_shm_slab_unborrow_span",
+        "___ZGC_RESOLVE_SLICE",
+        "___ZGC_UNBORROW_SLICE",
+        "\"##zero-gc-shm-slab-span-bind!\"",
+        "\"##structure-direct-instance-of?\"",
+        "int _zgc_ext_arena = (_zgc_arena_p != NULL);",
+        "global_state_runtime_table.h.in"
+      ]
+    },
+    {
+      "name": "gc-sweep-preclear-single-pass-finalize-and-satb-align",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-stills.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "unsigned char major_mark_bits_clean;",
+        "sec->major_mark_bits_clean = 1;",
+        "if (s->major_mark_bits_clean == 0)",
+        "if (sec->major_mark_bits_clean == 0)",
+        "True O(1) Zero-STW finalization",
+        "hdr_a & ~___GC_MSECTION_ALIGN_MASK"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-restrict-nomath-and-shm-ring-span",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/zero_gc_exports.h.in",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "lib/_kernel/zero-gc-shm.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_gvm/zero-gc-check.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-c99-slice-restrict-safe?",
+        "zgc_fma",
+        "zgc_sqrt",
+        "___zero_gc_shm_ring_reserve_span",
+        "___zero_gc_shm_ring_commit_span",
+        "___zero_gc_shm_ring_peek_span",
+        "___zero_gc_shm_ring_release_span",
+        "\"##zero-gc-shm-ring-reserve-span!\"",
+        "gvm_registers_low.h.in",
+        "gvm_registers_high.h.in"
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-satb-active-without-sync",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem",
+        "lib/_setup"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "satb_active_ = ",
+      "allowlist": [
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_setup/ffi-park.inc",
+        "lib/_setup/vm-resize-tx.inc"
+      ]
+    },
+    {
+      "name": "gc-forbid-unconditional-zgc-restrict-in-c99",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "gsc/_t-c-1",
+        "gsc/_ptree2.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "\" ZGC_RESTRICT \"",
+      "allowlist": [
+        "gsc/_t-c-1/zero-gc-c99-types.scm"
+      ]
+    },
+    {
+      "name": "gc-forbid-stray-mark-bits-clear",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "gc_major_mark_bits_clear",
+      "allowlist": [
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/immix-pacing.inc",
+        "lib/_mem/concurrent-satb-stills.inc",
+        "lib/_mem/immix-line-sweep.inc",
+        "lib/_mem/major-immix-stills.inc"
+      ]
+    },
+    {
+      "name": "gc-hole-sec-hints-o1-finalize-and-remark-still-skip",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/activity_log.h.in",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "hole_hinted",
+        "hole_sec_hints_",
+        "gc_record_hole_sec_vmstate",
+        "gc_compact_hole_sec_hints_vmstate",
+        "___U8_LOAD_ACQUIRE",
+        "major_sweep_queued_reclaim_",
+        "still_ptr_count_"
+      ]
+    },
+    {
+      "name": "gc-zero-gc-shm-bcast-typed-6dof-nomath-and-boxed-bridge-reject",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in",
+        ".scm"
+      ],
+      "roots": [
+        "lib/_zero_gc/shm-broadcast-typed.inc",
+        "lib/_zero_gc/shm-slab-typed.inc",
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_ptree2.scm"
+      ],
+      "requiredTokens": [
+        "___zero_gc_shm_broadcast_publish_words",
+        "___zero_gc_shm_broadcast_try_read_words",
+        "zgc_sin",
+        "zgc_atan2",
+        "zgc_exp",
+        "zgc_log",
+        "zero-gc-sig-boxed-bridge-return?",
+        "(not (zero-gc-sig "
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-libm-in-zero-gc-c99",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "gsc/_t-c-1"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "\"atan2f\"",
+      "allowlist": []
+    },
+    {
+      "name": "gc-forbid-unprotected-hole-hint-reset",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-runtime",
+      "roots": [
+        "lib/_mem"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "kind": "forbidPattern",
+      "pattern": "hole_sec_hint_count_ = 0",
+      "allowlist": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ]
+    },
+    {
+      "name": "gc-forbid-unqualified-zero-gc-sig-beta-inline",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-tokens-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_ptree2.scm"
+      ],
+      "startMarker": "(define (br-app-inline",
+      "endMarker": "(if (and (bound? var)",
+      "requiredTokens": [
+        "(not (zero-gc-sig (node-env val) (var-name var)))",
+        "(not (zero-gc-sig (node-env ptree) (var-name var)))"
+      ]
+    },
+    {
+      "name": "gc-evac-cand-hints-o1-idle-and-oe-batch",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "evac_hinted",
+        "evac_cand_hints_",
+        "evac_active_batch_",
+        "gc_record_evac_cand_vmstate",
+        "gc_compact_evac_cand_hints_vmstate",
+        "gc_reset_evac_cand_hints_vmstate"
+      ]
+    },
+    {
+      "name": "gc-young-virgin-watermark-oy-used-and-perm-bypass",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc",
+        ".h.in"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-minor-order.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/gc-policy-controller.inc"
+      ],
+      "requiredTokens": [
+        "young_tail_needs_virgin_sweep_",
+        "young_quar_head_",
+        "quar_count > 0",
+        "perm_eden_surv",
+        "gc_policy_allow_survivor_ring",
+        "perm_build_streak < 2u"
+      ]
+    },
+    {
+      "name": "zero-gc-mv-struct-return-and-bridge-reject",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_ptree1/parse-tree-core.scm",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_gvm/zero-gc-check.scm",
+        "gsc/_front.scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-sig-valid-mv-ret?",
+        "zero-gc-c99-mv-struct-def-str",
+        "zero-gc-c99-mv-ret?",
+        "zero-gc-sig-boxed-bridge-return?"
+      ]
+    },
+    {
+      "name": "zero-gc-subslice-bounds-and-arena-elision",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm"
+      ],
+      "requiredTokens": [
+        "\"##zero-gc-subslice\"",
+        "zero-gc-c99-compute-arena-map!",
+        "zero-gc-c99-callee-uses-arena?"
+      ]
+    },
+    {
+      "name": "zero-gc-bare-freestanding-asin-acos-hypot-and-gstate",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "roots": [
+        "include/_gambit/zero_gc_bare_arena.h.in",
+        "include/_gambit/global_state_core.h.in",
+        "lib/_setup/runtime-options.inc",
+        "gsc/_t-c-1/zero-gc-c99.scm"
+      ],
+      "requiredTokens": [
+        "zgc_asin",
+        "zgc_acos",
+        "zgc_hypot",
+        "___GSTATE->hypot = hypot;",
+        "\"##flasin\"",
+        "\"##flacos\"",
+        "\"##flhypot\""
+      ]
+    },
+    {
+      "name": "gc-unified-single-sentinel-wb-fast-base",
+      "domain": "gc-barrier",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/heap-sections.inc",
+        "lib/_zero_gc/region.inc"
+      ],
+      "requiredTokens": [
+        "wb_fast_base_",
+        "___GC_SET_ALLOC_MSECTION_BASE",
+        "___gc_store_barrier_trap",
+        "___gc_satb_imm_trap",
+        "___gc_always_barrier_trap",
+        "___gc_store_same3_trap"
+      ]
+    },
+    {
+      "name": "gc-two-cycle-evac-tracked-inbound-remset",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/continuation-and-resize.inc"
+      ],
+      "requiredTokens": [
+        "evac_tracked_state_",
+        "evac_inbound_hints_",
+        "evac_use_inbound_remset_",
+        "gc_arm_evac_tracked_cohort_vmstate",
+        "gc_record_evac_inbound_vmstate",
+        "gc_compact_evac_tracked_vmstate",
+        "gc_reset_evac_tracked_vmstate",
+        "major_record_evac_edge",
+        "scan_one_evac_mature_section"
+      ]
+    },
+    {
+      "name": "gc-warm-pool-lazy-os-page-decommit",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".inc"
+      ],
+      "roots": [
+        "lib/_mem/aligned-and-rc-allocation.inc"
+      ],
+      "requiredTokens": [
+        "gc_warm_pool_hot_cap",
+        "gc_warm_pool_max_tier_cap",
+        "decommit_msection_aligned_os",
+        "MADV_DONTNEED",
+        "MADV_FREE_REUSABLE"
+      ]
+    },
+    {
+      "name": "zero-gc-direct-ipc-inline-structs-and-multi-module-bare",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".scm"
+      ],
+      "roots": [
+        "include/gambit.h.in",
+        "include/_gambit/zero_gc_ipc_inline.h.in",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_t-c-1/zero-gc-c99-ipc.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "requiredTokens": [
+        "zgc_ipc_ring_try_push_f64",
+        "zgc_ipc_bcast_publish_f64",
+        "zgc_ipc_bcast_try_read_f64",
+        "zgc_ipc_slab_read_f64",
+        "zgc_monotonic_ns",
+        "zero-gc-struct-defs",
+        "zero-gc-bare-imports",
+        "zgc_total_scratch_"
+      ]
+    },
+    {
+      "name": "gc-lockfree-aba-free-segmented-mark-pool",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-stack.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "requiredTokens": [
+        "___GC_MARK_SEG_CAP",
+        "___GC_MARK_SEG_MAX",
+        "___GC_MARK_SEG_NONE",
+        "___gc_mark_seg",
+        "major_mark_work_head_",
+        "major_mark_free_head_",
+        "major_mark_seg_pool_",
+        "major_mutator_mark_budget",
+        "major_mark_stack_reset"
+      ]
+    },
+    {
+      "name": "gc-parallel-imsync2-refcnt-still-seeding-and-clean-skip",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-roots.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-stills.inc"
+      ],
+      "requiredTokens": [
+        "still_major_bits_clean_",
+        "major_seed_refcnt_stills_for_ps",
+        "major_seed_refcnt_stills_parallel"
+      ]
+    },
+    {
+      "name": "gc-watermark-lazy-card-reset-and-pure-minor-copy",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/gc-roots-and-marking.inc"
+      ],
+      "requiredTokens": [
+        "card_bytes_clean",
+        "card_starts_hw_lo",
+        "card_starts_hw_hi"
+      ]
+    },
+    {
+      "name": "zero-gc-safe-bounds-sroa-box-and-switch-lowering",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".scm"
+      ],
+      "roots": [
+        "gsc/_t-c-1/zero-gc-c99-bounds.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1.scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-c99-extend-loop-bctx",
+        "zero-gc-c99-monotonic-step-set?",
+        "sroa-box",
+        "switch ("
+      ]
+    },
+    {
+      "name": "zero-gc-nested-structs-direct-ipc-bytes-and-bare-reentrant",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "suffixes": [
+        ".h.in",
+        ".scm"
+      ],
+      "roots": [
+        "include/_gambit/zero_gc_ipc_inline.h.in",
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-ipc.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "requiredTokens": [
+        "zgc_ipc_ring_try_push_bytes",
+        "zgc_ipc_ring_try_pop_bytes",
+        "zgc_ipc_bcast_publish_bytes",
+        "zgc_ipc_bcast_try_read_bytes",
+        "zero-gc-bare-reentrant",
+        "struct-slice"
+      ]
+    },
+    {
+      "name": "gc-warm-pool-lock-leaf-still-zero-stw-sweep-and-eden-quarantine",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/still-and-object-allocation.inc",
+        "lib/_mem/concurrent-satb-stills.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor-order.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/immix-pacing.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "warm_pool_lock",
+        "young_still_has_ptrs_",
+        "major_still_bloom_ready_",
+        "major_im_publish_still_bloom_for_ps",
+        "major_im_finalize_still_bloom_coord",
+        "major_sweep_still_limit_",
+        "major_sweep_still_cursor_",
+        "major_sweep_still_freed_words_",
+        "___U8_LOAD_ACQUIRE(&cur->gc_role) == 8"
+      ]
+    },
+    {
+      "name": "zero-gc-rodata-const-disjoint-narrow-wire-and-static-stack-dag",
+      "domain": "asymmetric-gc-handshake",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_ptree1/zero-gc-decls.scm",
+        "gsc/_t-c-1/zero-gc-c99-types.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99-driver.scm",
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "parse-zero-gc-const-entry",
+        "parse-zero-gc-disjoint-entry",
+        "zero-gc-max-stack",
+        "zero-gc-c99-const-vec?",
+        "zero-gc-c99-wire-spec",
+        "zero-gc-c99-emit-wire-op",
+        "zero-gc-c99-compile-const!",
+        "zero-gc-bare-add-local-stack!",
+        "ZGC_MAX_STACK_BYTES_"
+      ]
+    },
+    {
+      "name": "gc-heap-verify-bit0-wb-fast-base-and-aos-be-wire-codecs",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99-ipc.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "gc_verify_heap_setup_post",
+        "gc_verify_heap_seal_post",
+        "gc_verify_heap_post_gc",
+        "gc_compact_evac_tracked_vmstate",
+        "___GC_WB_HOT_CARD_IDX",
+        "wb_fast_base_ <= 1u",
+        "##zero-gc-u8-ref-f64-be",
+        "##zero-gc-u8-set-f64-be!",
+        "##zero-gc-struct-array-elem-addr"
+      ]
+    },
+    {
+      "name": "gc-deep-verify-non-ratchet-collapse-and-weak-hint-compaction",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/concurrent-immix-sweep.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/local-nursery.inc",
+        ".github/workflows/ci-gc.yml",
+        ".github/workflows/ci-smp.yml"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc",
+        ".yml"
+      ],
+      "requiredTokens": [
+        "pre_gc_nb_sections_",
+        "major_sweep_collapsed_",
+        "trim_warm_msection_pool",
+        "gc_compact_weak_sec_hints_vmstate",
+        "post_gc_deep",
+        "wb_fast_base_bit0_desync",
+        "radix_lookup_mismatch",
+        "weak_hint_entry_corrupt",
+        "GAMBIT_GC_VERIFY=1"
+      ]
+    },
+    {
+      "name": "zgc-bare-dsp-mmio-ivdep-and-narrow-hint-safety",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_ipc.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "ZGC_LOOP_IVDEP",
+        "zgc_q15_mul_sat",
+        "zgc_q31_mul_sat",
+        "zgc_mmio_read_u32",
+        "zgc_mmio_write_u32",
+        "zero-gc-c99-dsp-mmio-spec",
+        "int-fits-ty?",
+        "widen-int-hint"
+      ]
+    },
+    {
+      "name": "gc-im-sync1-bloom-protocol-and-mature-survivor-dirty-card-verify",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/heap-verify.inc"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "requiredTokens": [
+        "major_hs_phase_expected_tag",
+        "major_still_bloom_load_relaxed",
+        "mature_to_survivor_card_clean",
+        "mature_to_survivor_sec_not_dirty"
+      ]
+    },
+    {
+      "name": "zgc-bare-dma-barrier-and-bitops-primitives",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_ipc.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_compiler_barrier",
+        "zgc_dma_fence",
+        "zgc_bfx_u32",
+        "zgc_bfi_u32",
+        "zgc_clz_u32",
+        "zgc_popcount_u32",
+        "pbt-bit-dma-c99",
+        "pbt-multi-grammar-c99"
+      ]
+    },
+    {
+      "name": "gc-single-frame-wb-hot-card-and-full-eden-copy-reserve",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/heap-parameters.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/heap-verify.inc"
+      ],
+      "suffixes": [
+        ".in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "wb_hot_cards_",
+        "gc_wb_maybe_cache_hot_card",
+        "___EXP_FUNC(void,___gc_store_barrier_trap)",
+        "compute_full_eden_copy_reserve",
+        "nb_msections_full_eden_",
+        "major_wills_idle_streak_",
+        "wb_hot_card_not_reset",
+        "nb_msections_full_eden_not_reset"
+      ]
+    },
+    {
+      "name": "zgc-bare-isr-spsc-ring-primitives",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_ipc.h.in",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_bare_atomic_load_acq_u32",
+        "zgc_bare_atomic_store_rel_u32",
+        "zgc_bare_spsc_try_push_u32",
+        "zgc_bare_spsc_try_pop_u32",
+        "zgc_bare_spsc_try_push_u64",
+        "zgc_bare_spsc_try_pop_u64",
+        "pbt-bare-spsc-step-c99"
+      ]
+    },
+    {
+      "name": "gc-opaque-atomic-wrappers-enforced",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in"
+      ],
+      "suffixes": [
+        ".in"
+      ],
+      "requiredTokens": [
+        "typedef struct ___gc_atomic_word_struct",
+        "typedef struct ___gc_atomic_u64_struct",
+        "___gc_atomic_word_t evac_tracked_state_;",
+        "___gc_atomic_word_t major_phase_;",
+        "___gc_atomic_word_t major_sweep_active_;",
+        "___gc_atomic_word_t major_still_bloom_ready_;",
+        "___gc_atomic_u64_t major_mature_bloom_[64];",
+        "___gc_atomic_u64_t major_still_bloom_[64];",
+        "___gc_atomic_word_t major_hs_target_;",
+        "___gc_atomic_u64_load_relaxed",
+        "___gc_atomic_u64_fetch_or_release",
+        "___gc_atomic_u64_zero_array"
+      ]
+    },
+    {
+      "name": "gc-forbid-raw-atomic-field-escape",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem",
+        "lib/_setup/ffi-park.inc",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in"
+      ],
+      "requiredTokens": [
+        "___GC_ATOMIC_LOAD_ACQUIRE",
+        "___GC_ATOMIC_STORE_RELEASE"
+      ],
+      "forbiddenTokens": [
+        ".raw_",
+        "->raw_"
+      ]
+    },
+    {
+      "name": "zgc-bare-isr-spmc-seqlock-and-ast-fuzzer",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/zero_gc_bare_ipc.h.in",
+        "gsc/_t-c-1/zero-gc-bare.scm",
+        "gsc/_t-c-1/zero-gc-c99-sroa.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "tests/unit-tests/15-misc/smp_zero_gc_c99_diff_pbt.scm"
+      ],
+      "suffixes": [
+        ".in",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zgc_bare_spmc_init",
+        "zgc_bare_spmc_seq",
+        "zgc_bare_spmc_publish_u64",
+        "zgc_bare_spmc_try_read_u64",
+        "zero_gc_bare_ipc.h.in",
+        "strip-outer-parens",
+        "pbt-ast-fuzz-vm-c99",
+        "pbt-bare-spmc-step-c99"
+      ]
+    },
+    {
+      "name": "gc-unified-policy-controller-full-compact-and-beltway-wb",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/gc-policy-controller.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/immix-pacing.inc",
+        "lib/_mem/movable-sections.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-immix-piggyback.inc",
+        "lib/_mem/generational-card-scan.inc",
+        "lib/_mem/write-barrier.inc",
+        "include/_gambit/runtime_mem_setup_exports.h.in"
+      ],
+      "suffixes": [
+        ".inc",
+        ".in"
+      ],
+      "requiredTokens": [
+        "gc_policy_allow_concurrent_satb",
+        "gc_policy_should_use_full_compact",
+        "gc_policy_allow_ondemand_copy_tospace",
+        "gc_policy_should_collapse_history",
+        "gc_policy_beltway_promote_age",
+        "gc_policy_bound_target_heap_words",
+        "gc_policy_apply_contraction_deadband",
+        "gc_compact_all_mature_hint_tables_vmstate",
+        "splice_fresh_msection_after_without_locking",
+        "gc_is_single_worker_",
+        "full_compact_radix_dirty_",
+        "gc_addr_is_full_fromspace_cached",
+        "re_dirty_until_cidx",
+        "sec->gc_gen == 2"
+      ]
+    },
+    {
+      "name": "zgc-bare-cross-module-static-stack-dag",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "gsc/_t-c-1/zero-gc-bare.scm"
+      ],
+      "suffixes": [
+        ".scm"
+      ],
+      "requiredTokens": [
+        "zero-gc-c99-stack-witness-name",
+        "zgc_total_stack_",
+        "ZGC_MAX_STACK_BYTES_",
+        "zero-gc-bare cross-module static stack bound exceeded"
+      ]
+    },
+    {
+      "name": "p-prepare-mem-pstate-forbids-still-major-bits-clean-clobber",
+      "domain": "concurrent-major",
+      "extends": "c-tokens-contract",
+      "roots": [
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "startMarker": "___HIDDEN void prepare_mem_pstate",
+      "endMarker": "___SCMOBJ ___setup_mem_pstate",
+      "requiredTokens": [
+        "___refresh_interrupts_pstate"
+      ],
+      "forbiddenTokens": [
+        "still_major_bits_clean_ = 1"
+      ]
+    },
+    {
+      "name": "p-async-remark-skip-checks-young-weak-and-stills",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-roots.inc",
+        "lib/_mem/hash-table-ops.inc",
+        "lib/_mem/write-barrier.inc"
+      ],
+      "requiredTokens": [
+        "young_weak_alloc_",
+        "young_still_objs_",
+        "major_hs_saw_prev_young_"
+      ]
+    },
+    {
+      "name": "p-stw-splice-defers-old-msections-free",
+      "domain": "generational-nursery",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/movable-sections.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/section-radix.inc"
+      ],
+      "requiredTokens": [
+        "deferred_old_msections_",
+        "free_deferred_old_msections_vmstate",
+        "___PTR_STORE_RELEASE",
+        "ALLOC_MEM_LOCK()"
+      ]
+    },
+    {
+      "name": "p-drf0-stw-gc-satb-continuation-and-hint-coherence",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/hint-tables.inc",
+        "lib/_mem/heap-verify.inc",
+        "lib/_mem/concurrent-satb-mark.inc",
+        "lib/_mem/concurrent-satb-roots.inc",
+        "lib/_mem/concurrent-satb-remark.inc",
+        "lib/_mem/local-nursery-plab.inc"
+      ],
+      "requiredTokens": [
+        "___U8_STORE_RELEASE(&ms->gc_role",
+        "___U8_LOAD_ACQUIRE(&sec->gc_role)",
+        "major_scan_captured_stack_chain_stw",
+        "major_saw_stack_cont_",
+        "plab_retired_count_",
+        "gc_compact_post_snap_sec_hints_vmstate",
+        "gc_compact_dirty_sec_hints_vmstate",
+        "minor_scan_dirty_leaked",
+        "dirty_sec_hint_missing"
+      ]
+    },
+    {
+      "name": "p-single-point-msection-reset-per-vm-warm-pool-and-tsan-gate",
+      "domain": "lxr-immix",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "lib/_mem/immix-pacing.inc",
+        "lib/_mem/immix-holes.inc",
+        "lib/_mem/generational-survivor.inc",
+        "lib/_mem/heap-sections.inc",
+        "lib/_mem/generational-minor-finalize.inc",
+        "lib/_mem/local-nursery-plab.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/mem-setup-cleanup.inc",
+        "lib/_mem/local-nursery.inc",
+        "lib/_mem/gc-policy-controller.inc",
+        ".github/workflows/ci-smp.yml"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".yml"
+      ],
+      "requiredTokens": [
+        "gc_msection_reset_ephemeral_metadata",
+        "gc_msection_reset_to_virgin_young",
+        "warm_hot_head_",
+        "warm_cold_head_",
+        "warm_pool_lock_",
+        "gc_policy_satb_min_mature_sections",
+        "nb_msections_mature_ >= satb_floor",
+        "mature_secs < satb_floor",
+        "tsan-smp"
+      ]
+    },
+    {
+      "name": "p-p2-p3-wb-still-cache-init-elision-and-zgc-bounds-soundness",
+      "domain": "zero-gc-compiler",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/memory_state.h.in",
+        "include/_gambit/gc_write_barrier_inline.h.in",
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "include/_gambit/gvm_operations_objects.h.in",
+        "include/_gambit/gvm_operations_flonum.h.in",
+        "lib/_mem/heap-verify.inc",
+        "gsc/_t-c-2/gvm-proc-header.scm",
+        "gsc/_t-c-2/gvm-instr-gen.scm",
+        "gsc/_t-c-2/apply-inliners.scm",
+        "gsc/_t-c-1/zero-gc-c99.scm",
+        "gsc/_t-c-1/zero-gc-c99-bounds.scm"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc",
+        ".scm"
+      ],
+      "requiredTokens": [
+        "wb_hot_still_obj_",
+        "wb_hot_still_obj_not_reset",
+        "___GC_STORE_SLOT_INIT",
+        "___VECTORSET_INIT",
+        "___SETCAR_INIT",
+        "targ-bb-fresh-young-locs",
+        "targ-fresh-young-clear!",
+        "zero-gc-c99-loop-var-invariant?",
+        "(0u - (uintptr_t)"
+      ]
+    },
+    {
+      "name": "gc-satb-slot-pre-read-acquire-pairing",
+      "domain": "gc-barrier",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "include/_gambit/runtime_mem_setup_exports.h.in",
+        "lib/_mem/write-barrier.inc",
+        "lib/_mem/native-scope-gate.inc"
+      ],
+      "suffixes": [
+        ".h.in",
+        ".inc"
+      ],
+      "requiredTokens": [
+        "___SCMOBJ old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, slot_ptr));",
+        "___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, start_ptr + i));",
+        "old_val = ___WORD_LOAD_ACQUIRE(___CAST(___VOLATILE ___WORD*, &h->data));"
+      ]
+    },
+    {
+      "name": "gc-regime-aware-small-heap-rss-policy",
+      "domain": "concurrent-major",
+      "extends": "c-across-files-contract",
+      "roots": [
+        "lib/_mem/adaptive-scaling.inc",
+        "lib/_mem/gc-policy-controller.inc",
+        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/generational-minor.inc",
+        "lib/_mem/aligned-and-rc-allocation.inc",
+        "lib/_mem/mem-setup-cleanup.inc"
+      ],
+      "suffixes": [
+        ".inc"
+      ],
+      "requiredTokens": [
+        "gc_compute_l2_sections",
+        "gc_compute_soft_cap_sections",
+        "gc_policy_satb_min_mature_sections",
+        "gc_policy_major_min_pacing_words",
+        "gc_policy_is_idle_heap_bloated",
+        "gc_policy_min_young_runway",
+        "gc_policy_lazy_smp_nursery_headroom",
+        "gc_policy_allow_survivor_ring",
+        "gc_policy_warm_hot_cap",
+        "gc_warm_pool_hot_cap",
+        "gc_policy_small_heap_nepotism_compact",
+        "gc_policy_record_major_confirmed_live",
+        "gc_policy_effective_major_backoff",
+        "major_confirmed_live_words_",
+        "retained_secs < unit"
+      ],
+      "forbiddenTokens": [
+        "___GC_WARM_HOT_KEEP",
+        "___GC_WARM_MSECTION_CAP",
+        "___GC_HIGH_SURVIVAL_STRIDE_CAP_SECS"
+      ]
+    }
+  ]
+}

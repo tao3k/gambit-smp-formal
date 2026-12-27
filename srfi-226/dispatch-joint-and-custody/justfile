@@ -1,0 +1,15 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+verify: verify-quint-tlc verify-quint-apalache verify-mutants verify-quint-loaded
+
+verify-quint-tlc:
+    ../../scripts/quint-runner.sh --verify --tlc --only dispatch_joint_custody_interleaving --root ../..
+
+verify-quint-apalache:
+    ../../scripts/quint-runner.sh --verify --apalache --only dispatch_joint_custody_interleaving --root ../..
+
+verify-mutants:
+    ../../scripts/quint-runner.sh --verify --mutants --only dispatch_joint_custody_interleaving --root ../..
+
+verify-quint-loaded:
+    ../../scripts/quint-runner.sh --policy policies/quint-suite.json --profile balanced --scan srfi-226/dispatch-joint-and-custody/quint --root ../..

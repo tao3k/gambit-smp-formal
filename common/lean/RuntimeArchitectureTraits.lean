@@ -8,7 +8,7 @@ import SafepointAndContextBoundary
   Composes the orthogonal Gambit SMP runtime architecture traits via LeanPoo's
   `ProofObject` + `Proof.Reuse` (`registry_patch_preserves_certificate`) and
   `SmpProtocol.product` — with zero hardcoded strings, target lists, or bug
-  taxonomies. Both `official-gambit/` and `modern-design/` instantiate these
+  taxonomies. Both `official-gambit/` and `pr-tracks/` instantiate these
   traits through `ProtocolRefinement` homomorphisms.
 -/
 

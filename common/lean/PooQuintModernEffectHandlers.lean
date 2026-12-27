@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   Algebraic Effect Handler Dynamic-Environment, Tail-Resume, and Stack-Span
   Contracts (`effect_handlers_contracts`).
 

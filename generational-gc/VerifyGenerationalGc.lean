@@ -1,0 +1,43 @@
+import GenerationalNurseryAndBarrier
+import GuardPublication
+import NativeScopeGate
+import NurseryBarrierBackwardRefutation
+import NurseryPreReservedCreditsRefinement
+import WriteGroupPlanRefinement
+import SmpRestNurseryRefinement
+import EagerEscapePromotionRefinement
+import LazySymkeyCasAndRangeBarrierRefutation
+import StillVectorCardBitmapAndOverflowRefutation
+import StickyHotCardsAndGchtBitmapRefutation
+import CanonicalLineImmixRefutation
+import MatureRhsEnlistAndHandoffRefutation
+import PerWindowNurserySoloLeaseAndStickyEvacRefutation
+import ImmixEvacuationAndSlab
+import RelocationSlots
+import ImmixEvacBackwardRefutation
+import RawF64ScrubRefinement
+import GcPacingRefcAndPackedLocks
+import AdaptiveHeapScalingAndSafepoints
+import AdversarialGCHighOrderRefinement
+import AmpDeepAlgorithmsRefinement
+import ModernGcAmplificationRefinement
+import OldGenPartitionAndReclaimLaws
+import GcFfiRootRefinement
+import GcFromspaceReclaimRefinement
+import CapacityChargeAndCohortLaws
+import AllocationTicketCaptureLaws
+import WillCutAndDrainLaws
+import SmpMigrationAndWillsRefinement
+import DelayedLedgerAccountingLaws
+import WeakAdmissionCoverageLaws
+import WeakTableOverflowAndSerialLaws
+import EscrowCriticalTailCustodyLaws
+import RcStorageGraceLaws
+import LazySplitNodePoolLaws
+import SfunAdmissionLeasesLaws
+import DedicatedCopyLeasesLaws
+import CollectorTicketCleanupIngressLaws
+
+/-!
+  Per-PR Formal Verification Entrypoint for `generational-gc` (16 domains).
+-/

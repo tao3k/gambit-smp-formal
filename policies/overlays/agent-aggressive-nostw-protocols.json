@@ -5,7 +5,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-eager-escape",
-      "match": "modern-design/generational-nursery/quint/eager_escape_promotion.qnt",
+      "match": "generational-gc/generational-nursery/quint/eager_escape_promotion.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -15,7 +15,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-dlg-async-handshake",
-      "match": "modern-design/concurrent-major/quint/dlg_async_handshake_satb.qnt",
+      "match": "smp-runtime/concurrent-major/quint/dlg_async_handshake_satb.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -25,7 +25,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-incremental-remark-async-sweep",
-      "match": "modern-design/concurrent-major/quint/incremental_remark_and_async_sweep_finalize.qnt",
+      "match": "smp-runtime/concurrent-major/quint/incremental_remark_and_async_sweep_finalize.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -35,7 +35,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-hotpath-isolation",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_hotpath_isolation.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_hotpath_isolation.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -45,7 +45,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-spsc-ring",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_spsc_ring.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_spsc_ring.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -55,7 +55,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-mpsc-ring",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_mpsc_ring.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_mpsc_ring.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -65,7 +65,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-batch-and-futex-wait",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_batch_and_futex_wait.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_batch_and_futex_wait.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -75,7 +75,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-spmc-broadcast",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_spmc_broadcast.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_spmc_broadcast.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -85,7 +85,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-slab-pool",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_pool.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_slab_pool.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -95,7 +95,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-slab-sharded",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_sharded.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_slab_sharded.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -105,7 +105,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-slab-fd-io",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_fd_io.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_slab_fd_io.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -115,7 +115,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-slab-fd-iov",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_slab_fd_iov.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_slab_fd_iov.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -125,7 +125,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-static-alloc-check",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_static_alloc_check.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -135,7 +135,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-poller-reactor",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_poller_reactor.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_poller_reactor.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -145,7 +145,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-cross-module-link",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_cross_module_link.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_cross_module_link.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -155,7 +155,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-unboxed-abi",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_unboxed_abi.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_unboxed_abi.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -165,7 +165,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-escape-and-scratch",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_escape_and_scratch.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_escape_and_scratch.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -175,7 +175,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-bare-metal-profile",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_bare_metal_profile.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_bare_metal_profile.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -185,7 +185,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-shm-attach",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_attach.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_shm_attach.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -195,7 +195,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-leaf-skip-plab-sweep",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_leaf_skip_plab_sweep.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_leaf_skip_plab_sweep.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -205,7 +205,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-shm-broadcast-slab",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_broadcast_slab.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_shm_broadcast_slab.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -215,7 +215,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-dirty-sec-hints-and-max-heap",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_dirty_sec_hints_and_max_heap.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_dirty_sec_hints_and_max_heap.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -225,7 +225,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-struct-values-shm-typed",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_struct_values_shm_typed.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_struct_values_shm_typed.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -235,7 +235,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-cleanup-barrier-remark-hints-lifo",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_cleanup_barrier_remark_hints_lifo.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_cleanup_barrier_remark_hints_lifo.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -245,7 +245,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-zero-gc-shm-span-borrow-and-arena",
-      "match": "modern-design/asymmetric-gc-handshake/quint/zero_gc_shm_span_borrow_and_arena.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_shm_span_borrow_and_arena.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -255,7 +255,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-sweep-preclear-and-shm-ring-span",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_sweep_preclear_and_shm_ring_span.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_sweep_preclear_and_shm_ring_span.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -265,7 +265,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-hole-hints-o1-finalize-and-typed-bcast",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_hole_hints_o1_finalize_and_typed_bcast.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_hole_hints_o1_finalize_and_typed_bcast.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -275,7 +275,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-evac-hints-young-watermark-and-mv-subslice",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_evac_hints_young_watermark_and_mv_subslice.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_evac_hints_young_watermark_and_mv_subslice.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -285,7 +285,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-sentinel-wb-evac-remset-and-direct-ipc",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_sentinel_wb_evac_remset_and_direct_ipc.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_sentinel_wb_evac_remset_and_direct_ipc.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,
@@ -295,7 +295,7 @@
     {
       "extends": "critical-gc-memory",
       "name": "agent-ultra-aggressive-gc-lockfree-mark-seg-lazy-cards-and-bounds",
-      "match": "modern-design/asymmetric-gc-handshake/quint/gc_lockfree_mark_seg_lazy_cards_and_bounds.qnt",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/gc_lockfree_mark_seg_lazy_cards_and_bounds.qnt",
       "profile": "aggressive",
       "simSamples": 25000,
       "simSteps": 50,

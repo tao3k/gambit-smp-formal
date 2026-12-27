@@ -1,0 +1,118 @@
+{
+  "domain": "modern_ffi_roots_and_oldgen_reclaim",
+  "formal_artifacts": [
+    "generational-gc/ffi-roots-and-oldgen-reclaim/lean/OldGenPartitionAndReclaimLaws.lean",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/ffi_drain_and_scrub_interleaving.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/gc_ffi_worker_domain_slot_oracle.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/cbmc/direct_binding_and_ffi_park_pso.c",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/ffi_publication_cut.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/ffi_root_admission.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/gc_ffi_worker_domain.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/source_pin_handoff.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/quint/pin_roster_lifecycle_ext.qnt",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/lean/GcFfiRootRefinement.lean",
+    "generational-gc/ffi-roots-and-oldgen-reclaim/lean/GcFromspaceReclaimRefinement.lean",
+    "generational-gc/generational-nursery/lean/NativeScopeGate.lean"
+  ],
+  "scan_files": [
+    "lib/_mem/aligned-and-rc-allocation.inc",
+    "lib/_mem/native-scope-gate.inc",
+    "lib/_mem/object-scanning.inc"
+  ],
+  "symbol_patterns": [
+    "rc_head",
+    "rc_freeze_publication",
+    "gc_native_scope_gate_acquire",
+    "gc_native_scope_gate_release",
+    "gc_native_scope_gate_advance",
+    "free_unmarked_still_objs"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "setup_rc",
+      "role": "rc_list_init",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "cleanup_rc",
+      "role": "rc_list_teardown",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___alloc_rc_no_register",
+      "role": "rc_alloc_prepare",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___register_rc",
+      "role": "rc_root_registration",
+      "modeled_in": ["OldGenPartitionAndReclaimLaws", "ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___addref_rc",
+      "role": "rc_refcount_inc",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___refcount_rc",
+      "role": "rc_refcount_load_acquire",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___release_rc_dec",
+      "role": "rc_refcount_dec",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___release_rc_free",
+      "role": "rc_withdraw_and_free",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___data_rc",
+      "role": "rc_payload_load_acquire",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "scope": "___set_data_rc",
+      "role": "rc_payload_store_release",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/native-scope-gate.inc",
+      "scope": "<file-scope>",
+      "role": "native_scope_gate_definitions",
+      "modeled_in": ["NativeScopeGate", "closeRejectsAcquisition", "staleReleaseIsNoop"]
+    },
+    {
+      "file": "lib/_mem/native-scope-gate.inc",
+      "scope": "rc_freeze_publication",
+      "role": "rc_satb_release_publication",
+      "modeled_in": ["ffi_publication_cut"]
+    },
+    {
+      "file": "lib/_mem/object-scanning.inc",
+      "scope": "<file-scope>",
+      "role": "generational_still_sweep",
+      "modeled_in": ["OldGenPartitionAndReclaimLaws", "canReclaim"]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in generational-gc/ffi-roots-and-oldgen-reclaim/lean/OldGenPartitionAndReclaimLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/rc-roots.inc.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

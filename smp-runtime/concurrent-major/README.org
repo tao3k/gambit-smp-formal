@@ -1,0 +1,133 @@
+#+TITLE: Concurrent Major — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =concurrent_major_satb= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (8 modules, 65 theorems) · Quint (7 specs) · CBMC PSO (11 harnesses, 129 asserts, 43 negative mutant toggles)
+- *Production Sources*: =lib/_mem/concurrent-major.inc=
+- *Tracked Entry Symbols*: =major_sweep_nm=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_begin= | =snapshot_boundary= | =satb_preserves_reachability=, =safe_start_initial_mark= |
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_clear_parallel= | =parallel_clear= | =satb_preserves_reachability= |
+| =lib/_mem/concurrent-major.inc= | =major_initial_mark_seed_static_dirty_parallel= | =root_seeding= | =satb_preserves_reachability= |
+| =lib/_mem/concurrent-major.inc= | =major_remark_phase_b_coord= | =remark_boundary= | =safe_remark_drain_to_sweep=, =MUTANT_SKIP_WEAK_CLEAR= |
+| =lib/_mem/concurrent-major.inc= | =major_remark_phase_c_parallel= | =parallel_sweep_prep= | =safe_sweep_step= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+stateDiagram-v2
+    [*] --> MAJOR_IDLE
+    MAJOR_IDLE --> INITIAL_MARK: Minor STW Piggyback (satb_active_=1)
+    INITIAL_MARK --> CONCURRENT_MARK: Mutator & Idle-Core 32K Slices + 128-Entry Local Buf
+    CONCURRENT_MARK --> REMARK_RA: Global/Local Mark Stacks Drained
+    REMARK_RA --> REMARK_RB: Parallel SATB Flush + Single-Word Inflight Quiescence
+    REMARK_RB --> SWEEP_RC: Overflow Recovery, Wills & Weak Tables Cleared, Disarm SATB
+    SWEEP_RC --> FINAL_RD: Parallel i%W Leaf Filler Coalesce & Immix Hole Discovery
+    FINAL_RD --> MAJOR_IDLE: Unlink 100%-Dead Sections & MemBalancer Update
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=MajorState=* (=ConcurrentMajorBackwardRefutation.lean=): =(cycleActive : Bool, edgeLive : Bool, objMarked : Bool, satbQueued : Bool, remarkDone : Bool, lineSwept : Bool, … (+1))=
+- *=HandshakeState=* (=ConcurrentMajorSatbAndHandshake.lean=): =(pState : Proc → ProcState, reqEpoch : Nat, ackEpoch : Proc → Nat, coordScanning : Proc → Bool)=
+- *=StillMeta=* (=LongTermUnifiedRefinement.lean=): =(isYoung : Bool, hasPointers : Bool, dirty : Bool, rootReachable : Bool, refcount : Nat)=
+- *=FastSpanView=* (=LongTermUnifiedRefinement.lean=): =(gcEpoch : Nat, spanEpoch : Nat, spanValid : Bool, attemptArmed : Bool, obsActive : Bool, inBounds : Bool)=
+- *=FdCustody=* (=LongTermUnifiedRefinement.lean=): =(fdGen : Nat, borrowerCount : Nat, closing : Bool, kernelClosed : Bool)=
+- *=ImmixHoleAdmission=* (=LongTermUnifiedRefinement.lean=): =(majorPhaseIdle : Bool, holeLo : Nat, holeHi : Nat, anyLineLive : Bool)=
+- *=RemarkState=* (=MajorRemarkChezQuiescenceRefinement.lean=): =(working : Nat, inboxes : Nat, markStack : Nat, inflight : Nat)=
+- *=SchedState=* (=QuiescenceRootGuardFusedSwitchRefinement.lean=): =(rootDone : Bool, rootCompleted : Bool, detachedSpawned : Nat, detachedCompleted : Nat, h_root_order : rootCompleted = true → rootDone = true, h_det_le : detachedCompleted ≤ detachedSpawned)=
+- *=FkOwnership=* (=QuiescenceRootGuardFusedSwitchRefinement.lean=): =(parkedFk : Nat, lifoFk : Nat, poolFks : List Nat, h_disjoint_park_lifo : parkedFk ≠ lifoFk, h_park_not_in_pool : parkedFk ∉ poolFks, h_lifo_not_in_pool : lifoFk ∉ poolFks)=
+- *=ContRoots=* (=SatbWatermarkFusedSwitchRefinement.lean=): =(alive : Bool, roots : List Nat)=
+- (+3 additional Lean state structures across local modules)
+- *=MajorAct=* (=ConcurrentMajorBackwardRefutation.lean=): =startMajorCycle / mutatorOverwriteSafe / drainSatbQueue / markFromRoot / remarkCutSafe / immixSweepSafe / badOverwriteSkipSatb / badSweepBeforeRemark / … (+1)=
+- *=ProcState=* (=ConcurrentMajorSatbAndHandshake.lean=): =running / safeFFI / inHandshake=
+- *=Color=* (=ConcurrentMajorSatbAndHandshake.lean=): =white / grey / black=
+- *=Reachable=* (=ConcurrentMajorSatbAndHandshake.lean=): =root / step=
+- *=Color=* (=LongTermUnifiedRefinement.lean=): =white / grey / black=
+- *=Space=* (=SatbWatermarkFusedSwitchRefinement.lean=): =youngStack / matureMovable / matureStill=
+- *Multi-Actor Quint State* (=concurrent_major_satb_contracts.qnt=): =(phase, color, line_live, edge_a, edge_b, satb_buf, satb_overflow, local_mark_buf, mark_stack, idle_core_mark_count) (+19 more)=
+
+** Transition Relations & Core Safety / Refinement Laws
+
+- *Kernel-Checked BackwardSearch Refutations* (=ConcurrentMajorBackwardRefutation.lean=): =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, =major_remark_skip_drain_refuted= (exhaustive =.exhausted= on hardened model; concrete shortest =.refuted= =AttackTrace= on mutants).
+- *=ConcurrentMajorSatbAndHandshake.lean=* (8 theorems): =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, =satb_preserves_reachability=, =drc_zero_unreachable_safe=, (+2 more).
+- *=LongTermUnifiedRefinement.lean=* (28 theorems): =still_nonpointer_needs_no_dirty=, =still_young_sweep_preserves_live_and_pinned=, =still_mature_never_swept_in_minor=, =rest_fast_span_requires_current_epoch=, =framespec_slot_bijection=, =framespec_internal_cfs_distinct=, (+22 more).
+- *=MajorRemarkChezQuiescenceRefinement.lean=* (4 theorems): =inflight_conservation_route_remote=, =inflight_idle_drain_never_visits_zero=, =inflight_zero_implies_global_quiescence=, =inflight_zero_is_monotonic_latch=.
+- *=QuiescenceRootGuardFusedSwitchRefinement.lean=* (4 theorems): =root_done_guard_exact_refinement=, =global_pending_zero_skip_exact=, =fused_park_switch_no_fk_alias=, =yield_tick_flush_bounded=.
+- *=SatbWatermarkFusedSwitchRefinement.lean=* (4 theorems): =address_only_satb_drain_no_young_uaf=, =watermark_shading_preserves_satb_tricolor=, =fused_recycle_before_reclaim_no_dangling=, =fused_send_lifo_linearizability=.
+- *=ShardedQuiescenceRefinement.lean=* (4 theorems): =sharded_quiescence_no_false_termination=, =spawn_then_cross_core_complete_preserves_active=, =nursery_child_lifecycle_exact=, =fiber_rewind_forbids_satb=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Safety, Refinement & BackwardSearch)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/ConcurrentMajorBackwardRefutation.lean][=ConcurrentMajorBackwardRefutation.lean=]] | =MajorState=, =MajorAct= | *5*: =majorPredecessors_sound=, =major_hardened_no_bad_state=, =major_skip_satb_refuted=, =major_sweep_before_remark_refuted=, (+1 more) =[BackwardSearch]= |
+| [[file:lean/ConcurrentMajorSatbAndHandshake.lean][=ConcurrentMajorSatbAndHandshake.lean=]] | =HandshakeState=, =ProcState=, =Color=, =Reachable= | *8*: =coord_ffi_scan_preserves_exclusivity=, =mutator_self_handshake_preserves_inv=, =dekker_asymmetric_observation=, =heterogeneous_core_no_straggler_stall=, (+4 more) |
+| [[file:lean/LongTermUnifiedRefinement.lean][=LongTermUnifiedRefinement.lean=]] | =StillMeta=, =FastSpanView=, =FdCustody=, =ImmixHoleAdmission=, (+1 more) | *28*: =still_nonpointer_needs_no_dirty=, =still_young_sweep_preserves_live_and_pinned=, =still_mature_never_swept_in_minor=, =rest_fast_span_requires_current_epoch=, (+24 more) |
+| [[file:lean/MajorRemarkChezQuiescenceRefinement.lean][=MajorRemarkChezQuiescenceRefinement.lean=]] | =RemarkState= | *4*: =inflight_conservation_route_remote=, =inflight_idle_drain_never_visits_zero=, =inflight_zero_implies_global_quiescence=, =inflight_zero_is_monotonic_latch= |
+| [[file:lean/QuiescenceRootGuardFusedSwitchRefinement.lean][=QuiescenceRootGuardFusedSwitchRefinement.lean=]] | =SchedState=, =FkOwnership= | *4*: =root_done_guard_exact_refinement=, =global_pending_zero_skip_exact=, =fused_park_switch_no_fk_alias=, =yield_tick_flush_bounded= |
+| [[file:lean/SatbWatermarkFusedSwitchRefinement.lean][=SatbWatermarkFusedSwitchRefinement.lean=]] | =ContRoots=, =SwitchState=, =CarrierRunq=, =Space= | *4*: =address_only_satb_drain_no_young_uaf=, =watermark_shading_preserves_satb_tricolor=, =fused_recycle_before_reclaim_no_dangling=, =fused_send_lifo_linearizability= |
+| [[file:lean/ShardedQuiescenceRefinement.lean][=ShardedQuiescenceRefinement.lean=]] | =ShardedState= | *4*: =sharded_quiescence_no_false_termination=, =spawn_then_cross_core_complete_preserves_active=, =nursery_child_lifecycle_exact=, =fiber_rewind_forbids_satb= |
+| [[file:lean/DlgAsyncHandshakeRefinement.lean][=DlgAsyncHandshakeRefinement.lean=]] | =DlgPhase=, =DlgState=, =DlgAct= | *8*: =dlgInit_safeInv=, =dlgSafeStep_preserves_inv=, =reachable_preserves_dlgSafeInv=, =dlg_hardened_no_lost_object=, =dlg_single_handshake_refuted=, =dlg_return_watermark_refuted=, =dlg_proxy_stale_park_refuted=, =dlg_sweep_before_rm_refuted= =[BackwardSearch]= |
+| [[file:lean/IncrementalRemarkAsyncSweepRefinement.lean][=IncrementalRemarkAsyncSweepRefinement.lean=]] | =IncPhase=, =IncState=, =IncAct= | *8*: =incRemark_init_safe=, =incRemark_step_preserves=, =incRemark_safe_reachable=, =inc_hardened_no_bug=, =inc_bounce_disarm_refuted=, =inc_bounce_weak_refuted=, =inc_async_dead_refuted=, =inc_skip_prev_young_refuted= =[BackwardSearch]= |
+| [[file:lean/ImSync1BloomAndHotCardRefinement.lean][=ImSync1BloomAndHotCardRefinement.lean=]] | =HsPhase=, =BloomWbState=, =BloomWbAct= | *4*: =init_safeInv=, =safeStep_preserves_inv=, =reachable_preserves_safeInv=, =im_sync1_bloom_and_hot_card_unbounded_safe= =[BackwardSearch]= |
+| [[file:lean/ConcurrentSweepTeardownRefinement.lean][=ConcurrentSweepTeardownRefinement.lean=]] | =SweepPhase=, =SweepTeardownState=, =SweepTeardownAct= | *4*: =sweepInit_safeInv=, =sweepSafeStep_preserves_inv=, =sweepReachable_preserves_safeInv=, =concurrent_sweep_teardown_unbounded_safe= =[BackwardSearch]= |
+| [[file:lean/GcPolicyAndCompactionRefinement.lean][=GcPolicyAndCompactionRefinement.lean=]] | =PolicyMode=, =PolicyCompactionState=, =PolicyCompactionAct= | *4*: =policyCompactionInit_safeInv=, =policyCompactionStep_preserves_inv=, =policyCompactionReachable_preserves_inv=, =gc_policy_and_compaction_unbounded_safe= =[BackwardSearch]= |
+| [[file:lean/IdleEnlistCrossoverAndBarrierRefinement.lean][=IdleEnlistCrossoverAndBarrierRefinement.lean=]] | =SiblingRole=, =EnlistBarrierState=, =EnlistBarrierAct= | *6*: =idleEnlistInit_safeInv=, =idleEnlistStep_preserves_inv=, =idleEnlistReachable_preserves_inv=, =idle_enlist_crossover_and_barrier_unbounded_safe=, =hysteresis_cooldown_exact=, =crossover_eliminates_double_copy= =[BackwardSearch]= |
+| [[file:lean/ConcurrentStillSweepAndSurvRoleRefutation.lean][=ConcurrentStillSweepAndSurvRoleRefutation.lean=]] | =SurvRoleState=, =SurvRoleAct=, =StillSweepState=, =StillSweepAct= | *9*: =survRolePredecessors_sound=, =stillSweepPredecessors_sound=, =still_sweep_and_surv_role_hardened_no_bad_state=, =surv_nonatomic_role_seal_refuted=, =surv_publish_chunk_before_role_refuted=, =still_sweep_skip_hints_overflow_uaf_refuted=, =still_sweep_free_before_unlink_refuted=, =still_keep_wb_hot_across_rm_sync2_refuted=, =still_flush_satb_during_idle_teardown_refuted= =[BackwardSearch]= |
+
+** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
+
+| Specification | State Vars | Key Actions | Invariants & Temporal Oracles |
+|---|---|---|---|
+| [[file:quint/concurrent_major_satb_contracts.qnt][=concurrent_major_satb_contracts.qnt=]] | 29: =phase=, =color=, =line_live=, (+26 more) | =safe_start_initial_mark=, =safe_concurrent_mark_step=, =safe_spill_local_mark_buf=, =safe_idle_core_cooperative_mark=, (+28 more) | =inv_satb_no_live_freed=, =inv_satb_mark_sweep_no_bugs=, =inv_weak_ffi_immix_clean=, =inv_interrupt_dekker_no_lost_wake= · neg:13 |
+| [[file:quint/im_sync1_still_bloom_and_hot_card.qnt][=im_sync1_still_bloom_and_hot_card.qnt=]] | 10: =phase=, =target_tag=, =bloom_ready=, =wb_hot_card_active=, (+6 more) | =start_reset_safe=, =finish_reset_to_im_sync1=, =stamp_parked_ack_im1=, =finalize_im_sync1_safe=, =cache_hot_card_idle= | =inv_drf0_and_hot_card= |
+| [[file:quint/concurrent_sweep_teardown.qnt][=concurrent_sweep_teardown.qnt=]] | 7: =phase=, =limitZeroed=, =workerActive=, =workerSawLimit=, (+3 more) | =workerEnter=, =workerReadLimit=, =workerClaimSafe=, =finZeroLimitAndFence=, =finDrainFinishToIdle= | =invNoDoubleSweepOrCursorRace= |
+| [[file:quint/gc_policy_and_compaction.qnt][=gc_policy_and_compaction.qnt=]] | 11: =multiCore=, =mode=, =satbArmed=, =fullSpanQuar=, (+7 more) | =switchToMultiCore=, =armSatbMultiCore=, =enterFullCompactSafe=, =copyIntoFullSpanTospace=, =enterMinorBeltwayInPlace=, =minorScanSurvCardsAndPromoteOldest= | =invGcPolicyAndCompactionSafe= |
+| [[file:quint/idle_enlist_crossover_and_barrier.qnt][=idle_enlist_crossover_and_barrier.qnt=]] | 19: =p1Role=, =p2Role=, =enlisting=, =hotCardsCount=, (+15 more) | =beginIdleEnlist=, =completeEnlistEnterStw=, =finishStwResize=, =armSatb=, =mutatorStoreHotCard= | =invIdleEnlistCrossoverAndBarrierSafe= |
+| [[file:quint/cross_subsystem_gc_robustness.qnt][=cross_subsystem_gc_robustness.qnt=]] | 17: =np=, =majorPhase=, =youngWeakAlloc=, =stillClean=, (+13 more) | =allocYoungWeak=, =tryAsyncSkipRemarkToSweep=, =stwOnDemandSpliceRealloc=, =finishStwMinor=, =vmResizeShrinkTo1= | =invCrossSubsystemGcRobustness= |
+| [[file:quint/concurrent_major_satb_cycle.qnt][=concurrent_major_satb_cycle.qnt=]] | 1: =s= | =safeStartInitialMark=, =safeConcurrentMarkStep=, =safeSpillLocalMarkBuf=, =safeIdleCoreCooperativeMark=, (+25 more) | =safe=, =inv= |
+| [[file:quint/major_remark_chez_quiescence_smp.qnt][=major_remark_chez_quiescence_smp.qnt=]] | 8: =wState=, =localWork=, =inboxes=, (+5 more) | =workRouteRemote=, =workPushMarkStack=, =workScanLeaf=, =workDrainOwnInbox=, (+10 more) | =invExactInflightConservation=, =invNoPrematureExit=, =invNoOrphanedInboxLivelock=, =invDrainableProgress= |
+| [[file:quint/quiescence_root_guard_and_fused_park_switch_smp.qnt][=quiescence_root_guard_and_fused_park_switch_smp.qnt=]] | 17: =rootDone=, =rootCompleted=, =detachedSpawned=, (+14 more) | =spawnDetached=, =finishRoot=, =finishDetached=, =checkQuiescent=, (+6 more) | =inv_no_premature_quiescence=, =inv_fk_disjoint=, =inv_no_lost_wakeup=, =inv_nursery_bounded= |
+| [[file:quint/satb_watermark_fused_direct_switch_smp.qnt][=satb_watermark_fused_direct_switch_smp.qnt=]] | 14: =satbActive=, =satbBufYoung=, =satbBufMature=, (+11 more) | =startSatbMajor=, =fusedSendDirectHandoff=, =fusedParkRecvDirectSwitch=, =concurrentSatbDrain=, (+1 more) | =anyNonYoung=, =invNoLostMatureObject=, =invNoYoungDerefInSatb=, =invNoDanglingFkPointer= |
+| [[file:quint/satb_watermark_fused_switch_ext.qnt][=satb_watermark_fused_switch_ext.qnt=]] | inherits =satb_watermark_fused_direct_switch_smp= | =stepNeg_push_young_stack_into_satb=, =stepNeg_remark_drop_unshaded_mature=, =buggy_push_young_stack_into_satb=, =buggy_remark_drop_unshaded_mature= | =run:safeSatbCycleDrainAndRemarkTest=, =run:redTeamYoungStackInSatbKilledTest=, =run:redTeamDropUnshadedMatureKilledTest= |
+| [[file:quint/dlg_async_handshake_satb.qnt][=dlg_async_handshake_satb.qnt=]] | 1: =s= | =coordStartImSync1=, =p0AckImSync1=, =p1AckImSync1=, =coordAdvanceToImSync2=, =p1ReturnWatermarkSafe=, =coordStartRmSync1=, =coordCommitRmSync2AndSweep=, (+5 mutants) | =inv=, =invImSync1ArmsAllMutators=, =invSnapshotCompleteness=, =invNoLostLiveObject= |
+| [[file:quint/incremental_remark_and_async_sweep_finalize.qnt][=incremental_remark_and_async_sweep_finalize.qnt=]] | 15: =phase=, =satb_armed=, =x_in_prev_young=, (+12 more) | =stepMinorPromoteAndSeedPostSnap=, =stepRemarkBounceToMark=, =stepRemarkCompleteToSweep=, =stepAsyncSweepFinalizeSafe=, (+5 mutants) | =invAll=, =invSatbArmedDuringMarkOrRemark=, =invNoPrematureWeakClearOnBounce=, =invPrevYoungRootPreserved=, =invAsyncSweepFinalizeZeroDeadOnly=, =invBoundedRemarkTermination= |
+| [[file:quint/concurrent_still_sweep_and_surv_role_smp.qnt][=concurrent_still_sweep_and_surv_role_smp.qnt=]] | 15: =survRolePublished=, =stillInHintLog=, =stillHintsOverflow=, =wbHotStillCached=, (+11 more) | =claimSurvSectionRelease=, =stealSurvChunkAcquire=, =sealFullSurvSectionReleaseSafe=, =rmSync2AndConcurrentSweepFreeSafe=, =minorGcScanDirtyStills=, =vmTeardownShrinkSafe=, (+5 mutants) | =invAll=, =invNoSurvRoleRace=, =invNoSurvMissedCard=, =invNoStillHintUaf=, =invNoDanglingStillLink=, =invNoRecycledWbMiss= · neg:5 |
+
+** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
+
+| Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
+|---|---|---|---|
+| [[file:cbmc/concurrent_major_satb_cbmc.c][=concurrent_major_satb_cbmc.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
+| [[file:cbmc/concurrent_sweep_and_local_nursery_pso.c][=concurrent_sweep_and_local_nursery_pso.c=]] | 3 threads, 3 PSO fences, 4 atomic blocks | 13 | =MUTANT_SWEEP_BEFORE_REMARK=, =MUTANT_UNLINK_BEFORE_SWEEP_DONE=, =MUTANT_LOCAL_GC_WITH_ESCAPED=, =MUTANT_LOCAL_GC_NO_STW_ABORT= |
+| [[file:cbmc/dir_b_quiescence_weak_evac_pso.c][=dir_b_quiescence_weak_evac_pso.c=]] | 3 threads, 3 PSO fences, 8 atomic blocks | 26 | =MUTANT_SPLIT_QUIESCENCE_ABA=, =MUTANT_IDLE_PROBE_LIVELOCK=, =MUTANT_SKIP_REHASH_SATB=, =MUTANT_CONFLATE_GCHT_SENTINEL=, =MUTANT_EVAC_SUBTRACT_FULL_MATURE= |
+| [[file:cbmc/dual_bloom_satb_young_scan_card_pso.c][=dual_bloom_satb_young_scan_card_pso.c=]] | 2 threads, 2 PSO fences | 27 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/major_remark_chez_quiescence_pso.c][=major_remark_chez_quiescence_pso.c=]] | 3 threads, 2 PSO fences, 2 atomic blocks | 3 | =INJECT_BUG_NONATOMIC_IDLE_INBOX_DRAIN=, =INJECT_BUG_OMIT_MARK_STACK_FROM_INFLIGHT=, =INJECT_BUG_SPLIT_WORKING_REMOTE_READ= |
+| [[file:cbmc/satb_major_pso.c][=satb_major_pso.c=]] | 2 threads, 2 PSO fences, 3 atomic blocks | 5 | =MUTANT_SKIP_LOCAL_MARK_FLUSH=, =MUTANT_SKIP_WEAK_CLEAR=, =MUTANT_SKIP_WEAK_READ_BARRIER=, =USE_SATB_GUARD=0= |
+| [[file:cbmc/satb_watermark_fused_switch_pso.c][=satb_watermark_fused_switch_pso.c=]] | 3 threads, 2 PSO fences, 9 atomic blocks | 14 | =INJECT_BUG_CLOBBER_OCCUPIED_LIFO=, =INJECT_BUG_DEREF_YOUNG_IN_SATB=, =INJECT_BUG_RECYCLE_FK_AFTER_RECLAIM=, =INJECT_BUG_SKIP_WATERMARK_SHADE= |
+| [[file:cbmc/single_source_mature_bloom_satb_pso.c][=single_source_mature_bloom_satb_pso.c=]] | 2 threads, 2 PSO fences | 35 | =MUTANT_1=, =MUTANT_2=, =MUTANT_3=, =MUTANT_4=, =MUTANT_5=, (+2 more) |
+| [[file:cbmc/satb_concurrent_slot_store_pso.c][=satb_concurrent_slot_store_pso.c=]] | 2 threads, 4 PSO fences, 4 atomic blocks | 2 | =MUTANT_SKIP_SATB_ON_INTR_QUEUE=, =MUTANT_NON_ATOMIC_SLOT_TEAR= |
+| [[file:cbmc/gcht_rehash_and_sfun_marker_satb_pso.c][=gcht_rehash_and_sfun_marker_satb_pso.c=]] | 4 threads, 3 PSO fences | 3 | =MUTANT_SKIP_SATB_BEFORE_KILL_MARKER=, =MUTANT_REHASH_NO_RELEASE_STORE=, =MUTANT_SKIP_REHASH_SATB_RANGE= |
+| [[file:cbmc/dlg_async_handshake_satb_pso.c][=dlg_async_handshake_satb_pso.c=]] | 2 threads, 4 PSO fences (DLG 2-handshake + FFI-park acquire + watermark return-barrier) | 1 | =MUTANT_SINGLE_HANDSHAKE_IM=, =MUTANT_UNPARK_SKIP_ACQUIRE_WB_RELOAD=, =MUTANT_RETURN_BARRIER_SKIP_COLD_SCAN=, =MUTANT_SWEEP_BEFORE_RM_FLUSH=, =MUTANT_SKIP_RM_RELEASE_BEFORE_ACK= |
+| [[file:cbmc/incremental_remark_and_async_sweep_finalize_pso.c][=incremental_remark_and_async_sweep_finalize_pso.c=]] | 2 threads, 6 PSO fences (active-sweeper ABA guard + dead-section release + post-snap seed + young-shrink filler) | 7 | =MUTANT_RELAXED_SWEEP_DONE=, =MUTANT_FINALIZE_IGNORE_DEAD=, =MUTANT_BOUNCE_DISARM_SATB=, =MUTANT_BOUNCE_EARLY_WEAK_CLEAR=, =MUTANT_CLEAR_PREV_YOUNG_NO_SEED=, =MUTANT_FINALIZE_IGNORE_ACTIVE_SWEEPER=, =MUTANT_YOUNG_SHRINK_NO_FILLER= |
+| [[file:cbmc/concurrent_still_sweep_and_surv_role_pso.c][=concurrent_still_sweep_and_surv_role_pso.c=]] | 2 threads, 8 PSO fences (survivor chunk role release/acquire + unlink-before-free + still-hint overflow invalidation + RM_SYNC2 hot-still reset + teardown SATB guard) | 7 | =MUTANT_NONATOMIC_SURV_ROLE_SEAL=, =MUTANT_PUBLISH_SURV_CHUNK_BEFORE_ROLE=, =MUTANT_SKIP_STILL_HINTS_OVERFLOW_ON_SWEEP_FREE=, =MUTANT_FREE_STILL_BEFORE_UNLINK=, =MUTANT_KEEP_WB_HOT_STILL_ACROSS_RM_SYNC2=, =MUTANT_FLUSH_SATB_DURING_IDLE_TEARDOWN= |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks concurrent-major verify
+just pr-tracks concurrent-major verify-quint-loaded
+just pr-tracks concurrent-major verify-cbmc
+just pr-tracks concurrent-major verify-cbmc-mutants
+just pr-tracks concurrent-major verify-mutants
+#+end_src

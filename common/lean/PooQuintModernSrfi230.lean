@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specification (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specification (`GambitProductionQuint`):
   SRFI-230 GC-Barriered Pointer Atomics (`atomic-box`, `atomic-pair`) &
   Chase-Lev Work-Stealing Deque (`srfi230_and_chase_lev_contracts`).
 

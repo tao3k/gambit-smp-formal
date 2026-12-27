@@ -1,0 +1,58 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LEAN := env("LEAN", "lean")
+LAKE := env("LAKE", "lake")
+
+mod atomic-owner-outcomes
+mod bootstrap-and-startup-capacity
+mod cache-ready-publication
+mod concurrency-substrate
+mod concurrent-major
+mod concurrent-tables-and-queues
+mod control-word-lifecycle
+mod dynamic-domains
+mod emission-view-and-node-storage
+mod exit-domain-drain-and-emission
+mod global-unload-and-module-handles
+mod heterogeneous-parker-and-affinity
+mod host-admission-and-platform-leases
+mod io-reactor
+mod nr-inflight-and-anchor-retirement
+mod parallel-futures
+mod runtime-tls-and-image-enrollment
+mod srfi-230
+mod vm-registry-and-resize-transaction
+mod work-stealing
+
+# Run full smp-runtime PR track formal verification gate (20 domains)
+verify: verify-lean verify-quint-loaded verify-cbmc verify-cbmc-mutants
+    @echo "[TRACK-PASS] smp-runtime formal verification gate succeeded."
+
+verify-lean:
+    "{{LAKE}}" --dir .. build GambitCommon GambitSmpRuntime
+    @OUT="$("{{LAKE}}" --dir .. env lean VerifySmpRuntime.lean)"; \
+      if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
+        echo "FAIL: sorryAx or native_decide detected in smp-runtime proofs!"; exit 1; \
+      fi
+    "{{LAKE}}" --dir .. exe gambit-manifest-verify --formal-root .. --manifests-dir smp-runtime --min-domains 20 --schema-only
+
+verify-quint-loaded:
+    ../scripts/quint-runner.sh --policy policies/quint-suite.json --profile conservative --scan smp-runtime --root .. --workers "${QUINT_WORKERS:-8}" --quiet
+
+verify-quint-tlc-only:
+    ../scripts/quint-runner.sh --verify --tlc --only smp-runtime/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-quint-apalache-only:
+    ../scripts/quint-runner.sh --verify --apalache --only smp-runtime/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-poo-quint-mutants:
+    ../scripts/quint-runner.sh --verify --mutants --only smp-runtime/ --root .. --workers "${QUINT_WORKERS:-4}" --max-rss-mb 4096 --timeout-ms 120000
+
+verify-cbmc:
+    python3 ../scripts/verify_cbmc_domain.py --track smp-runtime --mode pos --workers "${CBMC_WORKERS:-4}"
+
+verify-cbmc-mutants:
+    python3 ../scripts/verify_cbmc_domain.py --track smp-runtime --mode mutants --workers "${CBMC_WORKERS:-4}"
+
+verify-mutants-only: verify-poo-quint-mutants verify-cbmc-mutants

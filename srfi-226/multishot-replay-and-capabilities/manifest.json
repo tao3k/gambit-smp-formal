@@ -1,0 +1,40 @@
+{
+  "domain": "modern_multishot_replay_and_capabilities",
+  "formal_artifacts": [
+    "srfi-226/multishot-replay-and-capabilities/lean/SnapshotAndCapabilityLaws.lean",
+    "srfi-226/multishot-replay-and-capabilities/quint/multishot_freeze_and_cap_interleaving.qnt",
+    "srfi-226/multishot-replay-and-capabilities/cbmc/effect_unwind_multishot_freeze_pso.c",
+    "srfi-226/multishot-replay-and-capabilities/cbmc/modal_capability_region_lifo_pso.c",
+    "srfi-226/multishot-replay-and-capabilities/quint/map_multishot_composition.qnt",
+    "srfi-226/multishot-replay-and-capabilities/quint/modal_capability_region_and_lifo_resume_smp.qnt",
+    "srfi-226/multishot-replay-and-capabilities/quint/multishot_replay_downstream_consumer_smp.qnt",
+    "srfi-226/multishot-replay-and-capabilities/lean/MultishotReplaySnapshotImmutabilityRefinement.lean"
+  ],
+  "scan_files": [
+    "lib/gambit/effect/capability.scm",
+    "lib/gambit/effect/resume.scm",
+    "lib/srfi/226/cont.scm"
+  ],
+  "symbol_patterns": [
+    "capability",
+    "replay"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/gambit/effect/capability.scm",
+      "scope": "capability",
+      "role": "multishot_replay_and_capabilities",
+      "modeled_in": [
+        "SnapshotAndCapabilityLaws",
+        "MUTANT_MULTISHOT_REPLAY_AND_CAPABILITIES_VIOLATION"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in srfi-226/multishot-replay-and-capabilities/lean/SnapshotAndCapabilityLaws.lean.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/gambit/effect/capability.scm.",
+    "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
+    "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
+    "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."
+  }
+}

@@ -1,11 +1,11 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Runtime TLS Readiness & Image Enrollment, Scheme-Function Admission Section
   Leases, and Allocation Ticket Capture Lifecycle.
 
-  Migrates three `modern-design/*/quint/` specs onto `LeanPoo.Quint` using
+  Migrates three `pr-tracks/*/quint/` specs onto `LeanPoo.Quint` using
   reusable `PooQuintTraits` combinators and string-typed state variables, with
   automatic frame synthesis, Lean kernel `rfl` executability, and 9 POO mutants.
 -/

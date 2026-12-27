@@ -163,10 +163,10 @@ stateDiagram-v2
 
 | Domain | Mathematical Model & Discharged Obligations |
 |---|---|
-| [[file:../../modern-design/work-stealing/README.org][work-stealing]] | Chase-Lev C11 deque, Mitzenmacher P2C, unbounded runqueue bitmaps, pinned-thread affinity (=CoreBtqWorkStealingArch.lean=, =work_stealing_chase_lev_cbmc.c=) |
-| [[file:../../modern-design/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=ParkerBitmapBackwardRefutation.lean=, =epoch_parker_worksteal_pso.c=) |
-| [[file:../../modern-design/fiber-nurseries/README.org][fiber-nurseries]] | 34 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, stack-wrap/affinity/fairness proofs), 24 Quint specs, 16 CBMC PSO harnesses |
-| [[file:../../modern-design/fiber-channels/README.org][fiber-channels]] | 22 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, zero-OFD broadcast), 18 Quint specs, 11 CBMC PSO harnesses |
-| [[file:../../modern-design/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 4 Lean modules, 5 Quint specs, 3 CBMC PSO harnesses) |
-| [[file:../../modern-design/srfi-230/README.org][srfi-230]] | SRFI-230 atomic-box/fxbox/flag/pair memory-order lowering (=Srfi230AtomicsAndNursery.lean=, 2 Quint specs, 2 CBMC PSO harnesses) |
-| [[file:../../modern-design/io-reactor/README.org][io-reactor]] | Async fiber I/O reactor, blocking offload pool, register-only leaf parking & zero-OFD TCP/UDP/bidi copy (10 Lean modules, 21 Quint specs, 16 CBMC PSO harnesses) |
+| [[file:../../smp-runtime/work-stealing/README.org][work-stealing]] | Chase-Lev C11 deque, Mitzenmacher P2C, unbounded runqueue bitmaps, pinned-thread affinity (=CoreBtqWorkStealingArch.lean=, =work_stealing_chase_lev_cbmc.c=) |
+| [[file:../../smp-runtime/heterogeneous-parker-and-affinity/README.org][heterogeneous-parker-and-affinity]] | Packed 32-bit epoch parker, Dekker store-buffer fence, P+E affinity (=ParkerBitmapBackwardRefutation.lean=, =epoch_parker_worksteal_pso.c=) |
+| [[file:../../srfi-226/fiber-nurseries/README.org][fiber-nurseries]] | 34 Lean modules (unified 5-state waiter kernel, =WaiterKernelBackwardRefutation.lean=, wait-bit sync, nurseries, stack-wrap/affinity/fairness proofs), 24 Quint specs, 16 CBMC PSO harnesses |
+| [[file:../../srfi-226/fiber-channels/README.org][fiber-channels]] | 22 Lean modules (Vyukov MPMC, SPSC, unbounded MPMC, watch/broadcast, select, zero-OFD broadcast), 18 Quint specs, 11 CBMC PSO harnesses |
+| [[file:../../smp-runtime/parallel-futures/README.org][parallel-futures]] | Parallel future pool shutdown, barrier escape & SATB drain (=ParallelFuturesAndPoolShutdown.lean=, 4 Lean modules, 5 Quint specs, 3 CBMC PSO harnesses) |
+| [[file:../../smp-runtime/srfi-230/README.org][srfi-230]] | SRFI-230 atomic-box/fxbox/flag/pair memory-order lowering (=Srfi230AtomicsAndNursery.lean=, 2 Quint specs, 2 CBMC PSO harnesses) |
+| [[file:../../smp-runtime/io-reactor/README.org][io-reactor]] | Async fiber I/O reactor, blocking offload pool, register-only leaf parking & zero-OFD TCP/UDP/bidi copy (10 Lean modules, 21 Quint specs, 16 CBMC PSO harnesses) |

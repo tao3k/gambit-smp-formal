@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MD_ROOT = ROOT / "modern-design"
+PR_TRACK_DIRS = [ROOT / t for t in ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production")]
 DOCS_ROOT = ROOT / "docs"
 
 JD_DIR_RE = re.compile(r"^\d{2}-[a-z0-9-]+$")
@@ -28,7 +28,7 @@ REQUIRED_GLOBAL_DOCS = [
     "40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org",
     "50-official-gambit-track/50.01-common-traits-and-official-track.org",
     "60-research-and-catalog/60.01-literature-synthesis-and-non-imports.org",
-    "60-research-and-catalog/60.02-modern-design-domain-catalog.org",
+    "60-research-and-catalog/60.02-pr-track-domain-catalog.org",
     "60-research-and-catalog/60.03-beyond-tokio-design-and-evidence.org",
     "60-research-and-catalog/60.04-zero-gc-realtime-robotics-and-embedded.org",
 ]
@@ -172,9 +172,12 @@ def main() -> int:
             errors.append(f"README.md is too long ({line_count} lines > 100): keep it as concise References")
         check_links(readme, readme_text, errors)
 
-    md_readme = MD_ROOT / "README.md"
-    if md_readme.exists():
-        check_links(md_readme, md_readme.read_text(encoding="utf-8"), errors)
+    for td in PR_TRACK_DIRS:
+        trk_readme = td / "README.md"
+        if not trk_readme.exists():
+            errors.append(f"{td.name}/README.md is missing")
+        else:
+            check_links(trk_readme, trk_readme.read_text(encoding="utf-8"), errors)
 
     # 2. Strict Johnny.Decimal layout under docs/
     if not DOCS_ROOT.is_dir():
@@ -210,32 +213,34 @@ def main() -> int:
             if pat.search(text):
                 errors.append(f"docs/{rel} contains forbidden execution-log pattern: {pat.pattern}")
 
-    # 3. Every modern-design/<domain>/ must have a grounded local README.org indexed in 60.02
+    # 3. Every <pr-track>/<domain>/ must have a grounded local README.org indexed in 60.02
     domain_dirs = sorted(
-        d for d in MD_ROOT.iterdir()
-        if d.is_dir() and d.name not in {"quint"}
+        (td.name, d)
+        for td in PR_TRACK_DIRS if td.is_dir()
+        for d in td.iterdir()
+        if d.is_dir() and not d.name.startswith((".", "_")) and d.name not in {"quint"}
     )
-    catalog_path = DOCS_ROOT / "60-research-and-catalog/60.02-modern-design-domain-catalog.org"
+    catalog_path = DOCS_ROOT / "60-research-and-catalog/60.02-pr-track-domain-catalog.org"
     catalog_text = catalog_path.read_text(encoding="utf-8") if catalog_path.exists() else ""
 
-    for d in domain_dirs:
+    for trk_name, d in domain_dirs:
         local_doc = d / "README.org"
         if not local_doc.exists():
-            errors.append(f"modern-design/{d.name}/README.org is missing")
+            errors.append(f"{trk_name}/{d.name}/README.org is missing")
             continue
         text = local_doc.read_text(encoding="utf-8")
         check_links(local_doc, text, errors)
         mermaid_total += check_mermaid_blocks(local_doc, text, errors)
         for pat in FORBIDDEN_LOG_PATTERNS:
             if pat.search(text):
-                errors.append(f"modern-design/{d.name}/README.org contains forbidden log pattern: {pat.pattern}")
+                errors.append(f"{trk_name}/{d.name}/README.org contains forbidden log pattern: {pat.pattern}")
         for pat in FORBIDDEN_BOILERPLATE_PATTERNS:
             if pat.search(text):
-                errors.append(f"modern-design/{d.name}/README.org contains forbidden template boilerplate: {pat.pattern}")
+                errors.append(f"{trk_name}/{d.name}/README.org contains forbidden template boilerplate: {pat.pattern}")
         if d.name != "code-bound-contracts":
             check_domain_grounding(d, text, errors)
-            if f"modern-design/{d.name}/README.org" not in catalog_text:
-                errors.append(f"docs/60-research-and-catalog/60.02-modern-design-domain-catalog.org does not link modern-design/{d.name}/README.org")
+            if f"{trk_name}/{d.name}/README.org" not in catalog_text:
+                errors.append(f"docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org does not link {trk_name}/{d.name}/README.org")
 
     if errors:
         for e in errors:

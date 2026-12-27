@@ -1,9 +1,9 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitCommon`).
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitCommon`).
 
-  Migrates four pure-scalar `modern-design/*/quint/` interleaving specifications onto
+  Migrates four pure-scalar `pr-tracks/*/quint/` interleaving specifications onto
   `LeanPoo.Quint` (`QntSpec.Mixin`, `composeSpecByC4`, `QntSpec.deriveMutant`, and
   `BoundedQuintProjection`) with zero hand-copied frame conditions and zero `sed` mutants:
   1. `asymmetric_handshake_interleaving`: asymmetric GC FFI safe-state handshake and

@@ -1,7 +1,7 @@
 import PooQuintTraits
 
 /-!
-  POO-Managed Modern Design Domain Quint Specifications (`GambitModernQuint`):
+  POO-Managed Split PR Tracks Domain Quint Specifications (`GambitProductionQuint`):
   Frame Activation / Split Commit and VM Registry / Resize Transaction.
 
   Migrates `frame_activation_commit_interleaving` and `vm_registry_resize_interleaving`

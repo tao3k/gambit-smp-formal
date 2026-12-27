@@ -71,7 +71,8 @@ MUTANT_RE = re.compile(
 def main() -> int:
     errors: list[str] = []
 
-    all_qnt = sorted(glob.glob(os.path.join(ROOT, "modern-design", "*", "quint", "*.qnt")))
+    PR_TRACKS = ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production")
+    all_qnt = sorted(p for t in PR_TRACKS for p in glob.glob(os.path.join(ROOT, t, "*", "quint", "*.qnt")))
     all_invs_blindspots: list[str] = []
     ext_count = 0
     mutant_files = 0
@@ -97,7 +98,7 @@ def main() -> int:
     # Q2: Every core architectural pillar must have active red-team refutation
     pillar_summary = []
     for dom in CORE_PILLARS:
-        qnts = sorted(glob.glob(os.path.join(ROOT, "modern-design", dom, "quint", "*.qnt")))
+        qnts = sorted(p for t in PR_TRACKS for p in glob.glob(os.path.join(ROOT, t, dom, "quint", "*.qnt")))
         muts = [q for q in qnts if MUTANT_RE.search(open(q, encoding="utf-8").read())]
         exts = [q for q in qnts if q.endswith("_ext.qnt")]
         if not muts and not exts:
@@ -129,8 +130,8 @@ def main() -> int:
         errors.append("[Q4] Missing declarative JSON-POO policy policies/quint-suite.json")
     for jf in [
         os.path.join(ROOT, "justfile"),
-        os.path.join(ROOT, "modern-design", "justfile"),
-        *sorted(glob.glob(os.path.join(ROOT, "modern-design", "*", "justfile"))),
+        *(os.path.join(ROOT, t, "justfile") for t in PR_TRACKS),
+        *sorted(p for t in PR_TRACKS for p in glob.glob(os.path.join(ROOT, t, "*", "justfile"))),
     ]:
         if os.path.exists(jf):
             jtxt = open(jf, encoding="utf-8").read()
@@ -153,7 +154,7 @@ def main() -> int:
     # Q6: Zero hardcoded developer local worktree paths or deep cross-repo `#include "../../../..."`
     cross_repo_inc_re = re.compile(r'^\s*#\s*include\s*"(?:\.\./){3,}', re.MULTILINE)
     worktree_leak_re = re.compile(r"\.data/worktrees/")
-    for scan_dir in ("modern-design", "common", "scripts"):
+    for scan_dir in (*PR_TRACKS, "common", "scripts"):
         base_dir = os.path.join(ROOT, scan_dir)
         if not os.path.isdir(base_dir):
             continue

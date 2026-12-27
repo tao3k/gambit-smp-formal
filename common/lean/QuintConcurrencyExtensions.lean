@@ -59,9 +59,9 @@ def fiberChannelWaiterBitExtSpec : QntSpec :=
 
 def fiberChannelWaiterBitExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/fiber-channels/quint/fiber_channel_waiter_bit_ext.qnt"
+    "srfi-226/fiber-channels/quint/fiber_channel_waiter_bit_ext.qnt"
     "fiber_channel_waiter_bit_ext"
-    "modern-design/fiber-channels/quint/fiber_channel_waiter_bit.qnt"
+    "srfi-226/fiber-channels/quint/fiber_channel_waiter_bit.qnt"
     "fiber_channel_waiter_bit_smp"
     "inv_all"
     fiberChannelWaiterBitBaseVars
@@ -114,9 +114,9 @@ def workStealingForkJoinExtSpec : QntSpec :=
 
 def workStealingForkJoinExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/work-stealing/quint/parallel_workstealing_forkjoin_ext.qnt"
+    "smp-runtime/work-stealing/quint/parallel_workstealing_forkjoin_ext.qnt"
     "parallel_workstealing_forkjoin_ext"
-    "modern-design/work-stealing/quint/parallel_workstealing_forkjoin.qnt"
+    "smp-runtime/work-stealing/quint/parallel_workstealing_forkjoin.qnt"
     "parallel_workstealing_forkjoin_smp"
     "allInvariants"
     workStealingForkJoinBaseVars
@@ -175,9 +175,9 @@ def vyukovMpmcChannelExtSpec : QntSpec :=
 
 def vyukovMpmcChannelExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/fiber-channels/quint/vyukov_mpmc_channel_ext.qnt"
+    "srfi-226/fiber-channels/quint/vyukov_mpmc_channel_ext.qnt"
     "vyukov_mpmc_channel_ext"
-    "modern-design/fiber-channels/quint/vyukov_mpmc_channel_and_fk_pool.qnt"
+    "srfi-226/fiber-channels/quint/vyukov_mpmc_channel_and_fk_pool.qnt"
     "vyukov_mpmc_channel_and_fk_pool_smp"
     "inv_all"
     vyukovMpmcChannelBaseVars
@@ -223,9 +223,9 @@ def effectDirectScopedHandlerExtSpec : QntSpec :=
 
 def effectDirectScopedHandlerExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_ext.qnt"
+    "srfi-226/effect-handlers/quint/effect_direct_scoped_handler_ext.qnt"
     "effect_direct_scoped_handler_ext"
-    "modern-design/effect-handlers/quint/effect_direct_scoped_handler_and_tail_resume.qnt"
+    "srfi-226/effect-handlers/quint/effect_direct_scoped_handler_and_tail_resume.qnt"
     "effect_direct_scoped_handler_and_tail_resume_smp"
     "invAll"
     effectDirectScopedHandlerBaseVars
@@ -280,9 +280,9 @@ def fiberParkerCoalescingExtSpec : QntSpec :=
 
 def fiberParkerCoalescingExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing_ext.qnt"
+    "smp-runtime/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing_ext.qnt"
     "fiber_parker_inflight_wake_coalescing_ext"
-    "modern-design/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt"
+    "smp-runtime/heterogeneous-parker-and-affinity/quint/fiber_parker_inflight_wake_coalescing.qnt"
     "fiber_parker_inflight_wake_coalescing_smp"
     "invAll"
     fiberParkerCoalescingBaseVars
@@ -334,9 +334,9 @@ def effectZeroClosureGeneratorExtSpec : QntSpec :=
 
 def effectZeroClosureGeneratorExtEntry : LoadedExtensionEntry :=
   mkLoadedExtensionEntry
-    "modern-design/generators-and-unwind/quint/effect_zeroclosure_generator_ext.qnt"
+    "srfi-226/generators-and-unwind/quint/effect_zeroclosure_generator_ext.qnt"
     "effect_zeroclosure_generator_ext"
-    "modern-design/generators-and-unwind/quint/effect_zeroclosure_generator.qnt"
+    "srfi-226/generators-and-unwind/quint/effect_zeroclosure_generator.qnt"
     "effect_zeroclosure_generator"
     "allInvariants"
     effectZeroClosureGeneratorBaseVars

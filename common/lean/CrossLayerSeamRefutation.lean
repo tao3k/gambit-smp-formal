@@ -28,7 +28,7 @@ import FastBackwardSearch
 namespace Gambit.Common.CrossLayerSeamRefutation
 
 open LeanPoo.Verification
-open GambitModernDesign.FastBackwardSearch
+open GambitProductionDesign.FastBackwardSearch
 
 private def incFin3 (x : Fin 3) : Fin 3 :=
   match x.val with

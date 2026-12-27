@@ -311,7 +311,7 @@ open-loop RPC tail latency — while still providing full Scheme continuations,
 delimited prompts, continuation marks, and lexical algebraic effects.
 
 The clean next-phase runtime does *not* port the prototype verbatim. Instead,
-it implements directly against the verified contracts in =modern-design/=:
+it implements directly against the verified contracts in =pr-tracks/=:
 
 - [[file:../00-index/00.02-unified-runtime-architecture.org][00.02 — Unified Runtime Architecture]] (ABI, header bits, lock & PSO fence lattice)
 - [[file:../30-control-and-continuations/30.02-srfi226-effects-and-generators.org][30.02 — SRFI-226, Effects & Generators]] (shadow mark stack, circular rewind, LCA rebase)
