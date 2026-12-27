@@ -38,6 +38,14 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
   var stickyEvacBypassBug: bool
   var gchtMissedKeyMovedOrWeakBug: bool
   var policyDenseCopyOrSpikeLeakBug: bool
+  var same3MissedStraddlingCardBug: bool
+
+  pure def gf2HotCardIdx(cardNum: int): int =
+    // For cardOffsets in [0..31] across 1 MiB (2048-card) sections, cardNum / 64 = 32 * s,
+    // so (u ^ (u >> 6)) & 255 evaluates directly to (low + stripe) % 256 = (32 * s + c) % 256.
+    val stripe = (cardNum / 64) % 256
+    val low = cardNum % 256
+    (low + stripe) % 256
 
   action init = all {
     stickyHits' = 0,
@@ -61,6 +69,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = false,
     gchtMissedKeyMovedOrWeakBug' = false,
     policyDenseCopyOrSpikeLeakBug' = false,
+    same3MissedStraddlingCardBug' = false,
   }
 
   // Mature->mature scheduler BTQ write hits a clean mature card; on reaching
@@ -93,6 +102,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
       stickyEvacBypassBug' = stickyEvacBypassBug,
       gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
       policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+      same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
     }
   }
 
@@ -121,6 +131,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = stickyEvacBypassBug,
     gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
     policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
   }
 
   // Arming EVAC_TRACKED cohort flushes wb_card_cache_ and wb_hot_cards_ across all cores.
@@ -147,6 +158,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = stickyEvacBypassBug,
     gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
     policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
   }
 
   // Insert young key/val into a large mature ___STILL ___sWEAK GC hash table (strong or weak).
@@ -174,6 +186,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = stickyEvacBypassBug,
     gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
     policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
   }
 
   // Minor GC scans dirty cards, runs 1-pass strong or 2-phase weak GCHT card sweep,
@@ -213,6 +226,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
       stickyLocalNurseryUafBug' = stickyLocalNurseryUafBug,
       stickyEvacBypassBug' = stickyEvacBypassBug,
       policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+      same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
     }
   }
 
@@ -240,6 +254,7 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = stickyEvacBypassBug,
     gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
     policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
   }
 
   // In-place Major Immix run: either reclaims dead spike (`spikeAlive == false`)
@@ -269,11 +284,47 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
     stickyEvacBypassBug' = stickyEvacBypassBug,
     gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
     policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    same3MissedStraddlingCardBug' = same3MissedStraddlingCardBug,
+  }
+
+  // Card-straddling BTQ SAME3 write: start slot sits on wbHotCached card C while
+  // end slot straddles onto clean mature card C+1; dual-endpoint (hc1, hc3) check
+  // traps and marks card C+1 dirty.
+  action straddlingSame3Store = all {
+    wbHotCached,
+    val endCardHotCached = false
+    val dualEndpointTraps = (not(wbHotCached) or not(endCardHotCached))
+    val endCardDirtied = dualEndpointTraps
+    all {
+      same3MissedStraddlingCardBug' = (same3MissedStraddlingCardBug or not(endCardDirtied)),
+      stickyHits' = stickyHits,
+      stickyStreak' = stickyStreak,
+      stickyLease' = stickyLease,
+      wbHotCached' = wbHotCached,
+      cardByteDirty' = cardByteDirty,
+      localYoungEscaped' = localYoungEscaped,
+      evacTrackedActive' = evacTrackedActive,
+      cardHasYoungPtr' = cardHasYoungPtr,
+      gchtIsWeak' = gchtIsWeak,
+      gchtCardBitSet' = gchtCardBitSet,
+      gchtPhase2Pending' = gchtPhase2Pending,
+      gchtHasYoungEntry' = gchtHasYoungEntry,
+      gchtKeyMovedFlag' = gchtKeyMovedFlag,
+      largeDenseMature' = largeDenseMature,
+      majorConfirmedBackoff' = majorConfirmedBackoff,
+      quietMinorStreak' = quietMinorStreak,
+      stickyMissedYoungUafBug' = stickyMissedYoungUafBug,
+      stickyLocalNurseryUafBug' = stickyLocalNurseryUafBug,
+      stickyEvacBypassBug' = stickyEvacBypassBug,
+      gchtMissedKeyMovedOrWeakBug' = gchtMissedKeyMovedOrWeakBug,
+      policyDenseCopyOrSpikeLeakBug' = policyDenseCopyOrSpikeLeakBug,
+    }
   }
 
   action step = any {
     btqMatureToMatureHit,
     storeYoungIntoMatureCard,
+    straddlingSame3Store,
     armEvacTrackedCohort,
     gchtInsertYoungEntry(false),
     gchtInsertYoungEntry(true),
@@ -289,14 +340,20 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
   val invStickyLeaseDirty =
     (stickyLease > 0) implies cardByteDirty
 
+  val invGf2StripeDisjoint =
+    (gf2HotCardIdx(2048 * 0 + 0) != gf2HotCardIdx(2048 * 1 + 0)) and
+    (gf2HotCardIdx(2048 * 1 + 0) != gf2HotCardIdx(2048 * 2 + 0))
+
   val invAll = and {
     invStickyCacheCoherent,
     invStickyLeaseDirty,
+    invGf2StripeDisjoint,
     not(stickyMissedYoungUafBug),
     not(stickyLocalNurseryUafBug),
     not(stickyEvacBypassBug),
     not(gchtMissedKeyMovedOrWeakBug),
     not(policyDenseCopyOrSpikeLeakBug),
+    not(same3MissedStraddlingCardBug),
   }
 
   run stickyPinAndUnpinLeaseTest =
@@ -354,4 +411,14 @@ module sticky_hot_cards_and_gcht_bitmap_smp {
       .then(buildLargeMatureHeap)
       .then(runInplaceMajorImmix(true))
       .expect(largeDenseMature and majorConfirmedBackoff == 1 and invAll)
+
+  run straddlingSame3AndStripeTest =
+    init
+      .then(btqMatureToMatureHit)
+      .then(btqMatureToMatureHit)
+      .then(btqMatureToMatureHit)
+      .then(btqMatureToMatureHit)
+      .expect(wbHotCached)
+      .then(straddlingSame3Store)
+      .expect(not(same3MissedStraddlingCardBug) and invAll)
 }

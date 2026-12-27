@@ -23,6 +23,7 @@
  *   -DMUTANT_WEAK_GCHT_CLEAR_BITMAP_PHASE1
  *   -DMUTANT_WEAK_GCHT_DROP_STRADDLING_PAIR
  *   -DMUTANT_RETAINED_CARDS_SKIP_DENSE_CROSSOVER
+ *   -DMUTANT_SAME3_SKIP_STRADDLING_END_CARD
  */
 
 #include <assert.h>
@@ -229,8 +230,50 @@ static void core1_weak_straddling_val_writer(void) {
   g_worker_done = 1u;
 }
 
+/* --- Scenario 1b: 256-Slot GF(2)-Striped Ring & Card-Straddling BTQ SAME3 --- */
+
+static inline uint32_t wb_hot_card_ring_idx(uintptr_t addr) {
+  uintptr_t u = addr >> 9u;
+  return (uint32_t)((u ^ (u >> 6u)) & 255u);
+}
+
+static void verify_gf2_striped_256_ring_and_straddling_same3(void) {
+  uintptr_t hot_ring[256] = {0};
+
+  /* Two distinct 1 MiB self-aligned sections (stack_msection_ at 0x100000,
+   * mature_msection_ at 0x200000) both using card offset 0 (+0x000) MUST map
+   * to disjoint 32-slot stripes in the 256-slot GF(2)-striped ring! */
+  uintptr_t stack_card0  = (uintptr_t)0x100000u;
+  uintptr_t mature_card0 = (uintptr_t)0x200000u;
+  uint32_t idx_stack  = wb_hot_card_ring_idx(stack_card0);
+  uint32_t idx_mature = wb_hot_card_ring_idx(mature_card0);
+  assert(idx_stack != idx_mature);
+  hot_ring[idx_stack]  = stack_card0;
+  hot_ring[idx_mature] = mature_card0;
+  assert(hot_ring[idx_stack] == stack_card0 && hot_ring[idx_mature] == mature_card0);
+
+  /* Card-straddling BTQ SAME3 store: s1 sits on sticky-cached mature_card0 (0x2001F8),
+   * while s3 straddles onto clean mature_card1 (0x200208)! */
+  uintptr_t a1 = mature_card0 + 0x1F8u;
+  uintptr_t a3 = mature_card0 + 0x208u;
+  uint8_t card1_dirty = 0u;
+  uintptr_t hc1 = hot_ring[wb_hot_card_ring_idx(a1)];
+  uintptr_t hc3 = hot_ring[wb_hot_card_ring_idx(a3)];
+#ifdef MUTANT_SAME3_SKIP_STRADDLING_END_CARD
+  /* BUG: checks only start endpoint a1 against hc1, missing clean straddling card C+1! */
+  uint8_t need_trap = (((a1 ^ hc1) >> 9u) != 0u) ? 1u : 0u;
+#else
+  uint8_t need_trap = ((((a1 ^ hc1) | (a3 ^ hc3)) >> 9u) != 0u) ? 1u : 0u;
+#endif
+  if (need_trap != 0u) {
+    card1_dirty = 1u;
+  }
+  assert(card1_dirty == 1u);
+}
+
 int main(void) {
   verify_sticky_hot_cards_lifecycle();
+  verify_gf2_striped_256_ring_and_straddling_same3();
 
   /* Launch Core 1 writing boundary-straddling weak value at slot 2 (card 1) */
   __CPROVER_ASYNC_1: core1_weak_straddling_val_writer();

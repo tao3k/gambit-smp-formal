@@ -15,6 +15,7 @@
   "cbmcFlags": "--bounds-check --unwind 6",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
+    "${self.gambitRoot}/include/_gambit/gc_write_barrier_inline.h.in",
     "${self.gambitRoot}/lib/_mem/sticky-hot-cards.inc",
     "${self.gambitRoot}/lib/_mem/write-barrier.inc",
     "${self.gambitRoot}/lib/_mem/hint-tables.inc",
