@@ -60,6 +60,7 @@ import ConcurrentStillSweepAndSurvRoleRefutation
 import LazySymkeyCasAndRangeBarrierRefutation
 import StillVectorCardBitmapAndOverflowRefutation
 import StickyHotCardsAndGchtBitmapRefutation
+import CanonicalLineImmixRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -105,6 +106,7 @@ open Gambit.ModernDesign.ConcurrentStillSweepAndSurvRoleRefutation
 open Gambit.ModernDesign.LazySymkeyCasAndRangeBarrierRefutation
 open Gambit.ModernDesign.StillVectorCardBitmapAndOverflowRefutation
 open Gambit.ModernDesign.StickyHotCardsAndGchtBitmapRefutation
+open Gambit.ModernDesign.CanonicalLineImmixRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -940,6 +942,23 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-never-probe-post-spike" "backward:MUTANT_NEVER_PROBE_POST_SPIKE" (mkImmixSpikePolicySys (some .badNeverProbePostSpikeQuiet)) (immixSpikePolicyBadFor 2) true encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-repeat-probe-confirmed-immortal" "backward:MUTANT_REPEAT_PROBE_CONFIRMED_IMMORTAL" (mkImmixSpikePolicySys (some .badRepeatProbeConfirmedImmortalGraph)) (immixSpikePolicyBadFor 3) true encodeImmixSpikePolicyState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 6 32 "gc-same3-straddling-ring-hardened" "backward:gc-same3-straddling-ring-safe" (mkSame3StraddleSys none) same3StraddleBadStates false encodeSame3StraddleState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 32 "gc-same3-skip-straddling-end-card" "backward:MUTANT_SAME3_SKIP_STRADDLING_END_CARD" (mkSame3StraddleSys (some .badSame3SingleEndpointSkipCard3)) same3StraddleBadStates true encodeSame3StraddleState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 32 "gc-same3-skip-straddling-end-card" "backward:MUTANT_SAME3_SKIP_STRADDLING_END_CARD" (mkSame3StraddleSys (some .badSame3SingleEndpointSkipCard3)) same3StraddleBadStates true encodeSame3StraddleState (fun a => Lean.Json.str (reprStr a)),
+     -- Canonical Line-Bitmap Immix: Line-Span Mark, Line-Split Fillers, 3-Bit Epoch-Parity Interior Holes, Bidirectional Full-Span Upgrade & Stranded-Waste Defrag (16 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-immix-line-sweep-hardened" "backward:gc-immix-line-sweep-safe" (mkLineSweepSys none) allLineSweepBadStates false encodeLineSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-immix-header-only-mark-skip-span" "backward:MUTANT_HEADER_ONLY_LINE_MARK" (mkLineSweepSys (some .badHeaderOnlyMarkSkipSpanLines)) (lineSweepBadFor 1) true encodeLineSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-immix-zero-touch-ignore-shrink" "backward:MUTANT_ZERO_TOUCH_IGNORE_SHRINK" (mkLineSweepSys (some .badZeroTouchIgnoreInplaceShrink)) (lineSweepBadFor 2) true encodeLineSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-immix-reset-starts-before-jump" "backward:MUTANT_RESET_STARTS_BEFORE_JUMP_READ" (mkLineSweepSys (some .badResetCardStartsBeforeJumpRead)) (lineSweepBadFor 3) true encodeLineSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-immix-straddling-filler-zero-touch" "backward:MUTANT_STRADDLING_FILLER_ZERO_TOUCH" (mkLineSweepSys (some .badStraddlingFillerAcrossZeroTouchLine)) (lineSweepBadFor 4) true encodeLineSweepState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 48 "gc-immix-epoch-hole-card-hardened" "backward:gc-immix-epoch-hole-card-safe" (mkEpochHoleCardSys none) allEpochHoleCardBadStates false encodeEpochHoleCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-immix-lockout-interior-hole-on-dirty" "backward:MUTANT_LOCKOUT_INTERIOR_HOLE_ON_DIRTY" (mkEpochHoleCardSys (some .badLockoutInteriorHoleOnDirtySec)) (epochHoleCardBadFor 1) true encodeEpochHoleCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-immix-promo-same-bit-as-prescan" "backward:MUTANT_PROMO_SAME_BIT_AS_PRESCAN" (mkEpochHoleCardSys (some .badPromoDirtyUsesSameBitAsPreScan)) (epochHoleCardBadFor 2) true encodeEpochHoleCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-immix-sticky-redirty-dead-hole" "backward:MUTANT_STICKY_REDIRTY_DEAD_HOLE_LINE" (mkEpochHoleCardSys (some .badStickyLeaseRedirtyDeadHoleLine)) (epochHoleCardBadFor 3) true encodeEpochHoleCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-immix-sweep-leave-stale-dirty-on-hole" "backward:MUTANT_SWEEP_LEAVE_STALE_DIRTY_ON_HOLE" (mkEpochHoleCardSys (some .badSweepLeaveStaleDirtyByteOnHole)) (epochHoleCardBadFor 4) true encodeEpochHoleCardState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 128 "gc-immix-stranded-evac-plab-hardened" "backward:gc-immix-stranded-evac-plab-safe" (mkStrandedEvacPlabSys none) allStrandedEvacPlabBadStates false encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-evac-clean-hole-low-live" "backward:MUTANT_EVAC_CLEAN_HOLE_LOW_LIVE" (mkStrandedEvacPlabSys (some .badEvacCleanHoleLowLiveSection)) (strandedEvacPlabBadFor 1) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-ignore-subline-stranded-oom" "backward:MUTANT_IGNORE_SUBLINE_STRANDED_WASTE" (mkStrandedEvacPlabSys (some .badIgnoreSubLineStrandedBoundedOom)) (strandedEvacPlabBadFor 2) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-plab-skip-virgin-tail" "backward:MUTANT_PLAB_SKIP_VIRGIN_TAIL" (mkStrandedEvacPlabSys (some .badPlabSkipVirginTailAndDropTailHole)) (strandedEvacPlabBadFor 3) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-plab-stay-in-mature-prefix" "backward:MUTANT_PLAB_STAY_IN_MATURE_PREFIX" (mkStrandedEvacPlabSys (some .badPlabStayInMaturePrefixClobberByImSync)) (strandedEvacPlabBadFor 4) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 128 "gc-immix-drop-upper-half-promo-capacity" "backward:MUTANT_DROP_UPPER_HALF_PROMO_CAPACITY" (mkStrandedEvacPlabSys (some .badDropUpperHalfPromoCapacity)) (strandedEvacPlabBadFor 5) true encodeStrandedEvacPlabState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

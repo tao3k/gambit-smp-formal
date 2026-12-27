@@ -87,7 +87,10 @@
         "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c",
         "modern-design/generational-nursery/lean/StickyHotCardsAndGchtBitmapRefutation.lean",
         "modern-design/generational-nursery/quint/sticky_hot_cards_and_gcht_bitmap_smp.qnt",
-        "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c"
+        "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c",
+        "modern-design/generational-nursery/lean/CanonicalLineImmixRefutation.lean",
+        "modern-design/generational-nursery/quint/canonical_line_immix_smp.qnt",
+        "modern-design/generational-nursery/cbmc/canonical_line_immix_pso.c"
       ],
       "scan_files": [
         "lib/_mem/write-barrier.inc",
@@ -248,6 +251,9 @@
     "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c",
     "modern-design/generational-nursery/lean/StickyHotCardsAndGchtBitmapRefutation.lean",
     "modern-design/generational-nursery/quint/sticky_hot_cards_and_gcht_bitmap_smp.qnt",
-    "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c"
+    "modern-design/generational-nursery/cbmc/sticky_hot_cards_and_gcht_bitmap_pso.c",
+    "modern-design/generational-nursery/lean/CanonicalLineImmixRefutation.lean",
+    "modern-design/generational-nursery/quint/canonical_line_immix_smp.qnt",
+    "modern-design/generational-nursery/cbmc/canonical_line_immix_pso.c"
   ]
 }
