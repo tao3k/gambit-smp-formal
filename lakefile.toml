@@ -178,6 +178,7 @@ roots = [
   "SmpRestNurseryRefinement",
   "EagerEscapePromotionRefinement",
   "LazySymkeyCasAndRangeBarrierRefutation",
+  "StillVectorCardBitmapAndOverflowRefutation",
 ]
 
 [[lean_lib]]

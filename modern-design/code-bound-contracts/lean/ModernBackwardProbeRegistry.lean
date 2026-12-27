@@ -58,6 +58,7 @@ import SymkeyLockfreeSeqlockRefutation
 import Srfi226DualModeAndBiWeakRefutation
 import ConcurrentStillSweepAndSurvRoleRefutation
 import LazySymkeyCasAndRangeBarrierRefutation
+import StillVectorCardBitmapAndOverflowRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -101,6 +102,7 @@ open Gambit.ModernDesign.SymkeyLockfreeSeqlockRefutation
 open Gambit.ModernDesign.Srfi226DualModeAndBiWeakRefutation
 open Gambit.ModernDesign.ConcurrentStillSweepAndSurvRoleRefutation
 open Gambit.ModernDesign.LazySymkeyCasAndRangeBarrierRefutation
+open Gambit.ModernDesign.StillVectorCardBitmapAndOverflowRefutation
 open Gambit.ModernDesign.ZeroGcBatchAndFutexRefinement
 open Gambit.ModernDesign.ZeroGcSpmcBroadcastRefinement
 open Gambit.ModernDesign.ZeroGcSlabPoolRefinement
@@ -904,6 +906,20 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 128 "gc-range-wb-allow-off-arena-enclave" "backward:MUTANT_RANGE_WB_ALLOW_OFF_ARENA_ENCLAVE" (mkRangeWbSys (some .badRangeBarrierAllowOffArenaEnclave)) badRangeEnclaveStates true encodeRangeWbState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 6 128 "gc-range-move-nonatomic-under-satb" "backward:MUTANT_RANGE_MOVE_NONATOMIC_NO_RELEASE" (mkRangeWbSys (some .badRangeMoveNonAtomicUnderSatb)) badRangeNonAtomicScanStates true encodeRangeWbState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-surv-budget-role-acquire-hardened" "backward:gc-surv-budget-role-acquire-safe" (mkSurvBudgetRoleSys none) allSurvBudgetRoleBadStates false encodeSurvBudgetRoleState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-surv-budget-plain-role-read" "backward:MUTANT_SURV_BUDGET_PLAIN_ROLE_READ" (mkSurvBudgetRoleSys (some .badPeerBudgetPlainRoleRead)) allSurvBudgetRoleBadStates true encodeSurvBudgetRoleState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-surv-budget-plain-role-read" "backward:MUTANT_SURV_BUDGET_PLAIN_ROLE_READ" (mkSurvBudgetRoleSys (some .badPeerBudgetPlainRoleRead)) allSurvBudgetRoleBadStates true encodeSurvBudgetRoleState (fun a => Lean.Json.str (reprStr a)),
+     -- Tail-Embedded Still-Vector Dirty-Card Bitmaps, C/FFI Post-Allocation Barriers & Bounded-Heap Overflow Recovery (13 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-card-bitmap-hardened" "backward:gc-still-card-bitmap-safe" (mkStillBitmapSys none) allStillBitmapBadStates false encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-hot-cache-dirty-cards" "backward:MUTANT_CACHE_HOT_STILL_WITH_DIRTY_CARDS" (mkStillBitmapSys (some .badCacheHotStillWithDirtyCards)) (stillBitmapBadFor 1) true encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-mutator-memset-race" "backward:MUTANT_MUTATOR_MEMSET_RACE_CLOBBER_CARD" (mkStillBitmapSys (some .badMutatorMemsetRaceClobberCard)) (stillBitmapBadFor 2) true encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-shrink-forward-drop" "backward:MUTANT_SHRINK_FORWARD_SHIFT_DROP_CARD" (mkStillBitmapSys (some .badShrinkForwardShiftDropCard)) (stillBitmapBadFor 3) true encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-surv-force-overflow" "backward:MUTANT_SURV_RETAIN_FORCE_OVERFLOW" (mkStillBitmapSys (some .badSurvRetainForceGlobalOverflow)) (stillBitmapBadFor 4) true encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-still-skip-full-gc-clear" "backward:MUTANT_SKIP_FULL_GC_CLEAR_TAIL_BITMAP" (mkStillBitmapSys (some .badSkipFullGcClearTailBitmap)) (stillBitmapBadFor 5) true encodeStillBitmapState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-cffi-still-words-hardened" "backward:gc-cffi-still-words-safe" (mkCffiStillSys none) allCffiStillBadStates false encodeCffiStillState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-cffi-raw-post-alloc-store" "backward:MUTANT_RAW_CFFI_POST_ALLOC_STORE" (mkCffiStillSys (some .badRawCffiPostAllocStore)) (cffiStillBadFor 1) true encodeCffiStillState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-cffi-null-ps-hash-table" "backward:MUTANT_NULL_PS_HASH_TABLE_BARRIER" (mkCffiStillSys (some .badLegacyHashTableNullPs)) (cffiStillBadFor 2) true encodeCffiStillState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-cffi-large-still-skip-words" "backward:MUTANT_LARGE_STILL_SKIP_WORDS_STILL_OBJS" (mkCffiStillSys (some .badLargeStillSkipWordsStillObjs)) (cffiStillBadFor 3) true encodeCffiStillState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-overflow-hardened" "backward:gc-bounded-overflow-safe" (mkBoundedOverflowSys none) allBoundedOverflowBadStates false encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-credit-unsealed-payload" "backward:MUTANT_BOUNDED_CREDIT_UNSEALED_PAYLOAD" (mkBoundedOverflowSys (some .badCreditUnsealedPayloadSpaceThrash)) (boundedOverflowBadFor 1) true encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 48 "gc-bounded-unsigned-underflow-wrap" "backward:MUTANT_BOUNDED_FREE_SPACE_UNDERFLOW" (mkBoundedOverflowSys (some .badUnsignedUnderflowFreeSpace)) (boundedOverflowBadFor 2) true encodeBoundedOverflowState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.ModernDesign.BackwardProbeRegistry

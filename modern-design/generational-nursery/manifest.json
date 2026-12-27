@@ -81,10 +81,14 @@
         "modern-design/generational-nursery/cbmc/generational_nursery_cbmc.c",
         "modern-design/generational-nursery/lean/LazySymkeyCasAndRangeBarrierRefutation.lean",
         "modern-design/generational-nursery/quint/lazy_symkey_cas_and_range_barrier_smp.qnt",
-        "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c"
+        "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c",
+        "modern-design/generational-nursery/lean/StillVectorCardBitmapAndOverflowRefutation.lean",
+        "modern-design/generational-nursery/quint/still_vector_card_bitmap_and_overflow_smp.qnt",
+        "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c"
       ],
       "scan_files": [
         "lib/_mem/write-barrier.inc",
+        "lib/_mem/still-card-bitmap.inc",
         "lib/_mem/generational-minor.inc"
       ],
       "symbol_patterns": [
@@ -121,6 +125,22 @@
           "role": "still_write_barrier",
           "modeled_in": [
             "write_barrier_records_mature_to_young_edge"
+          ]
+        },
+        {
+          "file": "lib/_mem/still-card-bitmap.inc",
+          "scope": "gc_still_mark_dirty_range",
+          "role": "still_tail_card_bitmap_barrier",
+          "modeled_in": [
+            "still_bitmap_hardened_safe"
+          ]
+        },
+        {
+          "file": "lib/_mem/still-card-bitmap.inc",
+          "scope": "gc_record_retained_still_hint",
+          "role": "still_survivor_hint_compaction",
+          "modeled_in": [
+            "still_bitmap_hardened_safe"
           ]
         },
         {
@@ -202,6 +222,9 @@
     "modern-design/generational-nursery/cbmc/adaptive_survivor_seams_pso.c",
     "modern-design/generational-nursery/lean/LazySymkeyCasAndRangeBarrierRefutation.lean",
     "modern-design/generational-nursery/quint/lazy_symkey_cas_and_range_barrier_smp.qnt",
-    "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c"
+    "modern-design/generational-nursery/cbmc/lazy_symkey_cas_and_range_barrier_pso.c",
+    "modern-design/generational-nursery/lean/StillVectorCardBitmapAndOverflowRefutation.lean",
+    "modern-design/generational-nursery/quint/still_vector_card_bitmap_and_overflow_smp.qnt",
+    "modern-design/generational-nursery/cbmc/still_vector_card_bitmap_and_overflow_pso.c"
   ]
 }

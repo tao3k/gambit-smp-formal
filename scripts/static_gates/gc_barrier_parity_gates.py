@@ -191,3 +191,98 @@ def check_bootstrap_scm_c_barrier_parity(root: pathlib.Path) -> list[str]:
                 f"missing barriers hand-edited into lib/{c_path.name}: {missing_in_scm}"
             )
     return errors
+
+
+_RAW_C_STRUCT_FIELD_ASSIGN_RE = re.compile(
+    r"(?<![&\w])___FIELD\s*\(\s*STRUCTURE\s*,\s*([^,;]+?)\s*,\s*[^;]+?\)\s*=(?!=)\s*([^;]+?)\s*;"
+)
+
+_RAW_C_NAMED_INFO_ASSIGN_RE = re.compile(
+    r"(?<![&\w])___(?:SOCKET|ADDRESS|HOST|SERVICE|PROTOCOL|FILE|USER|GROUP)_INFO_[A-Z0-9_]*_FIELD"
+    r"\s*\(\s*([^);]+?)\s*\)\s*=(?!=)\s*([^;]+?)\s*;"
+)
+
+_NULL_PS_GCHT_CALL_RE = re.compile(
+    r"\b___gc_hash_table_(?:ref|set|union_find|rehash)_ps\s*\(\s*(?:0|NULL)\s*,"
+)
+
+_WB_HOT_STILL_ASSIGN_RE = re.compile(
+    r"->mem\.wb_hot_still_obj_\s*=(?!=)\s*(?!___FAL\b)"
+)
+
+
+def check_c_ffi_post_alloc_barriers(root: pathlib.Path) -> list[str]:
+    """Law 10: Enforce C/FFI post-allocation write barriers & dirty-cards hot-still gating."""
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+
+    # (10a) Hand-written C runtime sources (lib/*.c excluding mem.c and generated _*.c):
+    #       reject raw direct ___FIELD(STRUCTURE, ...) or ___*_INFO_*_FIELD(...) assignments
+    #       unless pre-allocation initialization to ___FAL on a non-saved local pointer.
+    for c_path in sorted(lib_dir.glob("*.c")):
+        if c_path.name == "mem.c" or c_path.name.startswith("_"):
+            continue
+        rel = c_path.relative_to(root).as_posix()
+        cleaned = strip_c_comments(c_path.read_text(encoding="utf-8", errors="replace"))
+        for pat in (_RAW_C_STRUCT_FIELD_ASSIGN_RE, _RAW_C_NAMED_INFO_ASSIGN_RE):
+            for m in pat.finditer(cleaned):
+                owner = m.group(1).strip()
+                rhs = m.group(2).strip()
+                if rhs == "___FAL" and "saved[" not in owner:
+                    continue
+                lineno = cleaned.count("\n", 0, m.start()) + 1
+                errors.append(
+                    f"AST-LAW10[unbarriered-c-struct-store] {rel}:{lineno}: "
+                    f"raw post-allocation C structure field store on '{owner}' bypasses "
+                    f"___FIELD_SET_PS / ___FIELD_SET / ___NAMED_FIELD_SET"
+                )
+
+    # (10b) Legacy ___gc_hash_table_* entry points must forward ___PSTATE, never 0 / NULL.
+    ht_candidates = [
+        lib_dir / "_mem" / "hash-table-ops.inc",
+        lib_dir / "mem.c",
+    ]
+    for hp in ht_candidates:
+        if not hp.is_file():
+            continue
+        rel = hp.relative_to(root).as_posix()
+        cleaned = strip_c_comments(hp.read_text(encoding="utf-8", errors="replace"))
+        for m in _NULL_PS_GCHT_CALL_RE.finditer(cleaned):
+            lineno = cleaned.count("\n", 0, m.start()) + 1
+            errors.append(
+                f"AST-LAW10[null-ps-hash-table-barrier] {rel}:{lineno}: "
+                f"___gc_hash_table_*_ps called with 0/NULL ps skips generational/SATB write barrier; "
+                f"pass ___PSTATE"
+            )
+
+    # (10c) When ___STILL_DIRTY_CARDS is active in memory_state.h.in, every file setting
+    #       ->mem.wb_hot_still_obj_ = <non-___FAL> must gate against ___STILL_DIRTY_CARDS.
+    mem_state_hdr = root / "include" / "_gambit" / "memory_state.h.in"
+    has_dirty_cards_flag = (
+        mem_state_hdr.is_file()
+        and "___STILL_DIRTY_CARDS" in strip_c_comments(
+            mem_state_hdr.read_text(encoding="utf-8", errors="replace")
+        )
+    )
+    if has_dirty_cards_flag:
+        wb_candidates = [
+            root / "include" / "_gambit" / "runtime_mem_setup_exports.h.in",
+            lib_dir / "_mem" / "write-barrier.inc",
+            lib_dir / "mem.c",
+        ]
+        for wp in wb_candidates:
+            if not wp.is_file():
+                continue
+            cleaned = strip_c_comments(wp.read_text(encoding="utf-8", errors="replace"))
+            m = _WB_HOT_STILL_ASSIGN_RE.search(cleaned)
+            if m and "___STILL_DIRTY_CARDS" not in cleaned:
+                rel = wp.relative_to(root).as_posix()
+                lineno = cleaned.count("\n", 0, m.start()) + 1
+                errors.append(
+                    f"AST-LAW10[still-dirty-cards-hot-cache] {rel}:{lineno}: "
+                    f"wb_hot_still_obj_ caching lacks ___STILL_DIRTY_CARDS guard"
+                )
+
+    return errors

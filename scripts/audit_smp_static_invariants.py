@@ -684,6 +684,51 @@ def run_self_tests() -> None:
         mem_p13h.write_text(orig_mem13h, encoding="utf-8")
         print("PASS [SELF-TEST 13h]: AST-LAW7 caught plain non-atomic msection ->gc_role access")
 
+        # 13i. AST-LAW10: unbarriered post-allocation C structure field stores in lib/os_setup.c
+        os_setup_p13i = base / "lib" / "os_setup.c"
+        orig_os_setup13i = os_setup_p13i.read_text(encoding="utf-8") if os_setup_p13i.is_file() else None
+        os_setup_p13i.write_text(
+            "void bad_host_info(___processor_state ___ps, ___SCMOBJ x) {\n"
+            "  ___FIELD(STRUCTURE, ___ps->saved[0], 1) = x;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e13i = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW10[unbarriered-c-struct-store]" in e for e in e13i), f"Self-test 13i failed: {e13i}"
+        if orig_os_setup13i is None:
+            os_setup_p13i.unlink()
+        else:
+            os_setup_p13i.write_text(orig_os_setup13i, encoding="utf-8")
+        print("PASS [SELF-TEST 13i]: AST-LAW10 caught unbarriered post-allocation C structure field store in os_setup.c")
+
+        # 13j. AST-LAW10: legacy ___gc_hash_table_set_ps(0, ...) null-ps barrier bypass & unguarded wb_hot_still_obj_
+        mem_p13j = base / "lib" / "mem.c"
+        orig_mem13j = mem_p13j.read_text(encoding="utf-8")
+        mem_hdr_dir = base / "include" / "_gambit"
+        mem_hdr_dir.mkdir(parents=True, exist_ok=True)
+        mem_hdr_13j = mem_hdr_dir / "memory_state.h.in"
+        orig_hdr_13j = mem_hdr_13j.read_text(encoding="utf-8") if mem_hdr_13j.is_file() else None
+        mem_hdr_13j.write_text("#define ___STILL_DIRTY_CARDS 8\n", encoding="utf-8")
+        mem_p13j.write_text(
+            "___SCMOBJ ___gc_hash_table_set(___SCMOBJ ht, ___SCMOBJ k, ___SCMOBJ v) {\n"
+            "  return ___gc_hash_table_set_ps(0, ht, k, v);\n"
+            "}\n"
+            "void bad_hot_cache(___processor_state ps, ___SCMOBJ obj) {\n"
+            "  ps->mem.wb_hot_still_obj_ = obj;\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        e13j = check_whole_codebase_ast_invariants(base)
+        assert any("AST-LAW10[null-ps-hash-table-barrier]" in e for e in e13j) \
+            and any("AST-LAW10[still-dirty-cards-hot-cache]" in e for e in e13j), \
+            f"Self-test 13j failed: {e13j}"
+        mem_p13j.write_text(orig_mem13j, encoding="utf-8")
+        if orig_hdr_13j is None:
+            mem_hdr_13j.unlink()
+        else:
+            mem_hdr_13j.write_text(orig_hdr_13j, encoding="utf-8")
+        print("PASS [SELF-TEST 13j]: AST-LAW10 caught null-ps hash-table barrier bypass and unguarded wb_hot_still_obj_ caching")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Mechanical SMP static invariant auditor")
