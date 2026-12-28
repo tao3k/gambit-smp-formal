@@ -178,6 +178,7 @@ typedef struct {
   unsigned char major_hs_need_regs_;
   ___WORD *major_hs_saved_stack_limit_;
   ___WORD still_objs_;
+  ___WORD snap_still_head_;
   ___WORD young_still_objs_;
   unsigned char young_weak_alloc_;
   unsigned char still_major_bits_clean_;
@@ -294,6 +295,13 @@ static void gc_reset_hole_sec_hints_vmstate(___virtual_machine_state v) { (void)
 static void gc_arm_evac_tracked_cohort_vmstate(___virtual_machine_state v) { (void)v; }
 static void gc_reset_evac_cand_hints_vmstate(___virtual_machine_state v) { (void)v; }
 static void gc_major_mark_bits_clear(___msection *s) { (void)s; }
+static inline void gc_immix_reset_section_holes(___msection *s) { (void)s; }
+#ifndef ___U8_STORE_RELAXED
+#define ___U8_STORE_RELAXED(p, v) do { *(p) = (v); } while (0)
+#endif
+#ifndef ___GC_CLEAR_WB_HOT_CARDS
+#define ___GC_CLEAR_WB_HOT_CARDS(ps) do { (void)(ps); } while (0)
+#endif
 static void major_flush_local_mark_buf(___processor_state p) { (void)p; }
 static void major_flush_satb_buf(___processor_state p) { (void)p; }
 static void major_im_publish_still_bloom_for_ps(___virtual_machine_state v, ___processor_state p) { (void)v; (void)p; }

@@ -271,23 +271,32 @@ def run_job(
     return (cfile.name, kind, ok, proc.returncode, " | ".join(tail), False)
 
 
+PR_TRACK_DIRS = (
+    "generational-gc",
+    "zero-gc",
+    "smp-runtime",
+    "srfi-226",
+    "production",
+)
+
+
 def resolve_domain_dirs(args: argparse.Namespace) -> List[Path]:
     dirs: List[Path] = []
     if args.include_common:
         dirs.append(REPO_ROOT / "common")
     if args.include_official:
         dirs.append(REPO_ROOT / "official-gambit")
-    for trk in args.track:
+    tracks_to_scan = list(args.track)
+    if args.all_pr_tracks:
+        for trk in PR_TRACK_DIRS:
+            if trk not in tracks_to_scan:
+                tracks_to_scan.append(trk)
+    for trk in tracks_to_scan:
         td = REPO_ROOT / trk
         if td.is_dir():
             for sub in sorted(td.iterdir()):
                 if sub.is_dir() and (sub / "cbmc").is_dir():
-                    domains.append(sub)
-    if args.all_pr_tracks:
-        md = REPO_ROOT / "pr-tracks"
-        for sub in sorted(md.iterdir()):
-            if sub.is_dir() and (sub / "cbmc").is_dir():
-                dirs.append(sub)
+                    dirs.append(sub)
     for d in args.domain_dirs:
         dirs.append(d)
     # Deduplicate preserving order
@@ -325,6 +334,7 @@ def main() -> int:
     parser.add_argument("--source-root", action="append", default=[], help="Override source target root ([name=]<dir>)")
     parser.add_argument("--source-binding-file", type=str, default=None, help="User temporary/ignored JSON source binding file")
     parser.add_argument("--allow-branch-mismatch", action="store_true", help="Allow Git branch mismatch on resolved source target")
+    parser.add_argument("--skip-missing-source", action="store_true", help="Skip source-bound cbmc_real_*.c files when external Gambit source root is unavailable")
     args = parser.parse_args()
 
     domain_dirs = resolve_domain_dirs(args)
@@ -362,10 +372,21 @@ def main() -> int:
                 binding_file=args.source_binding_file,
                 allow_branch_mismatch=args.allow_branch_mismatch,
             )
+            extra_inc_flags = [f"-I{resolved_src.root_path}"]
         except Exception as exc:
-            print(f"[CBMC-SOURCE-TARGET-ERROR] {exc}", file=sys.stderr)
-            return 2
-        extra_inc_flags = [f"-I{resolved_src.root_path}"]
+            if args.skip_missing_source:
+                cfiles = [
+                    f for f in cfiles
+                    if not source_target_resolver.LOCAL_INCLUDE_RE.search(
+                        f.read_text(encoding="utf-8", errors="ignore")
+                    )
+                ]
+                if not cfiles:
+                    print(f"[CBMC-DOMAIN-PASS] domain={label} mode={args.mode} jobs=0 (skipped missing source)")
+                    return 0
+            else:
+                print(f"[CBMC-SOURCE-TARGET-ERROR] {exc}", file=sys.stderr)
+                return 2
 
     all_jobs: List[Tuple[Path, str, List[str]]] = []
     for cfile in cfiles:

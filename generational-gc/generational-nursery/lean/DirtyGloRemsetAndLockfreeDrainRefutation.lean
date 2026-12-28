@@ -741,4 +741,211 @@ theorem mutant_elide_wills_skip_move_continuation_refuted :
         (lockfreeChunkDrainBadFor 3) 5 64 128 with
      | .refuted _ => true | _ => false) = true := by decide
 
+
+/-! ### Part 4: Tracked `MINOR_EVAC` Dirty-Hint Preservation, `snap_still_head_` Remark Skip & Off-STW Nursery-Budget Slice -/
+
+/-- Number of mature sections scanned during `MINOR_EVAC`. -/
+def minorEvacScannedSections
+    (trackedReady inboundOk dirtyHintOk preserveDirtyHints : Bool)
+    (inbound dirty surv totalMature : Nat) : Nat :=
+  if trackedReady && inboundOk && dirtyHintOk && preserveDirtyHints then
+    inbound + dirty + surv
+  else
+    totalMature + surv
+
+/-- Theorem 13 (Tracked `MINOR_EVAC` Preserves `O(Inbound(E) + D)` Without `O(M)` Fallback). -/
+theorem tracked_evac_preserves_inbound_plus_dirty_complexity
+    (inbound dirty surv totalMature : Nat)
+    (hBound : inbound + dirty ≤ totalMature) :
+    minorEvacScannedSections true true true true inbound dirty surv totalMature =
+      inbound + dirty + surv ∧
+    minorEvacScannedSections true true true true inbound dirty surv totalMature ≤
+      minorEvacScannedSections true true true false inbound dirty surv totalMature := by
+  unfold minorEvacScannedSections
+  simp
+  omega
+
+/-- Predicate deciding whether STW Remark scans a marked pointer-bearing `___STILL` object. -/
+def shouldScanStillAtRemark
+    (inPostSnap newlyMarked anyOverflow sawStackCont isContinuation : Bool) : Bool :=
+  inPostSnap || newlyMarked || anyOverflow || (sawStackCont && isContinuation)
+
+/-- Theorem 14 (`snap_still_head_` Soundly Skips Already-Marked Snapshotted Stills in `O(1)`). -/
+theorem snap_still_head_skips_snapshotted_stills_soundly
+    (inPostSnap newlyMarked anyOverflow sawStackCont isCont : Bool) :
+    shouldScanStillAtRemark false false false false false = false ∧
+    shouldScanStillAtRemark true newlyMarked anyOverflow sawStackCont isCont = true ∧
+    shouldScanStillAtRemark inPostSnap true anyOverflow sawStackCont isCont = true ∧
+    shouldScanStillAtRemark inPostSnap newlyMarked true sawStackCont isCont = true ∧
+    shouldScanStillAtRemark inPostSnap newlyMarked anyOverflow true true = true := by
+  unfold shouldScanStillAtRemark
+  cases inPostSnap <;> cases newlyMarked <;> cases anyOverflow <;>
+    cases sawStackCont <;> cases isCont <;> decide
+
+/-- Theorem 15 (Off-STW Cooperative Concurrent Slice on Nursery-Budget GC Prevents Starvation). -/
+theorem off_stw_nursery_budget_slice_prevents_mark_starvation
+    (rem budget : Nat) (hRem : 0 < rem) (hBudget : 0 < budget) :
+    rem - (if rem ≤ budget then rem else budget) < rem := by
+  split <;> omega
+
+/-- Compact finite state machine (32 states) for tracked `MINOR_EVAC`, `snap_still_head_` & off-STW slice. -/
+structure TrackedEvacAndSnapStillState where
+  trackedEvacReady     : Bool
+  postSnapStillPending : Bool
+  concMarkActive       : Bool
+  faultKind            : Nat  -- 0 = ok, 1 = untracked_evac_fallback, 2 = missed_post_snap_still, 3 = conc_mark_starved
+  deriving DecidableEq, Repr
+
+def trackedEvacAndSnapStillInit : TrackedEvacAndSnapStillState :=
+  { trackedEvacReady := false, postSnapStillPending := false,
+    concMarkActive := false, faultKind := 0 }
+
+inductive TrackedEvacAndSnapStillAct where
+  | zeroStwSweepPromoteTrackedReadySafe
+  | runTrackedMinorEvacPreserveDirtyHintsSafe
+  | promotePostSnapStillOrShrinkResetSafe
+  | remarkScanPostSnapPrefixOnlySafe
+  | nurseryBudgetGcAdvanceOffStwSliceSafe
+  | badTrackedEvacForceDirtyOverflowOrSkipPromote
+  | badSnapStillSkipPostSnapOrShrinkReset
+  | badNurseryBudgetGcStarveConcMark
+  deriving DecidableEq, Repr
+
+def encodeTrackedEvacAndSnapStillState (s : TrackedEvacAndSnapStillState) : Lean.Json :=
+  Lean.Json.mkObj
+    [ ("trackedEvacReady", Lean.toJson s.trackedEvacReady),
+      ("postSnapStillPending", Lean.toJson s.postSnapStillPending),
+      ("concMarkActive", Lean.toJson s.concMarkActive),
+      ("faultKind", Lean.toJson s.faultKind) ]
+
+def trackedEvacAndSnapStillStep (allowMut : Option TrackedEvacAndSnapStillAct)
+    (s : TrackedEvacAndSnapStillState) (a : TrackedEvacAndSnapStillAct) :
+    Option TrackedEvacAndSnapStillState :=
+  match a with
+  | .zeroStwSweepPromoteTrackedReadySafe =>
+      if s.faultKind == 0 then
+        some { s with trackedEvacReady := true, concMarkActive := true }
+      else none
+  | .runTrackedMinorEvacPreserveDirtyHintsSafe =>
+      if s.faultKind == 0 && s.trackedEvacReady then
+        some { s with trackedEvacReady := false }
+      else none
+  | .promotePostSnapStillOrShrinkResetSafe =>
+      if s.faultKind == 0 then
+        some { s with postSnapStillPending := true }
+      else none
+  | .remarkScanPostSnapPrefixOnlySafe =>
+      if s.faultKind == 0 && s.postSnapStillPending then
+        some { s with postSnapStillPending := false }
+      else none
+  | .nurseryBudgetGcAdvanceOffStwSliceSafe =>
+      if s.faultKind == 0 && s.concMarkActive then
+        some { s with concMarkActive := false }
+      else none
+  | .badTrackedEvacForceDirtyOverflowOrSkipPromote =>
+      if allowMut == some .badTrackedEvacForceDirtyOverflowOrSkipPromote &&
+         s.faultKind == 0 && s.trackedEvacReady then
+        some { s with faultKind := 1 }
+      else none
+  | .badSnapStillSkipPostSnapOrShrinkReset =>
+      if allowMut == some .badSnapStillSkipPostSnapOrShrinkReset &&
+         s.faultKind == 0 && s.postSnapStillPending then
+        some { s with faultKind := 2 }
+      else none
+  | .badNurseryBudgetGcStarveConcMark =>
+      if allowMut == some .badNurseryBudgetGcStarveConcMark &&
+         s.faultKind == 0 && s.concMarkActive then
+        some { s with faultKind := 3 }
+      else none
+
+def allTrackedEvacAndSnapStillActs : List TrackedEvacAndSnapStillAct :=
+  [ .zeroStwSweepPromoteTrackedReadySafe,
+    .runTrackedMinorEvacPreserveDirtyHintsSafe,
+    .promotePostSnapStillOrShrinkResetSafe,
+    .remarkScanPostSnapPrefixOnlySafe,
+    .nurseryBudgetGcAdvanceOffStwSliceSafe,
+    .badTrackedEvacForceDirtyOverflowOrSkipPromote,
+    .badSnapStillSkipPostSnapOrShrinkReset,
+    .badNurseryBudgetGcStarveConcMark ]
+
+def trackedEvacAndSnapStillStepList (allowMut : Option TrackedEvacAndSnapStillAct)
+    (s : TrackedEvacAndSnapStillState) :
+    List (TrackedEvacAndSnapStillAct × TrackedEvacAndSnapStillState) :=
+  allTrackedEvacAndSnapStillActs.filterMap fun a =>
+    (trackedEvacAndSnapStillStep allowMut s a).map fun s' => (a, s')
+
+def allTrackedEvacAndSnapStillStates : List TrackedEvacAndSnapStillState :=
+  let bools := [false, true]
+  let fks := [0, 1, 2, 3]
+  bools.flatMap fun b1 =>
+  bools.flatMap fun b2 =>
+  bools.flatMap fun b3 =>
+  fks.map fun fk =>
+    { trackedEvacReady := b1, postSnapStillPending := b2,
+      concMarkActive := b3, faultKind := fk }
+
+def trackedEvacAndSnapStillPredecessors (allowMut : Option TrackedEvacAndSnapStillAct)
+    (target : TrackedEvacAndSnapStillState) :
+    List (TrackedEvacAndSnapStillAct × TrackedEvacAndSnapStillState) :=
+  allTrackedEvacAndSnapStillStates.flatMap fun s =>
+    (trackedEvacAndSnapStillStepList allowMut s).filterMap fun (a, next) =>
+      if next == target then some (a, s) else none
+
+theorem trackedEvacAndSnapStillPredecessors_sound
+    (allowMut : Option TrackedEvacAndSnapStillAct)
+    (target : TrackedEvacAndSnapStillState) (a : TrackedEvacAndSnapStillAct)
+    (s : TrackedEvacAndSnapStillState)
+    (hMem : (a, s) ∈ trackedEvacAndSnapStillPredecessors allowMut target) :
+    (a, target) ∈ trackedEvacAndSnapStillStepList allowMut s := by
+  unfold trackedEvacAndSnapStillPredecessors at hMem
+  rw [List.mem_flatMap] at hMem
+  rcases hMem with ⟨s0, _, hFilt⟩
+  rw [List.mem_filterMap] at hFilt
+  rcases hFilt with ⟨⟨a0, next⟩, hStep, hEq⟩
+  dsimp only at hEq
+  split at hEq
+  · rename_i hBeq
+    have hTarget : next = target := beq_iff_eq.mp hBeq
+    injection hEq with hPair
+    injection hPair with hA hS
+    subst hA hS hTarget
+    exact hStep
+  · cases hEq
+
+def mkTrackedEvacAndSnapStillSys (allowMut : Option TrackedEvacAndSnapStillAct) :
+    BackwardSystem TrackedEvacAndSnapStillState TrackedEvacAndSnapStillAct where
+  isInit := fun s => s == trackedEvacAndSnapStillInit
+  stepRel := fun s a s' => (a, s') ∈ trackedEvacAndSnapStillStepList allowMut s
+  predecessors := trackedEvacAndSnapStillPredecessors allowMut
+  pred_sound := fun s' a s h => trackedEvacAndSnapStillPredecessors_sound allowMut s' a s h
+
+def trackedEvacAndSnapStillBadFor (fk : Nat) : List TrackedEvacAndSnapStillState :=
+  allTrackedEvacAndSnapStillStates.filter fun s => s.faultKind == fk
+
+def allTrackedEvacAndSnapStillBadStates : List TrackedEvacAndSnapStillState :=
+  allTrackedEvacAndSnapStillStates.filter fun s => s.faultKind != 0
+
+theorem trackedEvacAndSnapStill_hardened_safe :
+    (match backwardSearch (mkTrackedEvacAndSnapStillSys none)
+        allTrackedEvacAndSnapStillBadStates 6 64 128 with
+     | .exhausted _ => true | _ => false) = true := by decide
+
+theorem mutant_tracked_evac_force_dirty_overflow_refuted :
+    (match backwardSearch
+        (mkTrackedEvacAndSnapStillSys (some .badTrackedEvacForceDirtyOverflowOrSkipPromote))
+        (trackedEvacAndSnapStillBadFor 1) 5 64 128 with
+     | .refuted _ => true | _ => false) = true := by decide
+
+theorem mutant_snap_still_skip_post_snap_or_shrink_refuted :
+    (match backwardSearch
+        (mkTrackedEvacAndSnapStillSys (some .badSnapStillSkipPostSnapOrShrinkReset))
+        (trackedEvacAndSnapStillBadFor 2) 5 64 128 with
+     | .refuted _ => true | _ => false) = true := by decide
+
+theorem mutant_nursery_budget_gc_starve_conc_mark_refuted :
+    (match backwardSearch
+        (mkTrackedEvacAndSnapStillSys (some .badNurseryBudgetGcStarveConcMark))
+        (trackedEvacAndSnapStillBadFor 3) 5 64 128 with
+     | .refuted _ => true | _ => false) = true := by decide
+
 end Gambit.PrTracks.DirtyGloRemsetAndLockfreeDrainRefutation

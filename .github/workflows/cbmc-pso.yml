@@ -55,5 +55,6 @@ jobs:
       - name: Run sharded CBMC harnesses and red-team mutants (global parallel pool)
         run: |
           python3 scripts/verify_cbmc_domain.py \
-            --include-common --include-official --all-modern \
+            --include-common --include-official --all-pr-tracks \
+            --skip-missing-source \
             --mode all --workers 4 --shard "${{ matrix.shard }}/4"

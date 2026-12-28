@@ -100,6 +100,7 @@ static inline ___BOOL ___WORD_CAS_ACQ_REL(___VOLATILE ___WORD *p, ___WORD exp, _
   __CPROVER_fence("RRfence", "RWfence");
   return ok;
 }
+static inline void ___U8_STORE_RELAXED(___VOLATILE ___U8 *p, ___U8 v) { *p = v; }
 static inline void ___U8_STORE_RELEASE(___VOLATILE ___U8 *p, ___U8 v) { *p = v; }
 static inline ___WORD *___PTR_LOAD_ACQUIRE(___WORD *___VOLATILE *p) { return *p; }
 static inline void ___PTR_STORE_RELEASE(___WORD *___VOLATILE *p, ___WORD *v) { *p = v; }
@@ -159,6 +160,9 @@ typedef struct {
   ___msection *head;
 } ___msections;
 
+static inline void gc_immix_reset_section_holes(___msection *s) { (void)s; }
+#define ___GC_CLEAR_WB_HOT_CARDS(ps) do { (void)(ps); } while (0)
+
 struct pstate;
 struct vmstate;
 
@@ -173,6 +177,7 @@ typedef struct {
   unsigned char major_hs_need_regs_;
   ___WORD *major_hs_saved_stack_limit_;
   ___WORD still_objs_;
+  ___WORD snap_still_head_;
   ___WORD young_still_objs_;
   unsigned char young_weak_alloc_;
   unsigned char still_major_bits_clean_;

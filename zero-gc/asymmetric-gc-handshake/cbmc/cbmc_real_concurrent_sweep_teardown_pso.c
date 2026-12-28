@@ -117,6 +117,10 @@ static inline ___WORD ___COMPARE_AND_SWAP_WORD(___VOLATILE ___WORD *p, ___WORD e
 }
 static inline ___U8 ___U8_LOAD_ACQUIRE(___VOLATILE ___U8 *p) { return *p; }
 static inline void ___U8_STORE_RELEASE(___VOLATILE ___U8 *p, ___U8 v) { *p = v; }
+static inline void ___gc_u32_store_release(___VOLATILE unsigned int *p, unsigned int v) { *p = v; }
+#ifndef ___FAL
+#define ___FAL 0
+#endif
 #define ___SHARED_MEMORY_BARRIER() __CPROVER_fence("WWfence", "RRfence", "RWfence", "WRfence")
 #define ___CPU_RELAX() do {} while (0)
 
@@ -201,6 +205,9 @@ struct mock_vms {
     unsigned int major_idle_backoff_;
     int evac_tracked_count_;
     ___msection *evac_tracked_secs_[4];
+    int custom_msection_alloc_;
+    ___VOLATILE ___WORD evac_cand_hint_overflow_;
+    ___SIZE_TS heap_size_;
   } mem;
 };
 typedef struct mock_vms *___virtual_machine_state;
@@ -210,7 +217,16 @@ struct mock_ps {
   int id;
   struct {
     ___WORD still_objs_;
+    ___WORD snap_still_head_;
+    ___SIZE_TS words_mature_still_objs_;
     ___SIZE_TS words_still_objs_;
+    unsigned int still_retained_overflow_;
+    unsigned int still_retained_count_;
+    ___WORD wb_hot_still_obj_;
+    struct {
+      ___VOLATILE unsigned int count;
+      ___VOLATILE unsigned int overflow;
+    } gc_still_hints_;
     ___WORD still_ptr_count_;
     ___WORD still_weak_count_;
     int still_major_bits_clean_;

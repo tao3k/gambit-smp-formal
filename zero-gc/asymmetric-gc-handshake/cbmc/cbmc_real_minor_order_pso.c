@@ -23,6 +23,7 @@ extern unsigned char nondet_uchar(void);
 extern void __CPROVER_assume(int);
 
 #define ___P(ansi,kr) ansi
+#define ___U8_LOAD_ACQUIRE(p) (*(p))
 typedef int ___BOOL;
 typedef intptr_t ___WORD;
 

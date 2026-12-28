@@ -139,11 +139,11 @@ jobs:
           just -f official-gambit/justfile "verify-quint-${{ matrix.mode }}"
           rm -rf .cache/quint-verify/scratch
 
-  quint-modern-jvm:
-    name: "Quint Modern Design (${{ matrix.label }})"
+  quint-pr-tracks-jvm:
+    name: "Quint PR Tracks (${{ matrix.label }})"
     needs: [build-quint-runner]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -192,24 +192,26 @@ jobs:
           restore-keys: |
             quint-dist-${{ runner.os }}-
 
-      - name: Cache content-addressed Quint receipts (modern-${{ matrix.mode }})
+      - name: Cache content-addressed Quint receipts (pr-tracks-${{ matrix.mode }})
         uses: actions/cache@v4
         with:
           path: .cache/quint-verify
-          key: quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'modern-design/**/quint/*.qnt') }}
+          key: quint-jvm-${{ runner.os }}-pr-tracks-${{ matrix.mode }}-${{ hashFiles('common/quint/*.qnt', 'generational-gc/**/quint/*.qnt', 'zero-gc/**/quint/*.qnt', 'smp-runtime/**/quint/*.qnt', 'srfi-226/**/quint/*.qnt', 'production/**/quint/*.qnt') }}
           restore-keys: |
-            quint-jvm-${{ runner.os }}-modern-${{ matrix.mode }}-
+            quint-jvm-${{ runner.os }}-pr-tracks-${{ matrix.mode }}-
 
-      - name: Verify modern-design Quint (${{ matrix.label }})
+      - name: Verify all 5 PR tracks Quint (${{ matrix.label }})
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           QUINT_WORKERS: "4"
         run: |
-          just -f modern-design/justfile "${{ matrix.recipe }}"
+          for track in generational-gc zero-gc smp-runtime srfi-226 production; do
+            just -f "${track}/justfile" "${{ matrix.recipe }}"
+          done
           rm -rf .cache/quint-verify/scratch
 
-  quint-modern-loaded:
-    name: "Quint Modern Design (JSON-POO Policy Shard ${{ matrix.shard }}/3)"
+  quint-pr-tracks-loaded:
+    name: "Quint PR Tracks (JSON-POO Policy Shard ${{ matrix.shard }}/3)"
     needs: [build-quint-runner]
     runs-on: ubuntu-latest
     timeout-minutes: 15

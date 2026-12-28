@@ -73,7 +73,7 @@ jobs:
           lake --version
           just verify-lean-common
           just verify-lean-official
-          just verify-lean-modern-design
+          just verify-lean-pr-tracks
           just verify-quint-emit
-          lake build gambit-manifest-verify gambit-modern-replay
-          .lake/build/bin/gambit-modern-replay --backward-only --workers 4
+          lake build gambit-manifest-verify gambit-pr-replay
+          .lake/build/bin/gambit-pr-replay --backward-only --workers 4

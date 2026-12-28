@@ -23,6 +23,9 @@
  *   -DMUTANT_DRAIN_WAIT_WITHOUT_WAITER_BIT
  *   -DMUTANT_BARRIER_ASYMMETRIC_COORD_ONLY_SKIP
  *   -DMUTANT_ELIDE_WILLS_SKIP_MOVE_CONTINUATION
+ *   -DMUTANT_TRACKED_EVAC_FORCE_DIRTY_OVERFLOW
+ *   -DMUTANT_SNAP_STILL_SKIP_SHRINK_RESET
+ *   -DMUTANT_NURSERY_BUDGET_STARVE_CONC_SLICE
  */
 
 #include <assert.h>
@@ -266,10 +269,73 @@ static void verify_lockfree_drain_and_barriers_pso(void) {
   assert(cont_moved == 1u);
 }
 
+/* --- Scenario 4: Tracked MINOR_EVAC Dirty Hints, snap_still_head_ & Off-STW Slice --- */
+
+static void verify_tracked_evac_snap_still_and_slice_pso(void) {
+  /* 4a. Zero-STW sweep promotes evac_tracked_state_ (1 -> 2) and tracked
+   *     MINOR_EVAC preserves dirty_sec_scan_overflow_ == 0 (O(Inbound(E)+D)). */
+  uint32_t evac_tracked_state = 1u;
+  uint32_t ready_cnt = (nondet_uint() % 3u) + 1u;
+  if (evac_tracked_state == 1u && ready_cnt > 0u) {
+    evac_tracked_state = 2u;
+  }
+  uint32_t dirty_hint_ovf = 0u;
+  uint32_t inbound_ovf = 0u;
+  uint32_t is_tracked_evac =
+      (evac_tracked_state == 2u && inbound_ovf == 0u && dirty_hint_ovf == 0u) ? 1u : 0u;
+#ifdef MUTANT_TRACKED_EVAC_FORCE_DIRTY_OVERFLOW
+  uint32_t dirty_scan_ovf = 1u;
+#else
+  uint32_t dirty_scan_ovf = is_tracked_evac ? 0u : 1u;
+#endif
+  uint32_t inbound_n = 2u;
+  uint32_t dirty_n = 3u;
+  uint32_t total_mature = 60u;
+  uint32_t scanned = (is_tracked_evac && dirty_scan_ovf == 0u) ? (inbound_n + dirty_n) : total_mature;
+  assert(scanned <= inbound_n + dirty_n);
+
+  /* 4b. snap_still_head_ skips already-marked snapshotted stills while VM shrink
+   *     resets snap_still_head_ = 0 so merged post-snapshot stills are scanned. */
+  uint32_t snap_head = 10u; /* original head node ID at Initial Mark */
+  uint32_t promoted_post_snap_on_src = 20u;
+  uint32_t vm_shrunk = (nondet_uint() & 1u);
+  if (vm_shrunk) {
+#ifndef MUTANT_SNAP_STILL_SKIP_SHRINK_RESET
+    snap_head = 0u;
+#endif
+  }
+  /* Merged list on dst_ps after shrink: [10 -> 20 -> 0]. If snap_head stayed 10,
+   * traversal stops at node 10 and misses post-snapshot node 20 from src_ps! */
+  uint32_t in_post_snap = 1u;
+  if (10u == snap_head) {
+    in_post_snap = 0u;
+  }
+  uint32_t scanned_node_20 = in_post_snap;
+  if (vm_shrunk) {
+    assert(scanned_node_20 == 1u);
+  } else {
+    assert(scanned_node_20 == 0u);
+  }
+
+  /* 4c. Off-STW concurrent mark/sweep slice on nursery-budget GC (!gc_local_eligible_). */
+  uint32_t gc_local_eligible = 0u;
+  uint32_t gc_triggered_by_limit = 1u;
+  uint32_t mark_rem = 4u;
+  if (!gc_local_eligible && gc_triggered_by_limit) {
+#ifndef MUTANT_NURSERY_BUDGET_STARVE_CONC_SLICE
+    if (mark_rem > 0u) {
+      mark_rem -= 1u;
+    }
+#endif
+  }
+  assert(mark_rem < 4u);
+}
+
 int main(void) {
   fence_full();
   verify_dirty_glo_remset_pso();
   verify_window_escape_still_and_poll();
   verify_lockfree_drain_and_barriers_pso();
+  verify_tracked_evac_snap_still_and_slice_pso();
   return 0;
 }
