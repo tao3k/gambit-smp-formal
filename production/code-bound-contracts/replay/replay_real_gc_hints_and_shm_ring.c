@@ -40,13 +40,27 @@ typedef int ___BOOL;
 #define ___GC_HOLE_SEC_HINT_CAP 256
 #define ___GC_EVAC_CAND_HINT_CAP 256
 #define ___GC_EVAC_TRACKED_CAP 16
+#define ___GC_CARD_HINT_CAPACITY 64
+#define ___GC_STILL_HINT_CAPACITY 32
+#define ___GC_GLO_HINT_CAPACITY ___GC_CARD_HINT_CAPACITY
 
 #define ___WORD_LOAD_RELAXED(p)        __atomic_load_n((p), __ATOMIC_RELAXED)
 #define ___WORD_LOAD_ACQUIRE(p)        __atomic_load_n((p), __ATOMIC_ACQUIRE)
 #define ___WORD_STORE_RELEASE(p, v)    __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 #define ___WORD_FETCH_ADD_ACQ_REL(p,v) __atomic_fetch_add((p), (v), __ATOMIC_ACQ_REL)
+#define ___GC_ATOMIC_LOAD_RELAXED(p)   __atomic_load_n((p), __ATOMIC_RELAXED)
+#define ___GC_ATOMIC_LOAD_ACQUIRE(p)   __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define ___GC_ATOMIC_STORE_RELEASE(p,v) __atomic_store_n((p), (v), __ATOMIC_RELEASE)
 #define ___U8_LOAD_ACQUIRE(p)          __atomic_load_n((p), __ATOMIC_ACQUIRE)
+#define ___U8_STORE_RELAXED(p, v)      __atomic_store_n((p), (v), __ATOMIC_RELAXED)
 #define ___U8_STORE_RELEASE(p, v)      __atomic_store_n((p), (v), __ATOMIC_RELEASE)
+
+static inline unsigned int ___gc_u32_load_acquire(volatile unsigned int *p) {
+  return __atomic_load_n(p, __ATOMIC_ACQUIRE);
+}
+static inline void ___gc_u32_store_release(volatile unsigned int *p, unsigned int v) {
+  __atomic_store_n(p, v, __ATOMIC_RELEASE);
+}
 
 static inline ___WORD zgc_cas_word(volatile ___WORD *p, ___WORD expected, ___WORD desired) {
   ___WORD exp = expected;
@@ -61,8 +75,10 @@ static inline int zgc_cas_word_bool(volatile ___WORD *p, ___WORD expected, ___WO
 #define ___WORD_CAS_ACQ_REL(p, oldv, newv)      zgc_cas_word_bool((p), (oldv), (newv))
 
 typedef struct ___msect {
+  struct ___msect *next;
   volatile ___WORD card_dirty_any;
   ___UWORD major_mark_epoch;
+  int immix_hole_lines;
   unsigned char gc_gen;
   unsigned char gc_role;
   unsigned char gc_flags;
@@ -71,11 +87,44 @@ typedef struct ___msect {
   unsigned char hole_hinted;
   unsigned char evac_hinted;
   unsigned char evac_tracked;
+  unsigned char card_bytes_clean;
   volatile ___WORD evac_inbound_hinted;
 } ___msection;
 
 typedef struct {
+  ___msection *head;
+} ___msections_shim_t;
+
+typedef struct {
   struct {
+    ___UWORD wb_card_cache_[8];
+    ___WORD *wb_last_glo_slot_;
+    struct {
+      volatile unsigned int count;
+      volatile unsigned int overflow;
+      ___WORD *entries[___GC_STILL_HINT_CAPACITY];
+    } gc_still_hints_;
+    struct {
+      volatile unsigned int count;
+      volatile unsigned int overflow;
+      ___WORD *entries[___GC_GLO_HINT_CAPACITY];
+    } gc_glo_hints_;
+    unsigned int glo_retained_count_;
+    unsigned char glo_retained_overflow_;
+    ___WORD *glo_retained_[___GC_GLO_HINT_CAPACITY];
+  } mem;
+} ___pstate_shim_t;
+
+typedef ___pstate_shim_t *___processor_state;
+#define ___GC_SYNC_WB_FLAGS(ps) ((void)(ps))
+#define ___PSTATE_FROM_PROCESSOR_ID(i, vms) (&(vms)->pstates[(i)])
+
+typedef struct {
+  int processor_count;
+  ___pstate_shim_t pstates[8];
+  struct {
+    ___msections_shim_t *the_msections_;
+    int nb_msections_mature_;
     volatile ___WORD major_phase_;
     ___UWORD major_epoch_;
     unsigned char custom_msection_alloc_;
@@ -139,6 +188,7 @@ static void *hint_sweep_worker(void *arg) {
   for (int i = tid; i < N_SECS; i += N_THREADS) {
     if (i % 2 == 0) {
       g_secs[i].major_hole_count = 2;
+      g_secs[i].immix_hole_lines = 4;
       gc_record_hole_sec_vmstate(&g_vms, &g_secs[i]);
     } else {
       g_secs[i].gc_role = 2;
@@ -219,6 +269,7 @@ static int verify_production_hints_ring_and_bare_math(void) {
     g_secs[i].gc_gen = 0;
     g_secs[i].gc_role = 0;
     g_secs[i].major_hole_count = 0;
+    g_secs[i].immix_hole_lines = 0;
   }
   gc_compact_hole_sec_hints_vmstate(&g_vms);
   gc_compact_evac_cand_hints_vmstate(&g_vms);
@@ -271,6 +322,25 @@ static int verify_production_hints_ring_and_bare_math(void) {
   double e_acos = fabs(zgc_acos(-0.4) - acos(-0.4));
   double e_hyp  = fabs(zgc_hypot(3e120, 4e120) - hypot(3e120, 4e120)) / 5e120;
   if (e_asin > 1e-14 || e_acos > 1e-14 || e_hyp > 1e-14) return 10;
+
+  /* 8. Direct production gc_record_retained_glo_slot & gc_transfer_hints_on_shrink */
+  {
+    ___pstate_shim_t dst_ps, src_ps;
+    ___WORD dummy_glos[4] = {0};
+    memset(&dst_ps, 0, sizeof(dst_ps));
+    memset(&src_ps, 0, sizeof(src_ps));
+    gc_record_retained_glo_slot(&src_ps, &dummy_glos[0]);
+    gc_record_retained_glo_slot(&src_ps, &dummy_glos[0]); /* dedup */
+    gc_record_retained_glo_slot(&src_ps, &dummy_glos[1]);
+    if (src_ps.mem.glo_retained_count_ != 2u) return 11;
+    src_ps.mem.gc_glo_hints_.entries[0] = &dummy_glos[2];
+    src_ps.mem.gc_glo_hints_.entries[1] = &dummy_glos[3];
+    ___gc_u32_store_release(&src_ps.mem.gc_glo_hints_.count, 2u);
+    gc_transfer_hints_on_shrink(&dst_ps, &src_ps);
+    if (___gc_u32_load_acquire(&dst_ps.mem.gc_glo_hints_.count) != 2u ||
+        ___gc_u32_load_acquire(&src_ps.mem.gc_glo_hints_.count) != 0u)
+      return 12;
+  }
 
   return 0;
 }

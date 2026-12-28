@@ -188,6 +188,7 @@ roots = [
   "MatureRhsEnlistAndHandoffRefutation",
   "PerWindowNurserySoloLeaseAndStickyEvacRefutation",
   "OrthogonalStillLedgerAndSweepRefutation",
+  "DirtyGloRemsetAndLockfreeDrainRefutation",
 ]
 
 [[lean_lib]]

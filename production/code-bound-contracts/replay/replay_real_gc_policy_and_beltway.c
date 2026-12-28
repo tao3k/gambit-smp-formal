@@ -154,8 +154,10 @@ static void test_gc_policy_controller_direct(void) {
     assert(gc_policy_min_young_runway(l2 - 1, l2, 0, 0, 0u, 0, 2, 2) == 0);
     assert(gc_policy_min_young_runway(l2, l2, 0, 0, 0u, 0, 2, 2) == (l2 >> 1));
     assert(gc_policy_min_young_runway(l2 * 2, l2, 0, 0, 0u, 0, 2, 2) == l2);
-    assert(gc_policy_min_young_runway(l2 * 4, l2, 1, 0, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_min_young_runway(l2 * 4, l2, 1, 0, 0u, 0, 2, 2) == l2);
     assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 1, 0u, 0, 2, 2) == 0);
+    assert(gc_policy_should_prefer_inplace_immix_major(satb_fl, (___SIZE_TS)satb_fl * 100000u, 111612u, sc, l2, 0) == 1);
+    assert(gc_policy_should_prefer_inplace_immix_major(satb_fl - 1, (___SIZE_TS)(satb_fl - 1) * 100000u, 111612u, sc, l2, 0) == 0);
     assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 64u << 20, l2 * 4 + 4, 2, 2) == 0);
     assert(gc_policy_min_young_runway(l2 * 4, l2, 0, 0, 256u << 20, l2 * 6 + 4, 2, 2) == l2);
 

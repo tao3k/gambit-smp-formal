@@ -64,6 +64,7 @@ import CanonicalLineImmixRefutation
 import MatureRhsEnlistAndHandoffRefutation
 import PerWindowNurserySoloLeaseAndStickyEvacRefutation
 import OrthogonalStillLedgerAndSweepRefutation
+import DirtyGloRemsetAndLockfreeDrainRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -113,6 +114,7 @@ open Gambit.PrTracks.CanonicalLineImmixRefutation
 open Gambit.PrTracks.MatureRhsEnlistAndHandoffRefutation
 open Gambit.PrTracks.PerWindowNurserySoloLeaseAndStickyEvacRefutation
 open Gambit.PrTracks.OrthogonalStillLedgerAndSweepRefutation
+open Gambit.PrTracks.DirtyGloRemsetAndLockfreeDrainRefutation
 open Gambit.PrTracks.ZeroGcBatchAndFutexRefinement
 open Gambit.PrTracks.ZeroGcSpmcBroadcastRefinement
 open Gambit.PrTracks.ZeroGcSlabPoolRefinement
@@ -1006,6 +1008,19 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-post-sweep-sync-and-bytes-mono-hardened" "backward:gc-post-sweep-sync-and-bytes-mono-safe" (mkPostSweepSyncSys none) allPostSweepSyncBadStates false encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-post-sweep-stale-confirmed-still" "backward:MUTANT_POST_SWEEP_STALE_CONFIRMED_STILL" (mkPostSweepSyncSys (some .badSweepSkipOccupiedRefreshInImmixOrRemark)) (postSweepSyncBadFor 1) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-resize-bake-unallocated-request" "backward:MUTANT_RESIZE_BAKE_UNALLOCATED_REQUEST_INTO_LIVE" (mkPostSweepSyncSys (some .badResizeBakeUnallocatedRequestIntoLiveStill)) (postSweepSyncBadFor 2) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-bytes-allocated-still-non-monotonic" "backward:MUTANT_BYTES_ALLOCATED_STILL_NON_MONOTONIC" (mkPostSweepSyncSys (some .badDoubleChargeStillInBytesAllocated)) (postSweepSyncBadFor 3) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-bytes-allocated-still-non-monotonic" "backward:MUTANT_BYTES_ALLOCATED_STILL_NON_MONOTONIC" (mkPostSweepSyncSys (some .badDoubleChargeStillInBytesAllocated)) (postSweepSyncBadFor 3) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
+     -- Hash-Disjoint O(dirty_glos) Global RemSet, Off-Window gc_gen == 0 Escape & Lock-Free (count << 1) | has_waiter Work-Stealing Drain (12 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-dirty-glo-remset-carryover-hardened" "backward:gc-dirty-glo-remset-carryover-safe" (mkDirtyGloRemsetSys none) allDirtyGloRemsetBadStates false encodeDirtyGloRemsetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-glo-drop-survivor-carryover" "backward:MUTANT_GLO_DROP_SURVIVOR_CARRYOVER" (mkDirtyGloRemsetSys (some .badMinorGcDropSurvivorCarryover)) (dirtyGloRemsetBadFor 1) true encodeDirtyGloRemsetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-glo-stale-last-slot-across-gc" "backward:MUTANT_GLO_STALE_LAST_SLOT_ACROSS_GC" (mkDirtyGloRemsetSys (some .badMinorGcKeepStaleLastSlotCache)) (dirtyGloRemsetBadFor 2) true encodeDirtyGloRemsetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-glo-shrink-drop-hints" "backward:MUTANT_GLO_SHRINK_DROP_HINTS" (mkDirtyGloRemsetSys (some .badVmShrinkDropOutgoingGloHints)) (dirtyGloRemsetBadFor 3) true encodeDirtyGloRemsetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-off-window-escape-and-still-pacing-hardened" "backward:gc-off-window-escape-and-still-pacing-safe" (mkWindowEscapeSys none) allWindowEscapeBadStates false encodeWindowEscapeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-off-window-gen0-skip-escape" "backward:MUTANT_OFF_WINDOW_GEN0_SKIP_ESCAPE" (mkWindowEscapeSys (some .badOffWindowGen0SkipEscapeFlag)) (windowEscapeBadFor 1) true encodeWindowEscapeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-still-blind-minor-skip-dead-mature" "backward:MUTANT_STILL_BLIND_MINOR_SKIP_DEAD_MATURE" (mkWindowEscapeSys (some .badBlindMinorStillSkipDeadMatureSweep)) (windowEscapeBadFor 2) true encodeWindowEscapeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-major-mark-slice-no-sync-poll" "backward:MUTANT_MAJOR_MARK_SLICE_NO_SYNC_POLL" (mkWindowEscapeSys (some .badUnpolled64kMarkSliceBlocksStwRendezvous)) (windowEscapeBadFor 3) true encodeWindowEscapeState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "smp-lockfree-chunk-drain-and-barriers-hardened" "backward:smp-lockfree-chunk-drain-and-barriers-safe" (mkLockfreeChunkDrainSys none) allLockfreeChunkDrainBadStates false encodeLockfreeChunkDrainState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "smp-drain-wait-without-waiter-bit" "backward:MUTANT_DRAIN_WAIT_WITHOUT_WAITER_BIT" (mkLockfreeChunkDrainSys (some .badWorkerSleepWithoutWaiterBit)) (lockfreeChunkDrainBadFor 1) true encodeLockfreeChunkDrainState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "smp-barrier-asymmetric-coord-only-skip" "backward:MUTANT_BARRIER_ASYMMETRIC_COORD_ONLY_SKIP" (mkLockfreeChunkDrainSys (some .badAsymmetricLocalPredicateBarrierDiverge)) (lockfreeChunkDrainBadFor 2) true encodeLockfreeChunkDrainState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "smp-elide-wills-skip-move-continuation" "backward:MUTANT_ELIDE_WILLS_SKIP_MOVE_CONTINUATION" (mkLockfreeChunkDrainSys (some .badElideWillsSkipMoveContinuation)) (lockfreeChunkDrainBadFor 3) true encodeLockfreeChunkDrainState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.PrTracks.BackwardProbeRegistry
