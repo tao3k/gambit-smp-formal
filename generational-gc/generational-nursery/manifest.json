@@ -15,7 +15,10 @@
         "generational-gc/generational-nursery/lean/EagerEscapePromotionRefinement.lean",
         "generational-gc/generational-nursery/lean/PerWindowNurserySoloLeaseAndStickyEvacRefutation.lean",
         "generational-gc/generational-nursery/quint/per_window_nursery_solo_lease_smp.qnt",
-        "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c"
+        "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c",
+        "generational-gc/generational-nursery/lean/OrthogonalStillLedgerAndSweepRefutation.lean",
+        "generational-gc/generational-nursery/quint/orthogonal_still_ledger_smp.qnt",
+        "generational-gc/generational-nursery/cbmc/orthogonal_still_ledger_pso.c"
       ],
       "scan_files": [
         "lib/_mem/local-nursery.inc"
@@ -99,7 +102,10 @@
         "generational-gc/generational-nursery/cbmc/mature_rhs_enlist_handoff_pso.c",
         "generational-gc/generational-nursery/lean/PerWindowNurserySoloLeaseAndStickyEvacRefutation.lean",
         "generational-gc/generational-nursery/quint/per_window_nursery_solo_lease_smp.qnt",
-        "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c"
+        "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c",
+        "generational-gc/generational-nursery/lean/OrthogonalStillLedgerAndSweepRefutation.lean",
+        "generational-gc/generational-nursery/quint/orthogonal_still_ledger_smp.qnt",
+        "generational-gc/generational-nursery/cbmc/orthogonal_still_ledger_pso.c"
       ],
       "scan_files": [
         "lib/_mem/write-barrier.inc",
@@ -269,6 +275,9 @@
     "generational-gc/generational-nursery/cbmc/mature_rhs_enlist_handoff_pso.c",
     "generational-gc/generational-nursery/lean/PerWindowNurserySoloLeaseAndStickyEvacRefutation.lean",
     "generational-gc/generational-nursery/quint/per_window_nursery_solo_lease_smp.qnt",
-    "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c"
+    "generational-gc/generational-nursery/cbmc/per_window_nursery_solo_lease_pso.c",
+    "generational-gc/generational-nursery/lean/OrthogonalStillLedgerAndSweepRefutation.lean",
+    "generational-gc/generational-nursery/quint/orthogonal_still_ledger_smp.qnt",
+    "generational-gc/generational-nursery/cbmc/orthogonal_still_ledger_pso.c"
   ]
 }

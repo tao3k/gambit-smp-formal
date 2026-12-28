@@ -63,6 +63,7 @@ import StickyHotCardsAndGchtBitmapRefutation
 import CanonicalLineImmixRefutation
 import MatureRhsEnlistAndHandoffRefutation
 import PerWindowNurserySoloLeaseAndStickyEvacRefutation
+import OrthogonalStillLedgerAndSweepRefutation
 
 /-!
   Unified 80-Probe `BackwardSearch` Registry & Dual JSON / Scheme S-Expression
@@ -111,6 +112,7 @@ open Gambit.PrTracks.StickyHotCardsAndGchtBitmapRefutation
 open Gambit.PrTracks.CanonicalLineImmixRefutation
 open Gambit.PrTracks.MatureRhsEnlistAndHandoffRefutation
 open Gambit.PrTracks.PerWindowNurserySoloLeaseAndStickyEvacRefutation
+open Gambit.PrTracks.OrthogonalStillLedgerAndSweepRefutation
 open Gambit.PrTracks.ZeroGcBatchAndFutexRefinement
 open Gambit.PrTracks.ZeroGcSpmcBroadcastRefinement
 open Gambit.PrTracks.ZeroGcSlabPoolRefinement
@@ -991,6 +993,19 @@ def buildCrossLayerSeamProbes (policy : GuardPolicy) (exportDir? : Option String
      runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-prod-sticky-evac-recycle-seams-hardened" "backward:gc-prod-sticky-evac-recycle-seams-safe" (mkProdGcSeamSys none) allProdGcSeamBadStates false encodeProdGcSeamState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-post-gc-reset-wipes-sticky" "backward:MUTANT_POST_GC_RESET_WIPES_STICKY_PREWARM" (mkProdGcSeamSys (some .badPostGcResetWipesStickyPrewarm)) (prodGcSeamBadFor 1) true encodeProdGcSeamState (fun a => Lean.Json.str (reprStr a)),
      runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-always-barrier-skip-evac-tracked" "backward:MUTANT_ALWAYS_BARRIER_CACHE_BYPASS_EVAC_TRACKED" (mkProdGcSeamSys (some .badAlwaysBarrierSkipEvacTracked)) (prodGcSeamBadFor 2) true encodeProdGcSeamState (fun a => Lean.Json.str (reprStr a)),
-     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-recycle-dead-inplace-dirty-or-tracked" "backward:MUTANT_RECYCLE_DEAD_INPLACE_WITH_EVAC_OR_DIRTY" (mkProdGcSeamSys (some .badRecycleDeadInplaceWhileDirtyOrTracked)) (prodGcSeamBadFor 3) true encodeProdGcSeamState (fun a => Lean.Json.str (reprStr a)) ]
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-recycle-dead-inplace-dirty-or-tracked" "backward:MUTANT_RECYCLE_DEAD_INPLACE_WITH_EVAC_OR_DIRTY" (mkProdGcSeamSys (some .badRecycleDeadInplaceWhileDirtyOrTracked)) (prodGcSeamBadFor 3) true encodeProdGcSeamState (fun a => Lean.Json.str (reprStr a)),
+     -- Orthogonal ___STILL Ledger Partition, Decoupled Physical Msection Pool, Universal Post-Sweep Confirmation Synchrony & Monotonic Core-Local ___bytes_allocated (12 probes)
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-orthogonal-still-partition-hardened" "backward:gc-orthogonal-still-partition-safe" (mkOrthStillPartitionSys none) allOrthStillPartitionBadStates false encodeOrthStillPartitionState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-conc-sweep-clobbers-young-still" "backward:MUTANT_CONC_SWEEP_CLOBBERS_YOUNG_STILL" (mkOrthStillPartitionSys (some .badConcSweepOverwriteClobbersYoung)) (orthStillPartitionBadFor 1) true encodeOrthStillPartitionState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-conc-sweep-nonatomic-words-race" "backward:MUTANT_CONC_SWEEP_NONATOMIC_WORDS_RACE" (mkOrthStillPartitionSys (some .badConcSweepNonAtomicWordsRace)) (orthStillPartitionBadFor 2) true encodeOrthStillPartitionState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-failed-still-malloc-ledger-skew" "backward:MUTANT_FAILED_STILL_MALLOC_LEDGER_SKEW" (mkOrthStillPartitionSys (some .badFailedMallocRollbackVmOnlySkew)) (orthStillPartitionBadFor 3) true encodeOrthStillPartitionState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-decoupled-msection-pool-budget-hardened" "backward:gc-decoupled-msection-pool-budget-safe" (mkDecoupledPoolBudgetSys none) allDecoupledPoolBudgetBadStates false encodeDecoupledPoolBudgetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-conc-sweep-phantom-heap-size-crash" "backward:MUTANT_CONC_SWEEP_PHANTOM_HEAP_SIZE_CRASH" (mkDecoupledPoolBudgetSys (some .badConcSweepLeaveStaleCoupledHeapSize)) (decoupledPoolBudgetBadFor 1) true encodeDecoupledPoolBudgetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-failed-still-alloc-phantom-heap-size" "backward:MUTANT_FAILED_STILL_ALLOC_PHANTOM_HEAP_SIZE" (mkDecoupledPoolBudgetSys (some .badFailedPostGcStillMallocLeaveInflatedHeapSize)) (decoupledPoolBudgetBadFor 2) true encodeDecoupledPoolBudgetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-phantom-free-max-heap-overshoot" "backward:MUTANT_PHANTOM_FREE_MAX_HEAP_OVERSHOOT" (mkDecoupledPoolBudgetSys (some .badStaleHeapSizeAdmitPastMaxHeap)) (decoupledPoolBudgetBadFor 3) true encodeDecoupledPoolBudgetState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 6 64 "gc-post-sweep-sync-and-bytes-mono-hardened" "backward:gc-post-sweep-sync-and-bytes-mono-safe" (mkPostSweepSyncSys none) allPostSweepSyncBadStates false encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-post-sweep-stale-confirmed-still" "backward:MUTANT_POST_SWEEP_STALE_CONFIRMED_STILL" (mkPostSweepSyncSys (some .badSweepSkipOccupiedRefreshInImmixOrRemark)) (postSweepSyncBadFor 1) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-resize-bake-unallocated-request" "backward:MUTANT_RESIZE_BAKE_UNALLOCATED_REQUEST_INTO_LIVE" (mkPostSweepSyncSys (some .badResizeBakeUnallocatedRequestIntoLiveStill)) (postSweepSyncBadFor 2) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)),
+     runLiveBackwardProbe policy "" exportDir? profile 5 64 "gc-bytes-allocated-still-non-monotonic" "backward:MUTANT_BYTES_ALLOCATED_STILL_NON_MONOTONIC" (mkPostSweepSyncSys (some .badDoubleChargeStillInBytesAllocated)) (postSweepSyncBadFor 3) true encodePostSweepSyncState (fun a => Lean.Json.str (reprStr a)) ]
 
 end Gambit.PrTracks.BackwardProbeRegistry
