@@ -36,6 +36,7 @@
 extern void __CPROVER_atomic_begin(void);
 extern void __CPROVER_atomic_end(void);
 extern void __CPROVER_fence(const char *kind, ...);
+extern void __CPROVER_assume(int);
 extern int nondet_int(void);
 
 static inline void fence_release(void) { __CPROVER_fence("WWfence", "RWfence"); }
@@ -64,6 +65,9 @@ volatile uint32_t g_slab_freed = 0u;
 
 volatile uint32_t g_scenario = 0u;
 volatile uint32_t g_partial_stops_in_slot0 = 0u;
+volatile uint32_t g_t0_done = 0u;
+volatile uint32_t g_t1_done = 0u;
+volatile uint32_t g_t2_done = 0u;
 
 static int atomic_pin(volatile uint32_t *st_ptr, uint32_t exp_gen) {
   int ok = 0;
@@ -178,6 +182,7 @@ static void thread0_io_worker(void) {
 #ifndef MUTANT_UNPIN_STILL_BEFORE_SLOT_UNPIN
     fence_seqcst();
     g_io_parked_ffi = 0u;
+    fence_seqcst();
 #ifndef MUTANT_SKIP_STILL_PIN_IOV
     atomic_still_dec();
 #endif
@@ -245,6 +250,24 @@ static void thread2_gc(void) {
   }
 }
 
+static void thread0_entry(void) {
+  thread0_io_worker();
+  fence_seqcst();
+  g_t0_done = 1u;
+}
+
+static void thread1_entry(void) {
+  thread1_peer();
+  fence_seqcst();
+  g_t1_done = 1u;
+}
+
+static void thread2_entry(void) {
+  thread2_gc();
+  fence_seqcst();
+  g_t2_done = 1u;
+}
+
 int main(void) {
   int sc = nondet_int();
   if (sc == 0) {
@@ -256,9 +279,12 @@ int main(void) {
     g_partial_stops_in_slot0 = nondet_int() ? 1u : 0u;
   }
 
-  __CPROVER_ASYNC_0: thread0_io_worker();
-  __CPROVER_ASYNC_1: thread1_peer();
-  __CPROVER_ASYNC_2: thread2_gc();
+  __CPROVER_ASYNC_0: thread0_entry();
+  __CPROVER_ASYNC_1: thread1_entry();
+  __CPROVER_ASYNC_2: thread2_entry();
+
+  __CPROVER_assume(g_t0_done == 1u && g_t1_done == 1u && g_t2_done == 1u);
+  fence_seqcst();
 
   /* Quiescent post-execution conservation assertions */
   if (g_scenario == 0u) {

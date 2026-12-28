@@ -59,6 +59,7 @@ FILE_FLAGS: Dict[str, List[str]] = {
     # Split PR Track harnesses
     "adaptive_heap_scaling_cbmc.c": ["--mm", "pso", "--unwind", "18"],
     "bulk_rebalance_pso.c": ["--mm", "pso", "--unwind", "65"],
+    "cbmc_real_idle_enlist_and_satb_pso.c": ["--mm", "pso", "--unwind", "17"],
     "concurrent_lfq_wsdeque_table_pso.c": ["--mm", "pso", "--unwind", "65"],
     "concurrent_major_satb_cbmc.c": [
         "--mm", "pso", "-DUSE_SATB_GUARD=1", "--bounds-check", "--signed-overflow-check",

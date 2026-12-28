@@ -3,42 +3,41 @@
     {
       "extends": "critical-gc-memory",
       "name": "gc-${self.domain}",
-      "match": "${self.track}/${self.domain}/",
       "$variants": [
         {
           "domain": "asymmetric-gc-handshake",
-          "maxSteps": 8,
-          "track": "zero-gc"
+          "match": "zero-gc/asymmetric-gc-handshake/",
+          "maxSteps": 8
         },
         {
           "domain": "concurrent-major",
-          "maxSteps": 6,
-          "track": "smp-runtime"
+          "match": "smp-runtime/concurrent-major/",
+          "maxSteps": 6
         },
         {
           "domain": "generational-nursery",
-          "maxSteps": 10,
-          "track": "generational-gc"
+          "match": "generational-gc/generational-nursery/",
+          "maxSteps": 10
         },
         {
           "domain": "lxr-immix",
-          "maxSteps": 4,
-          "track": "generational-gc"
+          "match": "generational-gc/lxr-immix/",
+          "maxSteps": 4
         },
         {
           "domain": "ffi-roots-and-oldgen-reclaim",
-          "maxSteps": 8,
-          "track": "generational-gc"
+          "match": "generational-gc/ffi-roots-and-oldgen-reclaim/",
+          "maxSteps": 8
         },
         {
           "domain": "weak-admission-and-coverage",
-          "maxSteps": 10,
-          "track": "generational-gc"
+          "match": "generational-gc/weak-admission-and-coverage/",
+          "maxSteps": 10
         },
         {
           "domain": "will-cut-and-drain",
-          "maxSteps": 10,
-          "track": "generational-gc"
+          "match": "generational-gc/will-cut-and-drain/",
+          "maxSteps": 10
         }
       ]
     }

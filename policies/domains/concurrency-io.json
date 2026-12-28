@@ -3,77 +3,76 @@
     {
       "extends": "critical-concurrency",
       "name": "rt-${self.domain}",
-      "match": "${self.track}/${self.domain}/",
       "$variants": [
         {
           "domain": "io-reactor",
-          "maxSteps": 8,
-          "track": "smp-runtime"
+          "match": "smp-runtime/io-reactor/",
+          "maxSteps": 8
         },
         {
           "domain": "work-stealing",
-          "maxSteps": 10,
-          "track": "smp-runtime"
+          "match": "smp-runtime/work-stealing/",
+          "maxSteps": 10
         },
         {
           "domain": "heterogeneous-parker-and-affinity",
-          "maxSteps": 8,
-          "track": "smp-runtime"
+          "match": "smp-runtime/heterogeneous-parker-and-affinity/",
+          "maxSteps": 8
         },
         {
           "domain": "fiber-channels",
-          "maxSteps": 10,
-          "track": "srfi-226"
+          "match": "srfi-226/fiber-channels/",
+          "maxSteps": 10
         },
         {
           "domain": "fiber-nurseries",
-          "maxSteps": 8,
-          "track": "srfi-226"
+          "match": "srfi-226/fiber-nurseries/",
+          "maxSteps": 8
         },
         {
           "domain": "vm-registry-and-resize-transaction",
-          "maxSteps": 10,
-          "track": "smp-runtime"
+          "match": "smp-runtime/vm-registry-and-resize-transaction/",
+          "maxSteps": 10
         },
         {
           "domain": "concurrency-substrate",
-          "maxSteps": 10,
-          "track": "smp-runtime"
+          "match": "smp-runtime/concurrency-substrate/",
+          "maxSteps": 10
         },
         {
           "domain": "concurrent-tables-and-queues",
-          "maxSteps": 10,
-          "track": "smp-runtime"
+          "match": "smp-runtime/concurrent-tables-and-queues/",
+          "maxSteps": 10
         },
         {
           "domain": "parallel-futures",
-          "maxSteps": 10,
-          "track": "smp-runtime"
+          "match": "smp-runtime/parallel-futures/",
+          "maxSteps": 10
         },
         {
           "domain": "effect-handlers",
-          "maxSteps": 8,
-          "track": "srfi-226"
+          "match": "srfi-226/effect-handlers/",
+          "maxSteps": 8
         },
         {
           "domain": "srfi-226-fibers",
-          "maxSteps": 10,
-          "track": "srfi-226"
+          "match": "srfi-226/srfi-226-fibers/",
+          "maxSteps": 10
         },
         {
           "domain": "continuation-restore-and-guards",
-          "maxSteps": 10,
-          "track": "srfi-226"
+          "match": "srfi-226/continuation-restore-and-guards/",
+          "maxSteps": 10
         },
         {
           "domain": "srfi-230",
-          "maxSteps": 6,
-          "track": "smp-runtime"
+          "match": "smp-runtime/srfi-230/",
+          "maxSteps": 6
         },
         {
           "domain": "dynamic-domains",
-          "maxSteps": 6,
-          "track": "smp-runtime"
+          "match": "smp-runtime/dynamic-domains/",
+          "maxSteps": 6
         }
       ]
     }
