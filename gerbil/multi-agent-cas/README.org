@@ -1,0 +1,68 @@
+#+TITLE: Gerbil v0.19.1 Multi-Agent Shared-Worktree CAS — Mathematical Model & Formal Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Track Overview*: [[file:../README.md][gerbil/README.md]] · *Domain Catalog*: [[file:../../docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org][60.02]]
+- *Domain ID*: =gerbil_multi_agent_worktree_cas= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (2 modules, 26 theorems, =0 sorryAx=, =0 native_decide=) · Quint (2 multi-actor specs: 18.0M Rust transitions + exhaustive Z3/Apalache symbolic verification + 5 caught red-team mutants) · CBMC PSO (3 weak-memory harnesses, 10 killed mutants)
+- *Gerbil v0.19.1 Sources*: =src/std/make/cas/toolchain.ss=, =src/std/make/cas/store.ss=, =src/std/make/cas/stat-index.ss=, =src/std/make/cas/sharding.ss=, =src/std/make/cas/projection.ss=, =src/std/make/cas.ss=, =src/std/make.ss=, =src/gerbil/compiler/driver.ss=
+- *Tracked Entry Symbols*: =cas-make-stage0-try-hit!=, =cas-stage0-commit!=, =cas-projection-reconcile-buildspec!=, =cas-publish-manifest!=, =cas-gc!=, =cas-compile-static-module-cached!=, =cas-compile-dynamic-o1-cached!=, =call-with-build-lock=
+
+** Mapped Gerbil v0.19.1 Entry Points
+
+| Gerbil Source File | Procedure / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =src/std/make/cas/projection.ss= | =cas-stage0-commit!= | =pre_snapshot_torn_commit_gate= | =reachable_preserves_all_invariants=, =mutant_post_hash_commit_refuted=, =MUTANT_POST_HASH_CAS_COMMIT= |
+| =src/std/make/cas/projection.ss= | =cas-projection-reconcile-buildspec!= | =source_bound_orphan_reconciliation= | =deleted_source_converges_after_reconcile=, =mutant_partial_wipes_siblings_refuted=, =MUTANT_PARTIAL_BUILD_UNLINKS_SIBLINGS= |
+| =src/std/make/cas/store.ss= | =cas-publish-manifest!= / =cas-gc!= | =blob_before_manifest_pso_publication= | =InvNoDanglingManifest=, =InvLiveWorktreeRootsProtected=, =MUTANT_DROP_PUBLISH_RELEASE_FENCE=, =MUTANT_GC_IGNORE_LEASE_AND_ROOT= |
+| =src/std/make/cas/sharding.ss= | =cas-compile-static-module-cached!= | =gvm_multi_host_shard_cas_and_pch= | =sharded_cas_merge_eq_clean_full_build=, =c_header_edit_invalidates_shard_zero_key=, =semantic_early_cutoff_sound= |
+| =src/std/make/cas/toolchain.ss= | =cas-toolchain-c-opt-flags= | =gcc16_preserve_none_musttail_floor= | =gcc16_preserve_none_never_zero_opt=, =mutant_gcc16_zero_opt_refuted= |
+
+* Mathematical Model
+
+#+begin_src mermaid
+flowchart LR
+    Agents["3 Concurrent AI Agents (Edit / Delete / Conflict / Partial gxtest)"] --> PreSnap["Cooperative Epoch + Pre-Snapshot Capture (preSnapVer)"]
+    PreSnap --> Shards["Polyglot PCH/GCH + GVM Shard CAS (Shard 0 -MD -MF + Pure Shards 1..K-1)"]
+    Shards --> Gate["Post-Compile Gate (postSnap == preSnapVer && !conflicted)"]
+    Gate --> Publish["Blob-First Release -> Tenured Manifest -> Fresh-Inode rename"]
+    Publish --> Reconcile["Source-Bound Orphan Reconcile (!srcExists -> Self-Clean, Siblings Preserved)"]
+    Publish --> GenGC["Rooted Generational GC (Nursery Sweep, Live Worktree Roots + Leases Pinned)"]
+#+end_src
+
+** State Space & Algebraic Structures
+
+- *=WorktreeState=* (=MultiAgentWorktreeCasSoundness.lean=): Unbounded parametric product over agent IDs, module IDs, content digests, and filesystem inodes tracking =srcExists=, =srcVer=, =verConflicted=, =activeJob=, =projPresent=, =projVer=, =projInode=, =healthyLatch=, =inodeVer=, =activeReader=, =casBlob=, =casTier= (=CasTier.absent | .nursery | .tenured=), =casCompiledVer=, and =activeLease=.
+- *=ShardSpec= / =ShardKey= / =ProviderModule=* (=GvmShardAndEarlyCutoffSoundness.lean=): Models arbitrary =K=-shard GVM multi-host compilation (=isShardZero= carrying C-FFI =-MD -MF= header digests vs pure GVM shards =1..K-1=), polyglot =BackendKind= (=gcc16 | clang | c2mir | tpde=), and normalized =.ssi=/=.ssxi= semantic interface early cutoff.
+- *Multi-Actor Quint State* (=multi_agent_worktree_cas.qnt=, =gvm_shard_and_early_cutoff_cas.qnt=): 3 concurrent agents interleaving =agentEditSource=, =agentDeleteSource=, =agentStartCompile=, =agentFinishCompileAndReconcile=, =agentPublishNurseryDraft=, =readerOpenProjected=, and =generationalGcEvict=.
+
+** Transition Relations & Core Safety / Convergence Laws
+
+- *Unbounded N-Agent Inductive Safety* (=reachable_preserves_all_invariants=): Proves across all reachable =Step= traces from =initWorktreeState= that =InvZeroTornCasPoisoning=, =InvNoDanglingManifest=, =InvConflictIsolated=, =InvLiveReaderInodeValid=, =InvPartialBuildPreservesSiblings=, and =InvLiveWorktreeRootsProtected= hold unconditionally.
+- *Self-Cleaning Orphan Convergence* (=deleted_source_converges_after_reconcile=): Proves that any deleted or renamed source module (=srcExists k = false=) has its stale projected outputs automatically unlinked upon the next completed build epoch without requiring =gerbil clean=, while extant siblings remain intact during partial =gxtest= runs.
+- *Unbounded K-Shard Merge Equivalence & Early Cutoff* (=sharded_cas_merge_eq_clean_full_build=, =c_header_edit_invalidates_shard_zero_key=, =c_header_edit_preserves_pure_gvm_shards=, =semantic_early_cutoff_sound=, =gcc16_preserve_none_never_zero_opt=): Proves bit-identical =ld -r= shard merging under arbitrary partial CAS hits, two-level C header invalidation, semantic =.ssi=/=.ssxi= cutoff soundness, and the GCC 16 =preserve_none= =-O1= optimization floor.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Unbounded Inductive Proofs & Kernel Refutations)
+
+| Module | Types & Algebras | Proved Theorems |
+|---|---|---|
+| [[file:lean/MultiAgentWorktreeCasSoundness.lean][=MultiAgentWorktreeCasSoundness.lean=]] | =CasTier=, =BuildJob=, =ReaderHandle=, =WorktreeState=, =WellFormed=, =Step=, =Reachable= | *16*: =reachable_preserves_all_invariants=, =deleted_source_converges_after_reconcile=, =mutant_post_hash_commit_refuted=, =mutant_partial_wipes_siblings_refuted=, =mutant_inplace_overwrite_corrupts_reader_refuted=, =mutant_unrooted_gc_evicts_live_worktree_refuted=, (+10 preservation lemmas) |
+| [[file:lean/GvmShardAndEarlyCutoffSoundness.lean][=GvmShardAndEarlyCutoffSoundness.lean=]] | =BackendKind=, =ShardSpec=, =ShardKey=, =CompiledShardObj=, =ProviderModule=, =Stage0Key= | *10*: =gcc16_preserve_none_never_zero_opt=, =sharded_cas_merge_eq_clean_full_build=, =c_header_edit_invalidates_shard_zero_key=, =c_header_edit_preserves_pure_gvm_shards=, =semantic_early_cutoff_sound=, =interface_change_invalidates_stage0_key=, (+4 more) |
+
+** Quint Specifications (Multi-Actor Interleavings & Red-Team Mutants)
+
+| Specification | Key Actions | Verified Invariants & Caught Mutants |
+|---|---|---|
+| [[file:quint/multi_agent_worktree_cas.qnt][=multi_agent_worktree_cas.qnt=]] | =agentEditSource=, =agentDeleteSource=, =agentStartCompile=, =agentFinishCompileAndReconcile=, =generationalGcEvict= | =inv_AllSafe= (=inv_ZeroTornCasPoisoning=, =inv_PartialBuildPreservesSiblings=, =inv_ConflictIsolatesHealthyProjection=, =inv_LiveReaderInodeValid=, =inv_LiveWorktreeRootsProtected=); catches =stepNegTornPostHash=, =stepNegPartialWipesSiblings=, =stepNegInPlaceOverwrite= |
+| [[file:quint/gvm_shard_and_early_cutoff_cas.qnt][=gvm_shard_and_early_cutoff_cas.qnt=]] | =selectBackendAndTrack=, =editProviderShard=, =editCffiHeader=, =buildProviderShardedWithCas=, =buildConsumerWithEarlyCutoff= | =inv_AllShardAndCutoffSafe= (=inv_Gcc16PreserveNoneSafeOpt=, =inv_ShardMergeExact=, =inv_EarlyCutoffSound=); catches =stepNegGcc16ZeroOpt=, =stepNegStaleCffiHeader= |
+
+** CBMC PSO Weak-Memory Harnesses
+
+| Harness | Concurrency Topology (`--mm pso`) | Killed Weak-Memory & Protocol Mutants (`rc = 10`) |
+|---|---|---|
+| [[file:cbmc/cas_atomic_publish_and_lease_gc_pso.c][=cas_atomic_publish_and_lease_gc_pso.c=]] | Concurrent CAS Publisher + Lockless Hit/Inode Reader + Generational Bucket GC | =MUTANT_DROP_PUBLISH_RELEASE_FENCE=, =MUTANT_INPLACE_INODE_OVERWRITE=, =MUTANT_GC_IGNORE_LEASE_AND_ROOT=, =MUTANT_GC_BLOB_BEFORE_MANIFEST= |
+| [[file:cbmc/multi_agent_projection_epoch_pso.c][=multi_agent_projection_epoch_pso.c=]] | Agent 1 Builder + Agent 2 Mid-Flight Editor & Partial =gxtest= Builder + Agent 3 Lockless Observer | =MUTANT_POST_HASH_CAS_COMMIT=, =MUTANT_PARTIAL_BUILD_UNLINKS_SIBLINGS=, =MUTANT_ADMIT_CONFLICTED_SOURCE= |
+| [[file:cbmc/gvm_sharded_pch_depfile_race_pso.c][=gvm_sharded_pch_depfile_race_pso.c=]] | Concurrent =parallel-map= Shard 0 C-FFI + Shard 1 Pure GVM + Two-Stage PCH/GCH Single-Flight + Mid-Build =ffi.h= Editor | =MUTANT_PCH_NONATOMIC_PUBLICATION=, =MUTANT_IGNORE_HEADER_MTIME_RACE=, =MUTANT_SHARD0_DROP_HEADER_KEY= |

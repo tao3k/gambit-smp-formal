@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PR_TRACK_DIRS = [ROOT / t for t in ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production")]
+PR_TRACK_DIRS = [ROOT / t for t in ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production", "gerbil")]
 DOCS_ROOT = ROOT / "docs"
 
 JD_DIR_RE = re.compile(r"^\d{2}-[a-z0-9-]+$")

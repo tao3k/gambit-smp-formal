@@ -57,6 +57,7 @@ CORE_PILLARS = [
     "concurrent-tables-and-queues",
     "concurrency-substrate",
     "srfi-230",
+    "multi-agent-cas",
 ]
 
 LOADER_INV_RE = re.compile(
@@ -71,7 +72,7 @@ MUTANT_RE = re.compile(
 def main() -> int:
     errors: list[str] = []
 
-    PR_TRACKS = ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production")
+    PR_TRACKS = ("generational-gc", "zero-gc", "smp-runtime", "srfi-226", "production", "gerbil")
     all_qnt = sorted(p for t in PR_TRACKS for p in glob.glob(os.path.join(ROOT, t, "*", "quint", "*.qnt")))
     all_invs_blindspots: list[str] = []
     ext_count = 0

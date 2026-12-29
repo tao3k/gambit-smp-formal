@@ -1,0 +1,21 @@
+import MultiAgentWorktreeCasSoundness
+import GvmShardAndEarlyCutoffSoundness
+
+/-!
+  Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`).
+  `just gerbil verify-lean` fails closed if any theorem depends on `sorryAx` or `Lean.ofReduceBool`.
+-/
+
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.reachable_preserves_all_invariants
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.deleted_source_converges_after_reconcile
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.mutant_post_hash_commit_refuted
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.mutant_partial_wipes_siblings_refuted
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.mutant_inplace_overwrite_corrupts_reader_refuted
+#print axioms GerbilCasFormal.MultiAgentWorktreeCas.mutant_unrooted_gc_evicts_live_worktree_refuted
+
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.gcc16_preserve_none_never_zero_opt
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.sharded_cas_merge_eq_clean_full_build
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.c_header_edit_invalidates_shard_zero_key
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.c_header_edit_preserves_pure_gvm_shards
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.semantic_early_cutoff_sound
+#print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.interface_change_invalidates_stage0_key

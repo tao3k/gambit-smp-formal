@@ -755,4 +755,15 @@ roots = ["FastBackwardSearch", "PooAdversarialMixins", "CrossLayerSeamRefutation
 [[lean_lib]]
 name = "ConcurrencySubstrateLaws"
 srcDir = "smp-runtime/concurrency-substrate/lean"
-roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilSmpRuntimeRefinement", "TicketLockBackoffRefinement"]
+roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilSmpRuntimeRefinement", "TicketLockBackoffRefinement", "KernelLockGcFinalizerRefutation"]
+
+# Gerbil v0.19.1 Multi-Agent Shared-Worktree CAS, GVM Shard CAS & Semantic Early Cutoff
+[[lean_lib]]
+name = "GerbilCasFormal"
+srcDir = "gerbil/multi-agent-cas/lean"
+roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness"]
+
+[[lean_lib]]
+name = "GambitGerbil"
+srcDir = "gerbil"
+roots = ["VerifyGerbil"]

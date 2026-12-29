@@ -17,6 +17,7 @@ from static_gates import (
     check_scheduler_deq_and_start_on_invariants,
     check_scheme_structural_closure,
     check_signal_handler_async_safety,
+    check_ticketlock_safepoint_and_gc_finalizer_invariants,
     check_universal_target_c_code,
     check_whole_codebase_ast_invariants,
     check_whole_surface_closure,
@@ -728,6 +729,39 @@ def run_self_tests() -> None:
         else:
             mem_hdr_13j.write_text(orig_hdr_13j, encoding="utf-8")
         print("PASS [SELF-TEST 13j]: AST-LAW10 caught null-ps hash-table barrier bypass and unguarded wb_hot_still_obj_ caching")
+
+        # 14. Gate 13: ticketlock-safepoint disjointness + safe-mode macro + GC finalizer reentrancy
+        th_c_14 = base / "lib" / "_thread.c"
+        th_c_14.write_text(
+            "#define ___PH_PROC ___H_bad_lock_alloc\n"
+            "___PRIMITIVELOCK(___R1,___FIX(1L),___FIX(9L))\n"
+            "___CHECK_HEAP(1,4096)\n"
+            "___PRIMITIVEUNLOCK(___R1,___FIX(1L),___FIX(9L))\n",
+            encoding="utf-8",
+        )
+        th_dir_14 = base / "lib" / "_thread"
+        th_dir_14.mkdir(parents=True, exist_ok=True)
+        (th_dir_14 / "hdr-smp-thread-ops.scm").write_text(
+            "(##define-macro (macro-mutex-lock! mutex t o)\n"
+            "  `(let () (##declare (not interrupts-enabled)) #t))\n",
+            encoding="utf-8",
+        )
+        (th_dir_14 / "smp-thread-execution.scm").write_text(
+            "(define-prim (##gc-interrupt!)\n"
+            "  (##interrupt-some-thread-async! ##handle-gc-interrupt!))\n"
+            "(define-prim (thread-send thread obj)\n"
+            "  (macro-lock-thread! thread))\n",
+            encoding="utf-8",
+        )
+        e14 = check_ticketlock_safepoint_and_gc_finalizer_invariants(base)
+        assert any("TICKETLOCK-SAFEPOINT" in e for e in e14) \
+            and any("TICKETLOCK-MACRO-SAFE" in e for e in e14) \
+            and any("GC-FINALIZER-REENTRANCY" in e for e in e14) \
+            and any("TICKETLOCK-NO-INTR" in e for e in e14), f"Self-test 14 failed: {e14}"
+        th_c_14.unlink()
+        (th_dir_14 / "hdr-smp-thread-ops.scm").unlink()
+        (th_dir_14 / "smp-thread-execution.scm").unlink()
+        print("PASS [SELF-TEST 14]: Gate 13 caught CHECK_HEAP under PRIMITIVELOCK, unsafe macro-mutex-lock!, GC finalizer bypass, and missing not-interrupts-enabled")
 
 
 def main() -> int:

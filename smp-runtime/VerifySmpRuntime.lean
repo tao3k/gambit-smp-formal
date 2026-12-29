@@ -139,6 +139,7 @@ import ConcurrencySubstrateLaws
 import ConcSubstrateBackwardRefutation
 import GerbilSmpRuntimeRefinement
 import TicketLockBackoffRefinement
+import KernelLockGcFinalizerRefutation
 
 /-!
   Per-PR Formal Verification Entrypoint for `smp-runtime` (20 domains).

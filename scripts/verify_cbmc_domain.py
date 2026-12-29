@@ -99,6 +99,15 @@ FILE_FLAGS: Dict[str, List[str]] = {
         "--mm", "pso", "-DUSE_CHASE_LEV_SEQ_CST=1", "-DUSE_ATOMIC_EXCHANGE_SATB=1",
         "-DUSE_CARD_BARRIER=1", "--bounds-check", "--signed-overflow-check",
     ],
+    "cas_atomic_publish_and_lease_gc_pso.c": [
+        "--mm", "pso", "--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "12",
+    ],
+    "multi_agent_projection_epoch_pso.c": [
+        "--mm", "pso", "--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "12",
+    ],
+    "gvm_sharded_pch_depfile_race_pso.c": [
+        "--mm", "pso", "--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "12",
+    ],
 }
 
 # Negative mutants controlled by toggling baseline USE_*=0 defines (override FILE_FLAGS)
@@ -278,6 +287,7 @@ PR_TRACK_DIRS = (
     "smp-runtime",
     "srfi-226",
     "production",
+    "gerbil",
 )
 
 

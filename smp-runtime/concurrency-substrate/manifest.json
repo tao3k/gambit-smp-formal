@@ -13,8 +13,11 @@
     "smp-runtime/concurrency-substrate/lean/ConcSubstrateBackwardRefutation.lean",
     "smp-runtime/concurrency-substrate/lean/GerbilSmpRuntimeRefinement.lean",
     "smp-runtime/concurrency-substrate/lean/TicketLockBackoffRefinement.lean",
+    "smp-runtime/concurrency-substrate/lean/KernelLockGcFinalizerRefutation.lean",
+    "smp-runtime/concurrency-substrate/quint/kernel_lock_gc_finalizer_game.qnt",
     "smp-runtime/concurrency-substrate/cbmc/conc_futex_parker_pso.c",
-    "smp-runtime/concurrency-substrate/cbmc/gerbil_inline_lock_pso.c"
+    "smp-runtime/concurrency-substrate/cbmc/gerbil_inline_lock_pso.c",
+    "smp-runtime/concurrency-substrate/cbmc/kernel_gc_finalizer_and_ticketlock_pso.c"
   ],
   "scan_files": [
     "lib/_conc/prologue.h",

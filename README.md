@@ -14,7 +14,7 @@ discharges without duplicating models across layers.
 | [`docs/`](docs/00-index/00.01-architecture-index.org) | Johnny.Decimal technical reference, literature synthesis, and domain catalog |
 | [`common/`](common/) | GC-agnostic SMP protocols, LeanPoo object/MOP/trait layer, and POO-QNT emitter |
 | [`official-gambit/`](official-gambit/) | Upstream STW-GC SMP contracts (`smp-fixes` track) |
-| [`generational-gc/`](generational-gc/), [`zero-gc/`](zero-gc/), [`smp-runtime/`](smp-runtime/), [`srfi-226/`](srfi-226/), [`production/`](production/) | Next-generation modular runtime domains (each with `README.org`, `justfile`, `manifest.json`) |
+| [`generational-gc/`](generational-gc/), [`zero-gc/`](zero-gc/), [`smp-runtime/`](smp-runtime/), [`srfi-226/`](srfi-226/), [`production/`](production/), [`gerbil/`](gerbil/) | Next-generation modular runtime and Gerbil v0.19.1 CAS domains (each with `README.org`, `justfile`, `manifest.json`) |
 | [`scripts/`](scripts/) | Quint cached runner, verbatim CBMC extractor, static gates, and doc audits |
 
 ## Documentation References (Johnny.Decimal)

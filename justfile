@@ -17,6 +17,7 @@ mod zero-gc
 mod smp-runtime
 mod srfi-226
 mod production
+mod gerbil
 
 default:
     @just --list --unsorted
@@ -69,7 +70,10 @@ verify-srfi-226:
 verify-production:
     @just production verify
 
-verify-pr-tracks: verify-generational-gc verify-zero-gc verify-smp-runtime verify-srfi-226 verify-production
+verify-gerbil:
+    @just gerbil verify
+
+verify-pr-tracks: verify-generational-gc verify-zero-gc verify-smp-runtime verify-srfi-226 verify-production verify-gerbil
 
 verify-docs:
     @echo "=== [GATE] Documentation Structure, Links & Mermaid Hygiene Audit ==="
@@ -87,6 +91,7 @@ verify-coverage official_src="":
     .lake/build/bin/gambit-manifest-verify --formal-root . --manifests-dir zero-gc --min-domains 1 --schema-only
     .lake/build/bin/gambit-manifest-verify --formal-root . --manifests-dir smp-runtime --min-domains 20 --schema-only
     .lake/build/bin/gambit-manifest-verify --formal-root . --manifests-dir srfi-226 --min-domains 16 --schema-only
+    .lake/build/bin/gambit-manifest-verify --formal-root . --manifests-dir gerbil --min-domains 1 --schema-only
     {{PYTHON}} scripts/audit_smp_static_invariants.py --self-test {{ if official_src != "" { "--gambit-src " + official_src } else { "" } }}
 
 verify-source-bound official_src:
@@ -101,7 +106,7 @@ verify-lean-official:
     @just official-gambit verify-lean
 
 verify-lean-pr-tracks:
-    "{{LAKE}}" build GambitCommon GambitGenerationalGc GambitZeroGc GambitSmpRuntime GambitSrfi226 GambitProduction GambitPrCodeBound gambit-pr-replay
+    "{{LAKE}}" build GambitCommon GambitGenerationalGc GambitZeroGc GambitSmpRuntime GambitSrfi226 GambitProduction GerbilCasFormal GambitGerbil GambitPrCodeBound gambit-pr-replay
 
 verify-lean: verify-lean-official verify-lean-pr-tracks
 

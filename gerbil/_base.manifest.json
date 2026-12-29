@@ -1,0 +1,10 @@
+{
+  "$required": [
+    "domain",
+    "formal_artifacts",
+    "scan_files",
+    "symbol_patterns",
+    "expected_sites",
+    "dimensions"
+  ]
+}

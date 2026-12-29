@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org][docs/40-concurrency-scheduler-and-io/40.01-smp-substrate-registry-and-reactor.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_concurrency_substrate= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 28 theorems) · Quint (7 specs) · CBMC PSO (2 harnesses, 14 asserts, 4 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (5 modules, 37 theorems) · Quint (8 specs) · CBMC PSO (3 harnesses, 22 asserts, 12 negative mutant toggles)
 - *Production Sources*: =lib/_conc/prologue.h=, =lib/_conc/os_futex.h=, =lib/_conc/futex.h=, =lib/conc_primitives.h=
 - *Tracked Entry Symbols*: =___conc_futex_mutex_lock=, =___conc_work_park_prepare=
 
@@ -55,6 +55,7 @@ flowchart LR
 | [[file:lean/ConcurrencySubstrateLaws.lean][=ConcurrencySubstrateLaws.lean=]] | =Handle=, =HandleSlot=, =LeafLockContract=, =ChildProcess=, (+2 more) | *9*: =borrowHandle_preserves_wf_and_no_uaf=, =releaseHandle_preserves_wf=, =stale_handle_fails_after_release_and_realloc=, =disjoint_slot_borrows_commute=, (+5 more) |
 | [[file:lean/GerbilSmpRuntimeRefinement.lean][=GerbilSmpRuntimeRefinement.lean=]] | =OptOverlay= | *11*: =cas_acquire_succeeds_only_from_unlocked=, =cas_acquire_mutual_exclusion=, =cas_acquire_contended_never_observes_none=, =cas_unlock_non_owner_preserves_lock=, (+7 more) |
 | [[file:lean/TicketLockBackoffRefinement.lean][=TicketLockBackoffRefinement.lean=]] | =LockState= | *5*: =waiterStep_preserves_mutualExclusion=, =bounded_spin_yield_unblocks_preempted_holder=, =computeStillExtra_le_rem=, =still_budget_conserves_heap=, (+1 more) |
+| [[file:lean/KernelLockGcFinalizerRefutation.lean][=KernelLockGcFinalizerRefutation.lean=]] | =KernelState=, =KernelAct= | *9*: =hardened_kernel_no_bad_state=, =attack_gc_finalizer_while_mutex_held_refuted=, =attack_gc_alloc_under_primlock_refuted=, =attack_unwind_unlock_before_denv_swap_refuted=, (+5 more) =[BackwardSearch]= |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -67,6 +68,7 @@ flowchart LR
 | [[file:quint/family6_spinlock_and_fastpath.qnt][=family6_spinlock_and_fastpath.qnt=]] | — | =fix1aPendingDemandNoSelfDeadlockTest=, =fix1aUnconditionalInterruptMutantDeadlocksControlTest=, =fix1bPrimlockBarrierFreeRefillNoAbBaTest=, =fix1bGcBarrierUnderPrimlockMutantDeadlocksControlTest=, (+2 more) | =hValid=, =cleanGuards=, =refNoTrip=, =optNoTrip= |
 | [[file:quint/smp_dev_composition.qnt][=smp_dev_composition.qnt=]] | 1: =s= | =readerEnter=, =readerExit=, =publishWork=, =finishWork=, (+23 more) | =safe=, =invSafe= |
 | [[file:quint/ticketlock_convoy_backoff.qnt][=ticketlock_convoy_backoff.qnt=]] | — | =boundedSpinWithYieldBreaksConvoyTest=, =unboundedPureSpinConvoyStarvationMutantTest=, =stillBudgetTailFloorConservesHeapTest=, =stillBudgetTightTailExactConservationTest= | =bounded1= |
+| [[file:quint/kernel_lock_gc_finalizer_game.qnt][=kernel_lock_gc_finalizer_game.qnt=]] | 10: =t1_holds_mutex=, =t1_holds_primlock=, =t1_guard_depth=, (+7 more) | =t1_acquire_mutex=, =t1_enter_primlock=, =gc_finalizer_try_run=, =t1_drain_gc_intr=, (+7 more) | =inv_hardened_all=, =inv_no_self_deadlock=, =inv_no_primlock_gc_hazard=, =inv_no_lost_gc_intr= |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -74,6 +76,7 @@ flowchart LR
 |---|---|---|---|
 | [[file:cbmc/conc_futex_parker_pso.c][=conc_futex_parker_pso.c=]] | 4 threads, 3 PSO fences, 10 atomic blocks | 6 | =MUTANT_SKIP_WAITER_BIT=, =MUTANT_WEAK_DEKKER= |
 | [[file:cbmc/gerbil_inline_lock_pso.c][=gerbil_inline_lock_pso.c=]] | 3 threads, 1 PSO fences, 1 atomic blocks | 8 | =MUTANT_TWO_SLOT_OWNER_WINDOW=, =USE_SINGLE_SLOT_CAS=0= |
+| [[file:cbmc/kernel_gc_finalizer_and_ticketlock_pso.c][=kernel_gc_finalizer_and_ticketlock_pso.c=]] | 3 threads, 4 PSO fences, 6 atomic blocks | 8 | =MUTANT_GC_INTR_WITHOUT_DEFER=, =MUTANT_CHECK_HEAP_UNDER_PRIMLOCK=, =MUTANT_UNLOCK_BEFORE_DENV_SWAP=, =MUTANT_SKIP_PENDING_REARM=, =MUTANT_DROP_DEFER_RELEASE_FENCE=, =MUTANT_SKIP_MUTEX_GUARD_UNWIND=, =MUTANT_LOCAL_FLAG_NOT_VM_WIDE=, =MUTANT_SKIP_ABANDONED_HANDOFF= |
 
 * Verification Commands
 

@@ -1,0 +1,78 @@
+{
+  "extends": "../_base.manifest.json",
+  "domain": "gerbil_multi_agent_worktree_cas",
+  "formal_artifacts": [
+    "gerbil/multi-agent-cas/lean/MultiAgentWorktreeCasSoundness.lean",
+    "gerbil/multi-agent-cas/lean/GvmShardAndEarlyCutoffSoundness.lean",
+    "gerbil/multi-agent-cas/quint/multi_agent_worktree_cas.qnt",
+    "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
+    "gerbil/multi-agent-cas/cbmc/cas_atomic_publish_and_lease_gc_pso.c",
+    "gerbil/multi-agent-cas/cbmc/multi_agent_projection_epoch_pso.c",
+    "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c"
+  ],
+  "scan_files": [
+    "src/std/make/cas/toolchain.ss",
+    "src/std/make/cas/store.ss",
+    "src/std/make/cas/stat-index.ss",
+    "src/std/make/cas/sharding.ss",
+    "src/std/make/cas/projection.ss",
+    "src/std/make/cas.ss",
+    "src/std/make.ss",
+    "src/gerbil/compiler/driver.ss"
+  ],
+  "symbol_patterns": [
+    "cas-make-stage0-try-hit!",
+    "cas-stage0-commit!",
+    "cas-projection-reconcile-buildspec!",
+    "cas-publish-manifest!",
+    "cas-gc!",
+    "cas-compile-static-module-cached!",
+    "cas-compile-dynamic-o1-cached!",
+    "call-with-build-lock"
+  ],
+  "expected_sites": [
+    {
+      "file": "src/std/make/cas/projection.ss",
+      "scope": "cas-stage0-commit!",
+      "role": "pre_snapshot_torn_commit_gate",
+      "modeled_in": [
+        "MultiAgentWorktreeCasSoundness",
+        "MUTANT_POST_HASH_CAS_COMMIT"
+      ]
+    },
+    {
+      "file": "src/std/make/cas/projection.ss",
+      "scope": "cas-projection-reconcile-buildspec!",
+      "role": "source_bound_orphan_reconciliation",
+      "modeled_in": [
+        "MultiAgentWorktreeCasSoundness",
+        "MUTANT_PARTIAL_BUILD_UNLINKS_SIBLINGS"
+      ]
+    },
+    {
+      "file": "src/std/make/cas/store.ss",
+      "scope": "cas-publish-manifest!",
+      "role": "blob_before_manifest_pso_publication",
+      "modeled_in": [
+        "MultiAgentWorktreeCasSoundness",
+        "MUTANT_DROP_PUBLISH_RELEASE_FENCE"
+      ]
+    },
+    {
+      "file": "src/std/make/cas/sharding.ss",
+      "scope": "cas-compile-static-module-cached!",
+      "role": "gvm_multi_host_shard_cas_and_pch",
+      "modeled_in": [
+        "GvmShardAndEarlyCutoffSoundness",
+        "gvm_shard_and_early_cutoff_cas"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded N-agent, M-module, and K-shard parametric state spaces discharged in MultiAgentWorktreeCasSoundness.lean and GvmShardAndEarlyCutoffSoundness.lean.",
+    "non_local_or_error_flow": "Mid-flight agent edits and merge-conflict markers abort CAS admission cleanly without corrupting extant worktree projections.",
+    "external_observers": "Lockless CAS readers and mapped .o1 test readers observe immutable fresh-inode swaps under PSO store-buffer reordering.",
+    "liveness_or_bounded_progress": "Cooperative blocking build epoch locking serializes concurrent worktree builds while deleted-source orphans self-clean on the next epoch.",
+    "platform_macro_or_startup": "Polyglot toolchain ABI tracks GCC 16 include-gch (-O1 preserve_none floor), LLVM Clang include-pch, c2mir, and TPDE-LLVM."
+  }
+}

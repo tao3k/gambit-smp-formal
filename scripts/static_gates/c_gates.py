@@ -275,6 +275,84 @@ def check_c_locks_no_gc_safepoint(root: pathlib.Path) -> list[str]:
     return errors
 
 
+def check_ticketlock_safepoint_and_gc_finalizer_invariants(root: pathlib.Path) -> list[str]:
+    """Gate 13: Enforce spinlock-safepoint disjointness and lock-safe GC finalizer deferral.
+    1. Generated lib/_thread.c must contain zero ___POLL / ___CHECK_HEAP / ___CHECK_HEAP_FLO /
+       ___JUMPPRM calls while a ___PRIMITIVELOCK is held.
+    2. lib/_thread/hdr-smp-thread-ops.scm mutex lock/unlock macros must declare (not safe)
+       so safe-mode callers (e.g. Gerbil) cannot emit out-of-line ___POLL calls under ticketlock.
+    3. lib/_thread/smp-thread-execution.scm ##gc-interrupt! must route through
+       ##gc-interrupt-run-or-defer! / macro-thread-safe-for-gc-finalizers? instead of
+       running user will finalizers synchronously on lock-holding stacks.
+    """
+    errors: list[str] = []
+    lib_dir = root / "lib"
+    if not lib_dir.is_dir():
+        return errors
+
+    thread_c = lib_dir / "_thread.c"
+    if thread_c.is_file():
+        cur_fn = "<top>"
+        depth = 0
+        for lineno, line in enumerate(thread_c.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            m = re.match(r"^#define ___PH_PROC ___H_([A-Za-z0-9_]+)", line)
+            if m:
+                cur_fn = m.group(1)
+                depth = 0
+            if "___PRIMITIVELOCK(" in line:
+                depth += 1
+            if "___PRIMITIVEUNLOCK(" in line:
+                depth = max(0, depth - 1)
+            if depth > 0:
+                for tok in ("___POLL(", "___CHECK_HEAP(", "___CHECK_HEAP_FLO(", "___JUMPPRM"):
+                    if tok in line:
+                        errors.append(
+                            f"[TICKETLOCK-SAFEPOINT] lib/_thread.c:{lineno} ({cur_fn}): "
+                            f"`{tok}` executed while ___PRIMITIVELOCK is held"
+                        )
+
+    hdr_ops = lib_dir / "_thread" / "hdr-smp-thread-ops.scm"
+    if hdr_ops.is_file():
+        src = hdr_ops.read_text(encoding="utf-8", errors="replace")
+        for mname in ("macro-mutex-lock!", "macro-mutex-lock-anonymously!", "macro-mutex-unlock-locked-safe!"):
+            idx = src.find(f"(##define-macro ({mname}")
+            if idx != -1:
+                window = src[idx : idx + 320]
+                if "(not safe)" not in window or "(not interrupts-enabled)" not in window:
+                    errors.append(
+                        f"[TICKETLOCK-MACRO-SAFE] lib/_thread/hdr-smp-thread-ops.scm: "
+                        f"`{mname}` must declare both (not interrupts-enabled) and (not safe)"
+                    )
+
+    exec_scm = lib_dir / "_thread" / "smp-thread-execution.scm"
+    if exec_scm.is_file():
+        src = exec_scm.read_text(encoding="utf-8", errors="replace")
+        idx = src.find("(define-prim (##gc-interrupt!)")
+        if idx != -1:
+            window = src[idx : idx + 220]
+            if "##interrupt-some-thread-async! ##handle-gc-interrupt!" in window:
+                errors.append(
+                    "[GC-FINALIZER-REENTRANCY] lib/_thread/smp-thread-execution.scm: "
+                    "##gc-interrupt! bypasses intr-defer / owned-mutex guard"
+                )
+            elif "##gc-interrupt-run-or-defer!" not in window:
+                errors.append(
+                    "[GC-FINALIZER-REENTRANCY] lib/_thread/smp-thread-execution.scm: "
+                    "##gc-interrupt! must delegate to ##gc-interrupt-run-or-defer!"
+                )
+        for fn in ("thread-send",):
+            fidx = src.find(f"(define-prim ({fn} ")
+            if fidx != -1:
+                fwin = src[fidx : fidx + 140]
+                if "(not interrupts-enabled)" not in fwin:
+                    errors.append(
+                        f"[TICKETLOCK-NO-INTR] lib/_thread/smp-thread-execution.scm: "
+                        f"`{fn}` acquires thread spinlock without (##declare (not interrupts-enabled))"
+                    )
+
+    return errors
+
+
 def check_mutex_unlock_before_destroy(root: pathlib.Path) -> list[str]:
     """Gate 4: Every ___MUTEX_DESTROY(m) must not destroy a mutex still locked in the same function."""
     errors: list[str] = []
