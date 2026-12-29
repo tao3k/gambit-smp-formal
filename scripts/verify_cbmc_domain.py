@@ -120,6 +120,9 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "vyukov_channel_pso.c": [
         "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "4",
     ],
+    "completion_pso.c": [
+        "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "4",
+    ],
 }
 
 # Negative mutants controlled by toggling baseline USE_*=0 defines (override FILE_FLAGS)

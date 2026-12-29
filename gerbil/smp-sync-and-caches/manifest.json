@@ -5,17 +5,21 @@
     "gerbil/smp-sync-and-caches/lean/PackedRwLockRefutation.lean",
     "gerbil/smp-sync-and-caches/lean/ShardedObjectCacheSoundness.lean",
     "gerbil/smp-sync-and-caches/lean/VyukovChannelRefutation.lean",
+    "gerbil/smp-sync-and-caches/lean/CompletionRefutation.lean",
     "gerbil/smp-sync-and-caches/quint/packed_rwlock_game.qnt",
     "gerbil/smp-sync-and-caches/quint/sharded_object_cache_game.qnt",
     "gerbil/smp-sync-and-caches/quint/vyukov_channel_game.qnt",
+    "gerbil/smp-sync-and-caches/quint/completion_game.qnt",
     "gerbil/smp-sync-and-caches/cbmc/packed_rwlock_pso.c",
     "gerbil/smp-sync-and-caches/cbmc/striped_rwlock_migration_pso.c",
     "gerbil/smp-sync-and-caches/cbmc/sharded_object_cache_pso.c",
-    "gerbil/smp-sync-and-caches/cbmc/vyukov_channel_pso.c"
+    "gerbil/smp-sync-and-caches/cbmc/vyukov_channel_pso.c",
+    "gerbil/smp-sync-and-caches/cbmc/completion_pso.c"
   ],
   "scan_files": [
     "src/std/sync/rwlock.ss",
     "src/std/sync/channel.ss",
+    "src/std/sync/completion.ss",
     "src/std/cache.ss",
     "src/std/io/bio/cache.ss",
     "src/std/io/file.ss"
@@ -31,7 +35,11 @@
     "channel-put",
     "channel-get",
     "channel-sync",
-    "channel-close"
+    "channel-close",
+    "completion-try-post-gen!",
+    "completion-wait-deadline!",
+    "completion-fast-reset!",
+    "completion-try-abandon!"
   ],
   "expected_sites": [
     {
@@ -72,6 +80,18 @@
         "MUTANT_DROP_DEKKER_FENCE",
         "MUTANT_UNPACKED_CLOSE",
         "MUTANT_UNPACKED_OVERFLOW"
+      ]
+    },
+    {
+      "file": "src/std/sync/completion.ss",
+      "scope": "completion-try-post-gen!",
+      "role": "packed_waiter_bit_lockfree_direct_publish_and_aba_gen",
+      "modeled_in": [
+        "CompletionRefutation",
+        "MUTANT_WAIT_ON_UNLOCKED_PUB",
+        "MUTANT_DROP_PARKED_RETRY",
+        "MUTANT_SKIP_GEN_INC",
+        "MUTANT_DROP_RELEASE_STORE"
       ]
     }
   ],

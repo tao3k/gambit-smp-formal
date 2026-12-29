@@ -3,6 +3,7 @@ import GvmShardAndEarlyCutoffSoundness
 import PackedRwLockRefutation
 import ShardedObjectCacheSoundness
 import VyukovChannelRefutation
+import CompletionRefutation
 
 /-!
   Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`, `GerbilSyncFormal`).
@@ -50,3 +51,14 @@ import VyukovChannelRefutation
 #print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_drop_dekker_fence_lost_wakeup_refuted
 #print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_interrupt_during_claim_hang_refuted
 #print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_skip_slot_clear_gc_leak_refuted
+
+#print axioms GerbilSyncFormal.CompletionRefutation.packed_state_exact_roundtrip
+#print axioms GerbilSyncFormal.CompletionRefutation.packed_state_set_parked_preserves_gen_and_tag
+#print axioms GerbilSyncFormal.CompletionRefutation.fast_reset_gen_aba_disjoint
+#print axioms GerbilSyncFormal.CompletionRefutation.publishing_parked_distinguishable
+#print axioms GerbilSyncFormal.CompletionRefutation.hardened_completion_no_bad_state
+#print axioms GerbilSyncFormal.CompletionRefutation.attack_spin_on_locked_pub_deadlock_refuted
+#print axioms GerbilSyncFormal.CompletionRefutation.attack_wait_on_unlocked_pub_lost_wakeup_refuted
+#print axioms GerbilSyncFormal.CompletionRefutation.attack_intr_during_direct_pub_hang_refuted
+#print axioms GerbilSyncFormal.CompletionRefutation.attack_drop_parked_retry_lost_reply_refuted
+#print axioms GerbilSyncFormal.CompletionRefutation.attack_skip_gen_increment_aba_refuted

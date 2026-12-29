@@ -16,9 +16,11 @@ verify-quint:
     "{{QUINT}}" test quint/packed_rwlock_game.qnt
     "{{QUINT}}" test quint/sharded_object_cache_game.qnt
     "{{QUINT}}" test quint/vyukov_channel_game.qnt
+    "{{QUINT}}" test quint/completion_game.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_hardened_all quint/packed_rwlock_game.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_all_safe quint/sharded_object_cache_game.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_all_safe quint/vyukov_channel_game.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_all_safe quint/completion_game.qnt
     @for st in stepNegLostWakeup stepNegBypassWriter stepNegUnderflow stepNegCancelStarve stepNegIntrLeak; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_hardened_all quint/packed_rwlock_game.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
@@ -29,6 +31,10 @@ verify-quint:
     done
     @for st in stepNegUnpackedCloseRace stepNegUnpackedOverflowFifo stepNegDropDekkerFence stepNegSkipSlotClear stepNegCancelWaiterLeak; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_all_safe quint/vyukov_channel_game.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
+    done
+    @for st in stepNegSpinLockedDeadlock stepNegWaitUnlockedLostWakeup stepNegIntrPubHang stepNegDropParkedRetry stepNegSkipGenAba; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_all_safe quint/completion_game.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
     done
 

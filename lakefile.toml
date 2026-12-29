@@ -767,7 +767,7 @@ roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness"]
 [[lean_lib]]
 name = "GerbilSyncFormal"
 srcDir = "gerbil/smp-sync-and-caches/lean"
-roots = ["PackedRwLockRefutation", "ShardedObjectCacheSoundness", "VyukovChannelRefutation"]
+roots = ["PackedRwLockRefutation", "ShardedObjectCacheSoundness", "VyukovChannelRefutation", "CompletionRefutation"]
 
 [[lean_lib]]
 name = "GambitGerbil"
