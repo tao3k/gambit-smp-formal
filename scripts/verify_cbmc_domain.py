@@ -117,6 +117,9 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "sharded_object_cache_pso.c": [
         "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "8",
     ],
+    "vyukov_channel_pso.c": [
+        "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "4",
+    ],
 }
 
 # Negative mutants controlled by toggling baseline USE_*=0 defines (override FILE_FLAGS)

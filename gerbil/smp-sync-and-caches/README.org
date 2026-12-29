@@ -5,8 +5,8 @@
 
 - *Component Architecture*: [[file:../../docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org][docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org]]
 - *Domain ID*: =gerbil_smp_sync_and_caches= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 15 theorems) · Quint (2 specs, aggressive profile + 7 red-team witnesses) · CBMC PSO (2 harnesses, 7 negative mutants killed)
-- *Production Sources*: =src/std/sync/rwlock.ss=, =src/std/cache.ss=, =src/std/io/bio/cache.ss=, =src/std/io/file.ss=
+- *Verified Footprint*: Lean 4 (3 modules, 25 theorems) · Quint (3 specs, aggressive profile + 12 red-team witnesses) · CBMC PSO (4 harnesses, 11 negative mutants killed)
+- *Production Sources*: =src/std/sync/rwlock.ss=, =src/std/sync/channel.ss=, =src/std/cache.ss=, =src/std/io/bio/cache.ss=, =src/std/io/file.ss=
 
 ** Mapped Runtime Entry Points
 
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | =src/std/sync/rwlock.ss= | =rwlock-read-lock!= / =rwlock-read-unlock!= | =packed_lockfree_rwlock= | =PackedRwLockRefutation=, =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_BYPASS_WRITER_WAIT=, =MUTANT_BLIND_FETCH_SUB= |
 | =src/std/cache.ss= | =object-cache-get= / =object-cache-put!= | =per_processor_sharded_cache= | =ShardedObjectCacheSoundness=, =MUTANT_UNSYNC_SHARD_POP=, =MUTANT_SKIP_SLOT_CLEAR=, =MUTANT_SKIP_CAP_CHECK= |
+| =src/std/sync/channel.ss= | =channel-put= / =channel-get= / =channel-sync= / =channel-close= | =vyukov_packed_tail_dekker_channel= | =VyukovChannelRefutation=, =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_UNPACKED_CLOSE=, =MUTANT_UNPACKED_OVERFLOW= |
 
 * Mathematical Model
 
@@ -33,6 +34,7 @@ flowchart LR
 |---|---|---|
 | [[file:lean/PackedRwLockRefutation.lean][=PackedRwLockRefutation.lean=]] | =RwState=, =RwAct= | *8*: =hardened_rwlock_no_bad_state=, =attack_drop_seqcst_lost_wakeup_refuted=, =attack_reader_bypass_waiting_writer_refuted=, =attack_blind_fetch_sub_underflow_refuted=, =attack_cancel_writer_without_rcv_broadcast_refuted=, =attack_interrupt_between_register_and_flag_refuted=, =packed_rw_word_exact_roundtrip=, =k_readers_balanced_no_writer_bleed= =[BackwardSearch]= |
 | [[file:lean/ShardedObjectCacheSoundness.lean][=ShardedObjectCacheSoundness.lean=]] | =Shard=, =CacheState= | *7*: =sharded_capacity_bound=, =pop_head_preserves_wf=, =push_returned_preserves_wf=, =nonempty_total_implies_stealable_shard=, =flush_zeroes_size_and_preserves_wf=, =mutant_unsynchronized_shard_double_handout_refuted=, =mutant_over_capacity_push_refuted= |
+| [[file:lean/VyukovChannelRefutation.lean][=VyukovChannelRefutation.lean=]] | =ChanState=, =Action= | *10*: =packed_tail_exact_roundtrip=, =packed_tail_set_closed_preserves_pos_and_overflow=, =packed_tail_advance_preserves_clear_flags=, =vyukov_seq_disjoint_and_monotone=, =hardened_channel_no_bad_state=, =attack_unpacked_close_lost_item_refuted=, =attack_unpacked_overflow_fifo_inversion_refuted=, =attack_drop_dekker_fence_lost_wakeup_refuted=, =attack_interrupt_during_claim_hang_refuted=, =attack_skip_slot_clear_gc_leak_refuted= =[BackwardSearch]= |
 
 ** Quint Specifications
 
@@ -40,6 +42,7 @@ flowchart LR
 |---|---|---|
 | [[file:quint/packed_rwlock_game.qnt][=packed_rwlock_game.qnt=]] | =readerFastAcquire=, =readerFastRelease=, =writerRegister=, =writerCancelUnwind=, =writerRelease= | =inv_hardened_all=, =hardenedWritePreferenceAndCancelTest=, =attack1LostWakeupWitnessTest=..=attack5IntrLeakWitnessTest= |
 | [[file:quint/sharded_object_cache_game.qnt][=sharded_object_cache_game.qnt=]] | =putFromVp0=, =getFromVp0=, =getFromVp1=, =flushAll= | =inv_all_safe=, =asymmetricProducerConsumerStealTest=, =attack1DoubleHandoutWitnessTest=, =attack2StaleGcRootWitnessTest= |
+| [[file:quint/vyukov_channel_game.qnt][=vyukov_channel_game.qnt=]] | =prodPutHardened=, =consGetRingHardened=, =consGetOverflowHardened=, =syncOverflowPushHardened=, =closerCloseHardened= | =inv_all_safe=, =testOverflowFifoPreserved=, =testCloseDrainsRingAndOverflowBeforeEof=, =testDekkerSleepAndWake=, 5 killed red-team mutants |
 
 ** CBMC PSO Harnesses
 
@@ -48,6 +51,7 @@ flowchart LR
 | [[file:cbmc/packed_rwlock_pso.c][=packed_rwlock_pso.c=]] | 3 threads, 4 PSO fences | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_BYPASS_WRITER_WAIT=, =MUTANT_BLIND_FETCH_SUB=, =MUTANT_SKIP_CANCEL_RCV_WAKE= |
 | [[file:cbmc/striped_rwlock_migration_pso.c][=striped_rwlock_migration_pso.c=]] | 3 threads (dual cross-VP migration), 6 PSO fences | 3 | =MUTANT_RELAXED_STRIPED_SCAN= |
 | [[file:cbmc/sharded_object_cache_pso.c][=sharded_object_cache_pso.c=]] | 3 threads, 2 PSO fences | 5 | =MUTANT_UNSYNC_SHARD_POP=, =MUTANT_SKIP_SLOT_CLEAR=, =MUTANT_SKIP_CAP_CHECK= |
+| [[file:cbmc/vyukov_channel_pso.c][=vyukov_channel_pso.c=]] | 3 threads (producer, consumer, close/overflow adversary), 6 PSO fences | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_UNPACKED_CLOSE=, =MUTANT_UNPACKED_OVERFLOW= |
 
 * Verification Commands
 

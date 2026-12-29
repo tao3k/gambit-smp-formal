@@ -2,6 +2,7 @@ import MultiAgentWorktreeCasSoundness
 import GvmShardAndEarlyCutoffSoundness
 import PackedRwLockRefutation
 import ShardedObjectCacheSoundness
+import VyukovChannelRefutation
 
 /-!
   Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`, `GerbilSyncFormal`).
@@ -38,3 +39,14 @@ import ShardedObjectCacheSoundness
 #print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.flush_zeroes_size_and_preserves_wf
 #print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.mutant_unsynchronized_shard_double_handout_refuted
 #print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.mutant_over_capacity_push_refuted
+
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.packed_tail_exact_roundtrip
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.packed_tail_set_closed_preserves_pos_and_overflow
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.packed_tail_advance_preserves_clear_flags
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.vyukov_seq_disjoint_and_monotone
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.hardened_channel_no_bad_state
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_unpacked_close_lost_item_refuted
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_unpacked_overflow_fifo_inversion_refuted
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_drop_dekker_fence_lost_wakeup_refuted
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_interrupt_during_claim_hang_refuted
+#print axioms GerbilSyncFormal.VyukovChannelRefutation.attack_skip_slot_clear_gc_leak_refuted

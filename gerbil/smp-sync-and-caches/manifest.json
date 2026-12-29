@@ -4,14 +4,18 @@
   "formal_artifacts": [
     "gerbil/smp-sync-and-caches/lean/PackedRwLockRefutation.lean",
     "gerbil/smp-sync-and-caches/lean/ShardedObjectCacheSoundness.lean",
+    "gerbil/smp-sync-and-caches/lean/VyukovChannelRefutation.lean",
     "gerbil/smp-sync-and-caches/quint/packed_rwlock_game.qnt",
     "gerbil/smp-sync-and-caches/quint/sharded_object_cache_game.qnt",
+    "gerbil/smp-sync-and-caches/quint/vyukov_channel_game.qnt",
     "gerbil/smp-sync-and-caches/cbmc/packed_rwlock_pso.c",
     "gerbil/smp-sync-and-caches/cbmc/striped_rwlock_migration_pso.c",
-    "gerbil/smp-sync-and-caches/cbmc/sharded_object_cache_pso.c"
+    "gerbil/smp-sync-and-caches/cbmc/sharded_object_cache_pso.c",
+    "gerbil/smp-sync-and-caches/cbmc/vyukov_channel_pso.c"
   ],
   "scan_files": [
     "src/std/sync/rwlock.ss",
+    "src/std/sync/channel.ss",
     "src/std/cache.ss",
     "src/std/io/bio/cache.ss",
     "src/std/io/file.ss"
@@ -23,7 +27,11 @@
     "rwlock-write-unlock!",
     "object-cache-get",
     "object-cache-put!",
-    "object-cache-flush!"
+    "object-cache-flush!",
+    "channel-put",
+    "channel-get",
+    "channel-sync",
+    "channel-close"
   ],
   "expected_sites": [
     {
@@ -53,6 +61,17 @@
         "ShardedObjectCacheSoundness",
         "MUTANT_UNSYNC_SHARD_POP",
         "MUTANT_SKIP_SLOT_CLEAR"
+      ]
+    },
+    {
+      "file": "src/std/sync/channel.ss",
+      "scope": "channel-put",
+      "role": "vyukov_packed_tail_dekker_lazy_waiter_parking",
+      "modeled_in": [
+        "VyukovChannelRefutation",
+        "MUTANT_DROP_DEKKER_FENCE",
+        "MUTANT_UNPACKED_CLOSE",
+        "MUTANT_UNPACKED_OVERFLOW"
       ]
     }
   ],
