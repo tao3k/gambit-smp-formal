@@ -1,8 +1,10 @@
 import MultiAgentWorktreeCasSoundness
 import GvmShardAndEarlyCutoffSoundness
+import PackedRwLockRefutation
+import ShardedObjectCacheSoundness
 
 /-!
-  Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`).
+  Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`, `GerbilSyncFormal`).
   `just gerbil verify-lean` fails closed if any theorem depends on `sorryAx` or `Lean.ofReduceBool`.
 -/
 
@@ -19,3 +21,20 @@ import GvmShardAndEarlyCutoffSoundness
 #print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.c_header_edit_preserves_pure_gvm_shards
 #print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.semantic_early_cutoff_sound
 #print axioms GerbilCasFormal.GvmShardAndEarlyCutoff.interface_change_invalidates_stage0_key
+
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.hardened_rwlock_no_bad_state
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.attack_drop_seqcst_lost_wakeup_refuted
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.attack_reader_bypass_waiting_writer_refuted
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.attack_blind_fetch_sub_underflow_refuted
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.attack_cancel_writer_without_rcv_broadcast_refuted
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.attack_interrupt_between_register_and_flag_refuted
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.packed_rw_word_exact_roundtrip
+#print axioms GerbilSyncFormal.PackedRwLockRefutation.k_readers_balanced_no_writer_bleed
+
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.sharded_capacity_bound
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.pop_head_preserves_wf
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.push_returned_preserves_wf
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.nonempty_total_implies_stealable_shard
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.flush_zeroes_size_and_preserves_wf
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.mutant_unsynchronized_shard_double_handout_refuted
+#print axioms GerbilSyncFormal.ShardedObjectCacheSoundness.mutant_over_capacity_push_refuted

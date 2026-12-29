@@ -763,6 +763,12 @@ name = "GerbilCasFormal"
 srcDir = "gerbil/multi-agent-cas/lean"
 roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness"]
 
+# Gerbil v0.19.1 Packed Lock-Free RWLock & Per-Processor Sharded ObjectCache
+[[lean_lib]]
+name = "GerbilSyncFormal"
+srcDir = "gerbil/smp-sync-and-caches/lean"
+roots = ["PackedRwLockRefutation", "ShardedObjectCacheSoundness"]
+
 [[lean_lib]]
 name = "GambitGerbil"
 srcDir = "gerbil"

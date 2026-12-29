@@ -5,13 +5,14 @@ LEAN := env("LEAN", "lean")
 LAKE := env("LAKE", "lake")
 
 mod multi-agent-cas
+mod smp-sync-and-caches
 
-# Run full Gerbil CAS formal verification gate (Lean 4 + Quint + CBMC PSO + mutants)
+# Run full Gerbil formal verification gate (Lean 4 + Quint + CBMC PSO + mutants)
 verify: verify-lean verify-quint verify-cbmc verify-cbmc-mutants
     @echo "[TRACK-PASS] gerbil formal verification gate succeeded."
 
 verify-lean:
-    "{{LAKE}}" --dir .. build GerbilCasFormal
+    "{{LAKE}}" --dir .. build GerbilCasFormal GerbilSyncFormal
     @OUT="$("{{LAKE}}" --dir .. env lean VerifyGerbil.lean)"; \
       if echo "$OUT" | grep -Eq "sorryAx|Lean\.ofReduceBool"; then \
         echo "FAIL: sorryAx or native_decide detected in gerbil proofs!"; exit 1; \
@@ -19,9 +20,12 @@ verify-lean:
 
 verify-quint:
     @just multi-agent-cas verify-quint
+    @just smp-sync-and-caches verify-quint
 
 verify-cbmc:
     python3 ../scripts/verify_cbmc_domain.py multi-agent-cas --mode pos --workers "${CBMC_WORKERS:-4}"
+    python3 ../scripts/verify_cbmc_domain.py smp-sync-and-caches --mode pos --workers "${CBMC_WORKERS:-4}"
 
 verify-cbmc-mutants:
     python3 ../scripts/verify_cbmc_domain.py multi-agent-cas --mode mutants --workers "${CBMC_WORKERS:-4}"
+    python3 ../scripts/verify_cbmc_domain.py smp-sync-and-caches --mode mutants --workers "${CBMC_WORKERS:-4}"

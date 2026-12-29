@@ -1,0 +1,33 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LAKE := env("LAKE", "lake")
+QUINT_SAMPLES := env("QUINT_SAMPLES", "50000")
+QUINT_STEPS := env("QUINT_STEPS", "40")
+
+default: verify
+
+verify: verify-lean verify-quint verify-cbmc verify-cbmc-mutants
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build GerbilSyncFormal
+
+verify-quint:
+    "{{QUINT}}" test quint/packed_rwlock_game.qnt
+    "{{QUINT}}" test quint/sharded_object_cache_game.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_hardened_all quint/packed_rwlock_game.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_all_safe quint/sharded_object_cache_game.qnt
+    @for st in stepNegLostWakeup stepNegBypassWriter stepNegUnderflow stepNegCancelStarve stepNegIntrLeak; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_hardened_all quint/packed_rwlock_game.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
+    done
+    @for st in stepNegDoubleHandout stepNegStaleGcRoot; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_all_safe quint/sharded_object_cache_game.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
+    done
+
+verify-cbmc:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode pos
+
+verify-cbmc-mutants:
+    python3 ../../scripts/verify_cbmc_domain.py . --mode mutants

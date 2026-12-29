@@ -108,6 +108,15 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "gvm_sharded_pch_depfile_race_pso.c": [
         "--mm", "pso", "--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "12",
     ],
+    "packed_rwlock_pso.c": [
+        "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "8",
+    ],
+    "striped_rwlock_migration_pso.c": [
+        "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "4",
+    ],
+    "sharded_object_cache_pso.c": [
+        "--mm", "pso", "--bounds-check", "--signed-overflow-check", "--unwind", "8",
+    ],
 }
 
 # Negative mutants controlled by toggling baseline USE_*=0 defines (override FILE_FLAGS)

@@ -91,3 +91,4 @@ flowchart LR
 
 - [[file:../../production/code-bound-contracts/README.org][production/code-bound-contracts/README.org]]: POO prototype suite manifest, =p0=–=p12= whole-codebase refinement premises, and live C attack replay harnesses.
 - [[file:../../gerbil/multi-agent-cas/README.org][gerbil/multi-agent-cas/README.org]]: 3-agent shared-worktree adaptive Generational CAS, pre-snapshot torn-commit gate, source-bound orphan self-cleaning, polyglot GCC-16/Clang/c2mir GVM shard CAS, and =.ssi=/=.ssxi= semantic Early Cutoff.
+- [[file:../../gerbil/smp-sync-and-caches/README.org][gerbil/smp-sync-and-caches/README.org]]: Gerbil v0.19.1 packed lock-free read-fast-path =RWLock= (Dekker SeqCst handshake, writer-preference, async-interrupt unwind) and per-processor 128B-padded sharded =ObjectCache= / =BufferCache=.

@@ -1,0 +1,66 @@
+{
+  "extends": "../_base.manifest.json",
+  "domain": "gerbil_smp_sync_and_caches",
+  "formal_artifacts": [
+    "gerbil/smp-sync-and-caches/lean/PackedRwLockRefutation.lean",
+    "gerbil/smp-sync-and-caches/lean/ShardedObjectCacheSoundness.lean",
+    "gerbil/smp-sync-and-caches/quint/packed_rwlock_game.qnt",
+    "gerbil/smp-sync-and-caches/quint/sharded_object_cache_game.qnt",
+    "gerbil/smp-sync-and-caches/cbmc/packed_rwlock_pso.c",
+    "gerbil/smp-sync-and-caches/cbmc/striped_rwlock_migration_pso.c",
+    "gerbil/smp-sync-and-caches/cbmc/sharded_object_cache_pso.c"
+  ],
+  "scan_files": [
+    "src/std/sync/rwlock.ss",
+    "src/std/cache.ss",
+    "src/std/io/bio/cache.ss",
+    "src/std/io/file.ss"
+  ],
+  "symbol_patterns": [
+    "rwlock-read-lock!",
+    "rwlock-read-unlock!",
+    "rwlock-write-lock!",
+    "rwlock-write-unlock!",
+    "object-cache-get",
+    "object-cache-put!",
+    "object-cache-flush!"
+  ],
+  "expected_sites": [
+    {
+      "file": "src/std/sync/rwlock.ss",
+      "scope": "rwlock-read-unlock!",
+      "role": "dekker_seqcst_reader_release_and_underflow_guard",
+      "modeled_in": [
+        "PackedRwLockRefutation",
+        "MUTANT_DROP_DEKKER_FENCE",
+        "MUTANT_BLIND_FETCH_SUB"
+      ]
+    },
+    {
+      "file": "src/std/sync/rwlock.ss",
+      "scope": "rwlock-read-lock!",
+      "role": "lockfree_read_fastpath_writer_preference",
+      "modeled_in": [
+        "PackedRwLockRefutation",
+        "MUTANT_BYPASS_WRITER_WAIT"
+      ]
+    },
+    {
+      "file": "src/std/cache.ss",
+      "scope": "object-cache-get",
+      "role": "per_processor_sharded_pool_migration_safe_steal",
+      "modeled_in": [
+        "ShardedObjectCacheSoundness",
+        "MUTANT_UNSYNC_SHARD_POP",
+        "MUTANT_SKIP_SLOT_CLEAR"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded reader counts, writer queues, and N-shard cache capacity bounds proved in Lean 4.",
+    "non_local_or_error_flow": "Async interrupt cancellation during queued writer wait unregisters WRITER_WAIT and wakes parked readers.",
+    "external_observers": "Under PSO store-buffer reordering, CBMC proves zero lost wakeups in RWLock and zero double-handout in sharded ObjectCache.",
+    "liveness_or_bounded_progress": "Strict writer-preference prevents writer starvation; circular shard probing prevents asymmetric producer/consumer misses.",
+    "platform_macro_or_startup": "Portable packed fixnum bit layout adapts cleanly to both 64-bit (61-bit fixnum) and 32-bit (29-bit fixnum) targets."
+  }
+}
