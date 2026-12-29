@@ -1,6 +1,6 @@
 /*
  * Direct Production-Source Sanitizer Replay (UBSan + TSan):
- *   1. Directly #includes Gambit's production `lib/_mem/hint-tables.inc` and
+ *   1. Directly #includes Gambit's production `lib/_mem/hint-tables.inc.c` and
  *      runs 4 concurrent threads hammering `gc_mark_section_dirty_vmstate`,
  *      `gc_record_hole_sec_vmstate`, and `gc_record_evac_cand_vmstate`
  *      (including CAS dedup, overflow fallback > 256, STW compaction before
@@ -22,7 +22,7 @@
 #include <pthread.h>
 #include "attack_replay_common.h"
 
-/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/hint-tables.inc */
+/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/hint-tables.inc.c */
 typedef intptr_t ___WORD;
 typedef uintptr_t ___UWORD;
 typedef uint8_t ___U8;
@@ -157,7 +157,7 @@ typedef struct {
 typedef ___vmstate_shim_t *___virtual_machine_state;
 
 /* Directly compile the real production Gambit VM hint-tables module! */
-#include "_mem/hint-tables.inc"
+#include "_mem/hint-tables.inc.c"
 
 /* Directly compile the real production bare-metal freestanding header (no math.h)! */
 #define ZGC_BARE_NO_MATH_H 1

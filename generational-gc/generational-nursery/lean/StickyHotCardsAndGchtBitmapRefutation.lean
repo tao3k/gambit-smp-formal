@@ -3,19 +3,19 @@ import LeanPoo.Verification.BackwardSearch
 
 /-!
   Kernel-Verified BackwardSearch Refutations for:
-    1. Per-Processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc`,
-       `lib/_mem/write-barrier.inc`, `lib/_mem/hint-tables.inc`, `lib/_mem/heap-verify.inc`):
+    1. Per-Processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc.c`,
+       `lib/_mem/write-barrier.inc.c`, `lib/_mem/hint-tables.inc.c`, `lib/_mem/heap-verify.inc.c`):
        intra-interval mature->mature storm promotion, 3-streak -> 8-interval lease
        pinning, post-Minor card re-dirtying, SMP `local_young_escaped_` coherence,
        and `evac_tracked_state_` / `FULL_COMPACT` cache invalidation.
     2. Tail-Embedded 64-Word Dirty-Card Bitmaps on Large `___STILL` `___sWEAK`
        Strong & Weak GC Hash Tables & Survivor-Retained Dense Crossover
-       (`lib/_mem/still-card-bitmap.inc`, `lib/_mem/generational-card-scan.inc`,
-       `lib/_mem/weak-table-sweep.inc`).
+       (`lib/_mem/still-card-bitmap.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
+       `lib/_mem/weak-table-sweep.inc.c`).
     3. Large Dense Mature Graph Non-Moving Major Immix Selection (`mperm` regime) &
        Post-Spike Quiet Minor Liveness Probe (`earley` vs `mperm` separation)
-       (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/generational-minor.inc`,
-       `lib/_mem/concurrent-immix-piggyback.inc`, `lib/_mem/major-immix-trigger.inc`).
+       (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/generational-minor.inc.c`,
+       `lib/_mem/concurrent-immix-piggyback.inc.c`, `lib/_mem/major-immix-trigger.inc.c`).
 
   All three `BackwardSystem`s have `<= 24` states and compile strictly via
   kernel `by decide` (`0` `sorryAx`, `0` `native_decide`).

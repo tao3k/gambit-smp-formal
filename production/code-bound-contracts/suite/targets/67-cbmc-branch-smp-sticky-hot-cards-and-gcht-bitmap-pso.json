@@ -16,14 +16,14 @@
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
     "${self.gambitRoot}/include/_gambit/gc_write_barrier_inline.h.in",
-    "${self.gambitRoot}/lib/_mem/sticky-hot-cards.inc",
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
-    "${self.gambitRoot}/lib/_mem/hint-tables.inc",
-    "${self.gambitRoot}/lib/_mem/still-card-bitmap.inc",
-    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
-    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc",
-    "${self.gambitRoot}/lib/_mem/heap-verify.inc"
+    "${self.gambitRoot}/lib/_mem/sticky-hot-cards.inc.c",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c",
+    "${self.gambitRoot}/lib/_mem/hint-tables.inc.c",
+    "${self.gambitRoot}/lib/_mem/still-card-bitmap.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc.c",
+    "${self.gambitRoot}/lib/_mem/heap-verify.inc.c"
   ],
   "adversarialGoals": [
     {

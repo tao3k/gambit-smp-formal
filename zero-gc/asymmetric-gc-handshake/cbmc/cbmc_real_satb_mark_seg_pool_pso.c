@@ -1,6 +1,6 @@
 /*
  * Direct-Source Production CBMC Weak-Memory PSO (--mm pso) Harness:
- * Directly #includes Gambit's real production `lib/_mem/concurrent-satb-stack.inc`
+ * Directly #includes Gambit's real production `lib/_mem/concurrent-satb-stack.inc.c`
  * and verifies:
  *   Part A (Direct-Source Symbolic Execution): directly invokes real production
  *     `major_mutator_mark_budget`, `major_local_push`, `major_flush_local_mark_buf`,
@@ -170,9 +170,9 @@ typedef ___pstate_shim_t *___processor_state;
 #define ___VMSTATE_FROM_PSTATE(ps) ((ps)->vmstate)
 
 #ifdef ZGC_USE_INCLUDE_PATH
-#include "_mem/concurrent-satb-stack.inc"
+#include "_mem/concurrent-satb-stack.inc.c"
 #else
-#include "lib/_mem/concurrent-satb-stack.inc"
+#include "lib/_mem/concurrent-satb-stack.inc.c"
 #endif
 
 /* --- Part B: Concurrent PSO static-storage tagged CAS stack (production macros) --- */

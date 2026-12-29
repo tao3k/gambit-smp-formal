@@ -13,8 +13,8 @@
   "main": "symkey_lockfree_seqlock_smp",
   "scmTest": "15-misc/smp_symkey_lockfree_stress.scm",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/symbols-and-keywords.inc",
-    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc",
+    "${self.gambitRoot}/lib/_mem/symbols-and-keywords.inc.c",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc.c",
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
     "${self.gambitRoot}/include/_gambit/gvm_operations_objects.h.in"
   ],

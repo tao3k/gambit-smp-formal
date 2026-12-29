@@ -16,10 +16,10 @@
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
     "${self.gambitRoot}/include/_gambit/object_access.h.in",
     "${self.gambitRoot}/include/_gambit/runtime_mem_setup_exports.h.in",
-    "${self.gambitRoot}/lib/_mem/still-card-bitmap.inc",
-    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
-    "${self.gambitRoot}/lib/_mem/still-and-object-allocation.inc",
-    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
+    "${self.gambitRoot}/lib/_mem/still-card-bitmap.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/still-and-object-allocation.inc.c",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc.c",
     "${self.gambitRoot}/lib/os_setup.c"
   ],
   "adversarialGoals": [

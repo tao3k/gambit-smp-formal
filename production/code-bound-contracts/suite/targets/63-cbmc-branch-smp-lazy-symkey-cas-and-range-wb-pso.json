@@ -18,8 +18,8 @@
     "${self.gambitRoot}/lib/_std#.scm",
     "${self.gambitRoot}/include/_gambit/gc_write_barrier_inline.h.in",
     "${self.gambitRoot}/include/_gambit/runtime_mem_setup_exports.h.in",
-    "${self.gambitRoot}/lib/_mem/gc-stack-and-obj-scan.inc",
-    "${self.gambitRoot}/lib/_mem/generational-survivor.inc"
+    "${self.gambitRoot}/lib/_mem/gc-stack-and-obj-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc.c"
   ],
   "adversarialGoals": [
     {

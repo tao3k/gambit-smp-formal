@@ -2,7 +2,7 @@
  *   1. Production `include/_gambit/gc_write_barrier_inline.h.in`
  *      (testing bit-0 smp_active_ folding in ___GC_STORE_SLOT / ALWAYS / SAME3
  *       under concurrent multi-threaded TSan publication and SATB traps).
- *   2. Production `lib/_mem/hint-tables.inc`
+ *   2. Production `lib/_mem/hint-tables.inc.c`
  *      (testing gc_compact_weak_sec_hints_vmstate / hole / evac_cand compaction
  *       evicting unlinked gc_gen == 0 mature sections with zero stale pointers).
  *
@@ -161,7 +161,7 @@ static void ___gc_store_same3_trap(___processor_state ps, ___SCMOBJ obj,
 }
 
 #include "include/_gambit/gc_write_barrier_inline.h.in"
-#include "lib/_mem/hint-tables.inc"
+#include "lib/_mem/hint-tables.inc.c"
 
 /* Concurrent TSan producer/consumer ring publishing via production ___GC_STORE_SLOT */
 enum { PUB_N = 4096 };

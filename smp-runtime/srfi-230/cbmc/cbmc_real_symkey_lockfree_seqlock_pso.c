@@ -1,7 +1,7 @@
 /*
  * Direct CBMC PSO weak-memory verification of seqlock-guarded lock-free
  * symbol/keyword table lookup, resize publication, and DRF-0 interned-predicate
- * reads (`lib/_mem/symbols-and-keywords.inc`, `include/_gambit/memory_state.h.in`,
+ * reads (`lib/_mem/symbols-and-keywords.inc.c`, `include/_gambit/memory_state.h.in`,
  * `include/_gambit/gvm_operations_objects.h.in`).
  *
  * Verified with: `cbmc --mm pso --bounds-check --unwind 6`
@@ -110,7 +110,7 @@ static int read_node_next_acquire(int idx) {
 
 /*
  * Lock-free seqlock-guarded lookup faithfully mirroring
- * `find_symkey_from_scheme_string_lockfree` in `lib/_mem/symbols-and-keywords.inc`.
+ * `find_symkey_from_scheme_string_lockfree` in `lib/_mem/symbols-and-keywords.inc.c`.
  */
 static int symkey_lookup_lockfree(int target_name) {
   int seq1;

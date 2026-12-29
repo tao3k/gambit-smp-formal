@@ -1,8 +1,8 @@
 // Protocol specification for IM_SYNC1 Still-Bloom DRF-0 Handshake & wb_hot_card_ SATB Safety
 // Grounded in:
-//   - lib/_mem/concurrent-satb-handshake.inc (major_hs_phase_expected_tag, parked-proxy ack)
-//   - lib/_mem/concurrent-satb-mark.inc      (major_still_bloom_ready_=0 before memset)
-//   - lib/_mem/write-barrier.inc             (major_still_bloom_load_relaxed, wb_hot_card_)
+//   - lib/_mem/concurrent-satb-handshake.inc.c (major_hs_phase_expected_tag, parked-proxy ack)
+//   - lib/_mem/concurrent-satb-mark.inc.c      (major_still_bloom_ready_=0 before memset)
+//   - lib/_mem/write-barrier.inc.c             (major_still_bloom_load_relaxed, wb_hot_card_)
 //   - include/_gambit/memory_state.h.in      (___GC_SYNC_WB_FLAGS clears wb_hot_card_ under SATB)
 
 module im_sync1_still_bloom_and_hot_card {

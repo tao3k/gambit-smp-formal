@@ -17,7 +17,7 @@
     "${self.gambitRoot}/lib/_os_io/device-select-loop.inc",
     "${self.gambitRoot}/include/_gambit/gvm_operations_flonum.h.in",
     "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc"
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c"
   ],
   "adversarialGoals": [
     {

@@ -1,7 +1,7 @@
 /*
  * Direct production-source replay for Gambit's lock-free segmented SATB mark
- * stack (`lib/_mem/concurrent-satb-stack.inc`):
- *   - Directly #includes production `lib/_mem/concurrent-satb-stack.inc`
+ * stack (`lib/_mem/concurrent-satb-stack.inc.c`):
+ *   - Directly #includes production `lib/_mem/concurrent-satb-stack.inc.c`
  *   - Drives 4 concurrent worker threads pushing/spilling/flushing/popping
  *     40,000 distinct tagged objects via `major_local_push`,
  *     `major_spill_local_mark_buf`, `major_flush_local_mark_buf`,
@@ -101,7 +101,7 @@ typedef struct pstate_struct {
 
 #define ___VMSTATE_FROM_PSTATE(ps) ((ps)->vms)
 
-#include "lib/_mem/concurrent-satb-stack.inc"
+#include "lib/_mem/concurrent-satb-stack.inc.c"
 
 enum { N_THREADS = 4, ITEMS_PER_THREAD = 10000, TOTAL_ITEMS = N_THREADS * ITEMS_PER_THREAD };
 

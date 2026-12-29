@@ -2,7 +2,7 @@
 -- zero-growth budgeted nursery TLAB refill vs. whole-heap GC amplification.
 --
 -- Proves the exact algebraic invariants of:
--- vendor/gambit/lib/_mem/heap-sections.inc:___rest_take_free_section
+-- vendor/gambit/lib/_mem/heap-sections.inc.c:___rest_take_free_section
 -- vendor/gambit/lib/_kernel.scm:handler_get_rest / handler_get_key_rest
 --
 -- No Mathlib dependency; builds cleanly with `lean` v4.35.0.

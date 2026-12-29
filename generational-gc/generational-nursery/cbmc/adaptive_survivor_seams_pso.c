@@ -35,7 +35,7 @@ static inline void fence_acquire(void) {
   __CPROVER_fence("RRfence", "RWfence");
 }
 
-/* Section roles and generations matching lib/_mem/generational-survivor.inc. */
+/* Section roles and generations matching lib/_mem/generational-survivor.inc.c. */
 #define GEN_YOUNG    0
 #define GEN_MATURE   1
 #define GEN_SURVIVOR 2

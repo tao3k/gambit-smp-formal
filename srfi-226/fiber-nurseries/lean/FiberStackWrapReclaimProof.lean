@@ -4,8 +4,8 @@
   Cross-Carrier Active Stack Floor Reclaim, Expanded Circular Wrap-Around
   (32 frames / 384 words), and Full-Suffix Section Transfer.
 
-  Models the exact state machine of `lib/_mem/allocation-limits.inc`,
-  `lib/_mem/heap-sections.inc`, and `lib/_mem/continuation-roots.inc`
+  Models the exact state machine of `lib/_mem/allocation-limits.inc.c`,
+  `lib/_mem/heap-sections.inc.c`, and `lib/_mem/continuation-roots.inc.c`
   for an active single-owner stack msection half `[0, TOP_BREAK]` with
   concurrent remote one-shot continuation steals (`raw_stack_reclaim_span_locked`).
 

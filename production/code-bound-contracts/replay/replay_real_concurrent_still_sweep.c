@@ -1,6 +1,6 @@
 /*
  * Direct Production-Source Sanitizer Replay (UBSan + TSan):
- * Directly #includes Gambit's real production `lib/_mem/concurrent-satb-stills.inc`
+ * Directly #includes Gambit's real production `lib/_mem/concurrent-satb-stills.inc.c`
  * and exercises under 4 concurrent threads (both UBSan and TSan):
  *   1. Parallel `IM_SYNC1` mature still Bloom publication
  *      (`major_im_publish_still_bloom_for_ps` + `major_im_finalize_still_bloom_coord`
@@ -26,7 +26,7 @@
 #include <pthread.h>
 #include "attack_replay_common.h"
 
-/* Minimal Gambit ABI shim strictly matching `lib/_mem/concurrent-satb-stills.inc` */
+/* Minimal Gambit ABI shim strictly matching `lib/_mem/concurrent-satb-stills.inc.c` */
 typedef intptr_t ___WORD;
 typedef uintptr_t ___UWORD;
 typedef ___WORD ___SCMOBJ;
@@ -143,7 +143,7 @@ static inline void major_local_push(___processor_state ps, ___SCMOBJ obj) { (voi
 static inline void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 
 /* Directly compile the real production Gambit `concurrent-satb-stills.inc`! */
-#include "_mem/concurrent-satb-stills.inc"
+#include "_mem/concurrent-satb-stills.inc.c"
 
 /* --- 4-thread parallel IM_SYNC1 Bloom + zero-STW concurrent still sweep stress --- */
 #define N_PROCS 4

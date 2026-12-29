@@ -1,6 +1,6 @@
 // -*- mode: quint -*-
 // Concurrent Immix Sweep Dekker Teardown Protocol
-// Code-bound to `lib/_mem/concurrent-immix-sweep.inc`:
+// Code-bound to `lib/_mem/concurrent-immix-sweep.inc.c`:
 //   - `major_async_try_finalize_sweep` zeroes `major_sweep_limit_` &
 //     `major_sweep_still_limit_`, fences, waits for `major_sweep_active_ == 0`,
 //     then transitions `major_phase_ = IDLE` and zeroes `major_sweep_cursor_`.

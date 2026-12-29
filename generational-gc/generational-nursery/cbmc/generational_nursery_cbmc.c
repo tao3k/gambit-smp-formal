@@ -6,7 +6,7 @@
 extern unsigned int nondet_uint(void);
 extern int nondet_int(void);
 
-/* Bounded symbolic parameters matching lib/_mem/local-nursery.inc
+/* Bounded symbolic parameters matching lib/_mem/local-nursery.inc.c
  * power-of-2 open-addressing visited table (scaled down for fast SAT solving
  * while preserving exact wrap-around, collision probing, and load-factor abort). */
 #define VISITED_CAP 8u

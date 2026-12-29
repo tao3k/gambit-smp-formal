@@ -15,17 +15,17 @@
   "cbmcFlags": "--bounds-check --unwind 6",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/immix-pacing.inc",
-    "${self.gambitRoot}/lib/_mem/immix-line-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
-    "${self.gambitRoot}/lib/_mem/major-immix-mark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
-    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/sticky-hot-cards.inc",
-    "${self.gambitRoot}/lib/_mem/gc-bounded-budget.inc",
-    "${self.gambitRoot}/lib/_mem/local-nursery-plab.inc",
-    "${self.gambitRoot}/lib/_mem/heap-verify.inc"
+    "${self.gambitRoot}/lib/_mem/immix-pacing.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-line-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c",
+    "${self.gambitRoot}/lib/_mem/major-immix-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/sticky-hot-cards.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-bounded-budget.inc.c",
+    "${self.gambitRoot}/lib/_mem/local-nursery-plab.inc.c",
+    "${self.gambitRoot}/lib/_mem/heap-verify.inc.c"
   ],
   "adversarialGoals": [
     {

@@ -1,15 +1,15 @@
 // -*- mode: Bluespec; -*-
 // Multi-actor Quint specification for:
 //   1. Lock-free tail-embedded 64-word dirty-card bitmaps on large ___STILL
-//      vectors (`lib/_mem/still-card-bitmap.inc`, `lib/_mem/generational-card-scan.inc`,
+//      vectors (`lib/_mem/still-card-bitmap.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
 //      `include/_gambit/runtime_mem_setup_exports.h.in`) & in-place Beltway
 //      survivor-retained still-hint compaction (`still_retained_count_`).
 //   2. C/FFI post-allocation write-barrier closure (`___FIELD_SET*`,
-//      `lib/os_setup.c`, `lib/_mem/hash-table-ops.inc`) & non-deferred
-//      `words_still_objs` occupancy accounting (`lib/_mem/still-and-object-allocation.inc`).
+//      `lib/os_setup.c`, `lib/_mem/hash-table-ops.inc.c`) & non-deferred
+//      `words_still_objs` occupancy accounting (`lib/_mem/still-and-object-allocation.inc.c`).
 //   3. Bounded-heap (`-:h`) physical-section free-space accounting & catchable
-//      `heap-overflow-exception` recovery (`lib/_mem/heap-parameters.inc`,
-//      `lib/_mem/continuation-and-resize.inc`).
+//      `heap-overflow-exception` recovery (`lib/_mem/heap-parameters.inc.c`,
+//      `lib/_mem/continuation-and-resize.inc.c`).
 
 module still_vector_card_bitmap_and_overflow_smp {
   var vecDirtyCardsMode: bool

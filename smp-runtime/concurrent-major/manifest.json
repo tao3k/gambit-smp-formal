@@ -42,9 +42,9 @@
     "smp-runtime/concurrent-major/cbmc/concurrent_still_sweep_and_surv_role_pso.c"
   ],
   "scan_files": [
-    "lib/_mem/concurrent-satb-mark.inc",
-    "lib/_mem/concurrent-satb-remark.inc",
-    "lib/_mem/concurrent-immix-sweep.inc"
+    "lib/_mem/concurrent-satb-mark.inc.c",
+    "lib/_mem/concurrent-satb-remark.inc.c",
+    "lib/_mem/concurrent-immix-sweep.inc.c"
   ],
   "symbol_patterns": [
     "major_sweep_nm",
@@ -58,7 +58,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "file": "lib/_mem/concurrent-satb-mark.inc.c",
       "scope": "<file-scope>",
       "role": "concurrent_satb_mark_definitions",
       "modeled_in": [
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "file": "lib/_mem/concurrent-satb-remark.inc.c",
       "scope": "<file-scope>",
       "role": "concurrent_satb_remark_definitions",
       "modeled_in": [
@@ -76,7 +76,7 @@
       ]
     },
     {
-      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "file": "lib/_mem/concurrent-satb-remark.inc.c",
       "scope": "major_remark_phase_a_parallel",
       "role": "remark_root_reseed",
       "modeled_in": [
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "file": "lib/_mem/concurrent-satb-remark.inc.c",
       "scope": "major_remark_phase_c_parallel",
       "role": "parallel_sweep_prep",
       "modeled_in": [
@@ -92,7 +92,7 @@
       ]
     },
     {
-      "file": "lib/_mem/concurrent-satb-remark.inc",
+      "file": "lib/_mem/concurrent-satb-remark.inc.c",
       "scope": "major_gc_piggyback_at_minor_end",
       "role": "cycle_state_machine",
       "modeled_in": [

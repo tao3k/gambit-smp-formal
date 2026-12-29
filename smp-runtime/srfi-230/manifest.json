@@ -23,8 +23,8 @@
     "lib/gambit/vector/vector.scm",
     "gsc/_prims/expanders-chars-and-vectors.scm",
     "include/_gambit/runtime_mem_setup_exports.h.in",
-    "lib/_mem/symbols-and-keywords.inc",
-    "lib/_mem/mem-setup-cleanup.inc",
+    "lib/_mem/symbols-and-keywords.inc.c",
+    "lib/_mem/mem-setup-cleanup.inc.c",
     "include/_gambit/memory_state.h.in",
     "include/_gambit/gvm_operations_objects.h.in"
   ],

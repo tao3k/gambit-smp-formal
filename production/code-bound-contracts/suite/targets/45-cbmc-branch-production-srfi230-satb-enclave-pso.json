@@ -16,7 +16,7 @@
   "sources": [
     "${self.gambitRoot}/lib/_conc/srfi230.h",
     "${self.gambitRoot}/lib/_kernel/srfi230-atomics.scm",
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc"
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c"
   ],
   "adversarialGoals": [
     {

@@ -8,8 +8,8 @@
     "srfi-226/binding-read-activation/quint/native_binding_plan_retirement.qnt"
   ],
   "scan_files": [
-    "lib/_mem/binding-views.inc",
-    "lib/_mem/global-bindings.inc"
+    "lib/_mem/binding-views.inc.c",
+    "lib/_mem/global-bindings.inc.c"
   ],
   "symbol_patterns": [
     "binding",
@@ -17,7 +17,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/binding-views.inc",
+      "file": "lib/_mem/binding-views.inc.c",
       "scope": "binding",
       "role": "binding_read_activation",
       "modeled_in": [
@@ -28,7 +28,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in srfi-226/binding-read-activation/lean/BindingActivationLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/binding-views.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/binding-views.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

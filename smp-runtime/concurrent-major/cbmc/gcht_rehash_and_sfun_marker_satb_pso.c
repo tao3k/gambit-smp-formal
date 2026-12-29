@@ -3,10 +3,10 @@
  * Stack-Marker Invalidation under Concurrent SATB Major GC.
  *
  * Models the exact weak-memory and SATB protocols implemented in:
- *   - lib/_mem/wills-and-weak-tables.inc (gc_hash_table_rehash_in_situ + GCHT_REHASH_STORE_SLOT)
- *   - lib/_mem/hash-table-ops.inc (gc_hash_table_rehash_barriered_ps)
+ *   - lib/_mem/wills-and-weak-tables.inc.c (gc_hash_table_rehash_in_situ + GCHT_REHASH_STORE_SLOT)
+ *   - lib/_mem/hash-table-ops.inc.c (gc_hash_table_rehash_barriered_ps)
  *   - lib/_c_intf/c-to-scm-wide-strings.inc (___kill_sfun_stack_marker + ___GC_STORE_SLOT)
- *   - lib/_mem/concurrent-satb-mark.inc (major_scan_slot)
+ *   - lib/_mem/concurrent-satb-mark.inc.c (major_scan_slot)
  *
  * Proves under CPROVER PSO (--mm pso) that:
  *   1. When a mutator relocates a freshly-initialized heap value during

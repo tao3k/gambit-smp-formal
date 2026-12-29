@@ -1,6 +1,6 @@
 /* Direct-source CBMC PSO verification of production
- * `lib/_mem/immix-pacing.inc` (`gc_msection_reset_ephemeral_metadata`,
- * `gc_msection_reset_to_virgin_young`) and `lib/_mem/immix-holes.inc`
+ * `lib/_mem/immix-pacing.inc.c` (`gc_msection_reset_ephemeral_metadata`,
+ * `gc_msection_reset_to_virgin_young`) and `lib/_mem/immix-holes.inc.c`
  * (`gc_immix_try_claim_hole_section`, `gc_immix_unlink_dead_mature_section`),
  * plus 2-thread weak-memory PSO verification of parallel STW GC forwarding
  * publication and hole-claim vs card-scan mutual exclusion:
@@ -288,8 +288,8 @@ static inline ___SIZE_TS gc_occupied_words_still_load(___virtual_machine_state v
 }
 
 /* Directly include production `immix-pacing.inc` and `immix-holes.inc`! */
-#include "lib/_mem/immix-pacing.inc"
-#include "lib/_mem/immix-holes.inc"
+#include "lib/_mem/immix-pacing.inc.c"
+#include "lib/_mem/immix-holes.inc.c"
 
 static ___WORD g_backing[___MSECTION_SIZE];
 static struct mock_vms g_vms;

@@ -22,6 +22,8 @@ def read_modular_text(path: pathlib.Path, _seen: set[pathlib.Path] | None = None
     for line in raw.splitlines(keepends=True):
         m = rx.match(line)
         if m:
+            if m.group(1).startswith("_mem_legacy/") or m.group(1) == "_gambit/memory_state_legacy.h.in":
+                continue
             inc_path = path.parent / m.group(1)
             if inc_path.is_file():
                 out.append(read_modular_text(inc_path, seen))

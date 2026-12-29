@@ -1,6 +1,6 @@
 /*
  * Direct Production-Source Sanitizer Replay (UBSan + TSan):
- * Directly #includes Gambit's production `lib/_mem/concurrent-satb-stack.inc`
+ * Directly #includes Gambit's production `lib/_mem/concurrent-satb-stack.inc.c`
  * (lock-free ABA-free tagged-index CAS segmented mark-buffer pool, 512-entry
  * local LIFO half-spill, allocation-paced micro-slice budget, and atomic
  * quiescence counter) and exercises 4 concurrent threads across 2 full GC
@@ -17,7 +17,7 @@
 #include <pthread.h>
 #include "attack_replay_common.h"
 
-/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/concurrent-satb-stack.inc */
+/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/concurrent-satb-stack.inc.c */
 typedef intptr_t ___WORD;
 typedef uintptr_t ___UWORD;
 typedef ___WORD ___SCMOBJ;
@@ -94,7 +94,7 @@ typedef ___pstate_shim_t *___processor_state;
 #define ___VMSTATE_FROM_PSTATE(ps) ((ps)->vmstate)
 
 /* Directly compile the real production Gambit lock-free segmented SATB mark stack! */
-#include "_mem/concurrent-satb-stack.inc"
+#include "_mem/concurrent-satb-stack.inc.c"
 
 /* --- 4-thread concurrent stress of production concurrent-satb-stack.inc --- */
 #define N_WORKERS 4

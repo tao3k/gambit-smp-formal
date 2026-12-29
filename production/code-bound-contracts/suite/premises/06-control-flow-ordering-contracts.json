@@ -3,7 +3,7 @@
     {
       "name": "ord01-minor-reorder-before-stack-and-promo-assign",
       "domain": "generational-nursery",
-      "file": "lib/_mem/generational-minor.inc",
+      "file": "lib/_mem/generational-minor.inc.c",
       "startMarker": "setup_stack_heap_vmstate_minor",
       "endMarker": "prepare_heap_msection",
       "tokenSequence": [
@@ -15,7 +15,7 @@
     {
       "name": "ord02-minor-order-virgin-rotate-before-quarantine",
       "domain": "generational-nursery",
-      "file": "lib/_mem/generational-minor-order.inc",
+      "file": "lib/_mem/generational-minor-order.inc.c",
       "startMarker": "gc_reorder_young_tail_before_stacks",
       "endMarker": "return yh;",
       "tokenSequence": [
@@ -27,7 +27,7 @@
     {
       "name": "ord03-collection-round-gc-and-heap-verify-sequence",
       "domain": "generational-nursery",
-      "file": "lib/_mem/collection-round.inc",
+      "file": "lib/_mem/collection-round.inc.c",
       "startMarker": "retry_gc:",
       "endMarker": "gc_reset_wb_caches",
       "tokenSequence": [
@@ -42,7 +42,7 @@
     {
       "name": "ord04-seal-unlinks-dead-then-compacts-all-mature-hints",
       "domain": "lxr-immix",
-      "file": "lib/_mem/generational-minor-finalize.inc",
+      "file": "lib/_mem/generational-minor-finalize.inc.c",
       "startMarker": "gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
       "tokenSequence": [
@@ -53,7 +53,7 @@
     {
       "name": "ord05-im-sync1-bloom-publish-before-finalize",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "file": "lib/_mem/concurrent-satb-handshake.inc.c",
       "startMarker": "major_im_publish_still_bloom_for_ps",
       "endMarker": "major_arm_evac_tracked",
       "tokenSequence": [
@@ -64,7 +64,7 @@
     {
       "name": "ord06-wb-leaf-still-no-escape-before-escaped-slowpath",
       "domain": "generational-nursery",
-      "file": "lib/_mem/write-barrier.inc",
+      "file": "lib/_mem/write-barrier.inc.c",
       "startMarker": "___subtype_has_scmobj_ptrs(___HD_SUBTYPE(vhead))",
       "endMarker": "___gc_write_barrier_range",
       "tokenSequence": [
@@ -103,7 +103,7 @@
     {
       "name": "ord09-resize-heap-compacts-all-four-hint-tables-before-adjust",
       "domain": "lxr-immix",
-      "file": "lib/_mem/continuation-and-resize.inc",
+      "file": "lib/_mem/continuation-and-resize.inc.c",
       "startMarker": "gc_policy_apply_contraction_deadband",
       "endMarker": "gc_radix_rebuild (___vms);",
       "tokenSequence": [
@@ -116,7 +116,7 @@
     {
       "name": "ord09b-hint-table-barrier-compacts-all-six-tables",
       "domain": "lxr-immix",
-      "file": "lib/_mem/hint-tables.inc",
+      "file": "lib/_mem/hint-tables.inc.c",
       "startMarker": "gc_compact_all_mature_hint_tables_vmstate",
       "endMarker": "/*---------------------------------------------------------------------------*/",
       "tokenSequence": [
@@ -131,7 +131,7 @@
     {
       "name": "ord10-sweep-phase-d-compacts-weak-hints-and-sets-collapse",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "file": "lib/_mem/concurrent-immix-sweep.inc.c",
       "startMarker": "major_remark_phase_d_coord",
       "endMarker": "major_mark_stack_reset",
       "tokenSequence": [
@@ -143,7 +143,7 @@
     {
       "name": "ord11-seal-unlinks-survivor-and-dead-then-compacts-all-hints",
       "domain": "lxr-immix",
-      "file": "lib/_mem/generational-minor-finalize.inc",
+      "file": "lib/_mem/generational-minor-finalize.inc.c",
       "startMarker": "gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_assign_post_gc_young_heaps_vmstate",
       "tokenSequence": [
@@ -156,7 +156,7 @@
     {
       "name": "ord12-async-cycle-clears-bloom-ready-before-memset",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "file": "lib/_mem/concurrent-satb-handshake.inc.c",
       "startMarker": "major_sweep_recycled_dead_",
       "endMarker": "s = ___vms->mem.the_msections_->head;",
       "tokenSequence": [
@@ -168,7 +168,7 @@
     {
       "name": "ord13-stw-cycle-clears-bloom-ready-before-memset",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-satb-mark.inc",
+      "file": "lib/_mem/concurrent-satb-mark.inc.c",
       "startMarker": "major_sweep_recycled_dead_",
       "endMarker": "if (___vms->mem.the_msections_ != 0)",
       "tokenSequence": [
@@ -180,7 +180,7 @@
     {
       "name": "ord14-im-sync1-validates-target-tag-before-bloom-publish",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-satb-handshake.inc",
+      "file": "lib/_mem/concurrent-satb-handshake.inc.c",
       "startMarker": "target = ___GC_ATOMIC_LOAD_ACQUIRE(&___vms->mem.major_hs_target_);",
       "endMarker": "else if (phase == ___GC_MAJOR_IM_SYNC2)",
       "tokenSequence": [
@@ -204,7 +204,7 @@
     {
       "name": "ord16-store-barrier-trap-checks-satb-before-gen-hot-card",
       "domain": "lxr-immix",
-      "file": "lib/_mem/write-barrier.inc",
+      "file": "lib/_mem/write-barrier.inc.c",
       "startMarker": "___EXP_FUNC(void,___gc_store_barrier_trap)",
       "endMarker": "___EXP_FUNC(void,___gc_always_barrier_trap)",
       "tokenSequence": [
@@ -216,7 +216,7 @@
     {
       "name": "ord17-resize-heap-resets-full-eden-counter-before-adjust",
       "domain": "lxr-immix",
-      "file": "lib/_mem/continuation-and-resize.inc",
+      "file": "lib/_mem/continuation-and-resize.inc.c",
       "startMarker": "determine_occupied_words (___vms);",
       "endMarker": "adjust_msections (___vms, &the_msections, target_nb_sections);",
       "tokenSequence": [
@@ -228,7 +228,7 @@
     {
       "name": "ord18-async-sweep-teardown-zeros-limit-and-drains-active-before-cursor",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-immix-sweep.inc",
+      "file": "lib/_mem/concurrent-immix-sweep.inc.c",
       "startMarker": "___HIDDEN ___BOOL major_async_try_finalize_sweep",
       "endMarker": "___HIDDEN ___BOOL major_sweep_step",
       "tokenSequence": [
@@ -242,7 +242,7 @@
     {
       "name": "ord19-full-compact-quarantines-full-span-before-stack-assign",
       "domain": "generational-nursery",
-      "file": "lib/_mem/heap-sections.inc",
+      "file": "lib/_mem/heap-sections.inc.c",
       "startMarker": "setup_stack_heap_vmstate",
       "endMarker": "prepare_heap_msection",
       "tokenSequence": [
@@ -255,7 +255,7 @@
     {
       "name": "ord20-minor-setup-partitions-beltway-survivor-before-dirty-hints",
       "domain": "generational-nursery",
-      "file": "lib/_mem/generational-minor.inc",
+      "file": "lib/_mem/generational-minor.inc.c",
       "startMarker": "setup_stack_heap_vmstate_minor",
       "endMarker": "gc_reorder_young_tail_before_stacks",
       "tokenSequence": [
@@ -295,7 +295,7 @@
     {
       "name": "ord23-dirty-card-scan-preserves-spanning-object-survivor-cards",
       "domain": "generational-nursery",
-      "file": "lib/_mem/generational-card-scan.inc",
+      "file": "lib/_mem/generational-card-scan.inc.c",
       "startMarker": "scan_one_dirty_mature_section",
       "endMarker": "scan_one_evac_mature_section",
       "tokenSequence": [
@@ -308,7 +308,7 @@
     {
       "name": "ord24-full-compact-clears-virgin-flag-on-active-stacks-before-partition",
       "domain": "generational-nursery",
-      "file": "lib/_mem/heap-sections.inc",
+      "file": "lib/_mem/heap-sections.inc.c",
       "startMarker": "setup_stack_heap_vmstate",
       "endMarker": "prepare_heap_msection",
       "tokenSequence": [
@@ -321,7 +321,7 @@
     {
       "name": "ord25-piggyback-sync-immix-publishes-before-lockstep-barrier",
       "domain": "concurrent-major",
-      "file": "lib/_mem/concurrent-immix-piggyback.inc",
+      "file": "lib/_mem/concurrent-immix-piggyback.inc.c",
       "startMarker": "major_gc_piggyback_at_minor_end",
       "endMarker": "major_initial_mark_clear_parallel",
       "tokenSequence": [
@@ -349,7 +349,7 @@
     {
       "name": "ord27-immix-hole-claim-loads-msections-under-lock",
       "domain": "lxr-immix",
-      "file": "lib/_mem/immix-holes.inc",
+      "file": "lib/_mem/immix-holes.inc.c",
       "startMarker": "___HIDDEN ___BOOL gc_immix_try_claim_hole_section",
       "endMarker": "if (hit >= 0)",
       "tokenSequence": [
@@ -374,7 +374,7 @@
     {
       "name": "ord29-shrink-transfer-migrates-escaped-surv-and-bloom",
       "domain": "concurrent-major",
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "startMarker": "void ___transfer_mem_pstate_on_shrink",
       "endMarker": "void ___cleanup_mem_pstate",
       "tokenSequence": [
@@ -388,7 +388,7 @@
     {
       "name": "ord30-gc-interrupt-targets-active-mutator-processor",
       "domain": "asymmetric-gc-handshake",
-      "file": "lib/_mem/collection-round.inc",
+      "file": "lib/_mem/collection-round.inc.c",
       "startMarker": "latest_gc_real_time = real_time;",
       "endMarker": "prepare_mem_pstate (___ps);",
       "tokenSequence": [
@@ -400,7 +400,7 @@
     {
       "name": "ord31-unlink-dead-mature-calls-single-point-reset",
       "domain": "lxr-immix",
-      "file": "lib/_mem/immix-holes.inc",
+      "file": "lib/_mem/immix-holes.inc.c",
       "startMarker": "gc_immix_unlink_dead_mature_section",
       "endMarker": "/*---------------------------------------------------------------------------*/",
       "tokenSequence": [
@@ -412,7 +412,7 @@
     {
       "name": "ord32-single-point-msection-reset-clears-all-ephemeral-state",
       "domain": "lxr-immix",
-      "file": "lib/_mem/immix-pacing.inc",
+      "file": "lib/_mem/immix-pacing.inc.c",
       "startMarker": "gc_msection_reset_ephemeral_metadata",
       "endMarker": "gc_gen_nursery_cap_sections",
       "tokenSequence": [
@@ -429,7 +429,7 @@
     {
       "name": "ord33-cleanup-vmstate-frees-msections-before-destroying-warm-pool-lock",
       "domain": "lxr-immix",
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "startMarker": "void ___cleanup_mem_vmstate",
       "endMarker": "void ___cleanup_mem ___PVOID",
       "tokenSequence": [

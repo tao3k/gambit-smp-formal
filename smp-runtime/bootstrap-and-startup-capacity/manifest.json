@@ -8,7 +8,7 @@
     "smp-runtime/bootstrap-and-startup-capacity/quint/startup_custody.qnt"
   ],
   "scan_files": [
-    "lib/_mem/startup-reservation.inc",
+    "lib/_mem/startup-reservation.inc.c",
     "lib/_setup/program-setup.inc"
   ],
   "symbol_patterns": [
@@ -17,7 +17,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/startup-reservation.inc",
+      "file": "lib/_mem/startup-reservation.inc.c",
       "scope": "startup",
       "role": "bootstrap_and_startup_capacity",
       "modeled_in": [
@@ -28,7 +28,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in smp-runtime/bootstrap-and-startup-capacity/lean/BootstrapStartupCapacityLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/startup-reservation.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/startup-reservation.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

@@ -3,13 +3,13 @@
  * `production` and `generational-gc`:
  *   1. Still-aware Flat-Copy <-> Generational Escalation / De-escalation Hysteresis
  *      (`gc_policy_tier1_should_escalate` / `gc_policy_tier2_should_deescalate`
- *       included directly from `lib/_mem/gc-policy-controller.inc`).
+ *       included directly from `lib/_mem/gc-policy-controller.inc.c`).
  *   2. Multi-Core Parallel Promotion Major-Trigger Pigeonhole Law
  *      (`gc_adaptive_major_trigger_sections` with `par_promo_floor = 2*np + l2_secs`
- *       matching `lib/_mem/immix-pacing.inc`, preserving bounded `max_heap` cap).
+ *       matching `lib/_mem/immix-pacing.inc.c`, preserving bounded `max_heap` cap).
  *   3. Strictly-Interior Still-Object Card Caching Soundness
  *      (exact `card >= obj_lo && card + card_bytes <= obj_hi` guard from
- *       `lib/_mem/write-barrier.inc`: never aliases any adjacent sibling still
+ *       `lib/_mem/write-barrier.inc.c`: never aliases any adjacent sibling still
  *       object and stays disabled under SATB, EVAC_TRACKED, or unescaped local nursery).
  *
  * Adversarial Mutants (must fail with rc=10):
@@ -66,9 +66,9 @@ static inline int gc_high_survival_nursery_cap_sections(
 #define ___GC_MODE_FULL_IMMIX 3
 
 /* Include real production GC policy controller directly. */
-#include "lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc.c"
 
-/* Exact adaptive major trigger formula from lib/_mem/immix-pacing.inc. */
+/* Exact adaptive major trigger formula from lib/_mem/immix-pacing.inc.c. */
 static int real_gc_adaptive_major_trigger_sections(
     int mature_sections, int l2_secs, int eff_pct,
     int cap_sections, int runway, int min_floor)

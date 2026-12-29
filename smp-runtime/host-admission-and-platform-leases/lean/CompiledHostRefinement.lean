@@ -223,7 +223,7 @@ def groupDemandCommitSmall (st : RuntimeObsState) (attempt : Nat) : RuntimeObsSt
     st
 
 /-- Large-module (>= 6000 labels) direct ___group_demand_commit call
-    (vendor/gambit/lib/_mem/allocation-limits.inc returns immediately when
+    (vendor/gambit/lib/_mem/allocation-limits.inc.c returns immediately when
     attempt == 0 && !___rest_observation_active). -/
 def groupDemandCommitLarge (st : RuntimeObsState) (attempt : Nat) : RuntimeObsState :=
   if attempt ≠ 0 ∨ st.obsActive = true then

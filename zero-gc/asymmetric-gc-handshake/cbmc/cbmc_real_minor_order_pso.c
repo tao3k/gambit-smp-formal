@@ -1,5 +1,5 @@
 /* Direct-source CBMC verification of production
- * `lib/_mem/generational-minor-order.inc` (`gc_reorder_young_tail_before_stacks`).
+ * `lib/_mem/generational-minor-order.inc.c` (`gc_reorder_young_tail_before_stacks`).
  *
  * Proves bounded exhaustive correctness across ALL nondeterministic section
  * role-8 (full-span Eden from-space) placements and virgin-rotation positions:
@@ -44,7 +44,7 @@ typedef struct ___msects {
   ___msection *tail;
 } ___msections;
 
-#include "lib/_mem/generational-minor-order.inc"
+#include "lib/_mem/generational-minor-order.inc.c"
 
 int main(void) {
   enum { M = 1, Y = 5, N = M + Y };

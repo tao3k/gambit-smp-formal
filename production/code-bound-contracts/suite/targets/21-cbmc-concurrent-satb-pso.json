@@ -13,8 +13,8 @@
   "cbmcHarness": "concurrent_major_satb_cbmc",
   "cbmcFlags": "-DUSE_SATB_GUARD=1",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc"
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c"
   ],
   "adversarialGoals": [
     {

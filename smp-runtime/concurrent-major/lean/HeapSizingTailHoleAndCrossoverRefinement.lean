@@ -5,12 +5,12 @@ namespace Gambit.PrTracks.HeapSizingTailHoleAndCrossoverRefinement
 /-!
   Unbounded Algebraic Proofs & Closed-World `FastBackwardSearch` Refutation for:
     P1. Exact Section-Count Non-Inflation & Lazy SMP Nursery Headroom
-        (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/continuation-and-resize.inc`)
+        (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/continuation-and-resize.inc.c`)
     P2. DRF-0 Disjoint Card-Aligned Tail-Hole Reuse on Dirty SMP Mature Sections
-        (`lib/_mem/immix-holes.inc`, `lib/_mem/generational-card-scan.inc`,
-         `lib/_mem/generational-minor-finalize.inc`)
+        (`lib/_mem/immix-holes.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
+         `lib/_mem/generational-minor-finalize.inc.c`)
     P3. Copy-Work-Dominated Predictive Crossover & Non-Ratcheting Cooldown
-        (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/generational-minor.inc`)
+        (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/generational-minor.inc.c`)
 
   Zero `sorryAx`, zero `native_decide`, zero hardcoded benchmark thresholds.
 -/
@@ -194,7 +194,7 @@ theorem cooldown_non_ratcheting_tospace
   omega
 
 /-! ### Part 3.5: Bounded-Heap Continuity, Monotonicity & Conservation Architecture
-    (`lib/_mem/gc-bounded-budget.inc`, `lib/_mem/gc-policy-controller.inc`)
+    (`lib/_mem/gc-bounded-budget.inc.c`, `lib/_mem/gc-policy-controller.inc.c`)
 
     Replaces scattered binary `max_heap != 0` emergency switches with a single
     headroom-continuous budget algebra parameterized by `capSecs? : Option Nat`

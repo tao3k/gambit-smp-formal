@@ -1,13 +1,13 @@
 /*
  * CBMC PSO Weak-Memory Verification Harness:
  *   1. Parallel Beltway Survivor chunk publication & stealing `gc_role`
- *      release/acquire discipline (`lib/_mem/object-scanning.inc:121,220`,
- *      `lib/_mem/generational-survivor.inc:358`).
+ *      release/acquire discipline (`lib/_mem/object-scanning.inc.c:121,220`,
+ *      `lib/_mem/generational-survivor.inc.c:358`).
  *   2. Zero-STW Concurrent Mature-Still Sweep unlink-on-free + `major_sweep_active_`
  *      STW safepoint gate, `gc_still_hints_.overflow` invalidation, `RM_SYNC2`
  *      `wb_hot_still_obj_` clearing, and idle/teardown `satb_buf_` discarding
- *      (`lib/_mem/concurrent-immix-sweep.inc`, `lib/_mem/generational-card-scan.inc`,
- *      `lib/_mem/concurrent-satb-handshake.inc`, `lib/_mem/mem-setup-cleanup.inc`,
+ *      (`lib/_mem/concurrent-immix-sweep.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
+ *      `lib/_mem/concurrent-satb-handshake.inc.c`, `lib/_mem/mem-setup-cleanup.inc.c`,
  *      `lib/_setup/vm-resize-tx.inc`).
  *
  * Clean verification:

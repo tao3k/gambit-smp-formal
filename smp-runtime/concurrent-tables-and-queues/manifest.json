@@ -11,10 +11,10 @@
     "smp-runtime/concurrent-tables-and-queues/quint/concurrent_lfq_wsdeque_table_ext.qnt"
   ],
   "scan_files": [
-    "lib/_mem/hash-table-ops.inc",
-    "lib/_mem/weak-table-sweep.inc",
-    "lib/_mem/wills-and-weak-tables.inc",
-    "lib/_mem/gc-roots-and-marking.inc",
+    "lib/_mem/hash-table-ops.inc.c",
+    "lib/_mem/weak-table-sweep.inc.c",
+    "lib/_mem/wills-and-weak-tables.inc.c",
+    "lib/_mem/gc-roots-and-marking.inc.c",
     "lib/_system.scm",
     "lib/_kernel/interrupts-and-dynamic-env.scm",
     "lib/_thread/smp-thread-start-join.scm",
@@ -29,7 +29,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/hash-table-ops.inc",
+      "file": "lib/_mem/hash-table-ops.inc.c",
       "scope": "___gc_hash_table_rehash",
       "role": "atomic_gcht_flags_rehash",
       "modeled_in": [
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "file": "lib/_mem/weak-table-sweep.inc",
+      "file": "lib/_mem/weak-table-sweep.inc.c",
       "scope": "process_gc_hash_tables",
       "role": "stw_weak_table_sweep",
       "modeled_in": [

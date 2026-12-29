@@ -1,5 +1,5 @@
 /* Direct-source UBSan + TSan replay directly #including production
- * `lib/_mem/concurrent-immix-sweep.inc` (`major_sweep_step`,
+ * `lib/_mem/concurrent-immix-sweep.inc.c` (`major_sweep_step`,
  * `major_async_try_finalize_sweep`, `major_sweep_is_complete`).
  *
  * Drives 1,000 concurrent sweep + Dekker-teardown cycles across 4 threads
@@ -234,8 +234,8 @@ static void major_sweep_nm(___virtual_machine_state vms, ___msection *s, ___BOOL
   s->gc_role = 1;
 }
 
-/* Directly include production `lib/_mem/concurrent-immix-sweep.inc`! */
-#include "lib/_mem/concurrent-immix-sweep.inc"
+/* Directly include production `lib/_mem/concurrent-immix-sweep.inc.c`! */
+#include "lib/_mem/concurrent-immix-sweep.inc.c"
 
 #define N_SECS 16
 #define N_CYCLES 1000

@@ -118,7 +118,7 @@ def_live_receipt modernVmRegistryResize "vm-registry-and-resize-transaction"
             "lib/_setup/interrupts-and-sync.inc" @@ "live:interrupts-and-sync.inc",
             "lib/_setup/pstate-vmstate-setup.inc" @@ "live:pstate-vmstate-setup.inc",
             "lib/_setup/program-setup.inc" @@ "live:program-setup.inc",
-            "lib/_mem/object-scanning.inc" @@ "live:object-scanning.inc"]
+            "lib/_mem/object-scanning.inc.c" @@ "live:object-scanning.inc"]
   spec:    ("smp-runtime/vm-registry-and-resize-transaction/quint/vm_resize_transaction.qnt" @@ "live:vm-reg-spec")
   oracle:  ("smp-runtime/vm-registry-and-resize-transaction/manifest.json" @@ "live:vm-reg-oracle")
   digest:  "bundle:modern-vm-registry-v1"

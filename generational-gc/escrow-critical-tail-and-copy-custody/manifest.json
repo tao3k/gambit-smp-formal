@@ -8,8 +8,8 @@
     "generational-gc/escrow-critical-tail-and-copy-custody/quint/escrow_critical_tail.qnt"
   ],
   "scan_files": [
-    "lib/_mem/copy-reservations.inc",
-    "lib/_mem/section-claim.inc"
+    "lib/_mem/copy-reservations.inc.c",
+    "lib/_mem/section-claim.inc.c"
   ],
   "symbol_patterns": [
     "copy",
@@ -17,7 +17,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/copy-reservations.inc",
+      "file": "lib/_mem/copy-reservations.inc.c",
       "scope": "copy",
       "role": "escrow_critical_tail_and_copy_custody",
       "modeled_in": [
@@ -28,7 +28,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in generational-gc/escrow-critical-tail-and-copy-custody/lean/EscrowCriticalTailCustodyLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/copy-reservations.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/copy-reservations.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

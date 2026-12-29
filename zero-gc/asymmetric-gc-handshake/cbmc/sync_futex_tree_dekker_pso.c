@@ -1,7 +1,7 @@
 /*
  * CBMC Weak-Memory PSO Model:
  *   1. Lock-Free Dekker Futex Tree Sync Barrier (lib/_setup/interrupts-and-sync.inc)
- *   2. GCHT Inline RW-Lock & Cursor Pin CAS (lib/_mem/hash-tables.inc & wills-and-weak-tables.inc)
+ *   2. GCHT Inline RW-Lock & Cursor Pin CAS (lib/_mem/hash-tables.inc.c & wills-and-weak-tables.inc)
  *
  * Negative Mutants (must FAIL CBMC --mm pso):
  *   -DMUTANT_DROP_DEKKER_FENCE : Omit SeqCst fence between sync_id store and

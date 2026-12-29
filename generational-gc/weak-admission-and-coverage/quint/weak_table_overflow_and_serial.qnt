@@ -3,11 +3,11 @@
 // Scaled Exhaustive Quint/TLC + Deep Randomized Simulation Model for Two
 // Coupled Gambit-SMP Runtime Protocols:
 //   1. Minor-GC Mature Overflow Card-Chunk Scanning & Intrusive Weak-Table List
-//      (`vendor/gambit/lib/_mem/generational.inc`: `scan_mature_section_overflow_cards`,
+//      (`vendor/gambit/lib/_mem/generational.inc.c`: `scan_mature_section_overflow_cards`,
 //       `scan_mature_card_list_with_state`;
-//       `vendor/gambit/lib/_mem/object-scanning.inc`: `enqueue_reached_gc_hash_table`;
-//       `vendor/gambit/lib/_mem/weak-tables.inc`: `process_gc_hash_tables`;
-//       `vendor/gambit/lib/_mem/collection-round.inc`: `reached_gc_hash_tables` init).
+//       `vendor/gambit/lib/_mem/object-scanning.inc.c`: `enqueue_reached_gc_hash_table`;
+//       `vendor/gambit/lib/_mem/weak-tables.inc.c`: `process_gc_hash_tables`;
+//       `vendor/gambit/lib/_mem/collection-round.inc.c`: `reached_gc_hash_tables` init).
 //      Scaled geometry:
 //        - 2 back-to-back minor GC rounds (`gcRound` 0 -> 1 -> 2) verifying full
 //          re-entrancy of idle `body[___GCHASHTABLE_NEXT] == 0`.

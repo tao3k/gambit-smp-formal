@@ -14,11 +14,11 @@
   "cbmcHarness": "adaptive_survivor_seams_pso",
   "cbmcFlags": "--bounds-check --signed-overflow-check --unwind 4",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c"
   ],
   "adversarialGoals": [
     {

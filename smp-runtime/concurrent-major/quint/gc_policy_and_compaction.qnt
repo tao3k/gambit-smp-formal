@@ -1,9 +1,9 @@
 // -*- mode: quint -*-
 // Unified GC Policy Controller, Full-Span-Safe Cheney Compaction (FULL_COMPACT),
 // Zero-Waste Single-Core SATB Contract, and Beltway FIFO Survivor Age-Ring.
-// Code-bound to `lib/_mem/gc-policy-controller.inc`, `lib/_mem/heap-sections.inc`,
-// `lib/_mem/generational-minor.inc`, `lib/_mem/generational-survivor.inc`, and
-// `lib/_mem/immix-pacing.inc`.
+// Code-bound to `lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/heap-sections.inc.c`,
+// `lib/_mem/generational-minor.inc.c`, `lib/_mem/generational-survivor.inc.c`, and
+// `lib/_mem/immix-pacing.inc.c`.
 
 module gc_policy_and_compaction {
   var multiCore: bool

@@ -360,7 +360,7 @@
       "domain": "vm-resize",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/mem-setup-cleanup.inc"
+        "lib/_mem/mem-setup-cleanup.inc.c"
       ],
       "startMarker": "void ___transfer_mem_pstate_on_shrink",
       "endMarker": "void ___cleanup_mem_pstate",

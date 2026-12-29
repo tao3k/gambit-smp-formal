@@ -15,12 +15,12 @@
   "main": "concurrent_major_satb_cycle",
   "scmTest": "15-misc/smp_gc_chaos_stress.scm",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
-    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc"
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc.c"
   ],
   "adversarialGoals": [
     {

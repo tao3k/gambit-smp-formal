@@ -1,5 +1,5 @@
 /* Direct-source UBSan/ASan replay harness for:
- *   1. Real production `lib/_mem/generational-minor-order.inc`
+ *   1. Real production `lib/_mem/generational-minor-order.inc.c`
  *      (`gc_reorder_young_tail_before_stacks`), proving across exhaustive
  *      section list permutations that stack_msection[0..np-1] NEVER clobbers
  *      a live full-span Eden from-space section (gc_role == 8).
@@ -37,7 +37,7 @@ typedef struct ___msects {
   ___msection *sections[16];
 } ___msections;
 
-#include "lib/_mem/generational-minor-order.inc"
+#include "lib/_mem/generational-minor-order.inc.c"
 
 static void verify_list_integrity(const ___msections *ms, int expected_n) {
   int cnt = 0;

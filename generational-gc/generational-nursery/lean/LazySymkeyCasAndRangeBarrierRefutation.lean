@@ -11,7 +11,7 @@ import LeanPoo.Verification.BackwardSearch
   0 `sorryAx`, 0 `native_decide`):
     1. `LazySymkeyCasSys` (`lib/gambit/symkey/symkey.scm`,
        `include/_gambit/runtime_mem_setup_exports.h.in` `___gc_slot_cas_barrier`,
-       `lib/_mem/gc-stack-and-obj-scan.inc`):
+       `lib/_mem/gc-stack-and-obj-scan.inc.c`):
        Lazy uninterned gensyms/keywords (`(##make-uninterned-symbol counter hash)`)
        promoted to Mature Immix space (`___MOVABLE1`) and materialized via
        `##symbol->string` / `##keyword->string` CAS with a freshly allocated
@@ -25,7 +25,7 @@ import LeanPoo.Verification.BackwardSearch
            CAS overwrites a snapshotted mature value without SATB shading).
     2. `SubvectRangeBarrierSys` (`lib/_std#.scm`,
        `include/_gambit/gc_write_barrier_inline.h.in` `___GC_WRITE_BARRIER_RANGE`,
-       `lib/_mem/write-barrier.inc` `___gc_write_barrier_range`):
+       `lib/_mem/write-barrier.inc.c` `___gc_write_barrier_range`):
        Bulk `memmove` of pointer-bearing Scheme slots (`##subvector-move!`,
        `##vector-copy`, `##subvalues-move!`, `##values-copy`) into Mature/Survivor
        containers or inside Zero-GC Enclaves.

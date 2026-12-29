@@ -6,9 +6,9 @@ import LeanPoo.Verification.BackwardSearch
   Unbounded Inductive Refinement & Kernel-Verified `BackwardSearch` Refutation
   for the Unified GC Policy Controller, Full-Span-Safe Cheney Compaction
   (`FULL_COMPACT`), Zero-Waste Single-Core SATB Contract, and Beltway FIFO
-  Survivor Age-Ring (`lib/_mem/gc-policy-controller.inc`,
-  `lib/_mem/heap-sections.inc`, `lib/_mem/generational-minor.inc`,
-  `lib/_mem/generational-survivor.inc`, `lib/_mem/immix-pacing.inc`):
+  Survivor Age-Ring (`lib/_mem/gc-policy-controller.inc.c`,
+  `lib/_mem/heap-sections.inc.c`, `lib/_mem/generational-minor.inc.c`,
+  `lib/_mem/generational-survivor.inc.c`, `lib/_mem/immix-pacing.inc.c`):
     1. Single-core (`multiCore = false`) never arms concurrent SATB marking
        (`satbArmed = true → multiCore = true`).
     2. Entering `FULL_COMPACT` quarantines every full-span Mature/Survivor/Eden
@@ -372,8 +372,8 @@ def encodePolicyCompactionAct : PolicyCompactionAct → Lean.Json
 
 /-!
   Hardware-Parameterized Closed-Loop Local-Nursery Hysteresis Partition &
-  Multi-Cycle Contraction Liveness (`lib/_mem/local-nursery.inc`,
-  `lib/_mem/gc-policy-controller.inc`, `lib/_mem/continuation-and-resize.inc`):
+  Multi-Cycle Contraction Liveness (`lib/_mem/local-nursery.inc.c`,
+  `lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/continuation-and-resize.inc.c`):
   Proves over unbounded `Nat` for EVERY hardware L2 cache anchor `l2Secs`
   (`unit := max 1 l2Secs`, `satbFloor := 2 * unit`) that `satbFloor` partitions
   `nb_msections_mature_` with ZERO dead-zone gap (`m ≥ satbFloor` vs
@@ -428,9 +428,9 @@ theorem multi_cycle_contraction_terminates
 
 /-!
   Hardware-Parameterized Regime-Aware RSS & Dimensionless Nepotism Policy
-  Refinement (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/adaptive-scaling.inc`,
-  `lib/_mem/continuation-and-resize.inc`, `lib/_mem/generational-minor.inc`,
-  `lib/_mem/aligned-and-rc-allocation.inc`):
+  Refinement (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/adaptive-scaling.inc.c`,
+  `lib/_mem/continuation-and-resize.inc.c`, `lib/_mem/generational-minor.inc.c`,
+  `lib/_mem/aligned-and-rc-allocation.inc.c`):
   Proves over unbounded `Nat` for ALL hardware anchors `(l2Secs softCapSecs : Nat)`
   that partitioning cache-resident heaps (`retained < l2Unit l2Secs`) from larger
   heaps is monotone, gap-free, eliminates small-heap RSS over-provisioning, bounds
@@ -539,7 +539,7 @@ theorem nepotism_amortized_overhead_bounded
 
 /-!
   Path 2 — Anti-Lock-In Predictive Crossover Lyapunov Theorem
-  (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/generational-survivor.inc`):
+  (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/generational-survivor.inc.c`):
   Proves over unbounded `Nat` that gating predictive crossover below `3/4 * T`
   on `highStreak ≥ 1` PLUS unconditionally halving `minor_surv_rate_ema_`
   whenever a `FULL_COMPACT` finishes with `postMature < T` eliminates
@@ -602,9 +602,9 @@ theorem next_major_idle_backoff_explicit_resets (prevT newT b : Nat) :
 /-!
   Path 1 — Physical Page-Touch Minimization Theorem (Pinned-Half Eden):
   Models demand-paged OS physical page residency `(dirtyLo, dirtyHi)` across
-  unbounded Minor GC & `FULL_COMPACT` cycles (`lib/_mem/immix-pacing.inc`,
-  `lib/_mem/generational-minor-finalize.inc`, `lib/_mem/generational-minor.inc`,
-  `lib/_mem/heap-sections.inc`):
+  unbounded Minor GC & `FULL_COMPACT` cycles (`lib/_mem/immix-pacing.inc.c`,
+  `lib/_mem/generational-minor-finalize.inc.c`, `lib/_mem/generational-minor.inc.c`,
+  `lib/_mem/heap-sections.inc.c`):
     1. Every virgin-empty section and every post-GC Eden section uses the
        canonical lower half `activeHalf = .lo` (`active_offset = 0`).
     2. Only sections actually holding live From-Space objects during an active
@@ -707,8 +707,8 @@ theorem imm_store_needs_only_satb
 
 /-!
   Path 4 — Lazy Multi-Core Nursery Headroom Policy
-  (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/continuation-and-resize.inc`,
-  `lib/_mem/mem-setup-cleanup.inc`):
+  (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/continuation-and-resize.inc.c`,
+  `lib/_mem/mem-setup-cleanup.inc.c`):
   Cache-resident SMP heaps (`retainedSecs < l2Unit l2Secs`) already assign each
   processor a dedicated stack + Eden section via `compute_nb_msections_min(P)`
   and pay `0` extra headroom; larger SMP heaps (`retainedSecs ≥ l2Unit l2Secs`)
@@ -734,8 +734,8 @@ theorem lazy_smp_headroom_large_heap_preserved
 
 /-!
   CI Counterexamples #6a/#6b — Local-Nursery Cooldown Anti-Starvation &
-  History-Free Low-Water Detection (`lib/_mem/gc-policy-controller.inc`,
-  `lib/_mem/local-nursery.inc`, `lib/_mem/continuation-and-resize.inc`):
+  History-Free Low-Water Detection (`lib/_mem/gc-policy-controller.inc.c`,
+  `lib/_mem/local-nursery.inc.c`, `lib/_mem/continuation-and-resize.inc.c`):
   Proves over unbounded `Nat` for EVERY hardware L2 cache size `l2Secs`:
     1. `gc_policy_local_nursery_must_yield_contraction` yields unconditionally
        whenever `lowWaterStreak > 0 ∨ sweepCollapsed = true`, preventing

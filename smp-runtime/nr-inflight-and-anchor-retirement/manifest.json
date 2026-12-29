@@ -7,7 +7,7 @@
     "smp-runtime/nr-inflight-and-anchor-retirement/quint/nr_inflight_handoff.qnt"
   ],
   "scan_files": [
-    "lib/_mem/rest-observation.inc",
+    "lib/_mem/rest-observation.inc.c",
     "lib/rest-observation.h"
   ],
   "symbol_patterns": [
@@ -16,7 +16,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/rest-observation.inc",
+      "file": "lib/_mem/rest-observation.inc.c",
       "scope": "rest",
       "role": "nr_inflight_and_anchor_retirement",
       "modeled_in": [
@@ -27,7 +27,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in smp-runtime/nr-inflight-and-anchor-retirement/lean/NrInflightAnchorLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/rest-observation.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/rest-observation.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

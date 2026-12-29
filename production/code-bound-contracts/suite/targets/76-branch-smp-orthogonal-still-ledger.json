@@ -14,16 +14,16 @@
   "scmTest": "15-misc/smp_gc_production_adversarial_stress.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/collection-round.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor-finalize.inc",
-    "${self.gambitRoot}/lib/_mem/heap-limits-and-stats.inc",
-    "${self.gambitRoot}/lib/_mem/heap-parameters.inc",
-    "${self.gambitRoot}/lib/_mem/major-immix-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc",
-    "${self.gambitRoot}/lib/_mem/object-scanning.inc",
-    "${self.gambitRoot}/lib/_mem/still-and-object-allocation.inc"
+    "${self.gambitRoot}/lib/_mem/collection-round.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor-finalize.inc.c",
+    "${self.gambitRoot}/lib/_mem/heap-limits-and-stats.inc.c",
+    "${self.gambitRoot}/lib/_mem/heap-parameters.inc.c",
+    "${self.gambitRoot}/lib/_mem/major-immix-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc.c",
+    "${self.gambitRoot}/lib/_mem/object-scanning.inc.c",
+    "${self.gambitRoot}/lib/_mem/still-and-object-allocation.inc.c"
   ],
   "adversarialGoals": [
     {

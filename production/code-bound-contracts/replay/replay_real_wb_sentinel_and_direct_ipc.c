@@ -8,7 +8,7 @@
  *        - `zgc_ipc_slab_write_f64` / `zgc_ipc_slab_read_f64` (generation-tagged fail-closed
  *          rejection on stale gen, refcnt=0, and OOB index)
  *        - `zgc_monotonic_ns` monotonicity + `zgc_cpu_relax`
- *   2. Directly #includes Gambit's production `lib/_mem/hint-tables.inc` and runs
+ *   2. Directly #includes Gambit's production `lib/_mem/hint-tables.inc.c` and runs
  *      4 concurrent threads hammering `gc_arm_evac_tracked_cohort_vmstate`,
  *      `gc_record_evac_inbound_vmstate` (CAS dedup + overflow > 256),
  *      `gc_compact_evac_tracked_vmstate`, and `gc_reset_evac_tracked_vmstate`.
@@ -28,7 +28,7 @@
 /* Directly compile Gambit's real production Direct-IPC inline header! */
 #include "_gambit/zero_gc_ipc_inline.h.in"
 
-/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/hint-tables.inc */
+/* Minimal Gambit runtime ABI shim strictly matching lib/_mem/hint-tables.inc.c */
 typedef intptr_t ___WORD;
 typedef uintptr_t ___UWORD;
 typedef uint8_t ___U8;
@@ -114,7 +114,7 @@ typedef struct {
 typedef ___vmstate_shim_t *___virtual_machine_state;
 
 /* Directly compile Gambit's real production hint-tables.inc (with EVAC_TRACKED)! */
-#include "_mem/hint-tables.inc"
+#include "_mem/hint-tables.inc.c"
 
 /*---------------------------------------------------------------------------*/
 /* Test 1: 2-thread concurrent Direct-IPC SPSC Ring stress (200k frames). */

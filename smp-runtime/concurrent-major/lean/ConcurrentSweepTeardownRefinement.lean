@@ -5,7 +5,7 @@ import LeanPoo.Verification.BackwardSearch
 /-!
   Unbounded Inductive Refinement & Kernel-Verified `BackwardSearch` Refutation
   for the Dekker Concurrent Immix Sweep Teardown Protocol
-  (`lib/_mem/concurrent-immix-sweep.inc`):
+  (`lib/_mem/concurrent-immix-sweep.inc.c`):
     - `major_async_try_finalize_sweep` zeroes `major_sweep_limit_` and
       `major_sweep_still_limit_`, executes `___SHARED_MEMORY_BARRIER()`,
       and waits for `major_sweep_active_ == 0` strictly BEFORE resetting

@@ -5,9 +5,9 @@
  *   Nursery Floor (`-:nSIZE` / `-:mSIZE`), and Single-Waiter Local L1 Handoff
  *   (`include/_gambit/memory_state.h.in`,
  *    `include/_gambit/gc_write_barrier_inline.h.in`,
- *    `lib/_mem/hint-tables.inc`,
- *    `lib/_mem/gc-bounded-budget.inc`,
- *    `lib/_mem/gc-policy-controller.inc`,
+ *    `lib/_mem/hint-tables.inc.c`,
+ *    `lib/_mem/gc-bounded-budget.inc.c`,
+ *    `lib/_mem/gc-policy-controller.inc.c`,
  *    `lib/_setup/interrupts-and-sync.inc`,
  *    `lib/_thread/smp-time-and-queues.scm`).
  *

@@ -13,16 +13,16 @@
     "generational-gc/adaptive-heap-scaling/lean/ModernGcAmplificationRefinement.lean"
   ],
   "scan_files": [
-    "lib/_mem/continuation-and-resize.inc",
-    "lib/_mem/mem-setup-cleanup.inc",
-    "lib/_mem/heap-parameters.inc"
+    "lib/_mem/continuation-and-resize.inc.c",
+    "lib/_mem/mem-setup-cleanup.inc.c",
+    "lib/_mem/heap-parameters.inc.c"
   ],
   "symbol_patterns": [
     "gc_smp_nursery_headroom|gc_compute_auto_min_heap|gc_adaptive_live_percent|gc_decay_history_entry"
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/continuation-and-resize.inc",
+      "file": "lib/_mem/continuation-and-resize.inc.c",
       "scope": "resize_heap",
       "role": "sublinear_smp_nursery_headroom_and_resize",
       "modeled_in": [
@@ -32,7 +32,7 @@
       ]
     },
     {
-      "file": "lib/_mem/heap-parameters.inc",
+      "file": "lib/_mem/heap-parameters.inc.c",
       "scope": "macro:compute_parallel_gc_reserve",
       "role": "parallel_gc_reserve_guard",
       "modeled_in": [
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "scope": "decay_target_heap_space_history",
       "role": "collapse_aware_history_decay",
       "modeled_in": [
@@ -49,7 +49,7 @@
       ]
     },
     {
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "scope": "adjust_heap",
       "role": "adaptive_live_percent_controller",
       "modeled_in": [
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "scope": "___setup_mem_vmstate",
       "role": "initial_smp_headroom_sizing",
       "modeled_in": [
@@ -66,7 +66,7 @@
       ]
     },
     {
-      "file": "lib/_mem/mem-setup-cleanup.inc",
+      "file": "lib/_mem/mem-setup-cleanup.inc.c",
       "scope": "___setup_mem",
       "role": "principled_auto_min_heap",
       "modeled_in": [
@@ -78,7 +78,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in generational-gc/adaptive-heap-scaling/cbmc/adaptive_heap_scaling_cbmc.c and AdaptiveHeapScalingAndSafepoints.lean.",
-    "non_local_or_error_flow": "Error, overflow-reserve fallback, and contraction bounds bound to lib/_mem/continuation-and-resize.inc and lib/_mem/adaptive-scaling.inc.",
+    "non_local_or_error_flow": "Error, overflow-reserve fallback, and contraction bounds bound to lib/_mem/continuation-and-resize.inc.c and lib/_mem/adaptive-scaling.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real pr-tracks source files bound via bidirectional entry-point audit and LeanPoo CodeBoundEntry."

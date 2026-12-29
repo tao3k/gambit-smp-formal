@@ -10,8 +10,8 @@
     "generational-gc/dedicated-copy-and-default-leases/quint/rest_soft_grant.qnt"
   ],
   "scan_files": [
-    "lib/_mem/copy-planning.inc",
-    "lib/_mem/section-claim.inc"
+    "lib/_mem/copy-planning.inc.c",
+    "lib/_mem/section-claim.inc.c"
   ],
   "symbol_patterns": [
     "copy",
@@ -19,7 +19,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/copy-planning.inc",
+      "file": "lib/_mem/copy-planning.inc.c",
       "scope": "copy",
       "role": "dedicated_copy_and_default_leases",
       "modeled_in": [
@@ -30,7 +30,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in generational-gc/dedicated-copy-and-default-leases/lean/DedicatedCopyLeasesLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/copy-planning.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/copy-planning.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

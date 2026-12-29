@@ -16,15 +16,15 @@
   "scmTest": "15-misc/smp_gc_dir_b_seams.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/local-nursery.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
-    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
-    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc",
-    "${self.gambitRoot}/lib/_mem/aligned-and-rc-allocation.inc",
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc"
+    "${self.gambitRoot}/lib/_mem/local-nursery.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc.c",
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc.c",
+    "${self.gambitRoot}/lib/_mem/aligned-and-rc-allocation.inc.c",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c"
   ],
   "adversarialGoals": [
     {

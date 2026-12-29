@@ -9,14 +9,14 @@ import LeanPoo.Verification.BackwardSearch
   Decomposes the two production concurrency contracts into orthogonal exact
   32-state `BackwardSystem`s (`by decide` at default `maxRecDepth`, 0 `sorryAx`,
   0 `native_decide`):
-    1. `SurvChunkRoleSys` (`lib/_mem/object-scanning.inc`, `generational-survivor.inc`):
+    1. `SurvChunkRoleSys` (`lib/_mem/object-scanning.inc.c`, `generational-survivor.inc`):
        Release publication of `surv_msection->gc_role = 7` both on section claim
        and full-section chunk seal, paired with `LOAD_ACQUIRE(&csec->gc_role)`
        in `scan_complete_heap_chunk` during parallel chunk stealing.
        Proves hardened `.exhausted` and refutes:
          - `badNonAtomicSurvRoleSeal` (plain store race on `gc_role` after `end_surv_chunk`),
          - `badPublishSurvChunkBeforeRole` (missing new-survivor dirty card on stolen chunk).
-    2. `StillSweepHintsSys` (`lib/_mem/concurrent-immix-sweep.inc`,
+    2. `StillSweepHintsSys` (`lib/_mem/concurrent-immix-sweep.inc.c`,
        `generational-card-scan.inc`, `concurrent-satb-handshake.inc`,
        `mem-setup-cleanup.inc`, `lib/_setup/vm-resize-tx.inc`):
        Unlink-before-free on `pps->mem.still_objs_`, atomic `gc_still_hints_.overflow`

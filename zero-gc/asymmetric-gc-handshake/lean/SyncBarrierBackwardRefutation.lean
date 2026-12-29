@@ -3,7 +3,7 @@ import FastBackwardSearch
 
 /-!
   Sync Barrier & Atomic GCHT Rehash
-  (`lib/_setup/interrupts-and-sync.inc` + `lib/_mem/hash-tables.inc`)
+  (`lib/_setup/interrupts-and-sync.inc` + `lib/_mem/hash-tables.inc.c`)
   Kernel-Verified Backward Search & Counterexample Synthesis
   (`Gambit.PrTracks.SyncBarrierBackwardRefutation`).
 -/

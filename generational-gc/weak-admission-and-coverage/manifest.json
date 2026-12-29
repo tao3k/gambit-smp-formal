@@ -11,8 +11,8 @@
     "generational-gc/weak-admission-and-coverage/quint/weak_producer_admission.qnt"
   ],
   "scan_files": [
-    "lib/_mem/weak-tables.inc",
-    "lib/_mem/hash-table-api.inc"
+    "lib/_mem/weak-tables.inc.c",
+    "lib/_mem/hash-table-api.inc.c"
   ],
   "symbol_patterns": [
     "weak",
@@ -20,7 +20,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/weak-tables.inc",
+      "file": "lib/_mem/weak-tables.inc.c",
       "scope": "weak",
       "role": "weak_admission_and_coverage",
       "modeled_in": [
@@ -31,7 +31,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in generational-gc/weak-admission-and-coverage/lean/WeakAdmissionCoverageLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/weak-tables.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/weak-tables.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

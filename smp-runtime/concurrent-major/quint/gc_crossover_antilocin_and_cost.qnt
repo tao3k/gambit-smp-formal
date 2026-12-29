@@ -6,8 +6,8 @@
 //   2. GCBENCH_BURST_ON_IMMORTAL (10 MiB immortal mature + transient bursts)
 //   3. PERM9_MONOTONE_BUILD (sustained high survival build)
 //   4. SPIKE_RELEASE (burst followed by drop to 0 live)
-// Code-bound to `lib/_mem/gc-policy-controller.inc` and
-// `lib/_mem/generational-survivor.inc`.
+// Code-bound to `lib/_mem/gc-policy-controller.inc.c` and
+// `lib/_mem/generational-survivor.inc.c`.
 
 module gc_crossover_antilocin_and_cost {
   var workload: str

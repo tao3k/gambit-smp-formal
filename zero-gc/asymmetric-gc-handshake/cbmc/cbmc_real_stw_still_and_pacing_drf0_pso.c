@@ -2,8 +2,8 @@
  * TSan races caught and fixed on `production` (`8ed9b7bd`):
  *
  *   1. Parallel STW GC `___STILL_MARK` & mature dirty-still claim/restore
- *      (`lib/_mem/object-scanning.inc:90`, `lib/_mem/gc-roots-and-marking.inc`,
- *      `lib/_mem/generational-card-scan.inc`, `lib/_mem/weak-table-sweep.inc`):
+ *      (`lib/_mem/object-scanning.inc.c:90`, `lib/_mem/gc-roots-and-marking.inc.c`,
+ *      `lib/_mem/generational-card-scan.inc.c`, `lib/_mem/weak-table-sweep.inc.c`):
  *      - `scan_still_objs_to_scan` uses `___WORD_LOAD_RELAXED(&base[___STILL_MARK])`
  *        and `mark_array` guards non-leaf still CAS with `___WORD_LOAD_RELAXED(...) == -1`
  *        (zero non-atomic vs atomic-RMW conflict under TSan/C11).
@@ -13,8 +13,8 @@
  *        strict mutual exclusion over `scan(M)` and happens-before visibility
  *        of forwarded slot writes if re-dirtied for survivor retention.
  *   2. Mutator-phase `occupied_words_still_` & `major_phase_` acquire ordering
- *      (direct `#include` of production `lib/_mem/gc-policy-controller.inc` and
- *      `lib/_mem/concurrent-satb-handshake.inc` calling real
+ *      (direct `#include` of production `lib/_mem/gc-policy-controller.inc.c` and
+ *      `lib/_mem/concurrent-satb-handshake.inc.c` calling real
  *      `major_async_should_start_im`):
  *      - `alloc_scmobj_still` (`gc_occupied_words_still_store` under `ALLOC_MEM_LOCK`)
  *        and `major_async_should_start_im` (`gc_occupied_words_still_load`) use
@@ -354,8 +354,8 @@ static inline void gc_occupied_words_still_store(___virtual_machine_state vms, _
 void ___gc_poll_async_major_handshake(___processor_state ___ps, int regs_flushed);
 
 /* Direct #include of production GC policy controller & SATB handshake! */
-#include "lib/_mem/gc-policy-controller.inc"
-#include "lib/_mem/concurrent-satb-handshake.inc"
+#include "lib/_mem/gc-policy-controller.inc.c"
+#include "lib/_mem/concurrent-satb-handshake.inc.c"
 
 /* 1. Direct single-threaded check against production `major_async_should_start_im`
  *    (verified via `cbmc --function main_direct`). */

@@ -14,10 +14,10 @@
   "cbmcHarness": "gcht_rehash_and_sfun_marker_satb_pso",
   "cbmcFlags": "",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/wills-and-weak-tables.inc",
-    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc",
+    "${self.gambitRoot}/lib/_mem/wills-and-weak-tables.inc.c",
+    "${self.gambitRoot}/lib/_mem/hash-table-ops.inc.c",
     "${self.gambitRoot}/lib/_c_intf/c-to-scm-wide-strings.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
     "${self.gambitRoot}/lib/_os_io/device-select-loop.inc",
     "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc"
   ],

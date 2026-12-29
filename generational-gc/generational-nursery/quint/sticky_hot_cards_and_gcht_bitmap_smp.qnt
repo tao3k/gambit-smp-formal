@@ -1,17 +1,17 @@
 // -*- mode: Bluespec; -*-
 // Multi-actor Quint specification for:
-//   1. Per-processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc`,
-//      `lib/_mem/write-barrier.inc`, `lib/_mem/hint-tables.inc`):
+//   1. Per-processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc.c`,
+//      `lib/_mem/write-barrier.inc.c`, `lib/_mem/hint-tables.inc.c`):
 //      intra-interval mature->mature storm breaker (`hits >= 4`), 3-streak ->
 //      8-interval lease pinning, post-Minor re-dirtying, SMP `local_young_escaped_`
 //      coherence, and `evac_tracked_state_` / `FULL_COMPACT` cache invalidation.
 //   2. Tail-embedded 64-word dirty-card bitmaps on large `___STILL` `___sWEAK`
-//      strong & weak GC hash tables (`lib/_mem/still-card-bitmap.inc`,
-//      `lib/_mem/generational-card-scan.inc`, `lib/_mem/weak-table-sweep.inc`).
+//      strong & weak GC hash tables (`lib/_mem/still-card-bitmap.inc.c`,
+//      `lib/_mem/generational-card-scan.inc.c`, `lib/_mem/weak-table-sweep.inc.c`).
 //   3. Large dense mature graph in-place Major Immix selection (`mperm` regime) &
 //      post-spike quiet Minor liveness probe (`earley` vs `mperm` separation)
-//      (`lib/_mem/gc-policy-controller.inc`, `lib/_mem/generational-minor.inc`,
-//      `lib/_mem/concurrent-immix-piggyback.inc`, `lib/_mem/major-immix-trigger.inc`).
+//      (`lib/_mem/gc-policy-controller.inc.c`, `lib/_mem/generational-minor.inc.c`,
+//      `lib/_mem/concurrent-immix-piggyback.inc.c`, `lib/_mem/major-immix-trigger.inc.c`).
 
 module sticky_hot_cards_and_gcht_bitmap_smp {
   var stickyHits: int

@@ -17,9 +17,9 @@
   "cbmcFlags": "--unwind 32",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
-    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc.c",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c"
   ],
   "adversarialGoals": [
     {

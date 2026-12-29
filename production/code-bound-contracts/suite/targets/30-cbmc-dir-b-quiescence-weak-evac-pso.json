@@ -16,11 +16,11 @@
   "cbmcHarness": "dir_b_quiescence_weak_evac_pso",
   "cbmcFlags": "--unwind 16",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
-    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc"
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc.c",
+    "${self.gambitRoot}/lib/_mem/weak-table-sweep.inc.c"
   ],
   "adversarialGoals": [
     {

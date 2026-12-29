@@ -13,11 +13,11 @@
   "main": "concurrent_still_sweep_and_surv_role_smp",
   "scmTest": "15-misc/smp_gc_concurrent_satb_major.scm",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/object-scanning.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc",
-    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc",
+    "${self.gambitRoot}/lib/_mem/object-scanning.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc.c",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc.c",
     "${self.gambitRoot}/lib/_setup/vm-resize-tx.inc"
   ],
   "adversarialGoals": [

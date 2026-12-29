@@ -12,8 +12,8 @@
     "generational-gc/rc-storage-and-grace/quint/saved_result_retirement.qnt"
   ],
   "scan_files": [
-    "lib/_mem/aligned-and-rc-allocation.inc",
-    "lib/_mem/still-and-object-allocation.inc",
+    "lib/_mem/aligned-and-rc-allocation.inc.c",
+    "lib/_mem/still-and-object-allocation.inc.c",
     "lib/_c_intf/scm-to-c-integers.inc",
     "lib/_c_intf/c-to-scm-wide-strings.inc"
   ],
@@ -23,7 +23,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/aligned-and-rc-allocation.inc",
+      "file": "lib/_mem/aligned-and-rc-allocation.inc.c",
       "scope": "___release_rc_dec",
       "role": "rc_storage_and_grace",
       "modeled_in": [

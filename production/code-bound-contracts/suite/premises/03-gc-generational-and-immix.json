@@ -19,7 +19,7 @@
       "domain": "generational-nursery",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/write-barrier.inc"
+        "lib/_mem/write-barrier.inc.c"
       ],
       "startMarker": "___EXP_FUNC(void,___gc_shrink_object_slow)",
       "endMarker": "/*---------------------------------------------------------------------------*/",
@@ -35,7 +35,7 @@
       "domain": "generational-nursery",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/collection-round.inc"
+        "lib/_mem/collection-round.inc.c"
       ],
       "startMarker": "garbage_collect_mark_strong_phase",
       "endMarker": "return overflow;",
@@ -53,9 +53,9 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/immix-pacing.inc",
-        "lib/_mem/immix-line-sweep.inc"
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/immix-pacing.inc.c",
+        "lib/_mem/immix-line-sweep.inc.c"
       ],
       "requiredTokens": [
         "gc_gen_nursery_cap_sections",
@@ -71,8 +71,8 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/continuation-and-resize.inc",
-        "lib/_mem/gc-policy-controller.inc"
+        "lib/_mem/continuation-and-resize.inc.c",
+        "lib/_mem/gc-policy-controller.inc.c"
       ],
       "suffixes": [
         ".inc"
@@ -87,7 +87,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/generational-minor-finalize.inc"
+        "lib/_mem/generational-minor-finalize.inc.c"
       ],
       "startMarker": "___HIDDEN void gc_seal_and_promote_sections_vmstate",
       "endMarker": "gc_update_major_trigger_vmstate",
@@ -102,7 +102,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/immix-holes.inc"
+        "lib/_mem/immix-holes.inc.c"
       ],
       "startMarker": "___HIDDEN ___BOOL gc_immix_try_claim_hole_section",
       "endMarker": "___HIDDEN void gc_immix_unlink_dead_mature_section",
@@ -137,7 +137,7 @@
       "domain": "generational-nursery",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/local-nursery.inc",
+        "lib/_mem/local-nursery.inc.c",
         "lib/_setup/vm-resize-and-processors.inc"
       ],
       "requiredTokens": [
@@ -152,7 +152,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/continuation-and-resize.inc"
+        "lib/_mem/continuation-and-resize.inc.c"
       ],
       "startMarker": "Sub-linear MemBalancer generational nursery cap",
       "endMarker": "upper_bound_nb_sections = target_nb_sections;",
@@ -169,9 +169,9 @@
       "extends": "c-across-files-contract",
       "roots": [
         "include/_gambit/memory_state.h.in",
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/continuation-and-resize.inc",
-        "lib/_mem/immix-line-sweep.inc"
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/continuation-and-resize.inc.c",
+        "lib/_mem/immix-line-sweep.inc.c"
       ],
       "requiredTokens": [
         "___GC_IMMIX_LINE_WORDS",
@@ -187,9 +187,9 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/gvm_operations_sync.h.in",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc",
-        "lib/_mem/continuation-and-resize.inc",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c",
+        "lib/_mem/continuation-and-resize.inc.c",
         "lib/_kernel/handlers.scm"
       ],
       "requiredTokens": [
@@ -204,9 +204,9 @@
       "domain": "generational-nursery",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/heap-sections.inc",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc"
+        "lib/_mem/heap-sections.inc.c",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c"
       ],
       "requiredTokens": [
         "publish_heap_chunk",
@@ -219,11 +219,11 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-survivor.inc",
-        "lib/_mem/still-and-object-allocation.inc",
-        "lib/_mem/immix-pacing.inc"
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/generational-survivor.inc.c",
+        "lib/_mem/still-and-object-allocation.inc.c",
+        "lib/_mem/immix-pacing.inc.c"
       ],
       "requiredTokens": [
         "gc_high_survival_nursery_cap_sections",
@@ -237,7 +237,7 @@
       "domain": "generational-nursery",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/local-nursery.inc"
+        "lib/_mem/local-nursery.inc.c"
       ],
       "startMarker": "case ___sCONTINUATION:",
       "endMarker": "default:",
@@ -255,11 +255,11 @@
       "extends": "c-across-files-contract",
       "roots": [
         "include/_gambit/memory_state.h.in",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-minor-finalize.inc",
-        "lib/_mem/concurrent-immix-sweep.inc",
-        "lib/_mem/concurrent-immix-piggyback.inc",
-        "lib/_mem/immix-holes.inc"
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/generational-minor-finalize.inc.c",
+        "lib/_mem/concurrent-immix-sweep.inc.c",
+        "lib/_mem/concurrent-immix-piggyback.inc.c",
+        "lib/_mem/immix-holes.inc.c"
       ],
       "requiredTokens": [
         "___GC_MAX_EVAC_SECS_PER_MINOR",
@@ -272,7 +272,7 @@
       "domain": "generational-nursery",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/aligned-and-rc-allocation.inc"
+        "lib/_mem/aligned-and-rc-allocation.inc.c"
       ],
       "startMarker": "___EXP_FUNC(void,___set_data_rc)",
       "endMarker": "}",
@@ -287,7 +287,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/generational-minor-order.inc"
+        "lib/_mem/generational-minor-order.inc.c"
       ],
       "startMarker": "gc_admit_full_immix",
       "endMarker": "gc_admit_full_compact",
@@ -302,8 +302,8 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/collection-round.inc",
-        "lib/_mem/heap-sections.inc"
+        "lib/_mem/collection-round.inc.c",
+        "lib/_mem/heap-sections.inc.c"
       ],
       "requiredTokens": [
         "___GC_MODE_ESCALATE_FULL",
@@ -317,7 +317,7 @@
       "extends": "c-across-files-contract",
       "roots": [
         "include/_gambit/memory_state.h.in",
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/generational-minor.inc.c"
       ],
       "requiredTokens": [
         "int gc_is_minor_;",
@@ -333,7 +333,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/gc-bounded-budget.inc"
+        "lib/_mem/gc-bounded-budget.inc.c"
       ],
       "startMarker": "gc_policy_heap_cap_sections",
       "endMarker": "gc_policy_ondemand_splice_allowed",
@@ -348,12 +348,12 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/immix-pacing.inc",
-        "lib/_mem/gc-bounded-budget.inc",
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc",
-        "lib/_mem/heap-sections.inc"
+        "lib/_mem/immix-pacing.inc.c",
+        "lib/_mem/gc-bounded-budget.inc.c",
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c",
+        "lib/_mem/heap-sections.inc.c"
       ],
       "requiredTokens": [
         "gc_addr_is_full_fromspace",
@@ -366,10 +366,10 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/heap-sections.inc",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc"
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/heap-sections.inc.c",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c"
       ],
       "requiredTokens": [
         "min_words",
@@ -402,8 +402,8 @@
       "domain": "generational-nursery",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/local-nursery.inc",
-        "lib/_mem/heap-limits-and-stats.inc"
+        "lib/_mem/local-nursery.inc.c",
+        "lib/_mem/heap-limits-and-stats.inc.c"
       ],
       "requiredTokens": [
         "if (next_frame != ___END_OF_CONT_MARKER)",
@@ -419,9 +419,9 @@
       "domain": "lxr-immix",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/heap-parameters.inc",
-        "lib/_mem/collection-round.inc",
-        "lib/_mem/immix-holes.inc"
+        "lib/_mem/heap-parameters.inc.c",
+        "lib/_mem/collection-round.inc.c",
+        "lib/_mem/immix-holes.inc.c"
       ],
       "requiredTokens": [
         "words_movable_objs(ps)",
@@ -439,17 +439,17 @@
       "extends": "c-across-files-contract",
       "roots": [
         "include/_gambit/memory_state.h.in",
-        "lib/_mem/generational-survivor.inc",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-card-scan.inc",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc",
-        "lib/_mem/object-scanning.inc",
-        "lib/_mem/weak-table-sweep.inc",
-        "lib/_mem/wills-and-weak-tables.inc",
-        "lib/_mem/write-barrier.inc",
-        "lib/_mem/immix-holes.inc",
-        "lib/_mem/generational-minor-finalize.inc"
+        "lib/_mem/generational-survivor.inc.c",
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/generational-card-scan.inc.c",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c",
+        "lib/_mem/object-scanning.inc.c",
+        "lib/_mem/weak-table-sweep.inc.c",
+        "lib/_mem/wills-and-weak-tables.inc.c",
+        "lib/_mem/write-barrier.inc.c",
+        "lib/_mem/immix-holes.inc.c",
+        "lib/_mem/generational-minor-finalize.inc.c"
       ],
       "requiredTokens": [
         "nb_msections_survivor_",
@@ -469,11 +469,11 @@
       "domain": "concurrent-major",
       "extends": "c-across-files-contract",
       "roots": [
-        "lib/_mem/concurrent-satb-remark.inc",
-        "lib/_mem/concurrent-immix-sweep.inc",
-        "lib/_mem/concurrent-immix-piggyback.inc",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/continuation-and-resize.inc"
+        "lib/_mem/concurrent-satb-remark.inc.c",
+        "lib/_mem/concurrent-immix-sweep.inc.c",
+        "lib/_mem/concurrent-immix-piggyback.inc.c",
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/continuation-and-resize.inc.c"
       ],
       "requiredTokens": [
         "major_scan_survivor_sections_parallel",
@@ -490,9 +490,9 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
-        "lib/_mem/write-barrier.inc",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-minor-finalize.inc"
+        "lib/_mem/write-barrier.inc.c",
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/generational-minor-finalize.inc.c"
       ],
       "requiredTokens": [
         "___GC_WB_CARD_CACHE_SIZE",
@@ -510,12 +510,12 @@
       "extends": "c-across-files-contract",
       "roots": [
         "include/_gambit/memory_state.h.in",
-        "lib/_mem/generational-survivor.inc",
-        "lib/_mem/gc-roots-and-marking.inc",
-        "lib/_mem/gc-stack-and-obj-scan.inc",
-        "lib/_mem/aligned-and-rc-allocation.inc",
-        "lib/_mem/continuation-and-resize.inc",
-        "lib/_mem/mem-setup-cleanup.inc"
+        "lib/_mem/generational-survivor.inc.c",
+        "lib/_mem/gc-roots-and-marking.inc.c",
+        "lib/_mem/gc-stack-and-obj-scan.inc.c",
+        "lib/_mem/aligned-and-rc-allocation.inc.c",
+        "lib/_mem/continuation-and-resize.inc.c",
+        "lib/_mem/mem-setup-cleanup.inc.c"
       ],
       "requiredTokens": [
         "___GC_M0_LOC_CACHE_SIZE",
@@ -534,10 +534,10 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
-        "lib/_mem/heap-sections.inc",
-        "lib/_mem/concurrent-immix-sweep.inc",
-        "lib/_mem/concurrent-immix-piggyback.inc",
-        "lib/_mem/generational-card-scan.inc"
+        "lib/_mem/heap-sections.inc.c",
+        "lib/_mem/concurrent-immix-sweep.inc.c",
+        "lib/_mem/concurrent-immix-piggyback.inc.c",
+        "lib/_mem/generational-card-scan.inc.c"
       ],
       "requiredTokens": [
         "alloc_msection_base_",
@@ -558,12 +558,12 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
-        "lib/_mem/heap-sections.inc",
-        "lib/_mem/heap-limits-and-stats.inc",
-        "lib/_mem/generational-minor-order.inc",
-        "lib/_mem/generational-minor.inc",
-        "lib/_mem/generational-survivor.inc",
-        "lib/_mem/write-barrier.inc",
+        "lib/_mem/heap-sections.inc.c",
+        "lib/_mem/heap-limits-and-stats.inc.c",
+        "lib/_mem/generational-minor-order.inc.c",
+        "lib/_mem/generational-minor.inc.c",
+        "lib/_mem/generational-survivor.inc.c",
+        "lib/_mem/write-barrier.inc.c",
         "lib/_setup/ffi-park.inc",
         "lib/_setup/interrupts-and-sync.inc"
       ],
@@ -586,11 +586,11 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
-        "lib/_mem/local-nursery-plab.inc",
-        "lib/_mem/local-nursery.inc",
-        "lib/_mem/generational-survivor.inc",
-        "lib/_mem/continuation-and-resize.inc",
-        "lib/_mem/mem-setup-cleanup.inc"
+        "lib/_mem/local-nursery-plab.inc.c",
+        "lib/_mem/local-nursery.inc.c",
+        "lib/_mem/generational-survivor.inc.c",
+        "lib/_mem/continuation-and-resize.inc.c",
+        "lib/_mem/mem-setup-cleanup.inc.c"
       ],
       "requiredTokens": [
         "plab_msection_",
@@ -610,12 +610,12 @@
       "roots": [
         "include/_gambit/memory_state.h.in",
         "include/_gambit/runtime_mem_setup_exports.h.in",
-        "lib/_mem/concurrent-satb-roots.inc",
-        "lib/_mem/concurrent-satb-handshake.inc",
-        "lib/_mem/concurrent-immix-sweep.inc",
-        "lib/_mem/concurrent-immix-piggyback.inc",
-        "lib/_mem/heap-limits-and-stats.inc",
-        "lib/_mem/collection-round.inc",
+        "lib/_mem/concurrent-satb-roots.inc.c",
+        "lib/_mem/concurrent-satb-handshake.inc.c",
+        "lib/_mem/concurrent-immix-sweep.inc.c",
+        "lib/_mem/concurrent-immix-piggyback.inc.c",
+        "lib/_mem/heap-limits-and-stats.inc.c",
+        "lib/_mem/collection-round.inc.c",
         "lib/_setup/ffi-park.inc",
         "lib/_setup/global-state-and-vm.inc"
       ],
@@ -641,7 +641,7 @@
       "domain": "lxr-immix",
       "extends": "c-tokens-contract",
       "roots": [
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/generational-minor.inc.c"
       ],
       "startMarker": "gc_select_minor_or_full",
       "endMarker": "setup_stack_heap_vmstate_minor",

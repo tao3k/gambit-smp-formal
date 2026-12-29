@@ -30,7 +30,7 @@
     "srfi-226/continuation-restore-and-guards/lean/WindingGuardRoutingAndRewindLevelRefinement.lean"
   ],
   "scan_files": [
-    "lib/_mem/continuation-roots.inc",
+    "lib/_mem/continuation-roots.inc.c",
     "lib/srfi/226/unwind.scm"
   ],
   "symbol_patterns": [
@@ -39,7 +39,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/continuation-roots.inc",
+      "file": "lib/_mem/continuation-roots.inc.c",
       "scope": "continuation",
       "role": "continuation_restore_and_guards",
       "modeled_in": [
@@ -50,7 +50,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in srfi-226/continuation-restore-and-guards/lean/ContinuationRestoreGuardsLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/continuation-roots.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

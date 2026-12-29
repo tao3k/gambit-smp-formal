@@ -4,8 +4,8 @@
  * Expanded Circular Stack Wrap-Around (32 frames / 384 words), and
  * Full-Suffix Transfer under Concurrent Remote Steals (`copy_gate` + `source_pins`).
  *
- * Mirrors exact C expressions in `lib/_mem/allocation-limits.inc` and
- * `lib/_mem/heap-sections.inc`.
+ * Mirrors exact C expressions in `lib/_mem/allocation-limits.inc.c` and
+ * `lib/_mem/heap-sections.inc.c`.
  *
  * Blue build:
  *   cbmc --mm pso --object-bits 12 --unwind 16 --unwinding-assertions \

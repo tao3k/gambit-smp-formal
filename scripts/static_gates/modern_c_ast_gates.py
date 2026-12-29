@@ -136,7 +136,7 @@ def check_m_law3_atomic_condvar_owner(root: pathlib.Path) -> list[str]:
 def check_m_law4_atomic_gcht_flags(root: pathlib.Path) -> list[str]:
     """M-LAW4: Zero plain ___GCHASHTABLE_FLAGS reads in ___gc_hash_table_rehash."""
     errors: list[str] = []
-    for rel_path in ("lib/_mem/hash-table-api.inc", "lib/_mem/hash-tables.inc"):
+    for rel_path in ("lib/_mem/hash-table-ops.inc.c", "lib/_mem/hash-table-api.inc.c", "lib/_mem/hash-table-api.inc", "lib/_mem/hash-tables.inc"):
         target = root / rel_path
         if not target.is_file():
             continue

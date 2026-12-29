@@ -8,8 +8,8 @@
       "envVar": "GAMBIT_GC_SOURCE_ROOT",
       "markerFiles": [
         "lib/mem.c",
-        "lib/_mem/gc-policy-controller.inc",
-        "lib/_mem/gc-bounded-budget.inc"
+        "lib/_mem/gc-policy-controller.inc.c",
+        "lib/_mem/gc-bounded-budget.inc.c"
       ]
     },
     "gambit-smp-runtime": {
@@ -38,7 +38,7 @@
       "envVar": "GAMBIT_PRODUCTION_SOURCE_ROOT",
       "markerFiles": [
         "lib/mem.c",
-        "lib/_mem/concurrent-satb-handshake.inc",
+        "lib/_mem/concurrent-satb-handshake.inc.c",
         "lib/_conc/srfi230.h",
         "lib/_zero_gc/region.inc"
       ]

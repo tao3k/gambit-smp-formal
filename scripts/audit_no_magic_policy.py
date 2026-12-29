@@ -15,15 +15,15 @@ Checks:
       `nb_msections_mature_` or `retained_secs` (`>= 2`, `< 4`, `>= 8`, etc.)
       across `lib/_mem/`.
   M3. Forbids bare hardcoded `MSECTION_SIZE` section multipliers in
-      `local-nursery.inc`, `concurrent-immix-piggyback.inc`, and
-      `concurrent-satb-handshake.inc` (must route through
+      `local-nursery.inc.c`, `concurrent-immix-piggyback.inc.c`, and
+      `concurrent-satb-handshake.inc.c` (must route through
       `gc_policy_major_min_pacing_words` / `gc_policy_is_idle_heap_bloated`).
   M4. Requires hardware anchor derivations (`gc_compute_l2_sections`,
-      `gc_compute_soft_cap_sections`) in `adaptive-scaling.inc` and VM wiring
-      (`l2_sections_`, `soft_cap_sections_`) in `mem-setup-cleanup.inc`.
+      `gc_compute_soft_cap_sections`) in `adaptive-scaling.inc.c` and VM wiring
+      (`l2_sections_`, `soft_cap_sections_`) in `mem-setup-cleanup.inc.c`.
   M5. Forbids bare hardcoded section-count clamps (`< 4`, `< 8`, `< 16`,
       `< 32`, `> 32`, `> 64`, `> 128`, `> 256`) on policy variables inside
-      `gc-policy-controller.inc` and `immix-pacing.inc`.
+      `gc-policy-controller.inc.c` and `immix-pacing.inc.c`.
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ def main() -> int:
         return 2
 
     errors: list[str] = []
-    mem_files = sorted(glob.glob(os.path.join(mem_dir, "*.inc")))
+    mem_files = sorted(glob.glob(os.path.join(mem_dir, "*.inc.c")))
     inc_files = sorted(glob.glob(os.path.join(inc_dir, "*.h.in")))
 
     # M1: Forbid removed legacy static policy cap macros everywhere (code & comments).
@@ -129,21 +129,21 @@ def main() -> int:
             )
 
     # M4: Require hardware anchor derivation & VM wiring.
-    adapt_path = os.path.join(mem_dir, "adaptive-scaling.inc")
-    setup_path = os.path.join(mem_dir, "mem-setup-cleanup.inc")
+    adapt_path = os.path.join(mem_dir, "adaptive-scaling.inc.c")
+    setup_path = os.path.join(mem_dir, "mem-setup-cleanup.inc.c")
     adapt_code = strip_c_comments(open(adapt_path, encoding="utf-8").read())
     setup_code = strip_c_comments(open(setup_path, encoding="utf-8").read())
     for sym in ("gc_compute_l2_sections", "gc_compute_soft_cap_sections"):
         if sym not in adapt_code:
-            errors.append(f"[M4] Missing hardware anchor `{sym}` in lib/_mem/adaptive-scaling.inc")
+            errors.append(f"[M4] Missing hardware anchor `{sym}` in lib/_mem/adaptive-scaling.inc.c")
         if sym not in setup_code:
-            errors.append(f"[M4] Missing VM wiring of `{sym}` in lib/_mem/mem-setup-cleanup.inc")
+            errors.append(f"[M4] Missing VM wiring of `{sym}` in lib/_mem/mem-setup-cleanup.inc.c")
     for field in ("l2_sections_", "soft_cap_sections_"):
         if field not in setup_code:
-            errors.append(f"[M4] Missing VM field initialization `{field}` in lib/_mem/mem-setup-cleanup.inc")
+            errors.append(f"[M4] Missing VM field initialization `{field}` in lib/_mem/mem-setup-cleanup.inc.c")
 
     # M5: Forbid hardcoded section-count clamps in policy controller & pacing.
-    for fname in ("gc-policy-controller.inc", "immix-pacing.inc"):
+    for fname in ("gc-policy-controller.inc.c", "immix-pacing.inc.c"):
         path = os.path.join(mem_dir, fname)
         code = strip_c_comments(open(path, encoding="utf-8").read())
         for lineno, line in find_line_matches(code, POLICY_HARD_CLAMP_RE):

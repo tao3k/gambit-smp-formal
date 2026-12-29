@@ -15,12 +15,12 @@
   "scmTest": "15-misc/smp_gc_adaptive_survivor_seams.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
-    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc"
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-immix-sweep.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c",
+    "${self.gambitRoot}/lib/_mem/continuation-and-resize.inc.c"
   ],
   "adversarialGoals": [
     {

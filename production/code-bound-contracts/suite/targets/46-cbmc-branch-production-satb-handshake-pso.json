@@ -13,8 +13,8 @@
   "cbmcHarness": "cbmc_real_satb_handshake_pso",
   "cbmcFlags": "--bounds-check",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc",
-    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc"
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc.c"
   ],
   "adversarialGoals": [
     {

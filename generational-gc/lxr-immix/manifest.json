@@ -13,9 +13,9 @@
     "generational-gc/lxr-immix/lean/RawF64ScrubRefinement.lean"
   ],
   "scan_files": [
-    "lib/_mem/immix-holes.inc",
-    "lib/_mem/continuation-and-resize.inc",
-    "lib/_mem/generational-minor.inc"
+    "lib/_mem/immix-holes.inc.c",
+    "lib/_mem/continuation-and-resize.inc.c",
+    "lib/_mem/generational-minor.inc.c"
   ],
   "symbol_patterns": [
     "gc_gen_nursery_cap_sections",
@@ -27,7 +27,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/immix-holes.inc",
+      "file": "lib/_mem/immix-holes.inc.c",
       "scope": "<file-scope>",
       "role": "immix_hole_and_nursery_cap_definitions",
       "modeled_in": [
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "file": "lib/_mem/immix-holes.inc",
+      "file": "lib/_mem/immix-holes.inc.c",
       "scope": "gc_update_major_trigger_vmstate",
       "role": "adaptive_major_trigger_caller",
       "modeled_in": [
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "file": "lib/_mem/continuation-and-resize.inc",
+      "file": "lib/_mem/continuation-and-resize.inc.c",
       "scope": "resize_heap",
       "role": "heap_resize_caller",
       "modeled_in": [
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "file": "lib/_mem/generational-minor.inc",
+      "file": "lib/_mem/generational-minor.inc.c",
       "scope": "setup_stack_heap_vmstate_minor",
       "role": "hole_bump_claim_caller",
       "modeled_in": [
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "file": "lib/_mem/generational-minor.inc",
+      "file": "lib/_mem/generational-minor.inc.c",
       "scope": "gc_seal_and_promote_sections_vmstate",
       "role": "hole_seal_and_evac_unlink_caller",
       "modeled_in": [

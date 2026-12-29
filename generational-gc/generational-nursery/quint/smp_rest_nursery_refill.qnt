@@ -1,6 +1,6 @@
 // Adversarial challenge model for Gambit-SMP rest-parameter nursery TLAB refill
 // vs. whole-heap garbage collection (vendor/gambit/lib/_kernel.scm,
-// vendor/gambit/lib/_mem/heap-sections.inc:___rest_take_free_section).
+// vendor/gambit/lib/_mem/heap-sections.inc.c:___rest_take_free_section).
 //
 // Models the architectural separation between:
 //   (1) In-section soft-edge publication (zero lock, zero GC),
@@ -139,7 +139,7 @@ module smp_rest_nursery_refill {
 
   // Honest architectural transition for handler_stack_limit heap exhaustion:
   //   vendor/gambit/lib/_kernel.scm:347-379
-  //   vendor/gambit/lib/_mem/allocation-limits.inc:___heap_continue_on_free_section & ___stack_limit
+  //   vendor/gambit/lib/_mem/allocation-limits.inc.c:___heap_continue_on_free_section & ___stack_limit
   // Once lifecycleGcAdmitted == true (and primlockDepth == 0), NEVER grows the_msections
   // before GC; consumes an already-budgeted free nursery section only, and when free
   // nursery is exhausted (or cursor is past hard edge), ___stack_limit returns 2 -> GC!

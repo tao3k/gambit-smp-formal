@@ -6,7 +6,7 @@
 //   2. Bulk `##subvector-move!` / `##subvalues-move!` range write barrier via
 //      `___GC_WRITE_BARRIER_RANGE` (`lib/_std#.scm`,
 //      `include/_gambit/gc_write_barrier_inline.h.in`,
-//      `lib/_mem/write-barrier.inc`).
+//      `lib/_mem/write-barrier.inc.c`).
 
 module lazy_symkey_cas_and_range_barrier_smp {
   var symMatureHasYoungName: bool

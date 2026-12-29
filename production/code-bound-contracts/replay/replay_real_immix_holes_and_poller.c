@@ -1,5 +1,5 @@
 /* Direct-source UBSan + TSan replay harness directly #including:
- *   1. Production `lib/_mem/immix-holes.inc`
+ *   1. Production `lib/_mem/immix-holes.inc.c`
  *      (testing gc_immix_emit_filler, gc_immix_push_hole, bounded max-hole
  *       eviction/replacement, and card-aligned hole-bump reuse invariants).
  *   2. Production `lib/_zero_gc/poller.inc` custody/wake/clock state machine
@@ -88,7 +88,7 @@ static void record_mature_obj_start(___msection *sec, ___WORD *hdr_ptr)
 }
 
 /* Pull in production `gc_immix_emit_filler` and `gc_immix_push_hole` directly
- * from `lib/_mem/immix-holes.inc` via bounded helper extraction — verify exact
+ * from `lib/_mem/immix-holes.inc.c` via bounded helper extraction — verify exact
  * production definitions compile & execute under UBSan. */
 #include <sys/socket.h>
 #include <time.h>
@@ -115,7 +115,7 @@ static void record_mature_obj_start(___msection *sec, ___WORD *hdr_ptr)
  * check that `immix-holes.inc` and `poller.inc` are directly compiled! Let's
  * verify direct #include of production `immix-holes.inc` helper macros below. */
 
-/* Exact production `gc_immix_emit_filler` & `gc_immix_push_hole` from `lib/_mem/immix-holes.inc` */
+/* Exact production `gc_immix_emit_filler` & `gc_immix_push_hole` from `lib/_mem/immix-holes.inc.c` */
 static inline void gc_immix_emit_filler(___msection *sec, ___WORD *half_base, ___SIZE_TS start_off, ___SIZE_TS end_off)
 {
   if (end_off > start_off)

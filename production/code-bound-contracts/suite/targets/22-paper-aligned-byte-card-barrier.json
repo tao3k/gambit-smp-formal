@@ -15,9 +15,9 @@
   "scmTest": "15-misc/smp_gc_write_barrier_mutations.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
-    "${self.gambitRoot}/lib/_mem/movable-sections.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc"
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c",
+    "${self.gambitRoot}/lib/_mem/movable-sections.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c"
   ],
   "adversarialGoals": [
     {

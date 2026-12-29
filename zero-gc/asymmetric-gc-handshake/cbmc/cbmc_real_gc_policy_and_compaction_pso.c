@@ -1,5 +1,5 @@
 /* Direct-source CBMC PSO verification of production
- * `lib/_mem/gc-policy-controller.inc` (Unified GC Policy Controller),
+ * `lib/_mem/gc-policy-controller.inc.c` (Unified GC Policy Controller),
  * `FULL_COMPACT` 3-bucket full-span quarantine & Fromspace partition,
  * and Beltway FIFO Survivor (`gc_gen == 2`) write-barrier non-elision.
  *
@@ -78,7 +78,7 @@ static inline int gc_high_survival_nursery_cap_sections(
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
-#include "lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc.c"
 
 /* Minimal msection model matching `FULL_COMPACT` 3-bucket setup & Fromspace test. */
 typedef struct cbmc_msec {

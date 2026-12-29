@@ -2,7 +2,7 @@
 //
 // Parametric TLA+/Quint Model for Cross-Carrier Active Stack Floor Reclaim,
 // Expanded Circular Stack Wrap-Around (32 frames / 384 words), and
-// Full-Suffix Section Transfer (`lib/_mem/allocation-limits.inc`).
+// Full-Suffix Section Transfer (`lib/_mem/allocation-limits.inc.c`).
 //
 // Verified by:
 //   - Apalache 0.62.1 SMT (`quint verify`, `NoError`)

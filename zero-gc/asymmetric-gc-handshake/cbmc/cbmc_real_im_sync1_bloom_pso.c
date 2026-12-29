@@ -1,5 +1,5 @@
 /* Direct-source CBMC PSO verification of production
- * `lib/_mem/concurrent-satb-stills.inc` (`major_still_bloom_or_atomic`,
+ * `lib/_mem/concurrent-satb-stills.inc.c` (`major_still_bloom_or_atomic`,
  * `major_im_publish_still_bloom_for_ps`, `major_im_finalize_still_bloom_coord`)
  * paired with the `IM_SYNC1` parked-core proxy stamping, torn `(phase, target)`
  * token-tag guard, and `major_still_bloom_ready_ = 0` before `memset` ordering.
@@ -184,7 +184,7 @@ static void gc_major_mark_bits_clear(___msection *sec) { (void)sec; }
 static void major_local_push(___processor_state ps, ___WORD obj) { (void)ps; (void)obj; }
 static void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 
-#include "lib/_mem/concurrent-satb-stills.inc"
+#include "lib/_mem/concurrent-satb-stills.inc.c"
 
 static struct mock_ps g_ps0, g_ps1;
 static struct mock_vms g_vms;

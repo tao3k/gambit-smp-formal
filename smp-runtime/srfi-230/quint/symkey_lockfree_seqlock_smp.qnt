@@ -1,7 +1,7 @@
 // -*- mode: quint -*-
 // Multi-actor SMP specification for seqlock-guarded lock-free symbol/keyword
 // table lookup, resize publication, and DRF-0 `___SYMBOLINTERNEDP` /
-// `___KEYWORDINTERNEDP` reads (`lib/_mem/symbols-and-keywords.inc`,
+// `___KEYWORDINTERNEDP` reads (`lib/_mem/symbols-and-keywords.inc.c`,
 // `include/_gambit/memory_state.h.in`, `include/_gambit/gvm_operations_objects.h.in`).
 
 module symkey_lockfree_seqlock_smp {

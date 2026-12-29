@@ -14,11 +14,11 @@
   "scmTest": "15-misc/gc_bounded_heap_continuity.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/gc_write_barrier_inline.h.in",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc",
-    "${self.gambitRoot}/lib/_mem/generational-survivor.inc",
-    "${self.gambitRoot}/lib/_mem/gc-bounded-budget.inc",
-    "${self.gambitRoot}/lib/_mem/major-immix-mark.inc",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc"
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-survivor.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-bounded-budget.inc.c",
+    "${self.gambitRoot}/lib/_mem/major-immix-mark.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c"
   ],
   "adversarialGoals": [
     {

@@ -14,8 +14,8 @@
   "scmTest": "15-misc/smp_gc_concurrent_satb_major.scm",
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc",
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-remark.inc.c",
     "${self.gambitRoot}/lib/_setup/global-state-and-vm.inc"
   ],
   "adversarialGoals": [

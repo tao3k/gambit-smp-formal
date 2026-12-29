@@ -1,5 +1,5 @@
 /* Direct-source UBSan + TSan replay harness directly #including production
- * `lib/_mem/concurrent-satb-stills.inc` (`major_still_bloom_or_atomic`,
+ * `lib/_mem/concurrent-satb-stills.inc.c` (`major_still_bloom_or_atomic`,
  * `major_im_publish_still_bloom_for_ps`, `major_im_finalize_still_bloom_coord`)
  * and exercising the full `IM_SYNC1 -> IM_SYNC2` Bloom publication protocol,
  * parked-core proxy ack stamping, torn `(phase, target)` tag rejection, and
@@ -151,8 +151,8 @@ static void gc_major_mark_bits_clear(___msection *sec) { (void)sec; }
 static void major_local_push(___processor_state ps, ___WORD obj) { (void)ps; (void)obj; }
 static void major_flush_local_mark_buf(___processor_state ps) { (void)ps; }
 
-/* Directly include production `lib/_mem/concurrent-satb-stills.inc`. */
-#include "lib/_mem/concurrent-satb-stills.inc"
+/* Directly include production `lib/_mem/concurrent-satb-stills.inc.c`. */
+#include "lib/_mem/concurrent-satb-stills.inc.c"
 
 static inline uint64_t major_still_bloom_load_relaxed(
   ___virtual_machine_state vms, unsigned int word_idx)

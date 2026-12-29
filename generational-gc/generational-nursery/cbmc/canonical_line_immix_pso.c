@@ -1,9 +1,9 @@
 /*
  * CBMC PSO Weak-Memory Verification Harness:
- *   Canonical Line-Bitmap Immix (`lib/_mem/immix-pacing.inc`,
- *   `lib/_mem/immix-holes.inc`, `lib/_mem/generational-card-scan.inc`,
- *   `lib/_mem/sticky-hot-cards.inc`, `lib/_mem/gc-bounded-budget.inc`,
- *   `lib/_mem/local-nursery-plab.inc`).
+ *   Canonical Line-Bitmap Immix (`lib/_mem/immix-pacing.inc.c`,
+ *   `lib/_mem/immix-holes.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
+ *   `lib/_mem/sticky-hot-cards.inc.c`, `lib/_mem/gc-bounded-budget.inc.c`,
+ *   `lib/_mem/local-nursery-plab.inc.c`).
  *
  * Verifies:
  *   1. Exact line-span marking `[off >> 6 .. (off + obj_words - 1) >> 6]`,

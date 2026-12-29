@@ -1,5 +1,5 @@
 /* Direct-source CBMC PSO verification of production
- * `lib/_mem/concurrent-immix-sweep.inc` (`major_sweep_is_complete`,
+ * `lib/_mem/concurrent-immix-sweep.inc.c` (`major_sweep_is_complete`,
  * `major_sweep_step`, `major_async_try_finalize_sweep`):
  *
  *   1. `main_direct`: single-threaded direct invocation of production
@@ -305,8 +305,8 @@ static void gc_policy_record_major_confirmed_live(
 }
 static int gc_policy_satb_min_mature_sections(int l2) { return (l2 > 2) ? l2 : 2; }
 
-/* Directly include production `lib/_mem/concurrent-immix-sweep.inc`! */
-#include "lib/_mem/concurrent-immix-sweep.inc"
+/* Directly include production `lib/_mem/concurrent-immix-sweep.inc.c`! */
+#include "lib/_mem/concurrent-immix-sweep.inc.c"
 
 static struct mock_ps g_ps0;
 static struct mock_vms g_vms;

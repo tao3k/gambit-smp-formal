@@ -15,11 +15,11 @@
   "cbmcHarness": "cbmc_real_still_escalation_wb_and_promo_pacing",
   "cbmcFlags": "--bounds-check",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc",
-    "${self.gambitRoot}/lib/_mem/immix-pacing.inc",
-    "${self.gambitRoot}/lib/_mem/write-barrier.inc",
-    "${self.gambitRoot}/lib/_mem/collection-round.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc"
+    "${self.gambitRoot}/lib/_mem/gc-policy-controller.inc.c",
+    "${self.gambitRoot}/lib/_mem/immix-pacing.inc.c",
+    "${self.gambitRoot}/lib/_mem/write-barrier.inc.c",
+    "${self.gambitRoot}/lib/_mem/collection-round.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c"
   ],
   "adversarialGoals": [
     {

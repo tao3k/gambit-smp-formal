@@ -1,16 +1,16 @@
 /*
  * CBMC PSO Weak-Memory Verification Harness:
  *   1. Per-Window Escape Isolation & Self-Healing Zero-STW Local Nursery
- *      (`lib/_mem/heap-sections.inc`, `lib/_mem/local-nursery.inc`,
- *       `lib/_mem/heap-limits-and-stats.inc`, `include/_gambit/stack_operations.h.in`).
+ *      (`lib/_mem/heap-sections.inc.c`, `lib/_mem/local-nursery.inc.c`,
+ *       `lib/_mem/heap-limits-and-stats.inc.c`, `include/_gambit/stack_operations.h.in`).
  *   2. Dekker-Verified Untimed `IDLE_PARKED` Solo-Mutator Lease
  *      (`lib/_setup/global-state-and-vm.inc`, `include/_gambit/memory_state.h.in`,
  *       `include/_gambit/vm_state.h.in`).
  *   3. Generational GC Production Seam Fixes: Post-GC Sticky Pre-Warm Ordering,
  *      `___gc_always_barrier_trap` `EVAC_TRACKED` Guard, and Concurrent Dead-Section
- *      In-Place Recycle Exclusion (`lib/_mem/collection-round.inc`,
- *      `lib/_mem/generational-minor-finalize.inc`, `lib/_mem/write-barrier.inc`,
- *      `lib/_mem/immix-line-sweep.inc`).
+ *      In-Place Recycle Exclusion (`lib/_mem/collection-round.inc.c`,
+ *      `lib/_mem/generational-minor-finalize.inc.c`, `lib/_mem/write-barrier.inc.c`,
+ *      `lib/_mem/immix-line-sweep.inc.c`).
  *
  * Clean verification:
  *   cbmc --mm pso --bounds-check --unwind 6 per_window_nursery_solo_lease_pso.c

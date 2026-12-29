@@ -24,14 +24,14 @@
         "generational-gc/generational-nursery/cbmc/dirty_glo_and_lockfree_drain_pso.c"
       ],
       "scan_files": [
-        "lib/_mem/local-nursery.inc"
+        "lib/_mem/local-nursery.inc.c"
       ],
       "symbol_patterns": [
         "local_young_escaped_|local_tracer_visit_body|local_tracer_mark_obj"
       ],
       "expected_sites": [
         {
-          "file": "lib/_mem/local-nursery.inc",
+          "file": "lib/_mem/local-nursery.inc.c",
           "scope": "<file-scope>",
           "role": "definition",
           "modeled_in": [
@@ -39,7 +39,7 @@
           ]
         },
         {
-          "file": "lib/_mem/local-nursery.inc",
+          "file": "lib/_mem/local-nursery.inc.c",
           "scope": "local_tracer_mark_obj",
           "role": "mark_visitor",
           "modeled_in": [
@@ -47,7 +47,7 @@
           ]
         },
         {
-          "file": "lib/_mem/local-nursery.inc",
+          "file": "lib/_mem/local-nursery.inc.c",
           "scope": "local_tracer_drain",
           "role": "worklist_drain",
           "modeled_in": [
@@ -55,7 +55,7 @@
           ]
         },
         {
-          "file": "lib/_mem/local-nursery.inc",
+          "file": "lib/_mem/local-nursery.inc.c",
           "scope": "try_local_young_still_gc",
           "role": "zero_stw_reclaim",
           "modeled_in": [
@@ -64,7 +64,7 @@
           ]
         },
         {
-          "file": "lib/_mem/local-nursery.inc",
+          "file": "lib/_mem/local-nursery.inc.c",
           "scope": "try_local_movable_nursery_gc_ext",
           "role": "movable_nursery_guard",
           "modeled_in": [
@@ -114,17 +114,17 @@
         "generational-gc/generational-nursery/cbmc/dirty_glo_and_lockfree_drain_pso.c"
       ],
       "scan_files": [
-        "lib/_mem/write-barrier.inc",
-        "lib/_mem/still-card-bitmap.inc",
-        "lib/_mem/sticky-hot-cards.inc",
-        "lib/_mem/generational-minor.inc"
+        "lib/_mem/write-barrier.inc.c",
+        "lib/_mem/still-card-bitmap.inc.c",
+        "lib/_mem/sticky-hot-cards.inc.c",
+        "lib/_mem/generational-minor.inc.c"
       ],
       "symbol_patterns": [
         "card_dirty_any|___STILL_MATURE_DIRTY|record_mature_obj_start\\s*\\(|gc_card_mark_in_section\\s*\\(|gc_still_mark_dirty\\s*\\("
       ],
       "expected_sites": [
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "gc_section_reset_cards",
           "role": "card_table_clear",
           "modeled_in": [
@@ -132,7 +132,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "gc_section_init_metadata",
           "role": "section_metadata_init",
           "modeled_in": [
@@ -140,7 +140,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "gc_card_mark_in_section",
           "role": "card_write_barrier",
           "modeled_in": [
@@ -148,7 +148,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "gc_still_mark_dirty",
           "role": "still_write_barrier",
           "modeled_in": [
@@ -156,7 +156,7 @@
           ]
         },
         {
-          "file": "lib/_mem/still-card-bitmap.inc",
+          "file": "lib/_mem/still-card-bitmap.inc.c",
           "scope": "gc_still_mark_dirty_range",
           "role": "still_tail_card_bitmap_barrier",
           "modeled_in": [
@@ -164,7 +164,7 @@
           ]
         },
         {
-          "file": "lib/_mem/still-card-bitmap.inc",
+          "file": "lib/_mem/still-card-bitmap.inc.c",
           "scope": "gc_record_retained_still_hint",
           "role": "still_survivor_hint_compaction",
           "modeled_in": [
@@ -172,7 +172,7 @@
           ]
         },
         {
-          "file": "lib/_mem/sticky-hot-cards.inc",
+          "file": "lib/_mem/sticky-hot-cards.inc.c",
           "scope": "gc_wb_note_sticky_mature_card",
           "role": "sticky_hot_card_storm_promotion",
           "modeled_in": [
@@ -180,7 +180,7 @@
           ]
         },
         {
-          "file": "lib/_mem/sticky-hot-cards.inc",
+          "file": "lib/_mem/sticky-hot-cards.inc.c",
           "scope": "gc_wb_advance_sticky_cards_post_gc",
           "role": "sticky_hot_card_lease_and_redirty",
           "modeled_in": [
@@ -188,7 +188,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "___gc_write_barrier_slow",
           "role": "slot_write_barrier",
           "modeled_in": [
@@ -196,7 +196,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "___gc_write_barrier_range",
           "role": "range_write_barrier",
           "modeled_in": [
@@ -204,7 +204,7 @@
           ]
         },
         {
-          "file": "lib/_mem/write-barrier.inc",
+          "file": "lib/_mem/write-barrier.inc.c",
           "scope": "___gc_shrink_object_slow",
           "role": "mature_inplace_shrink_filler",
           "modeled_in": [
@@ -212,7 +212,7 @@
           ]
         },
         {
-          "file": "lib/_mem/generational-minor.inc",
+          "file": "lib/_mem/generational-minor.inc.c",
           "scope": "scan_dirty_mature_cards",
           "role": "minor_gc_card_scanner",
           "modeled_in": [
@@ -220,7 +220,7 @@
           ]
         },
         {
-          "file": "lib/_mem/generational-minor.inc",
+          "file": "lib/_mem/generational-minor.inc.c",
           "scope": "scan_dirty_mature_stills",
           "role": "minor_gc_still_scanner",
           "modeled_in": [

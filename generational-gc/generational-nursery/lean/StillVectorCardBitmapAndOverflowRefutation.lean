@@ -5,14 +5,14 @@ import LeanPoo.Verification.BackwardSearch
   Kernel-Verified BackwardSearch Refutations for:
     1. Lock-Free Tail-Embedded 64-Word Dirty-Card Bitmaps on Large `___STILL`
        Vectors & In-Place Beltway Survivor Hint Compaction
-       (`lib/_mem/still-card-bitmap.inc`, `lib/_mem/generational-card-scan.inc`,
-        `include/_gambit/runtime_mem_setup_exports.h.in`, `lib/_mem/object-scanning.inc`).
+       (`lib/_mem/still-card-bitmap.inc.c`, `lib/_mem/generational-card-scan.inc.c`,
+        `include/_gambit/runtime_mem_setup_exports.h.in`, `lib/_mem/object-scanning.inc.c`).
     2. C/FFI Post-Allocation Write-Barrier Closure (`___FIELD_SET*`, `lib/os_setup.c`,
-       `lib/_mem/hash-table-ops.inc`) & Non-Deferred `words_still_objs` Accounting
-       (`lib/_mem/still-and-object-allocation.inc`).
+       `lib/_mem/hash-table-ops.inc.c`) & Non-Deferred `words_still_objs` Accounting
+       (`lib/_mem/still-and-object-allocation.inc.c`).
     3. Bounded-Heap (`-:h`) Physical-Section Free-Space Accounting & Catchable
-       `heap-overflow-exception` Recovery (`lib/_mem/heap-parameters.inc`,
-       `lib/_mem/continuation-and-resize.inc`, `lib/_mem/mem-setup-cleanup.inc`).
+       `heap-overflow-exception` Recovery (`lib/_mem/heap-parameters.inc.c`,
+       `lib/_mem/continuation-and-resize.inc.c`, `lib/_mem/mem-setup-cleanup.inc.c`).
 
   All three `BackwardSystem`s have `<= 24` states and compile strictly via
   kernel `by decide` (`0` `sorryAx`, `0` `native_decide`).

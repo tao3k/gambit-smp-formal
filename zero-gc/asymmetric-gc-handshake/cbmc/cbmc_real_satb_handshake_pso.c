@@ -1,12 +1,12 @@
 /* Direct-source CBMC PSO verification of production
- * `lib/_mem/concurrent-satb-handshake.inc` (4-phase asynchronous DLG/Yuasa
+ * `lib/_mem/concurrent-satb-handshake.inc.c` (4-phase asynchronous DLG/Yuasa
  * handshake: `IM_SYNC1 -> IM_SYNC2 -> CONCURRENT_MARK -> RM_SYNC1 -> RM_SYNC2
  * -> CONCURRENT_SWEEP`, plus torn `(phase, target)` token-tag guard and
  * Zero-Waste Single-Core Concurrency Contract via `gc_policy_allow_concurrent_satb`).
  *
  * Verifies under weak-memory PSO (`--mm pso`):
- *   1. Direct `#include` of production `lib/_mem/gc-policy-controller.inc` and
- *      `lib/_mem/concurrent-satb-handshake.inc`:
+ *   1. Direct `#include` of production `lib/_mem/gc-policy-controller.inc.c` and
+ *      `lib/_mem/concurrent-satb-handshake.inc.c`:
  *      - `major_async_should_start_im` ALWAYS returns 0 when `processor_count == 1`.
  *      - `major_hs_make_token` + `major_hs_phase_expected_tag` assign unique
  *        tags `1..4` to `IM_SYNC1..RM_SYNC2` and `0` to non-handshake phases.
@@ -135,7 +135,7 @@ static inline int gc_high_survival_nursery_cap_sections(int r, int l2, int sc, u
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
-#include "lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc.c"
 
 typedef struct ___msect {
   struct ___msect *next;
@@ -326,7 +326,7 @@ static inline ___SIZE_TS gc_occupied_words_still_load(___virtual_machine_state v
 void ___gc_poll_async_major_handshake(___processor_state ___ps, int regs_flushed);
 
 /* Direct #include of production 4-phase asynchronous SATB handshake protocol. */
-#include "lib/_mem/concurrent-satb-handshake.inc"
+#include "lib/_mem/concurrent-satb-handshake.inc.c"
 
 /* 1. Direct single-threaded check against production `major_async_should_start_im`,
  *    `major_async_try_initiate_im`, and `___gc_poll_async_major_handshake`

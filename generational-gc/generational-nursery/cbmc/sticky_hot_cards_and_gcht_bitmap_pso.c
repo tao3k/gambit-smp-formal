@@ -1,13 +1,13 @@
 /*
  * CBMC PSO Weak-Memory Verification Harness:
- *   1. Per-Processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc`,
- *      `lib/_mem/write-barrier.inc`, `lib/_mem/hint-tables.inc`):
+ *   1. Per-Processor Sticky Hot-Card Controller (`lib/_mem/sticky-hot-cards.inc.c`,
+ *      `lib/_mem/write-barrier.inc.c`, `lib/_mem/hint-tables.inc.c`):
  *      intra-interval mature->mature storm breaker, 3-streak -> 8-interval lease
  *      pinning, post-Minor card re-dirtying, SMP `local_young_escaped_` coherence,
  *      and `evac_tracked_state_` / `FULL_COMPACT` cache invalidation.
  *   2. Concurrent 2-Core Tail-Embedded Dirty-Card Bitmaps on Large `___STILL`
- *      `___sWEAK` Strong & Weak GC Hash Tables (`lib/_mem/still-card-bitmap.inc`,
- *      `lib/_mem/generational-card-scan.inc`, `lib/_mem/weak-table-sweep.inc`)
+ *      `___sWEAK` Strong & Weak GC Hash Tables (`lib/_mem/still-card-bitmap.inc.c`,
+ *      `lib/_mem/generational-card-scan.inc.c`, `lib/_mem/weak-table-sweep.inc.c`)
  *      with boundary-straddling `(key, val)` pair alignment & survivor dense
  *      threshold crossover (`drewc #6535`).
  *

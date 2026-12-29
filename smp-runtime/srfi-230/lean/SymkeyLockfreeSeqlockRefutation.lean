@@ -7,7 +7,7 @@ import LeanPoo.Verification.BackwardSearch
   (`Gambit.PrTracks.SymkeyLockfreeSeqlockRefutation`).
 
   Models the exact production protocol in:
-    - `lib/_mem/symbols-and-keywords.inc` (`intern_symkey_locked`,
+    - `lib/_mem/symbols-and-keywords.inc.c` (`intern_symkey_locked`,
       `find_symkey_from_scheme_string_lockfree`,
       `find_symkey_from_UTF_8_string_lockfree`)
     - `include/_gambit/memory_state.h.in` (`symkey_resize_seq[2]`)

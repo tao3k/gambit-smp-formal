@@ -15,7 +15,7 @@
   "sources": [
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
     "${self.gambitRoot}/include/_gambit/stack_operations.h.in",
-    "${self.gambitRoot}/lib/_mem/local-nursery.inc",
+    "${self.gambitRoot}/lib/_mem/local-nursery.inc.c",
     "${self.gambitRoot}/lib/_setup/vm-resize-and-processors.inc"
   ],
   "adversarialGoals": [

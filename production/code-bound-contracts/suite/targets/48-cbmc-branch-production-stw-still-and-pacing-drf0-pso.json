@@ -13,11 +13,11 @@
   "cbmcHarness": "cbmc_real_stw_still_and_pacing_drf0_pso",
   "cbmcFlags": "--bounds-check",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/object-scanning.inc",
-    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc",
-    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc",
-    "${self.gambitRoot}/lib/_mem/heap-parameters.inc",
-    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc"
+    "${self.gambitRoot}/lib/_mem/object-scanning.inc.c",
+    "${self.gambitRoot}/lib/_mem/gc-roots-and-marking.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-card-scan.inc.c",
+    "${self.gambitRoot}/lib/_mem/heap-parameters.inc.c",
+    "${self.gambitRoot}/lib/_mem/concurrent-satb-handshake.inc.c"
   ],
   "adversarialGoals": [
     {

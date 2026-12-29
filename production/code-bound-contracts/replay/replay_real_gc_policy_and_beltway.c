@@ -1,5 +1,5 @@
 /* Direct-source UBSan + TSan replay harness directly #including:
- *   1. Production `lib/_mem/gc-policy-controller.inc`
+ *   1. Production `lib/_mem/gc-policy-controller.inc.c`
  *      (testing Zero-Waste Single-Core SATB Contract, FULL_COMPACT selection,
  *       Beltway FIFO Survivor age-ring promotion threshold, and bounded
  *       MemBalancer nursery / contraction deadband across exhaustive parameter
@@ -63,7 +63,7 @@ static inline int gc_high_survival_nursery_cap_sections(
 }
 
 /* Direct #include of production Unified GC Policy Controller. */
-#include "lib/_mem/gc-policy-controller.inc"
+#include "lib/_mem/gc-policy-controller.inc.c"
 
 /* Exhaustive direct check of production gc-policy-controller.inc. */
 static void test_gc_policy_controller_direct(void) {

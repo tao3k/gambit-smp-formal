@@ -8,8 +8,8 @@
     "srfi-226/chain-seal-and-derivation/quint/detachment_certificate.qnt"
   ],
   "scan_files": [
-    "lib/_mem/heap-sections.inc",
-    "lib/_mem/movable-sections.inc"
+    "lib/_mem/heap-sections.inc.c",
+    "lib/_mem/movable-sections.inc.c"
   ],
   "symbol_patterns": [
     "msection",
@@ -17,7 +17,7 @@
   ],
   "expected_sites": [
     {
-      "file": "lib/_mem/heap-sections.inc",
+      "file": "lib/_mem/heap-sections.inc.c",
       "scope": "msection",
       "role": "chain_seal_and_derivation",
       "modeled_in": [
@@ -28,7 +28,7 @@
   ],
   "dimensions": {
     "multi_hop_or_scale": "Multi-actor / unbounded-state invariants verified in srfi-226/chain-seal-and-derivation/lean/ChainSealDerivationLaws.lean.",
-    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/heap-sections.inc.",
+    "non_local_or_error_flow": "Error, rollback, and unwind custody bound to lib/_mem/heap-sections.inc.c.",
     "external_observers": "Concurrent reader/observer visibility verified across SMP cores.",
     "liveness_or_bounded_progress": "Bounded progress and anti-livelock checks enforced via Quint/Lean.",
     "platform_macro_or_startup": "Real modern-c source files bound via live FNV-64 digest in LeanPoo CodeBoundEntry."

@@ -14,8 +14,8 @@
   "cbmcHarness": "cbmc_real_symkey_lockfree_seqlock_pso",
   "cbmcFlags": "--bounds-check --unwind 6",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/symbols-and-keywords.inc",
-    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc",
+    "${self.gambitRoot}/lib/_mem/symbols-and-keywords.inc.c",
+    "${self.gambitRoot}/lib/_mem/mem-setup-cleanup.inc.c",
     "${self.gambitRoot}/include/_gambit/memory_state.h.in",
     "${self.gambitRoot}/include/_gambit/gvm_operations_objects.h.in"
   ],

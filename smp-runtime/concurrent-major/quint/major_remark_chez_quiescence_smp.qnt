@@ -1,7 +1,7 @@
 // -*- mode: quint -*-
 // Formal SMP Protocol Model for Gambit Parallel STW Remark Phase R-A
 // Chez Creator-Owned Remote-Inbox Quiescence & Termination Detection
-// (`vendor/gambit/lib/_mem/concurrent-major.inc` / `major_remark_phase_a_parallel`).
+// (`vendor/gambit/lib/_mem/concurrent-major.inc.c` / `major_remark_phase_a_parallel`).
 //
 // Background (Discovered Empirically by Kontinuum Million-Scale 12-Core SMP Stress):
 //   On Apple M2 Pro (12 cores, `-:p12,max-heap=4G`), running Kontinuum's

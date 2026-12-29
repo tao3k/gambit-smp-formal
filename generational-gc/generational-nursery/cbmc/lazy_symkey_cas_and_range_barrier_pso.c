@@ -6,9 +6,9 @@
  *   2. Bulk `##subvector-move!` / `##subvalues-move!` C11 atomic release-aware
  *      slot copy via `___GC_MOVE_SLOTS` & `___GC_WRITE_BARRIER_RANGE`
  *      (`lib/_std#.scm`, `include/_gambit/gc_write_barrier_inline.h.in`,
- *      `lib/_mem/write-barrier.inc`).
+ *      `lib/_mem/write-barrier.inc.c`).
  *   3. Bounded-heap Survivor `gc_role` acquire-release pairing under
- *      `max_heap > 0` (`lib/_mem/generational-survivor.inc`).
+ *      `max_heap > 0` (`lib/_mem/generational-survivor.inc.c`).
  *
  * Clean verification:
  *   cbmc --mm pso --bounds-check --unwind 6 lazy_symkey_cas_and_range_barrier_pso.c

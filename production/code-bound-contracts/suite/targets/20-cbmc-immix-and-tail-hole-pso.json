@@ -13,8 +13,8 @@
   "cbmcHarness": "immix_evac_and_slab_cbmc",
   "cbmcFlags": "-DUSE_SLAB_LOCK=1",
   "sources": [
-    "${self.gambitRoot}/lib/_mem/immix-holes.inc",
-    "${self.gambitRoot}/lib/_mem/generational-minor.inc"
+    "${self.gambitRoot}/lib/_mem/immix-holes.inc.c",
+    "${self.gambitRoot}/lib/_mem/generational-minor.inc.c"
   ],
   "adversarialGoals": [
     {

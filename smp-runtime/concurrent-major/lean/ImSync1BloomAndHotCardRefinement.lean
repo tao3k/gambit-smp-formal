@@ -6,14 +6,14 @@ import LeanPoo.Verification.BackwardSearch
   Unbounded Inductive Refinement & Kernel-Verified `BackwardSearch` Refutation
   for:
     1. Asynchronous `IM_SYNC1` Still-Bloom Handshake Protocol & DRF-0 Reset
-       (`lib/_mem/concurrent-satb-handshake.inc`, `concurrent-satb-stills.inc`,
+       (`lib/_mem/concurrent-satb-handshake.inc.c`, `concurrent-satb-stills.inc`,
         `concurrent-satb-mark.inc`, `write-barrier.inc`):
        - `major_hs_phase_expected_tag` torn `(phase, target)` validation
        - Unconditional `IM_SYNC1` parked-proxy `ack` stamping before `ready := 1`
        - Strict `major_still_bloom_ready_ := 0` + release fence before `memset`
     2. Single-Frame Write-Barrier `wb_hot_card_` Elision Under SATB
        (`include/_gambit/memory_state.h.in`, `gc_write_barrier_inline.h.in`,
-        `lib/_mem/write-barrier.inc`):
+        `lib/_mem/write-barrier.inc.c`):
        - `satb_active_ != 0 -> wb_fast_base_ <= 1 /\ wb_hot_card_ == 0`
        - Every heap-allocated store traps whenever SATB is active.
 
