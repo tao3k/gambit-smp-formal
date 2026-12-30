@@ -15,14 +15,16 @@ verify-lean:
     "{{LAKE}}" --dir ../.. build GerbilCasFormal
 
 verify-quint:
-    @echo "=== [QUINT-RUST] High-Volume Deep Multi-Agent Trace Exploration ({{QUINT_SAMPLES}} samples x {{QUINT_STEPS}} steps = 9.0M transitions/spec, 18.0M total) ==="
+    @echo "=== [QUINT-RUST] High-Volume Deep Multi-Agent Trace Exploration ({{QUINT_SAMPLES}} samples x {{QUINT_STEPS}} steps = 9.0M transitions/spec, 36.0M total) ==="
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllShardAndCutoffSafe quint/gvm_shard_and_early_cutoff_cas.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_process_lease_and_recovery.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt
     @echo "=== [QUINT-Z3] Exhaustive Apalache Symbolic Bounded Model Checking ==="
     "{{QUINT}}" verify --verbosity=1 --main=multi_agent_worktree_cas_z3 --max-steps="{{QUINT_SYMBOLIC_WORKTREE_STEPS}}" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --max-steps="{{QUINT_SYMBOLIC_SHARD_STEPS}}" --invariant=inv_AllShardAndCutoffSafe quint/gvm_shard_and_early_cutoff_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --main=cas_process_lease_and_recovery_z3 --max-steps=5 --invariant=inv_AllSafe quint/cas_process_lease_and_recovery.qnt
+    "{{QUINT}}" verify --verbosity=1 --main=cas_scoped_recovery_and_quarantine --max-steps=5 --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt
     @echo "=== [QUINT-RED-TEAM] Fail-Closed Negative Mutant Refutation ==="
     @for st in stepNegTornPostHash stepNegPartialWipesSiblings stepNegInPlaceOverwrite; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=16 --max-samples=10000 --step="$st" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt 2>&1 || true)"; \
@@ -42,6 +44,14 @@ verify-quint:
     done
     @for st in stepNegGcIgnoresOsLeases stepNegLookupFailClosed stepNegGcSkipsDeadPidProbe stepNegMaterializeSkipsDigestCheck stepNegZeroTimeoutLockFailFast; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=24 --max-samples=20000 --step="$st" --invariant=inv_AllSafe quint/cas_process_lease_and_recovery.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then \
+        echo "[MUTANT-CAUGHT] $st"; \
+      else \
+        echo "FAIL: Quint mutant $st was NOT caught with [violation]!"; echo "$OUT"; exit 1; \
+      fi; \
+    done
+    @for st in stepNegGlobalWipeOnCorrupt stepNegCascadeWithoutEarlyCutoff stepNegImmediatePurgePinnedQuarantine stepNegPurgeBlobBeforeManifest stepNegL3WipesSharedCas; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=5000 --step="$st" --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then \
         echo "[MUTANT-CAUGHT] $st"; \
       else \

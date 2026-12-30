@@ -4,9 +4,11 @@
   "formal_artifacts": [
     "gerbil/multi-agent-cas/lean/MultiAgentWorktreeCasSoundness.lean",
     "gerbil/multi-agent-cas/lean/GvmShardAndEarlyCutoffSoundness.lean",
+    "gerbil/multi-agent-cas/lean/CasScopedRecoverySoundness.lean",
     "gerbil/multi-agent-cas/quint/multi_agent_worktree_cas.qnt",
     "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
     "gerbil/multi-agent-cas/quint/cas_process_lease_and_recovery.qnt",
+    "gerbil/multi-agent-cas/quint/cas_scoped_recovery_and_quarantine.qnt",
     "gerbil/multi-agent-cas/cbmc/cas_atomic_publish_and_lease_gc_pso.c",
     "gerbil/multi-agent-cas/cbmc/multi_agent_projection_epoch_pso.c",
     "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c"
