@@ -425,4 +425,215 @@ theorem procedural_interrupt_ack_before_drain_and_single_unlock
       · intro rem hStage
         exact ⟨(hErr rem hStage).1, fun _ => rfl⟩
 
+/-! ## 6. Unbounded N-Processor Broadcast Terminate Exit-Latch & Threadless Mutex Safety -/
+
+inductive ProcExecCtx where
+  | threaded (tid : Nat)
+  | idleThreadless
+  deriving DecidableEq
+
+inductive ExitMutexOwner where
+  | unlocked
+  | ownedByThread (tid : Nat)
+  | lockedAnonymously
+  | invalidFalseThread
+  deriving DecidableEq
+
+inductive ProcExitPhase where
+  | active
+  | wonExitLatch
+  | parkedOnExit
+  | idleReturned
+  | dereferencedFalseThread
+  deriving DecidableEq
+
+structure TermBroadcastState where
+  exitingWinner  : Option Nat
+  phase          : Nat → ProcExitPhase
+  exitMutex      : ExitMutexOwner
+  condvarWaiters : Nat → Bool
+
+def TermBroadcastState.init : TermBroadcastState :=
+  { exitingWinner := none
+    phase := fun _ => .active
+    exitMutex := .unlocked
+    condvarWaiters := fun _ => false }
+
+/-- Guarded broadcast `___INTR_TERMINATE` (`SIGTERM`) exit-latch transitions across an
+    arbitrary number of SMP processors (`p : Nat`) with fixed execution contexts `ctx`:
+    - `winExitLatch`: atomic CAS `##box-cas! ##exiting-box #f #t` elects at most one winner.
+    - `loseExitLatchThreaded`: threaded CAS losers park on the exit mutex.
+    - `loseExitLatchIdle`: threadless idle CAS losers return immediately to the idle
+      scheduler loop for `OP_VM_RESIZE` teardown without locking or dereferencing `#f`.
+    - `winnerMutexLockThreaded` / `winnerMutexLockIdle`: `##mutex-lock!` guards
+      `(macro-current-thread) == #f` via `macro-mutex-lock-anonymously!`.
+    - `winnerCondvarWaitThreaded`: `##exit-cleanup` gates condvar waits on a live thread. -/
+inductive TermBroadcastStep (ctx : Nat → ProcExecCtx) :
+    TermBroadcastState → TermBroadcastState → Prop where
+  | winExitLatch (s : TermBroadcastState) (p : Nat)
+      (hAct : s.phase p = .active) (hNone : s.exitingWinner = none) :
+      TermBroadcastStep ctx s
+        { s with
+          exitingWinner := some p
+          phase := fun q => if q = p then .wonExitLatch else s.phase q }
+  | loseExitLatchThreaded (s : TermBroadcastState) (p w tid : Nat)
+      (hAct : s.phase p = .active) (hWin : s.exitingWinner = some w)
+      (hCtx : ctx p = .threaded tid) :
+      TermBroadcastStep ctx s
+        { s with
+          phase := fun q => if q = p then .parkedOnExit else s.phase q
+          exitMutex := .ownedByThread tid }
+  | loseExitLatchIdle (s : TermBroadcastState) (p w : Nat)
+      (hAct : s.phase p = .active) (hWin : s.exitingWinner = some w)
+      (hCtx : ctx p = .idleThreadless) :
+      TermBroadcastStep ctx s
+        { s with
+          phase := fun q => if q = p then .idleReturned else s.phase q }
+  | winnerMutexLockThreaded (s : TermBroadcastState) (p tid : Nat)
+      (hWon : s.phase p = .wonExitLatch) (hCtx : ctx p = .threaded tid) :
+      TermBroadcastStep ctx s
+        { s with exitMutex := .ownedByThread tid }
+  | winnerMutexLockIdle (s : TermBroadcastState) (p : Nat)
+      (hWon : s.phase p = .wonExitLatch) (hCtx : ctx p = .idleThreadless) :
+      TermBroadcastStep ctx s
+        { s with exitMutex := .lockedAnonymously }
+  | winnerCondvarWaitThreaded (s : TermBroadcastState) (p tid : Nat)
+      (hWon : s.phase p = .wonExitLatch) (hCtx : ctx p = .threaded tid) :
+      TermBroadcastStep ctx s
+        { s with condvarWaiters := fun q => if q = p then true else s.condvarWaiters q }
+
+inductive TermBroadcastReach (ctx : Nat → ProcExecCtx) : TermBroadcastState → Prop where
+  | init : TermBroadcastReach ctx TermBroadcastState.init
+  | step {s s' : TermBroadcastState} :
+      TermBroadcastReach ctx s → TermBroadcastStep ctx s s' → TermBroadcastReach ctx s'
+
+structure TermBroadcastInv (ctx : Nat → ProcExecCtx) (s : TermBroadcastState) : Prop where
+  no_false_phase   : ∀ p, s.phase p ≠ .dereferencedFalseThread
+  no_false_mutex   : s.exitMutex ≠ .invalidFalseThread
+  idle_no_condvar  : ∀ p, ctx p = .idleThreadless → s.condvarWaiters p = false
+  idle_no_parked   : ∀ p, ctx p = .idleThreadless → s.phase p ≠ .parkedOnExit
+  winner_matches   : ∀ p, s.phase p = .wonExitLatch → s.exitingWinner = some p
+
+theorem smp_terminate_broadcast_exit_latch_safe
+    (ctx : Nat → ProcExecCtx) {s : TermBroadcastState}
+    (h : TermBroadcastReach ctx s) :
+    TermBroadcastInv ctx s ∧
+    (∀ p1 p2, s.phase p1 = .wonExitLatch → s.phase p2 = .wonExitLatch → p1 = p2) := by
+  have hInv : TermBroadcastInv ctx s := by
+    induction h with
+    | init =>
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · intro _ h; cases h
+      · decide
+      · intro _ _; rfl
+      · intro _ _ h; cases h
+      · intro _ h; cases h
+    | step _ hStep ih =>
+      cases hStep with
+      | winExitLatch p hAct hNone =>
+        refine ⟨?_, ih.no_false_mutex, ih.idle_no_condvar, ?_, ?_⟩
+        · intro q
+          by_cases hEq : q = p
+          · subst hEq; simp
+          · simp [hEq]; exact ih.no_false_phase q
+        · intro q hIdle
+          by_cases hEq : q = p
+          · subst hEq; simp
+          · simp [hEq]; exact ih.idle_no_parked q hIdle
+        · intro q hWon
+          by_cases hEq : q = p
+          · subst hEq; rfl
+          · simp [hEq] at hWon
+            have hOld := ih.winner_matches q hWon
+            rw [hNone] at hOld
+            cases hOld
+      | loseExitLatchThreaded p w tid hAct hWin hCtx =>
+        refine ⟨?_, ?_, ih.idle_no_condvar, ?_, ?_⟩
+        · intro q
+          by_cases hEq : q = p
+          · subst hEq; simp
+          · simp [hEq]; exact ih.no_false_phase q
+        · intro hEq; cases hEq
+        · intro q hIdle
+          by_cases hEq : q = p
+          · subst hEq; rw [hCtx] at hIdle; cases hIdle
+          · simp [hEq]; exact ih.idle_no_parked q hIdle
+        · intro q hWon
+          by_cases hEq : q = p
+          · subst hEq; simp at hWon
+          · simp [hEq] at hWon; exact ih.winner_matches q hWon
+      | loseExitLatchIdle p w hAct hWin hCtx =>
+        refine ⟨?_, ih.no_false_mutex, ih.idle_no_condvar, ?_, ?_⟩
+        · intro q
+          by_cases hEq : q = p
+          · subst hEq; simp
+          · simp [hEq]; exact ih.no_false_phase q
+        · intro q hIdle
+          by_cases hEq : q = p
+          · subst hEq; simp
+          · simp [hEq]; exact ih.idle_no_parked q hIdle
+        · intro q hWon
+          by_cases hEq : q = p
+          · subst hEq; simp at hWon
+          · simp [hEq] at hWon; exact ih.winner_matches q hWon
+      | winnerMutexLockThreaded p tid hWon hCtx =>
+        refine ⟨ih.no_false_phase, ?_, ih.idle_no_condvar, ih.idle_no_parked, ih.winner_matches⟩
+        intro hEq; cases hEq
+      | winnerMutexLockIdle p hWon hCtx =>
+        refine ⟨ih.no_false_phase, ?_, ih.idle_no_condvar, ih.idle_no_parked, ih.winner_matches⟩
+        intro hEq; cases hEq
+      | winnerCondvarWaitThreaded p tid hWon hCtx =>
+        refine ⟨ih.no_false_phase, ih.no_false_mutex, ?_, ih.idle_no_parked, ih.winner_matches⟩
+        intro q hIdle
+        by_cases hEq : q = p
+        · subst hEq; rw [hCtx] at hIdle; cases hIdle
+        · simp [hEq]; exact ih.idle_no_condvar q hIdle
+  refine ⟨hInv, ?_⟩
+  intro p1 p2 h1 h2
+  have e1 := hInv.winner_matches p1 h1
+  have e2 := hInv.winner_matches p2 h2
+  rw [e1] at e2
+  exact Option.some.inj e2
+
+/-- Unguarded broadcast terminate transition relation modeling the pre-fix path where
+    a threadless idle CAS loser falls through into `(##mutex-lock! mut)` -> `(macro-lock-thread! #f)`. -/
+inductive UnpatchedTermStep (ctx : Nat → ProcExecCtx) :
+    TermBroadcastState → TermBroadcastState → Prop where
+  | winExitLatch (s : TermBroadcastState) (p : Nat)
+      (hAct : s.phase p = .active) (hNone : s.exitingWinner = none) :
+      UnpatchedTermStep ctx s
+        { s with
+          exitingWinner := some p
+          phase := fun q => if q = p then .wonExitLatch else s.phase q }
+  | unguardedLoseLocksFalse (s : TermBroadcastState) (p w : Nat)
+      (hAct : s.phase p = .active) (hWin : s.exitingWinner = some w)
+      (hCtx : ctx p = .idleThreadless) :
+      UnpatchedTermStep ctx s
+        { s with
+          phase := fun q => if q = p then .dereferencedFalseThread else s.phase q
+          exitMutex := .invalidFalseThread }
+
+/-- Adversarial witness: with processor 0 threaded and processor 1 idle (`#f` thread),
+    an unguarded CAS-loser transition reaches `invalidFalseThread` in 2 steps. -/
+theorem unpatched_idle_loser_reaches_false_deref :
+    let ctx : Nat → ProcExecCtx := fun p => if p = 0 then .threaded 1 else .idleThreadless
+    ∃ s1 s2 : TermBroadcastState,
+      UnpatchedTermStep ctx TermBroadcastState.init s1 ∧
+      UnpatchedTermStep ctx s1 s2 ∧
+      s2.phase 1 = .dereferencedFalseThread ∧
+      s2.exitMutex = .invalidFalseThread := by
+  intro ctx
+  let s1 : TermBroadcastState :=
+    { TermBroadcastState.init with
+      exitingWinner := some 0
+      phase := fun q => if q = 0 then .wonExitLatch else TermBroadcastState.init.phase q }
+  let s2 : TermBroadcastState :=
+    { s1 with
+      phase := fun q => if q = 1 then .dereferencedFalseThread else s1.phase q
+      exitMutex := .invalidFalseThread }
+  refine ⟨s1, s2, ?_, ?_, ?_, rfl⟩
+  · exact UnpatchedTermStep.winExitLatch TermBroadcastState.init 0 rfl rfl
+  · exact UnpatchedTermStep.unguardedLoseLocksFalse s1 1 0 (by simp [s1, TermBroadcastState.init]) rfl (by simp [ctx])
+  · simp [s2]
+
 end Gambit.InterruptDelivery

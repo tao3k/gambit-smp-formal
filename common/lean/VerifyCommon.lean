@@ -92,6 +92,8 @@ import IntrusiveRingAlgebra
 #print axioms Gambit.InterruptDelivery.dekker_no_lost_stack_trip
 #print axioms Gambit.InterruptDelivery.async_and_sync_intr_safety
 #print axioms Gambit.InterruptDelivery.procedural_interrupt_ack_before_drain_and_single_unlock
+#print axioms Gambit.InterruptDelivery.smp_terminate_broadcast_exit_latch_safe
+#print axioms Gambit.InterruptDelivery.unpatched_idle_loser_reaches_false_deref
 #print axioms Gambit.IntrusiveRingAlgebra.intrusive_deq_self_reset_remove_preserves_ring_and_is_idempotent
 #print axioms Gambit.Common.OwnershipAndPublication.ownership_transfer_trace_sound
 #print axioms Gambit.Common.OwnershipAndPublication.monotonic_publication_trace_sound

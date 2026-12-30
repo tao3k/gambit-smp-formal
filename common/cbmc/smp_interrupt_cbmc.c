@@ -142,5 +142,46 @@ int main(void) {
 proc_done:
   assert(proc_err == -1);
   assert(proc_intr_other == 1);
+
+  /* 5. Broadcast ___INTR_TERMINATE exit-latch & threadless idle processor mutex safety:
+   *    Processor 0 runs a valid thread (&t0); Processor 1 is idle (current_thread == NULL).
+   *    Nondeterministic arrival order races on exiting_box CAS; idle processor must NEVER
+   *    dereference current_thread (caught by CBMC --pointer-check under mutant). */
+  int t0_lock_count = 0;
+  int *proc_thread[2] = { &t0_lock_count, NULL };
+  int exiting_box = 0;
+  int exit_mutex_anon = 0;
+  int winner_first = nondet_int() & 1;
+
+  for (int step = 0; step < 2; step++) {
+    int p = (step == 0) ? winner_first : (1 - winner_first);
+    int *cur_thr = proc_thread[p];
+    if (exiting_box == 0) {
+      /* CAS winner enters exit cleanup */
+      exiting_box = p + 1;
+      if (cur_thr != NULL) {
+        (*cur_thr)++;
+      } else {
+        /* ##mutex-lock! anonymous lock path when (macro-current-thread) == #f */
+        exit_mutex_anon = 1;
+      }
+    } else {
+      /* CAS loser */
+#ifdef MUTANT_IDLE_TERM_LOCKS_NULL_THREAD
+      /* Pre-fix bug: unconditional (##mutex-lock! mut) dereferences NULL thread */
+      (*cur_thr)++;
+#else
+      if (cur_thr != NULL) {
+        (*cur_thr)++;
+      }
+      /* Threadless idle CAS loser returns immediately to idle loop for OP_VM_RESIZE */
+#endif
+    }
+  }
+  assert(exiting_box == 1 || exiting_box == 2);
+  assert(t0_lock_count == 1);
+  if (exiting_box == 2) {
+    assert(exit_mutex_anon == 1);
+  }
   return 0;
 }
