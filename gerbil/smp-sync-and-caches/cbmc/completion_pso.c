@@ -18,10 +18,11 @@
  *      - Zero ABA corruption
  *
  * Negative Mutants (MUST FAIL with CBMC exit code 10):
- *   -DMUTANT_WAIT_ON_UNLOCKED_PUB : waiter sleeps on cv when PUBLISHING && !PARKED (lost wakeup)
- *   -DMUTANT_DROP_PARKED_RETRY    : direct publisher fails to retry CAS on PENDING|PARKED (lost wakeup)
- *   -DMUTANT_SKIP_GEN_INC         : fast-reset reuses gen -> stale reply hijacks RPC (ABA)
- *   -DMUTANT_DROP_RELEASE_STORE   : relaxed store of VALUE allows PSO reorder before val write
+ *   -DMUTANT_WAIT_ON_UNLOCKED_PUB    : waiter sleeps on cv when PUBLISHING && !PARKED (lost wakeup)
+ *   -DMUTANT_DROP_PARKED_RETRY       : direct publisher fails to retry CAS on PENDING|PARKED (lost wakeup)
+ *   -DMUTANT_SKIP_GEN_INC            : fast-reset reuses gen -> stale reply hijacks RPC (ABA)
+ *   -DMUTANT_DROP_RELEASE_STORE      : relaxed store of VALUE allows PSO reorder before val write
+ *   -DMUTANT_SUPERVISOR_SKIP_PREPARE : external mx/cv waiter sleeps on cv without setting PARKED (lost wakeup)
  */
 
 #include <assert.h>
@@ -218,6 +219,7 @@ static void waiter_thread(void) {
   }
 
   if (t == TAG_PENDING && !pk) {
+#ifndef MUTANT_SUPERVISOR_SKIP_PREPARE
     int desired = w | PARKED_BIT;
     if (state_cas_seqcst(w, desired) != w) {
       /* CAS failed: publisher won! Re-inspect without sleeping on unlocked pub */
@@ -226,6 +228,7 @@ static void waiter_thread(void) {
       waiter_finish_ok(g_val);
       return;
     }
+#endif
   }
 
   /* Now PARKED is set under mx; atomically enter cv-wait and release mx */

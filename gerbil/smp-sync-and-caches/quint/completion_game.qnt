@@ -294,6 +294,16 @@ module completion_game {
   }
   action stepNegSkipGenAba = any { step, mutSkipGenAba }
 
+  // Mutant 6: external mx/cv waiter sleeps on cv without calling completion-prepare-wait!
+  // (leaves parked=false, so unlocked completion-post! skips cv broadcast -> lost wakeup)
+  action mutSupervisorSkipPrepare = all {
+    wState == "hold_mx", mxHeldByW, tag == TAG_PENDING, not(parked),
+    mxHeldByW' = false, wState' = "parked_cv",
+    gen' = gen, tag' = tag, parked' = parked, valGen' = valGen,
+    pKind' = pKind, pState' = pState, staleGen' = staleGen, droppedRep' = droppedRep,
+  }
+  action stepNegSupervisorSkipPrepare = any { step, mutSupervisorSkipPrepare }
+
   // Unit tests
   run directZeroMutexFastPathTest = {
     init
@@ -325,6 +335,17 @@ module completion_game {
       .then(wEnterMx)
       .then(wSleepLockedPub)
       .then(pGeneralCommit)
+      .then(wFastObserve)
+      .expect(wState == "done" and inv_all_safe)
+  }
+
+  run supervisorPrepareWaitAndPostTest = {
+    init
+      .then(wEnterMx)
+      .then(wParkPending)
+      .then(pDirectWinParked)
+      .then(pDirectFinish)
+      .then(pDirectBroadcast)
       .then(wFastObserve)
       .expect(wState == "done" and inv_all_safe)
   }

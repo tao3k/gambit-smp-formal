@@ -33,7 +33,7 @@ verify-quint:
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_all_safe quint/vyukov_channel_game.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
     done
-    @for st in stepNegSpinLockedDeadlock stepNegWaitUnlockedLostWakeup stepNegIntrPubHang stepNegDropParkedRetry stepNegSkipGenAba; do \
+    @for st in stepNegSpinLockedDeadlock stepNegWaitUnlockedLostWakeup stepNegIntrPubHang stepNegDropParkedRetry stepNegSkipGenAba stepNegSupervisorSkipPrepare; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=10000 --step="$st" --invariant=inv_all_safe quint/completion_game.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then echo "[MUTANT-CAUGHT] $st"; else echo "FAIL: $st not caught"; echo "$OUT"; exit 1; fi; \
     done

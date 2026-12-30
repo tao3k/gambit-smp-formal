@@ -165,6 +165,7 @@ inductive Action where
   | mIntrDuringDirectPub
   | mDropParkedRetry
   | mSkipGenIncrement
+  | mSupervisorSkipPrepare
   deriving DecidableEq, Repr
 
 structure CState where
@@ -343,6 +344,16 @@ def stepMutSkipGenIncrement (s : CState) : List (Action × CState) :=
     else []
   stepHardened s ++ extra
 
+/-- Mutant 6: External `mx`/`cv` waiter (e.g. `supervisor-await-ready`) sleeps on `cv`
+    without calling `completion-prepare-wait!` to set `parked=true` -> unlocked
+    `completion-post!` skips `cv-broadcast!` and strands the waiter forever! -/
+def stepMutSupervisorSkipPrepare (s : CState) : List (Action × CState) :=
+  let extra :=
+    if s.wpc == .holdMxCheck && s.mxHeldByW && s.tag == .pending && !s.parked then
+      [(.mSupervisorSkipPrepare, { s with mxHeldByW := false, wpc := .parkedOnCv })]
+    else []
+  stepHardened s ++ extra
+
 set_option maxRecDepth 4096 in
 theorem attack_spin_on_locked_pub_deadlock_refuted :
     (bfsFindBad stepMutSpinLockedPub 6).isSome = true := by
@@ -366,6 +377,11 @@ theorem attack_drop_parked_retry_lost_reply_refuted :
 set_option maxRecDepth 4096 in
 theorem attack_skip_gen_increment_aba_refuted :
     (bfsFindBad stepMutSkipGenIncrement 8).isSome = true := by
+  decide
+
+set_option maxRecDepth 4096 in
+theorem attack_supervisor_skip_prepare_lost_wakeup_refuted :
+    (bfsFindBad stepMutSupervisorSkipPrepare 6).isSome = true := by
   decide
 
 end GerbilSyncFormal.CompletionRefutation
