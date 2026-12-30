@@ -353,13 +353,15 @@ def advantageArchExtEntry : LoadedExtensionEntry :=
     "common/lean/QuintSystemsExtensions.lean"
     advantageArchExtSpec
 
-/-! ## 7. Concurrent LFQ, Work-Stealing Deque & Table (`concurrent_lfq_wsdeque_table_smp.qnt`, 16 vars) -/
+/-! ## 7. Concurrent LFQ, Work-Stealing Deque & Table (`concurrent_lfq_wsdeque_table_smp.qnt`, 24 vars) -/
 
 private def concurrentLfqWsTableBaseVars : List String :=
   [ "seg0_h", "seg0_t", "seg0_next_linked", "seg1_items", "lfq_livelocked",
     "ws_top", "ws_bot", "ws_slot0", "ws_slot1", "thief_saw_cleared",
     "table_keys", "raw_count", "pending_inc", "pending_dec",
-    "observed_neg_size", "invalid_accepted" ]
+    "observed_neg_size", "invalid_accepted",
+    "lfq_slot_val", "lfq_slot_claimed", "lfq_deq_val",
+    "ct_old_frozen", "ct_fwd_lo", "ct_new_lo", "ct_post_writes", "ct_state_swung" ]
 
 def concurrentLfqWsTableExtSpec : QntSpec :=
   buildLoadedExtension
@@ -379,14 +381,53 @@ def concurrentLfqWsTableExtSpec : QntSpec :=
           .call "ctFlushInc" [] ]
         "redTeamTableCountDriftKilledTest"
         (some "stepNeg_table_count_drift"),
+      addFaultAndRefutationMixin
+        { name := "buggy_lfq_clear_before_claim",
+          guards := [ (v "lfq_slot_val").eq (.int 1), QntExpr.not (v "lfq_slot_claimed") ],
+          updates :=
+            [ ("lfq_slot_val", .int 0),
+              ("lfq_slot_claimed", .bool true),
+              ("lfq_deq_val", .int 0) ] }
+        "safety"
+        [ .call "lfqPublishFlatSlot" [] ]
+        "redTeamLfqClearBeforeClaimKilledTest"
+        (some "stepNeg_lfq_clear_before_claim"),
+      addFaultAndRefutationMixin
+        { name := "buggy_ct_stale_helper_overwrite",
+          guards := [ (v "ct_old_frozen"), (v "ct_post_writes").gt (.int 0) ],
+          updates :=
+            [ ("ct_new_lo", v "ct_fwd_lo") ] }
+        "safety"
+        [ .call "ctInsertCas" [],
+          .call "ctFreezeBucket" [],
+          .call "ctHelperPublishLo" [],
+          .call "ctPostResizeWriteLo" [] ]
+        "redTeamCtStaleHelperOverwriteKilledTest"
+        (some "stepNeg_ct_stale_helper_overwrite"),
+      addFaultAndRefutationMixin
+        { name := "buggy_ct_early_state_swing",
+          guards := [ (v "ct_old_frozen"), (v "ct_new_lo").eq (.int (-1)) ],
+          updates :=
+            [ ("ct_state_swung", .bool true) ] }
+        "safety"
+        [ .call "ctFreezeBucket" [] ]
+        "redTeamCtEarlyStateSwingKilledTest"
+        (some "stepNeg_ct_early_state_swing"),
       addLifecycleRunMixin
         "safeLfqWsDequeTableInterleavingTest"
         [ .call "lfqProducerClaimsOverflow" [],
           .call "lfqProducerLinksAndEnq" [],
+          .call "lfqPublishFlatSlot" [],
+          .call "lfqConsumeFlatSlot" [],
           .call "wsThiefSteal" [],
           .call "ctInsertCas" [],
           .call "ctFlushInc" [],
-          .call "ctReadSize" [] ]
+          .call "ctReadSize" [],
+          .call "ctFreezeBucket" [],
+          .call "ctHelperPublishLo" [],
+          .call "ctPostResizeWriteLo" [],
+          .call "ctHelperPublishLo" [],
+          .call "ctSwingState" [] ]
         "safety",
       QntSpec.addRuns
         [ { name := "redTeamLfqLivelockKilledTest",
@@ -403,7 +444,11 @@ def concurrentLfqWsTableExtEntry : LoadedExtensionEntry :=
     "concurrent_lfq_wsdeque_table_smp"
     "safety"
     concurrentLfqWsTableBaseVars
-    ["stepNeg_lfq_livelock", "stepNeg_table_count_drift"]
+    [ "stepNeg_lfq_livelock",
+      "stepNeg_table_count_drift",
+      "stepNeg_lfq_clear_before_claim",
+      "stepNeg_ct_stale_helper_overwrite",
+      "stepNeg_ct_early_state_swing" ]
     "common/lean/QuintSystemsExtensions.lean"
     concurrentLfqWsTableExtSpec
 
