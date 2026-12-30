@@ -83,6 +83,14 @@
       "mutantSimSamples": 4000,
       "mutantSimSteps": 36,
       "maxSteps": 8
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "rt-gerbil-multi-agent-cas",
+      "match": "gerbil/multi-agent-cas/",
+      "mutantSimSamples": 4000,
+      "mutantSimSteps": 40,
+      "maxSteps": 8
     }
   ]
 }

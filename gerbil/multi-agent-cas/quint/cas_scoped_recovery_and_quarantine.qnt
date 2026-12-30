@@ -755,7 +755,7 @@ module cas_scoped_recovery_and_quarantine_z3 {
   import cas_scoped_recovery_proto(
     NUM_TOOLCHAINS = 2,
     NUM_WORKERS = 2,
-    MAX_GENS = 6,
+    MAX_GENS = 8,
     GRACE_EPOCHS = 2,
     L2_FAULT_THRESHOLD = 2
   ).*
