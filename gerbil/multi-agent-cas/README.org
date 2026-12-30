@@ -5,7 +5,7 @@
 
 - *Track Overview*: [[file:../README.md][gerbil/README.md]] · *Domain Catalog*: [[file:../../docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org][60.02]]
 - *Domain ID*: =gerbil_multi_agent_worktree_cas= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (2 modules, 26 theorems, =0 sorryAx=, =0 native_decide=) · Quint (2 multi-actor specs: 18.0M Rust transitions + exhaustive Z3/Apalache symbolic verification + 5 caught red-team mutants) · CBMC PSO (3 weak-memory harnesses, 10 killed mutants)
+- *Verified Footprint*: Lean 4 (2 modules, 26 theorems, =0 sorryAx=, =0 native_decide=) · Quint (3 multi-actor specs: 27.0M Rust transitions + exhaustive Z3/Apalache symbolic verification + 10 caught red-team mutants) · CBMC PSO (3 weak-memory harnesses, 10 killed mutants)
 - *Gerbil v0.19.1 Sources*: =src/std/make/cas/toolchain.ss=, =src/std/make/cas/store.ss=, =src/std/make/cas/stat-index.ss=, =src/std/make/cas/sharding.ss=, =src/std/make/cas/projection.ss=, =src/std/make/cas.ss=, =src/std/make.ss=, =src/gerbil/compiler/driver.ss=
 - *Tracked Entry Symbols*: =cas-make-stage0-try-hit!=, =cas-stage0-commit!=, =cas-projection-reconcile-buildspec!=, =cas-publish-manifest!=, =cas-gc!=, =cas-compile-static-module-cached!=, =cas-compile-dynamic-o1-cached!=, =call-with-build-lock=
 
@@ -58,6 +58,7 @@ flowchart LR
 |---|---|---|
 | [[file:quint/multi_agent_worktree_cas.qnt][=multi_agent_worktree_cas.qnt=]] | =agentEditSource=, =agentDeleteSource=, =agentStartCompile=, =agentFinishCompileAndReconcile=, =generationalGcEvict= | =inv_AllSafe= (=inv_ZeroTornCasPoisoning=, =inv_PartialBuildPreservesSiblings=, =inv_ConflictIsolatesHealthyProjection=, =inv_LiveReaderInodeValid=, =inv_LiveWorktreeRootsProtected=); catches =stepNegTornPostHash=, =stepNegPartialWipesSiblings=, =stepNegInPlaceOverwrite= |
 | [[file:quint/gvm_shard_and_early_cutoff_cas.qnt][=gvm_shard_and_early_cutoff_cas.qnt=]] | =selectBackendAndTrack=, =editProviderShard=, =editCffiHeader=, =buildProviderShardedWithCas=, =buildConsumerWithEarlyCutoff= | =inv_AllShardAndCutoffSafe= (=inv_Gcc16PreserveNoneSafeOpt=, =inv_ShardMergeExact=, =inv_EarlyCutoffSound=); catches =stepNegGcc16ZeroOpt=, =stepNegStaleCffiHeader= |
+| [[file:quint/cas_process_lease_and_recovery.qnt][=cas_process_lease_and_recovery.qnt=]] | =workerStartBuild=, =workerLookupCas=, =workerMaterializeHit=, =workerFinishRecompute=, =workerFinishRefresh=, =gcSweepWithOsLeases=, =osSigkillWorker=, =storageCorruptBlob= | =inv_AllSafe= (=inv_ProjectionIntegrity=, =inv_FailOpenNoCacheAbort=, =inv_OsLeasePreventsGcSweep=, =inv_DeadPidLeasesReclaimed=, =inv_LockHolderAlive=, =inv_CausalReceiptRecorded=); catches =stepNegGcIgnoresOsLeases=, =stepNegLookupFailClosed=, =stepNegGcSkipsDeadPidProbe=, =stepNegMaterializeSkipsDigestCheck=, =stepNegZeroTimeoutLockFailFast= |
 
 ** CBMC PSO Weak-Memory Harnesses
 
