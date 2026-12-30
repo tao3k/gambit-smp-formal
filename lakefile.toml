@@ -308,6 +308,7 @@ roots = [
   "Srfi226ShadowMarkStackProof",
   "OneshotFiberStackReclaimRefinement",
   "CircularStackWrapRefinement",
+  "OneshotStackReclaimAndSrfi230NonPoisonRefutation",
   "Srfi226BackwardRefutation",
   "ChunkRestoreAndTailMarksRefinement",
   "FrontierContinuationRefinement",

@@ -96,6 +96,7 @@ stateDiagram-v2
 | [[file:lean/Srfi226ZeroCloneRebindSparseOscClearProof.lean][=Srfi226ZeroCloneRebindSparseOscClearProof.lean=]] | =OscSlots=, =Eh=, =Scope= | *4*: =rebind_fast_top_unwind_exact=, =rebind_fast_nested_unwind_exact=, =sparse_clear_equiv_full_clear=, =empty_prefix_pack_delta_identity= |
 | [[file:lean/Srfi226DualModeAndBiWeakRefutation.lean][=Srfi226DualModeAndBiWeakRefutation.lean=]] | =DualBiWeakState=, =DualBiWeakAct= | *8*: =srfi226DualPredecessors_sound=, =srfi226_dual_hardened_no_bad_state=, =srfi226_interp_nonatomic_cas_refuted=, =srfi226_disjoint_mutex_vs_hw_cas_refuted=, (+4 more) =[BackwardSearch]= |
 | [[file:lean/TransactionalContinuationBarrierRefinement.lean][=TransactionalContinuationBarrierRefinement.lean=]] | =BarrierState= | *5*: =composable_replay_inside_barrier_preserves_linearity=, =before_thunk_during_replay_cannot_bypass_barrier=, =exception_from_replayed_k_caught_outside_barrier_leaks_zero=, =exception_from_replayed_k_caught_inside_barrier_preserves_count=, (+1 more) |
+| [[file:lean/OneshotStackReclaimAndSrfi230NonPoisonRefutation.lean][=OneshotStackReclaimAndSrfi230NonPoisonRefutation.lean=]] | =ObjKind=, =StackReclaimState=, =StepAct= | *11*: =init_safeInv=, =stepSafe_preserves_safeInv=, =reachable_preserves_safeInv=, =hardened_never_corrupted=, =capture_then_reclaim_restores_stack_break=, =lifo_nested_reclaim_zero_leak=, =mutant_reclaim_during_satb_refuted=, =mutant_reclaim_with_inner_capture_refuted=, =mutant_reclaim_aliased_cont_refuted=, =mutant_reclaim_skip_poison_double_reclaim_refuted=, (+2 more) |
 
 ** Quint Specifications (Multi-Actor Interleavings & Negative Mutants)
 
@@ -131,6 +132,7 @@ stateDiagram-v2
 | [[file:quint/srfi226_zero_clone_rebind_ext.qnt][=srfi226_zero_clone_rebind_ext.qnt=]] | inherits =srfi226_zero_clone_rebind_and_sparse_osc_clear= | =stepNeg_omit_satb_barrier_on_clear=, =stepNeg_skip_sparse_slot_clear=, =buggy_omit_satb_barrier_on_clear=, =buggy_skip_sparse_slot_clear= | =run:zeroCloneRebindAndSparseClearLifecycleTest=, =run:redTeamMissedSatbBarrierOnSparseClearKilledTest=, =run:redTeamConsumedCellRetainsPinnedSubKKilledTest= |
 | [[file:quint/srfi226_dual_mode_and_biweak_smp.qnt][=srfi226_dual_mode_and_biweak_smp.qnt=]] | 16: =cellState=, =compiledWins=, =interpWins=, (+13 more) | =compiledClaimAndClear=, =interpClaimAndClear=, =spawnThread=, =exitThreadClean=, (+9 more) | =invSingleDualModeWinner=, =invSatbClearSafe=, =invNoZombieClosureLeak=, =invNoPrematureCollect= · neg:5 |
 | [[file:quint/transactional_continuation_barrier_smp.qnt][=transactional_continuation_barrier_smp.qnt=]] | 1: =threads= | =enterPrompt=, =enterBarrier=, =startReplayBeforeThunk=, =attemptCaptureInBeforeThunk=, (+6 more) | =invExactBarrierLinearity=, =invNoBeforeThunkBypass=, =invNoAfterThunkPrematurePop=, =invNoPostBarrierPoison= |
+| [[file:quint/oneshot_stack_reclaim_and_srfi230_smp.qnt][=oneshot_stack_reclaim_and_srfi230_smp.qnt=]] | 10: =stackBreak=, =outerSb=, =contTop=, =contPoisoned=, =innerCaptured=, (+5 more) | =capturePromptFresh=, =captureInnerCont=, =reclaimInnerCont=, =oneshotReclaimSafe=, =srfi230PublishMatureSafe=, (+5 more) | =invAll=, =invNoCorruption=, =invNoSharedToLocal=, =invStackBreakBounded= · neg:4 |
 
 ** CBMC PSO Harnesses (Weak-Memory Store Buffers & Killed Negative Mutants)
 
@@ -156,6 +158,7 @@ stateDiagram-v2
 | [[file:cbmc/srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c][=srfi226_zero_clone_rebind_and_sparse_osc_clear_pso.c=]] | sequential/bounds | 13 | =MUTANT=1=, =MUTANT=2=, =MUTANT=3=, =MUTANT=4=, =MUTANT=5=, (+1 more) |
 | [[file:cbmc/srfi226_dual_mode_and_biweak_pso.c][=srfi226_dual_mode_and_biweak_pso.c=]] | 2 threads, PSO fences, atomic CAS/ACQ/REL | 15 | =MUTANT_INTERP_NONATOMIC_CAS=, =MUTANT_DISJOINT_INTERP_MUTEX_VS_HW_CAS=, =MUTANT_INTERP_CLEAR_DROP_SATB_OR_TORN=, =MUTANT_WEAK_KEYS_ONLY_CYCLE_LEAK=, =MUTANT_SKIP_EXIT_GTHREAD_SEVER= |
 | [[file:cbmc/transactional_continuation_barrier_pso.c][=transactional_continuation_barrier_pso.c=]] | 2 threads, 2 PSO fences, 2 atomic blocks | 11 | =MUTANT_BARRIER_LEAKS_ON_REPLAY_EXC_OUTSIDE=, =MUTANT_BARRIER_POPS_BEFORE_INNER_DW_AFTER=, =MUTANT_BARRIER_UNWINDS_BEFORE_TARGET_BEFORE=, =MUTANT_BARRIER_USES_DYNWIND_DUP_PUSH= |
+| [[file:cbmc/oneshot_stack_reclaim_and_srfi230_pso.c][=oneshot_stack_reclaim_and_srfi230_pso.c=]] | 2 threads, 1 PSO fence (`___try_return_oneshot_fiber_cont` + LIFO prompt/call1cc + `___SRFI230_PRE_WRITE`) | 12 | =MUTANT_RECLAIM_DURING_SATB=, =MUTANT_RECLAIM_SKIP_INNER_CAPTURE_CHECK=, =MUTANT_RECLAIM_SKIP_ADJACENCY_CHECK=, =MUTANT_RECLAIM_SKIP_POISON=, =MUTANT_ABORT_LEAK_STACK_BREAK=, =MUTANT_SRFI230_SKIP_ESCAPE_MOVABLE0=, =MUTANT_SRFI230_SKIP_ESCAPE_STILL=, =MUTANT_SRFI230_RELAXED_PUBLISH_NO_FENCE= |
 
 * Verification Commands
 
