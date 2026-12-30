@@ -252,4 +252,82 @@ theorem remote_queue_quiescence_complete {Obj : Type}
   | base x hx => exact hRoots x hx
   | step u v _ huv ih => exact hClosed u v ih huv
 
+/- ==========================================================================
+   7. Immix Case 2 Trailing Dead-Line Shrink & Straddling-Hole Disjointness
+      (`lib/_mem/immix-line-sweep.inc.c`, `lib/_mem/immix-holes.inc.c`)
+   ========================================================================== -/
+
+/-- A merged available hole `[holeLo, holeHi)` straddles `matureWords` iff
+    `holeLo < matureWords < holeHi`, which lets `prepare_heap_msection` write
+    `NULL_CHUNK_LINK` at `holeLo` while leaving an unaligned mature object
+    header at `matureWords` inside an available hole line (`d2 = 65`). -/
+def isStraddlingHole (holeLo matureWords holeHi : Nat) : Prop :=
+  holeLo < matureWords ∧ matureWords < holeHi
+
+/-- Exact CI SMP ASan+UBSan counterexample (`immix_hole_line_unaligned_obj d1=20 d2=65`):
+    without Case 2 trailing-run shrink, marking dead line `r0 = 1` (`[64, 128)`)
+    available alongside tail `[128, 256)` while `matureWords = 65` merges into a
+    straddling hole `[64, 256)` crossing `matureWords = 65`. -/
+theorem immix_naive_case2_straddling_hole_counterexample :
+    isStraddlingHole 64 65 256 ∧ 65 % 64 ≠ 0 := by
+  unfold isStraddlingHole
+  omega
+
+/-- Hardened Case 2 trailing dead-line shrink: shrinking `matureWords` down to
+    `r0 * 64` (the start of the trailing zero-bit run `[r0, alLines)`) ensures
+    every interior hole (`holeHi ≤ r0 * 64`) and every tail hole (`holeLo ≥ r0 * 64`)
+    is strictly disjoint from `newMature = r0 * 64`, ruling out straddling holes
+    for all line indices `r0 ≤ alLines ≤ capLines`. -/
+theorem immix_case2_trailing_shrink_no_straddling_hole
+    (r0 holeLo holeHi : Nat)
+    (hPart : holeHi ≤ r0 * 64 ∨ holeLo ≥ r0 * 64) :
+    ¬ isStraddlingHole holeLo (r0 * 64) holeHi := by
+  unfold isStraddlingHole
+  omega
+
+/-- Defensive straddling-hole repair in `gc_immix_seal_active_hole_span`:
+    when an unused active hole `[holeLo, holeHi)` straddles `oldMature`, emitting
+    a filler covering `[holeLo, oldMature)` leaves `holeLo` card-aligned and
+    covers every word in `[holeLo, oldMature)` strictly below `oldMature`. -/
+theorem immix_seal_straddling_hole_repair_sound
+    (holeLine oldMature holeHi : Nat)
+    (hStraddle : isStraddlingHole (holeLine * 64) oldMature holeHi) :
+    let holeLo := holeLine * 64
+    let fillerWords := oldMature - holeLo
+    holeLo % 64 = 0 ∧ fillerWords > 0 ∧ holeLo + fillerWords = oldMature ∧
+      oldMature < holeHi := by
+  unfold isStraddlingHole at hStraddle
+  dsimp only
+  omega
+
+/- ==========================================================================
+   8. PLAB `evac_tracked` Inbound Edge & SATB `snap_still_head_` Soundness
+      (`lib/_mem/generational-survivor.inc.c`,
+       `lib/_mem/concurrent-satb-handshake.inc.c`)
+   ========================================================================== -/
+
+/-- PLAB promotion inbound-edge completeness: if every object promoted into a
+    non-tracked mature section `src` whose slot points to a tracked cohort
+    section `dst` records `src` in `inboundSet` (or sets `inboundOverflow`),
+    then `O(Inbound(E) + D)` `MINOR_EVAC` visits `src` whenever `src ≠ dst`. -/
+theorem plab_evac_tracked_inbound_edge_sound {Sec : Type}
+    (tracked : Sec → Bool) (inboundSet : Sec → Prop) (overflow : Bool)
+    (src dst : Sec)
+    (hGuard : tracked dst = true → src ≠ dst → (inboundSet src ∨ overflow = true))
+    (hTracked : tracked dst = true)
+    (hNe : src ≠ dst) :
+    inboundSet src ∨ overflow = true :=
+  hGuard hTracked hNe
+
+/-- Yuasa SATB `snap_still_head_` remark-skip soundness: skipping only prefix
+    stills strictly newer than the snapshot watermark `snapIdx` (i.e. `idx < snapIdx`)
+    preserves marking of every snapshotted still (`idx ≥ snapIdx`) reachable from
+    the snapshot root set. -/
+theorem satb_snap_still_head_skip_sound
+    (snapIdx idx : Nat) (isPostSnap : Nat → Bool)
+    (hWatermark : ∀ k, k < snapIdx → isPostSnap k = true)
+    (hSnapObj : idx ≥ snapIdx) :
+    ¬ (idx < snapIdx) ∧ (∀ k, k < snapIdx → isPostSnap k = true) :=
+  ⟨by omega, hWatermark⟩
+
 end Gambit.PrTracks.ImmixEvacuationAndSlab

@@ -794,4 +794,70 @@ theorem history_free_low_water_starts_cooldown_on_gc1
   have hHist : 2 * max liveTarget ((3 * prev + 3) / 4) ≥ prev := by omega
   simp [hLive, hHist]
 
+/-! ### Part 6: Anti-Lock-In Lyapunov EMA Feedback for `FULL_IMMIX` & UP `soft_cap` Separation -/
+
+/-- Halving `ema` on every false-positive `FULL_COMPACT` or `FULL_IMMIX`
+    crossover (`mature < trigger`) drives any initial `ema ≤ 256` strictly to
+    `0` in at most `9` iterations, preventing permanent Minor-GC lockout. -/
+def emaDecaySteps : Nat → Nat → Nat
+  | 0, ema => ema
+  | k + 1, ema => emaDecaySteps k (ema / 2)
+
+theorem lyapunov_ema_halving_breaks_crossover_lockin
+    (ema0 : Nat) (hBound : ema0 ≤ 256) :
+    emaDecaySteps 9 ema0 = 0 := by
+  simp only [emaDecaySteps]
+  omega
+
+/-- Exact `gcbench` lock-in counterexample: omitting EMA halving on
+    `FULL_IMMIX` leaves `ema = 256` fixed across arbitrarily many `k` GCs,
+    so `mature (10) + (eden (10) * 256) / 256 = 20 ≥ trigger (20)` fires
+    `FULL_IMMIX` forever even when actual Eden survival is `0%`. -/
+theorem naive_full_immix_without_ema_halving_locks_out_minor
+    (mature eden trigger : Nat)
+    (hMature : mature = 10) (hEden : eden = 10) (hTrig : trigger = 20) :
+    mature + (eden * 256) / 256 ≥ trigger ∧
+    mature + (eden * emaDecaySteps 9 256) / 256 < trigger := by
+  subst hMature hEden hTrig
+  simp only [emaDecaySteps]
+  omega
+
+/-- Hardware-parameterized UP vs SMP/SLA in-place Immix gate:
+    - SMP (`procs > 1`) and Pause-SLA (`pauseBudgetUs > 0`) use `satb_floor`
+      (`2 * l2_secs`) to eliminate monolithic `FULL_COMPACT` pauses (`W1..W10`).
+    - Unbounded single-threaded UP (`procs ≤ 1 ∧ pauseBudgetUs = 0`) uses
+      `max (4 * satb_floor) softCapSecs` with `highSurvStreak = 0`, preserving
+      non-moving Immix on huge immortal graphs (`mperm`) while letting active
+      growth (`perm9`) run single-pass Cheney `FULL_COMPACT`. -/
+def preferInplaceImmixGate
+    (procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs : Nat) : Bool :=
+  let satbFl := satbMinMatureSecs l2Secs
+  let upFloor := max (4 * satbFl) softCapSecs
+  decide (procs > 1 ∨ pauseBudgetUs > 0 ∨ (highSurvStreak = 0 ∧ matureSecs ≥ upFloor))
+
+theorem up_inplace_immix_floor_separates_perm9_and_smp_w1
+    (procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs : Nat) :
+    (procs > 1 →
+      preferInplaceImmixGate procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs = true) ∧
+    (pauseBudgetUs > 0 →
+      preferInplaceImmixGate procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs = true) ∧
+    (procs ≤ 1 → pauseBudgetUs = 0 →
+      matureSecs < max (4 * satbMinMatureSecs l2Secs) softCapSecs →
+      preferInplaceImmixGate procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs = false) ∧
+    (procs ≤ 1 → pauseBudgetUs = 0 → highSurvStreak = 0 →
+      matureSecs ≥ max (4 * satbMinMatureSecs l2Secs) softCapSecs →
+      preferInplaceImmixGate procs pauseBudgetUs highSurvStreak matureSecs softCapSecs l2Secs = true) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hSmp; unfold preferInplaceImmixGate; simp [hSmp]
+  · intro hSla; unfold preferInplaceImmixGate; simp [hSla]
+  · intro hUp hNoSla hSmall
+    unfold preferInplaceImmixGate
+    have hNeg : ¬ (procs > 1 ∨ pauseBudgetUs > 0 ∨
+        (highSurvStreak = 0 ∧ matureSecs ≥ max (4 * satbMinMatureSecs l2Secs) softCapSecs)) := by
+      omega
+    simp [hNeg]
+  · intro hUp hNoSla hQuiet hBig
+    unfold preferInplaceImmixGate
+    simp [hQuiet, hBig]
+
 end Gambit.PrTracks.GcPolicyAndCompactionRefinement

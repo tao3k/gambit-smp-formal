@@ -124,7 +124,7 @@ module zero_gc_cross_module_link {
 
   // --- Adversarial Mutants ---
 
-  action stepMutSkipLinkerRef = all {
+  action rawMutSkipLinkerRef = all {
     phase == 1,
     phase' = 2,
     caller_needs_witness' = false,
@@ -137,7 +137,7 @@ module zero_gc_cross_module_link {
     steps' = steps + 1,
   }
 
-  action stepMutEmitWitnessBeforeStageB = all {
+  action rawMutEmitWitnessBeforeStageB = all {
     phase == 0,
     phase' = 1,
     callee_kind' = 2,
@@ -150,7 +150,7 @@ module zero_gc_cross_module_link {
     steps' = steps + 1,
   }
 
-  action stepMutAllowForgedExternLink = all {
+  action rawMutAllowForgedExternLink = all {
     phase == 2,
     callee_kind == 1,
     phase' = 3,
@@ -164,7 +164,7 @@ module zero_gc_cross_module_link {
     steps' = steps + 1,
   }
 
-  action stepMutAllowStaleCalleeLink = all {
+  action rawMutAllowStaleCalleeLink = all {
     phase == 2,
     callee_kind == 3,
     phase' = 3,
@@ -178,7 +178,7 @@ module zero_gc_cross_module_link {
     steps' = steps + 1,
   }
 
-  action stepMutExportPrivateBlockCollision = all {
+  action rawMutExportPrivateBlockCollision = all {
     phase == 1,
     dup_sym_fault' = true,
     phase' = phase,
@@ -191,7 +191,7 @@ module zero_gc_cross_module_link {
     steps' = steps + 1,
   }
 
-  action stepMutAllowExportWithoutZeroGc = all {
+  action rawMutAllowExportWithoutZeroGc = all {
     phase == 0,
     callee_kind == 1,
     bad_export_fault' = true,
@@ -213,12 +213,12 @@ module zero_gc_cross_module_link {
     stepRunLinked,
   }
 
-  action stepMut1 = any { step, stepMutSkipLinkerRef }
-  action stepMut2 = any { step, stepMutEmitWitnessBeforeStageB }
-  action stepMut3 = any { step, stepMutAllowForgedExternLink }
-  action stepMut4 = any { step, stepMutAllowStaleCalleeLink }
-  action stepMut5 = any { step, stepMutExportPrivateBlockCollision }
-  action stepMut6 = any { step, stepMutAllowExportWithoutZeroGc }
+  action stepMut1 = any { step, rawMutSkipLinkerRef }
+  action stepMut2 = any { step, rawMutEmitWitnessBeforeStageB }
+  action stepMut3 = any { step, rawMutAllowForgedExternLink }
+  action stepMut4 = any { step, rawMutAllowStaleCalleeLink }
+  action stepMut5 = any { step, rawMutExportPrivateBlockCollision }
+  action stepMut6 = any { step, rawMutAllowExportWithoutZeroGc }
 
   val inv_cross_module_sound: bool = and {
     not(runtime_alloc_fault),

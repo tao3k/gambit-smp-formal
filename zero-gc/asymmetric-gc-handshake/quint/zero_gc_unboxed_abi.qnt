@@ -143,7 +143,7 @@ module zero_gc_unboxed_abi {
   // --- 6 Adversarial Mutants ---
 
   // Mutant 1: drop signature mangling from witness -> mismatched sig links & executes
-  action stepMutDropSigMangle = all {
+  action rawMutDropSigMangle = all {
     phase == 2,
     callee_sig != caller_sig,
     phase' = 3,
@@ -160,7 +160,7 @@ module zero_gc_unboxed_abi {
   }
 
   // Mutant 2: flush dirty FP cache with F64BOX at loop header back-edge
-  action stepMutFlushF64BoxAtLoopEdge = all {
+  action rawMutFlushF64BoxAtLoopEdge = all {
     phase == 3,
     unboxed_live,
     phase' = 3,
@@ -177,7 +177,7 @@ module zero_gc_unboxed_abi {
   }
 
   // Mutant 3: allow a GC safepoint while unboxed scalars live in C registers
-  action stepMutAllowGcSafepointInUnboxedFrame = all {
+  action rawMutAllowGcSafepointInUnboxedFrame = all {
     phase == 3,
     unboxed_live,
     phase' = 3,
@@ -194,7 +194,7 @@ module zero_gc_unboxed_abi {
   }
 
   // Mutant 4: allow boxed bignum path on s64/u64 scalar op inside zero-gc
-  action stepMutAllowBignumS64Path = all {
+  action rawMutAllowBignumS64Path = all {
     phase == 3,
     callee_sig == 3,
     phase' = 3,
@@ -211,7 +211,7 @@ module zero_gc_unboxed_abi {
   }
 
   // Mutant 5: emit raw C99 signed overflow without unsigned wraparound cast
-  action stepMutAllowUnboxedSignedUb = all {
+  action rawMutAllowUnboxedSignedUb = all {
     phase == 3,
     callee_sig == 3,
     phase' = 3,
@@ -228,7 +228,7 @@ module zero_gc_unboxed_abi {
   }
 
   // Mutant 6: call unverified external symbol without mangled witness
-  action stepMutCallUnverifiedUnboxedExtern = all {
+  action rawMutCallUnverifiedUnboxedExtern = all {
     phase == 1,
     phase' = 3,
     callee_sig' = callee_sig,
@@ -251,12 +251,12 @@ module zero_gc_unboxed_abi {
     stepExitLoopClean,
   }
 
-  action step_mut_drop_sig_mangle = any { step, stepMutDropSigMangle }
-  action step_mut_flush_f64box = any { step, stepMutFlushF64BoxAtLoopEdge }
-  action step_mut_gc_safepoint = any { step, stepMutAllowGcSafepointInUnboxedFrame }
-  action step_mut_bignum_s64 = any { step, stepMutAllowBignumS64Path }
-  action step_mut_signed_ub = any { step, stepMutAllowUnboxedSignedUb }
-  action step_mut_unverified_extern = any { step, stepMutCallUnverifiedUnboxedExtern }
+  action stepMutDropSigMangle = any { step, rawMutDropSigMangle }
+  action stepMutFlushF64BoxAtLoopEdge = any { step, rawMutFlushF64BoxAtLoopEdge }
+  action stepMutAllowGcSafepointInUnboxedFrame = any { step, rawMutAllowGcSafepointInUnboxedFrame }
+  action stepMutAllowBignumS64Path = any { step, rawMutAllowBignumS64Path }
+  action stepMutAllowUnboxedSignedUb = any { step, rawMutAllowUnboxedSignedUb }
+  action stepMutCallUnverifiedUnboxedExtern = any { step, rawMutCallUnverifiedUnboxedExtern }
 
   val inv_unboxed_abi_sound = all {
     not(box_alloc_fault),

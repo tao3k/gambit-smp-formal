@@ -133,7 +133,7 @@ module zero_gc_escape_and_scratch {
   // --- 6 Adversarial Mutants ---
 
   // Mutant 1: return a scratch pointer allocated in frame `depth` to caller `depth - 1`
-  action stepMutReturnScratchPtr = {
+  action rawMutReturnScratchPtr = {
     val prev_wm = if (depth == 1) wm1 else if (depth == 2) wm2 else wm3
     all {
       depth > 0,
@@ -154,7 +154,7 @@ module zero_gc_escape_and_scratch {
   }
 
   // Mutant 2: store scratch pointer from depth > 0 into outer/global container (depth 0)
-  action stepMutStoreScratchIntoOuter = all {
+  action rawMutStoreScratchIntoOuter = all {
     depth > 0,
     scratch_hp > 0,
     depth' = depth,
@@ -172,7 +172,7 @@ module zero_gc_escape_and_scratch {
   }
 
   // Mutant 3: exit lexical frame without resetting scratch_hp -> arena leaks across ticks
-  action stepMutSkipWatermarkReset = all {
+  action rawMutSkipWatermarkReset = all {
     depth == 1,
     scratch_hp > wm1,
     depth' = 0,
@@ -190,7 +190,7 @@ module zero_gc_escape_and_scratch {
   }
 
   // Mutant 4: omit compile-time/runtime scratch bounds check -> overflow past ARENA_CAP
-  action stepMutSkipBoundsCheck = all {
+  action rawMutSkipBoundsCheck = all {
     depth > 0,
     scratch_hp + 8 > ARENA_CAP,
     depth' = depth,
@@ -208,7 +208,7 @@ module zero_gc_escape_and_scratch {
   }
 
   // Mutant 5: allow unbounded recursion nesting past MAX_DEPTH static WC-Scratch ceiling
-  action stepMutUnboundedRecursionScratch = all {
+  action rawMutUnboundedRecursionScratch = all {
     depth == MAX_DEPTH,
     depth' = depth + 1,
     scratch_hp' = ARENA_CAP + 4,
@@ -225,7 +225,7 @@ module zero_gc_escape_and_scratch {
   }
 
   // Mutant 6: escape an aliased SROA stack aggregate pointer into caller
-  action stepMutAliasSroaEscape = all {
+  action rawMutAliasSroaEscape = all {
     depth > 0,
     depth' = depth - 1,
     scratch_hp' = if (depth == 1) wm1 else if (depth == 2) wm2 else wm3,
@@ -248,12 +248,12 @@ module zero_gc_escape_and_scratch {
     stepExitFrameClean,
   }
 
-  action step_mut_return_scratch = any { step, stepMutReturnScratchPtr }
-  action step_mut_store_outer = any { step, stepMutStoreScratchIntoOuter }
-  action step_mut_skip_reset = any { step, stepMutSkipWatermarkReset }
-  action step_mut_skip_bounds = any { step, stepMutSkipBoundsCheck }
-  action step_mut_unbounded_rec = any { step, stepMutUnboundedRecursionScratch }
-  action step_mut_sroa_escape = any { step, stepMutAliasSroaEscape }
+  action stepMutReturnScratchPtr = any { step, rawMutReturnScratchPtr }
+  action stepMutStoreScratchIntoOuter = any { step, rawMutStoreScratchIntoOuter }
+  action stepMutSkipWatermarkReset = any { step, rawMutSkipWatermarkReset }
+  action stepMutSkipBoundsCheck = any { step, rawMutSkipBoundsCheck }
+  action stepMutUnboundedRecursionScratch = any { step, rawMutUnboundedRecursionScratch }
+  action stepMutAliasSroaEscape = any { step, rawMutAliasSroaEscape }
 
   val inv_escape_and_scratch_sound = all {
     not(overflow_fault),

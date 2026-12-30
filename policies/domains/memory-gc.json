@@ -40,6 +40,30 @@
           "maxSteps": 10
         }
       ]
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "gc-deep-spmc-broadcast",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/zero_gc_spmc_broadcast.qnt",
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 44,
+      "maxSteps": 8
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "gc-deep-incremental-remark",
+      "match": "smp-runtime/concurrent-major/quint/incremental_remark_and_async_sweep_finalize.qnt",
+      "mutantSimSamples": 3000,
+      "mutantSimSteps": 32,
+      "maxSteps": 6
+    },
+    {
+      "extends": "critical-gc-memory",
+      "name": "gc-deep-2d-orthogonal-seam",
+      "match": "zero-gc/asymmetric-gc-handshake/quint/two_dimensional_orthogonal_seam.qnt",
+      "mutantSimSamples": 4000,
+      "mutantSimSteps": 40,
+      "maxSteps": 8
     }
   ]
 }

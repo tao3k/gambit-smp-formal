@@ -282,7 +282,7 @@ module zero_gc_poller_reactor {
 
   // --- Adversarial Mutants ---
 
-  action stepMutCloseWhileInflight = all {
+  action rawMutCloseWhileInflight = all {
     poller_state == 0,
     inflight > 0,
     poller_state' = 2,
@@ -303,7 +303,7 @@ module zero_gc_poller_reactor {
     steps' = steps + 1,
   }
 
-  action stepMutDoubleClose = all {
+  action rawMutDoubleClose = all {
     poller_state == 2,
     os_fd_close_count' = os_fd_close_count + 1,
     poller_state' = poller_state,
@@ -323,7 +323,7 @@ module zero_gc_poller_reactor {
     steps' = steps + 1,
   }
 
-  action stepMutSkipStillPinOuter = all {
+  action rawMutSkipStillPinOuter = all {
     worker_phase == 0,
     poller_state == 0,
     poller_obj_alive,
@@ -346,7 +346,7 @@ module zero_gc_poller_reactor {
     steps' = steps + 1,
   }
 
-  action stepMutUnpinBeforeSyscallExit = all {
+  action rawMutUnpinBeforeSyscallExit = all {
     worker_phase == 1,
     inflight > 0,
     inflight' = inflight - 1,
@@ -367,7 +367,7 @@ module zero_gc_poller_reactor {
     steps' = steps + 1,
   }
 
-  action stepMutEmitInternalWakeAsUserEvent = all {
+  action rawMutEmitInternalWakeAsUserEvent = all {
     worker_phase == 1,
     wake_latched,
     worker_phase' = 2,
@@ -388,7 +388,7 @@ module zero_gc_poller_reactor {
     steps' = steps + 1,
   }
 
-  action stepMutSkipOutBoundsCheck = all {
+  action rawMutSkipOutBoundsCheck = all {
     worker_phase == 1,
     worker_phase' = 2,
     out_write_oob' = true,
@@ -420,12 +420,12 @@ module zero_gc_poller_reactor {
     stepReopenPoller,
   }
 
-  action stepMut1 = any { step, stepMutCloseWhileInflight }
-  action stepMut2 = any { step, stepMutDoubleClose }
-  action stepMut3 = any { step, stepMutSkipStillPinOuter }
-  action stepMut4 = any { step, stepMutUnpinBeforeSyscallExit }
-  action stepMut5 = any { step, stepMutEmitInternalWakeAsUserEvent }
-  action stepMut6 = any { step, stepMutSkipOutBoundsCheck }
+  action stepMut1 = any { step, rawMutCloseWhileInflight }
+  action stepMut2 = any { step, rawMutDoubleClose }
+  action stepMut3 = any { step, rawMutSkipStillPinOuter }
+  action stepMut4 = any { step, rawMutUnpinBeforeSyscallExit }
+  action stepMut5 = any { step, rawMutEmitInternalWakeAsUserEvent }
+  action stepMut6 = any { step, rawMutSkipOutBoundsCheck }
 
   val inv_poller_safe: bool = and {
     not(fd_uaf_fault),

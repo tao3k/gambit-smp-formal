@@ -463,6 +463,8 @@ module two_tier_base {
     inv_zero_deadband_thrash and
     inv_pause_sla_no_monolithic_spike and
     inv_request_arena_memory_safe
+
+  val inv_all = safety_all
 }
 
 module two_tier_adaptive_gc_and_pause_sla {

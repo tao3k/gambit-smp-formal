@@ -75,6 +75,14 @@
           "maxSteps": 6
         }
       ]
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "rt-gerbil-smp-sync-and-caches",
+      "match": "gerbil/smp-sync-and-caches/",
+      "mutantSimSamples": 4000,
+      "mutantSimSteps": 36,
+      "maxSteps": 8
     }
   ]
 }

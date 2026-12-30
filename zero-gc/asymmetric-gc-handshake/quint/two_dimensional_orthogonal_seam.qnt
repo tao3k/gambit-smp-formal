@@ -479,6 +479,8 @@ module two_d_seam_base {
     inv_no_non_leaf_exported and
     inv_fresh_still_export_sweep_safe and
     inv_hook_blocking_wait_balanced
+
+  val inv_all = seam_safety_all
 }
 
 module two_dimensional_orthogonal_seam {
