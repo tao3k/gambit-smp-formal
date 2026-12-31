@@ -53,7 +53,8 @@
     "smp-runtime/heterogeneous-parker-and-affinity/cbmc/fiber_spin_aware_dispatch_4shard_coverage_pso.c",
     "smp-runtime/heterogeneous-parker-and-affinity/cbmc/fiber_prereattach_lease_4tier_spill_pso.c",
     "smp-runtime/heterogeneous-parker-and-affinity/cbmc/fiber_poller_cover_ecore_pso.c",
-    "smp-runtime/heterogeneous-parker-and-affinity/cbmc/fiber_elastic_cluster_io_wakeup_pso.c"
+    "smp-runtime/heterogeneous-parker-and-affinity/cbmc/fiber_elastic_cluster_io_wakeup_pso.c",
+    "smp-runtime/heterogeneous-parker-and-affinity/cbmc/stack_trip_nudge_toctou_pso.c"
   ],
   "scan_files": [
     "lib/os_thread.c",
