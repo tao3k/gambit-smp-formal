@@ -18,6 +18,7 @@
  *   - MUTANT_BLIND_FETCH_SUB         : blind decrement at readers==0 -> underflows writer bits!
  *   - MUTANT_SKIP_CANCEL_RCV_WAKE    : async writer cancel clears wait bit without waking rcv!
  *   - MUTANT_SKIP_CANCEL_WCV_WAKE    : async writer cancel while peer writer waits omits wcv signal!
+ *   - MUTANT_POST_COMMIT_INTR_LEAK   : async interrupt after writer commit before handler return leaks WRITER_ACTIVE and starves peer w2!
  */
 
 #include <assert.h>
@@ -238,6 +239,37 @@ int main(void) {
 #endif
         mx_unlock();
         assert(!peer_writer_sleeping || peer_writer_woken);
+    }
+
+    /* Test async interrupt firing right after writer commit before return to
+       do-with-rwlock body: held_box atomically set under non-interruptible
+       commit guarantees outer exception handler releases WRITER_ACTIVE and
+       wakes peer writer w2. */
+    {
+        int w1_held_box = 0;
+        int peer_w2_sleeping = 1;
+        int peer_w2_woken = 0;
+        /* w1 and w2 both queued; last reader already dropped to 0. */
+        rw_state = 2 * RW_WRITER_WAIT_U;
+        mx_lock();
+        /* Uninterruptible commit: WRITER_WAIT -> WRITER_ACTIVE + held_box=1 */
+        rw_state = (rw_state - RW_WRITER_WAIT_U) | RW_WRITER_ACTIVE;
+#ifndef MUTANT_POST_COMMIT_INTR_LEAK
+        w1_held_box = 1;
+#endif
+        mx_unlock();
+        /* Async interrupt fires here before rwlock-write-lock! returns to body. */
+        if (w1_held_box) {
+            w1_held_box = 0;
+            mx_lock();
+            rw_state &= ~RW_WRITER_ACTIVE;
+            if ((rw_state & (~(RW_READER_MASK | RW_WRITER_ACTIVE))) != 0) {
+                if (peer_w2_sleeping) peer_w2_woken = 1;
+            }
+            mx_unlock();
+        }
+        assert((rw_state & RW_WRITER_ACTIVE) == 0);
+        assert(!peer_w2_sleeping || peer_w2_woken);
     }
 
     /* Initial state: Thread 1 already holds read lock (readers = 1) */

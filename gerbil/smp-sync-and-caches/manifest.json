@@ -14,7 +14,8 @@
     "gerbil/smp-sync-and-caches/cbmc/striped_rwlock_migration_pso.c",
     "gerbil/smp-sync-and-caches/cbmc/sharded_object_cache_pso.c",
     "gerbil/smp-sync-and-caches/cbmc/vyukov_channel_pso.c",
-    "gerbil/smp-sync-and-caches/cbmc/completion_pso.c"
+    "gerbil/smp-sync-and-caches/cbmc/completion_pso.c",
+    "gerbil/smp-sync-and-caches/cbmc/dekker_waiter_park_pso.c"
   ],
   "scan_files": [
     "src/std/sync/rwlock.ss",

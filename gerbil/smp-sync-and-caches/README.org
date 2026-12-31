@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org][docs/60-research-and-catalog/60.02-pr-track-domain-catalog.org]]
 - *Domain ID*: =gerbil_smp_sync_and_caches= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (4 specs, aggressive profile + 17 red-team witnesses) · CBMC PSO (5 harnesses, 15 negative mutants killed)
+- *Verified Footprint*: Lean 4 (4 modules, 35 theorems) · Quint (4 specs, aggressive profile + 18 red-team witnesses) · CBMC PSO (6 harnesses, 21 negative mutants killed)
 - *Production Sources*: =src/std/sync/rwlock.ss=, =src/std/sync/channel.ss=, =src/std/sync/completion.ss=, =src/std/cache.ss=, =src/std/io/bio/cache.ss=, =src/std/io/file.ss=
 
 ** Mapped Runtime Entry Points
@@ -42,7 +42,7 @@ flowchart LR
 
 | Specification | Key Actions | Invariants & Witness Tests |
 |---|---|---|
-| [[file:quint/packed_rwlock_game.qnt][=packed_rwlock_game.qnt=]] | =readerFastAcquire=, =readerFastRelease=, =writerRegister=, =writerCancelUnwind=, =writerRelease= | =inv_hardened_all=, =hardenedWritePreferenceAndCancelTest=, =attack1LostWakeupWitnessTest=..=attack5IntrLeakWitnessTest= |
+| [[file:quint/packed_rwlock_game.qnt][=packed_rwlock_game.qnt=]] | =readerFastAcquire=, =readerFastRelease=, =writerRegister=, =peerWriterQueue=, =writerCancelUnwind=, =writerPostCommitInterruptHandled=, =writerRelease= | =inv_hardened_all=, =hardenedWritePreferenceAndCancelTest=, =attack1LostWakeupWitnessTest=..=attack6PostCommitIntrLeakWitnessTest= |
 | [[file:quint/sharded_object_cache_game.qnt][=sharded_object_cache_game.qnt=]] | =putFromVp0=, =getFromVp0=, =getFromVp1=, =flushAll= | =inv_all_safe=, =asymmetricProducerConsumerStealTest=, =attack1DoubleHandoutWitnessTest=, =attack2StaleGcRootWitnessTest= |
 | [[file:quint/vyukov_channel_game.qnt][=vyukov_channel_game.qnt=]] | =prodPutHardened=, =consGetRingHardened=, =consGetOverflowHardened=, =syncOverflowPushHardened=, =closerCloseHardened= | =inv_all_safe=, =testOverflowFifoPreserved=, =testCloseDrainsRingAndOverflowBeforeEof=, =testDekkerSleepAndWake=, 5 killed red-team mutants |
 | [[file:quint/completion_game.qnt][=completion_game.qnt=]] | =pDirectWinUnlocked=, =pDirectWinParked=, =pGeneralWinLocked=, =wParkPending=, =wSpinUnlockedPub=, =wSleepLockedPub=, =wFastReset= | =inv_all_safe=, =directZeroMutexFastPathTest=, =parkedWaiterBroadcastAndReuseTest=, =generalPostMixedWaiterNoDeadlockTest=, 5 killed red-team mutants |
@@ -51,7 +51,8 @@ flowchart LR
 
 | Harness | Concurrency & PSO Fences | Assertions | Killed Negative Mutants |
 |---|---|---|---|
-| [[file:cbmc/packed_rwlock_pso.c][=packed_rwlock_pso.c=]] | 3 threads, 4 PSO fences | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_BYPASS_WRITER_WAIT=, =MUTANT_BLIND_FETCH_SUB=, =MUTANT_SKIP_CANCEL_RCV_WAKE= |
+| [[file:cbmc/packed_rwlock_pso.c][=packed_rwlock_pso.c=]] | 3 threads, 4 PSO fences | 7 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_BYPASS_WRITER_WAIT=, =MUTANT_BLIND_FETCH_SUB=, =MUTANT_SKIP_CANCEL_RCV_WAKE=, =MUTANT_SKIP_CANCEL_WCV_WAKE=, =MUTANT_POST_COMMIT_INTR_LEAK= |
+| [[file:cbmc/dekker_waiter_park_pso.c][=dekker_waiter_park_pso.c=]] | 2 threads (Dekker waiter park + 2-waiter cancel cascade + with-semaphore unwind), 4 PSO fences | 3 | =MUTANT_ACQUIRE_PREDICATE_CHECK=, =MUTANT_SWALLOW_CANCELLED_SIGNAL=, =MUTANT_WITH_SEMAPHORE_INTR_LEAK= |
 | [[file:cbmc/striped_rwlock_migration_pso.c][=striped_rwlock_migration_pso.c=]] | 3 threads (dual cross-VP migration), 6 PSO fences | 3 | =MUTANT_RELAXED_STRIPED_SCAN= |
 | [[file:cbmc/sharded_object_cache_pso.c][=sharded_object_cache_pso.c=]] | 3 threads, 2 PSO fences | 5 | =MUTANT_UNSYNC_SHARD_POP=, =MUTANT_SKIP_SLOT_CLEAR=, =MUTANT_SKIP_CAP_CHECK= |
 | [[file:cbmc/vyukov_channel_pso.c][=vyukov_channel_pso.c=]] | 3 threads (producer, consumer, close/overflow adversary), 6 PSO fences | 4 | =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_UNPACKED_CLOSE=, =MUTANT_UNPACKED_OVERFLOW= |

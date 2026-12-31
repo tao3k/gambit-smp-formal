@@ -105,6 +105,7 @@
     "smp-runtime/io-reactor/cbmc/fiber_wait_wake_timer_cover_stream_fd_buf_fusion_pso.c",
     "smp-runtime/io-reactor/cbmc/fiber_unified_reactor_timer_spsc_pso.c",
     "smp-runtime/io-reactor/cbmc/fused_io_park_blocking_handoff_pso.c",
+    "smp-runtime/io-reactor/cbmc/port_buffer_fastpath_pso.c",
     "smp-runtime/io-reactor/lean/FiberBatchedIoWakeFusedDekkerProof.lean",
     "smp-runtime/io-reactor/lean/FiberDecoupledIoHarvestChDqWakeProof.lean",
     "smp-runtime/io-reactor/lean/FiberDriverSleepGatedNowaitPreblockYieldProof.lean",
