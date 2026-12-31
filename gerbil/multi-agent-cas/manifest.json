@@ -10,10 +10,12 @@
     "gerbil/multi-agent-cas/quint/cas_process_lease_and_recovery.qnt",
     "gerbil/multi-agent-cas/quint/cas_scoped_recovery_and_quarantine.qnt",
     "gerbil/multi-agent-cas/quint/codegen_backend_isolation_cas.qnt",
+    "gerbil/multi-agent-cas/quint/self_healing_atomicity_cas.qnt",
     "gerbil/multi-agent-cas/cbmc/cas_atomic_publish_and_lease_gc_pso.c",
     "gerbil/multi-agent-cas/cbmc/multi_agent_projection_epoch_pso.c",
     "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c",
-    "gerbil/multi-agent-cas/cbmc/codegen_backend_isolation_pso.c"
+    "gerbil/multi-agent-cas/cbmc/codegen_backend_isolation_pso.c",
+    "gerbil/multi-agent-cas/cbmc/self_healing_atomicity_pso.c"
   ],
   "scan_files": [
     "src/std/make/cas/toolchain.ss",
@@ -31,6 +33,8 @@
     "cas-projection-reconcile-buildspec!",
     "cas-publish-manifest!",
     "cas-gc!",
+    "cas-quarantine-toolchain-scope!",
+    "cas-verify-manifest-entries!",
     "cas-compile-static-module-cached!",
     "cas-compile-dynamic-o1-cached!",
     "call-with-build-lock"
