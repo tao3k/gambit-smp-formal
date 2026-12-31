@@ -299,6 +299,7 @@
     "generational-gc/generational-nursery/lean/PlabTailAndZeroStwUnlockRefutation.lean",
     "generational-gc/generational-nursery/quint/plab_tail_and_zero_stw_unlock_smp.qnt",
     "generational-gc/generational-nursery/quint/core_private_denv_tc_exemption_smp.qnt",
-    "generational-gc/generational-nursery/cbmc/plab_tail_and_zero_stw_unlock_pso.c"
+    "generational-gc/generational-nursery/cbmc/plab_tail_and_zero_stw_unlock_pso.c",
+    "generational-gc/generational-nursery/cbmc/parked_idle_promo_proxy_pso.c"
   ]
 }

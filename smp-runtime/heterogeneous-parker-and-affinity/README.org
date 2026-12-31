@@ -5,7 +5,7 @@
 
 - *Component Architecture*: [[file:../../docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org][docs/40-concurrency-scheduler-and-io/40.02-workstealing-parker-and-fibers.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_heterogeneous_parker_and_affinity= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (18 modules, 176 theorems) · Quint (19 specs) · CBMC PSO (16 harnesses, 212 asserts, 66 negative mutant toggles)
+- *Verified Footprint*: Lean 4 (18 modules, 176 theorems) · Quint (19 specs) · CBMC PSO (17 harnesses, 214 asserts, 68 negative mutant toggles)
 - *Production Sources*: =lib/os_thread.c=, =lib/_os_thread/cpu-topology.inc=, =lib/_os_thread/affinity-pstate.inc=, =lib/_os_thread/thread-lifecycle.inc=, =lib/_os_thread/module-lifecycle.inc=, =lib/_thread/smp-btq-and-toq.scm=, =lib/_setup/interrupts-and-sync.inc=
 - *Tracked Entry Symbols*: =##wait-idle-if-unchanged!=, =##vm-enqueue-epoch-sum=, =___get_cpu_info=, =___thread_affinity_set=, =unlink_retiring_processor_deq=
 
@@ -136,6 +136,7 @@ sequenceDiagram
 | [[file:cbmc/fiber_wake_cascade_deep_idle_pso.c][=fiber_wake_cascade_deep_idle_pso.c=]] | 2 threads, 3 PSO fences | 7 | =MUTANT_CHECK_VICTIM_ONLY=, =MUTANT_DROP_DEKKER_FENCE=, =MUTANT_NO_POP_WAKE=, =MUTANT_PREMATURE_DEEP_IDLE=, =MUTANT_RELAX_INBOX_FENCE=, (+3 more) |
 | [[file:cbmc/hetero_straggler_parker_txfast_pso.c][=hetero_straggler_parker_txfast_pso.c=]] | 3 threads, 2 PSO fences, 1 atomic blocks | 10 | =INJECT_BUG_CANCEL_CAS_ABA=, =INJECT_BUG_CASCADE_VICTIM_ONLY=, =INJECT_BUG_PARKER_NO_DEKKER_FENCE=, =INJECT_BUG_SLOW_RECV_BYPASSES_NONEMPTY_RING=, =INJECT_BUG_SPILL_DROPS_LIFO=, (+2 more) |
 | [[file:cbmc/stack_trip_nudge_toctou_pso.c][=stack_trip_nudge_toctou_pso.c=]] | 2 threads (stack relocation vs remote stack_trip nudge), 4 PSO fences | 3 | =MUTANT_STALE_STACK_START_TRIP=, =MUTANT_DROP_NUDGE_RELEASE_FENCE= |
+| [[file:cbmc/solo_lease_ffi_dekker_pso.c][=solo_lease_ffi_dekker_pso.c=]] | 2 threads (blocking-FFI solo-lease Dekker revoke + post-FFI re-acquire vs unparking peer), 7 PSO fences | 2 | =MUTANT_DROP_REVOKE_DEKKER_FENCE=, =MUTANT_REACQUIRE_WITHOUT_BARRIER= |
 
 * Verification Commands
 
