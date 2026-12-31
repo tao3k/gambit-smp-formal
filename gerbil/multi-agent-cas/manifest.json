@@ -9,9 +9,11 @@
     "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
     "gerbil/multi-agent-cas/quint/cas_process_lease_and_recovery.qnt",
     "gerbil/multi-agent-cas/quint/cas_scoped_recovery_and_quarantine.qnt",
+    "gerbil/multi-agent-cas/quint/codegen_backend_isolation_cas.qnt",
     "gerbil/multi-agent-cas/cbmc/cas_atomic_publish_and_lease_gc_pso.c",
     "gerbil/multi-agent-cas/cbmc/multi_agent_projection_epoch_pso.c",
-    "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c"
+    "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c",
+    "gerbil/multi-agent-cas/cbmc/codegen_backend_isolation_pso.c"
   ],
   "scan_files": [
     "src/std/make/cas/toolchain.ss",
@@ -76,6 +78,6 @@
     "non_local_or_error_flow": "Mid-flight agent edits and merge-conflict markers abort CAS admission cleanly without corrupting extant worktree projections.",
     "external_observers": "Lockless CAS readers and mapped .o1 test readers observe immutable fresh-inode swaps under PSO store-buffer reordering.",
     "liveness_or_bounded_progress": "Cooperative blocking build epoch locking serializes concurrent worktree builds while deleted-source orphans self-clean on the next epoch.",
-    "platform_macro_or_startup": "Polyglot toolchain ABI tracks GCC 16 include-gch (-O1 preserve_none floor), LLVM Clang include-pch, c2mir, and TPDE-LLVM."
+    "platform_macro_or_startup": "Polyglot toolchain ABI tracks GCC 16 include-gch (-O1 preserve_none floor), LLVM Clang include-pch, ThinLTO PCH/sharding guards, Direct-MIR (#!GMIRB) libmir binding, c2m .mir.bmir sidecars, and recursive include/_gambit/*.h stamps."
   }
 }

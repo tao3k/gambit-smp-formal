@@ -20,11 +20,13 @@ verify-quint:
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllShardAndCutoffSafe quint/gvm_shard_and_early_cutoff_cas.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_process_lease_and_recovery.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/codegen_backend_isolation_cas.qnt
     @echo "=== [QUINT-Z3] Exhaustive Apalache Symbolic Bounded Model Checking ==="
     "{{QUINT}}" verify --verbosity=1 --main=multi_agent_worktree_cas_z3 --max-steps="{{QUINT_SYMBOLIC_WORKTREE_STEPS}}" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --max-steps="{{QUINT_SYMBOLIC_SHARD_STEPS}}" --invariant=inv_AllShardAndCutoffSafe quint/gvm_shard_and_early_cutoff_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --main=cas_process_lease_and_recovery_z3 --max-steps=5 --invariant=inv_AllSafe quint/cas_process_lease_and_recovery.qnt
     "{{QUINT}}" verify --verbosity=1 --main=cas_scoped_recovery_and_quarantine_z3 --max-steps=4 --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt
+    "{{QUINT}}" verify --verbosity=1 --main=codegen_backend_isolation_cas_z3 --max-steps=5 --invariant=inv_AllSafe quint/codegen_backend_isolation_cas.qnt
     @echo "=== [QUINT-RED-TEAM] Fail-Closed Negative Mutant Refutation ==="
     @for st in stepNegTornPostHash stepNegPartialWipesSiblings stepNegInPlaceOverwrite; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=16 --max-samples=10000 --step="$st" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt 2>&1 || true)"; \
@@ -52,6 +54,14 @@ verify-quint:
     done
     @for st in stepNegGlobalWipeOnCorrupt stepNegCascadeWithoutEarlyCutoff stepNegImmediatePurgePinnedQuarantine stepNegPurgeBlobBeforeManifest stepNegL3WipesSharedCas; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=5000 --step="$st" --invariant=inv_AllSafe quint/cas_scoped_recovery_and_quarantine.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then \
+        echo "[MUTANT-CAUGHT] $st"; \
+      else \
+        echo "FAIL: Quint mutant $st was NOT caught with [violation]!"; echo "$OUT"; exit 1; \
+      fi; \
+    done
+    @for st in stepNegFltoAllowsShardingOrPch stepNegOmitLibmirKey stepNegDropMirSidecar stepNegStaleSubheaderStamp; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=5000 --step="$st" --invariant=inv_AllSafe quint/codegen_backend_isolation_cas.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then \
         echo "[MUTANT-CAUGHT] $st"; \
       else \
