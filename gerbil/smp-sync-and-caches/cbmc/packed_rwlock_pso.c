@@ -17,6 +17,7 @@
  *                                      -> reader slips past queued writer!
  *   - MUTANT_BLIND_FETCH_SUB         : blind decrement at readers==0 -> underflows writer bits!
  *   - MUTANT_SKIP_CANCEL_RCV_WAKE    : async writer cancel clears wait bit without waking rcv!
+ *   - MUTANT_SKIP_CANCEL_WCV_WAKE    : async writer cancel while peer writer waits omits wcv signal!
  */
 
 #include <assert.h>
@@ -220,6 +221,24 @@ int main(void) {
     assert(!reader_sleeping || reader_woken);
     return 0;
 #endif
+
+    /* Test async writer cancel handoff to peer waiting writer on wcv */
+    {
+        int peer_writer_sleeping = 1;
+        int peer_writer_woken = 0;
+        rw_state = 2 * RW_WRITER_WAIT_U;
+        mx_lock();
+        rw_state -= RW_WRITER_WAIT_U;
+#ifndef MUTANT_SKIP_CANCEL_WCV_WAKE
+        if ((rw_state & RW_WRITER_ACTIVE) == 0 &&
+            (rw_state & RW_READER_MASK) == 0 &&
+            (rw_state & (~(RW_READER_MASK | RW_WRITER_ACTIVE))) != 0) {
+            if (peer_writer_sleeping) peer_writer_woken = 1;
+        }
+#endif
+        mx_unlock();
+        assert(!peer_writer_sleeping || peer_writer_woken);
+    }
 
     /* Initial state: Thread 1 already holds read lock (readers = 1) */
     rw_state = 1;

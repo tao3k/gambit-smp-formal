@@ -79,7 +79,10 @@
     "srfi-226/srfi-226-fibers/cbmc/srfi226_dual_mode_and_biweak_pso.c",
     "srfi-226/srfi-226-fibers/lean/OneshotStackReclaimAndSrfi230NonPoisonRefutation.lean",
     "srfi-226/srfi-226-fibers/quint/oneshot_stack_reclaim_and_srfi230_smp.qnt",
-    "srfi-226/srfi-226-fibers/cbmc/oneshot_stack_reclaim_and_srfi230_pso.c"
+    "srfi-226/srfi-226-fibers/cbmc/oneshot_stack_reclaim_and_srfi230_pso.c",
+    "srfi-226/srfi-226-fibers/lean/ComposableOneshotChainReclaimRefutation.lean",
+    "srfi-226/srfi-226-fibers/quint/composable_oneshot_chain_reclaim_smp.qnt",
+    "srfi-226/srfi-226-fibers/cbmc/composable_oneshot_chain_reclaim_pso.c"
   ],
   "scan_files": [
     "lib/srfi/226/cont.scm",
