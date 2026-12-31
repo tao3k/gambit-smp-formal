@@ -111,6 +111,36 @@
       "simSteps": 40,
       "mutantSimSamples": 3000,
       "mutantSimSteps": 30
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-gerbil-smp-sync-and-caches",
+      "match": "gerbil/smp-sync-and-caches/",
+      "profile": "aggressive",
+      "simSamples": 20000,
+      "simSteps": 45,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 36
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-gerbil-multi-agent-cas",
+      "match": "gerbil/multi-agent-cas/",
+      "profile": "aggressive",
+      "simSamples": 20000,
+      "simSteps": 45,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 40
+    },
+    {
+      "extends": "critical-concurrency",
+      "name": "agent-deep-srfi226-continuation-restore",
+      "match": "srfi-226/continuation-restore-and-guards/",
+      "profile": "aggressive",
+      "simSamples": 20000,
+      "simSteps": 45,
+      "mutantSimSamples": 5000,
+      "mutantSimSteps": 35
     }
   ]
 }
