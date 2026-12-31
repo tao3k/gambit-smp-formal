@@ -26,6 +26,7 @@
 
 #include <assert.h>
 #include <stdint.h>
+#include <string.h>
 
 #define STACK_CAP 16
 #define CONT_ALLOC 1
@@ -51,10 +52,8 @@ static int g_stack_break;
 static int g_satb_active;
 
 static void reset_stack(void) {
-  for (int i = 0; i <= STACK_CAP; i++) {
-    g_break_owner[i] = 0;
-    g_break_next[i] = -1;
-  }
+  memset(g_break_owner, 0, sizeof(g_break_owner));
+  memset(g_break_next, -1, sizeof(g_break_next));
   g_stack_break = STACK_CAP - 1;
   g_satb_active = 0;
 }
