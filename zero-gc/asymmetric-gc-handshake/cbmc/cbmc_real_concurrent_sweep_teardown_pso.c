@@ -207,6 +207,8 @@ struct mock_vms {
     ___msection *evac_tracked_secs_[4];
     int custom_msection_alloc_;
     ___VOLATILE ___WORD evac_cand_hint_overflow_;
+    ___VOLATILE ___WORD post_snap_sec_hint_count_;
+    ___VOLATILE ___WORD post_snap_sec_hint_overflow_;
     ___SIZE_TS heap_size_;
   } mem;
 };

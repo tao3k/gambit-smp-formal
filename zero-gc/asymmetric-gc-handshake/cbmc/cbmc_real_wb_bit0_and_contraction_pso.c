@@ -71,18 +71,40 @@ typedef int ___BOOL;
 #define ___GC_WB_HOT_CARDS_SIZE 8
 #define ___GC_WB_HOT_CARD_IDX(addr) \
   ((___CAST(___UWORD, (addr)) >> (___GC_CARD_SHIFT_WORDS + ___LWS)) & (___GC_WB_HOT_CARDS_SIZE - 1))
+#ifndef ___MOVABLE1
+#define ___MOVABLE1 1
+#endif
+#ifndef ___PERM
+#define ___PERM 2
+#endif
+#ifndef ___TSAN_ACTIVE
+#define ___TSAN_ACTIVE 0
+#endif
+#ifndef ___HEADER
+#define ___HEADER(obj) (___CAST(___WORD, 0))
+#endif
+#ifndef ___HD_TYP
+#define ___HD_TYP(h) ((int)((h) & 3))
+#endif
+#ifndef ___WORD_LOAD_RELAXED
+#define ___WORD_LOAD_RELAXED(p) (*(p))
+#endif
 
 struct pstate_mem {
   ___UWORD alloc_msection_base_;
   ___UWORD wb_fast_base_;
+  ___UWORD wb_fast_mask_;
+  ___SCMOBJ wb_hot_still_obj_;
   ___UWORD wb_hot_cards_[___GC_WB_HOT_CARDS_SIZE];
   ___UWORD wb_young_sec_cache_[___GC_WB_YOUNG_SEC_CACHE_SIZE];
   ___UWORD wb_card_cache_[___GC_WB_CARD_CACHE_SIZE];
   unsigned char satb_active_;
   unsigned char smp_active_;
+  unsigned char local_young_escaped_;
 };
 typedef struct pstate {
   struct pstate_mem mem;
+  unsigned char zero_gc_region_active_;
 } *___processor_state;
 
 static int g_store_trap_cnt = 0;
@@ -169,6 +191,10 @@ int main_direct(void) {
   st.mem.satb_active_ = 1;
   st.mem.smp_active_ = 1;
   st.mem.wb_fast_base_ = 1u;
+  st.mem.wb_fast_mask_ = ~___GC_MSECTION_ALIGN_MASK;
+  st.mem.wb_hot_still_obj_ = 0;
+  st.mem.local_young_escaped_ = 0;
+  st.zero_gc_region_active_ = 0;
   for (int h = 0; h < ___GC_WB_HOT_CARDS_SIZE; h++) st.mem.wb_hot_cards_[h] = 0u;
   g_store_trap_cnt = 0;
   g_imm_trap_cnt = 0;

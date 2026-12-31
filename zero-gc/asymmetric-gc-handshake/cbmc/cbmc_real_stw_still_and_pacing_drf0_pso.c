@@ -186,9 +186,12 @@ typedef struct {
   ___UWORD still_bloom_hi_;
   ___VOLATILE ___WORD major_hs_ack_;
   ___WORD nonexecutable_wills_;
+  ___WORD executable_wills_;
   ___WORD still_weak_count_;
   ___SIZE_TS words_prev_msections_;
   ___VOLATILE ___WORD wb_fast_mask_;
+  ___msection *plab_msection_;
+  int plab_retired_count_;
 } ___pstate_mem;
 
 typedef struct pstate {
@@ -350,6 +353,15 @@ static inline void gc_occupied_words_still_store(___virtual_machine_state vms, _
   ___WORD_STORE_RELAXED((___VOLATILE ___WORD *)&vms->mem.occupied_words_still_, (___WORD)val);
 #endif
 }
+
+static inline int gc_immix_effective_mature_sections_vmstate(___virtual_machine_state vms) {
+  return vms->mem.nb_msections_mature_;
+}
+
+#ifndef ___GC_SEC_POST_SNAP_SCANNED
+#define ___GC_SEC_POST_SNAP_SCANNED 16u
+#endif
+static inline void ___vm_revoke_solo_lease_self(___processor_state ps) { (void)ps; }
 
 void ___gc_poll_async_major_handshake(___processor_state ___ps, int regs_flushed);
 

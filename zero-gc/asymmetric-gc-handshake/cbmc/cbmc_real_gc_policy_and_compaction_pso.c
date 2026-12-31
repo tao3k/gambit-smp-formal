@@ -398,7 +398,8 @@ static void verify_policy_controller(void) {
   int min_proc_s = np * 2;
   int res_s = 2;
   __CPROVER_assume(used_fe >= 0 && used_fe <= 64);
-  int runway = gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap, cap_s, min_proc_s, res_s);
+  int exp_nurs = min_exp ? 1 : 0;
+  int runway = gc_policy_min_young_runway(ret_s, l2_secs, exp_nurs, force_c, max_heap, cap_s, min_proc_s, res_s);
   ___BOOL full_eden = gc_policy_allow_full_span_eden(np, ret_s, 0, used_fe, cur_tot, l2_secs, max_heap, custom_alloc, cap_s);
   ___BOOL plab_ok = gc_policy_allow_local_nursery_plab(max_heap, custom_alloc, ret_s, cur_tot, cap_s, np);
   ___BOOL surv_ring = gc_policy_allow_survivor_ring(ret_s, l2_secs, surv_en, pstreak);
@@ -407,10 +408,11 @@ static void verify_policy_controller(void) {
   if (ret_s == 0 && !force_c && !min_exp && max_heap == 0)
     runway = l2_secs;
 #endif
-  if (force_c || min_exp || ret_s < l2_secs)
+  if (force_c || (!min_exp && ret_s < l2_secs))
     assert(runway == 0);
   else {
-    int raw_r = ((ret_s >> 1) < l2_secs) ? (ret_s >> 1) : l2_secs;
+    int auto_r = (ret_s >= l2_secs) ? (((ret_s >> 1) < l2_secs) ? (ret_s >> 1) : l2_secs) : 0;
+    int raw_r = (exp_nurs > auto_r) ? exp_nurs : auto_r;
     if (max_heap == 0)
       assert(runway == raw_r);
     else {
@@ -420,7 +422,7 @@ static void verify_policy_controller(void) {
       if (base_b <= cap_s)
         assert(base_b + runway <= cap_s);
       /* Monotonicity in cap_s */
-      assert(runway <= gc_policy_min_young_runway(ret_s, l2_secs, force_c, min_exp, max_heap, cap_s + 1, min_proc_s, res_s));
+      assert(runway <= gc_policy_min_young_runway(ret_s, l2_secs, exp_nurs, force_c, max_heap, cap_s + 1, min_proc_s, res_s));
     }
   }
 
