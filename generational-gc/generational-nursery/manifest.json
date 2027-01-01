@@ -25,10 +25,15 @@
         "generational-gc/generational-nursery/lean/PlabTailAndZeroStwUnlockRefutation.lean",
         "generational-gc/generational-nursery/quint/plab_tail_and_zero_stw_unlock_smp.qnt",
         "generational-gc/generational-nursery/quint/core_private_denv_tc_exemption_smp.qnt",
-        "generational-gc/generational-nursery/cbmc/plab_tail_and_zero_stw_unlock_pso.c"
+        "generational-gc/generational-nursery/cbmc/plab_tail_and_zero_stw_unlock_pso.c",
+        "generational-gc/generational-nursery/lean/LocalNurseryCapturedContAndSatbRemarkRefutation.lean",
+        "generational-gc/generational-nursery/quint/local_nursery_captured_cont_and_satb_remark_smp.qnt",
+        "generational-gc/generational-nursery/cbmc/local_nursery_captured_cont_and_satb_remark_pso.c"
       ],
       "scan_files": [
-        "lib/_mem/local-nursery.inc.c"
+        "lib/_mem/local-nursery.inc.c",
+        "lib/_mem/concurrent-satb-remark.inc.c",
+        "lib/_mem/major-immix-remark.inc.c"
       ],
       "symbol_patterns": [
         "local_young_escaped_|local_tracer_visit_body|local_tracer_mark_obj"

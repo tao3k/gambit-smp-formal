@@ -190,6 +190,7 @@ roots = [
   "OrthogonalStillLedgerAndSweepRefutation",
   "DirtyGloRemsetAndLockfreeDrainRefutation",
   "PlabTailAndZeroStwUnlockRefutation",
+  "LocalNurseryCapturedContAndSatbRemarkRefutation",
 ]
 
 [[lean_lib]]
