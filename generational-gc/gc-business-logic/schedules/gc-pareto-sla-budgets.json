@@ -6,37 +6,37 @@
   "paretoBudgets": [
     {
       "labelPrefix": "poo-graph-100k",
-      "minThroughputOpsPerSec": 2000000,
-      "maxP99PauseUs": 15000,
-      "maxPauseUs": 25000,
+      "minThroughputOpsPerSec": 3000000,
+      "maxP99PauseUs": 8000,
+      "maxPauseUs": 15000,
       "maxPeakRssKiB": 131072,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 20
     },
     {
       "labelPrefix": "young-churn-survivor",
-      "minThroughputOpsPerSec": 80000000,
-      "maxP99PauseUs": 2000,
-      "maxPauseUs": 5000,
-      "maxPeakRssKiB": 131072,
+      "minThroughputOpsPerSec": 100000000,
+      "maxP99PauseUs": 1000,
+      "maxPauseUs": 2000,
+      "maxPeakRssKiB": 65536,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 20
     },
     {
       "labelPrefix": "gcht-rehash-weak",
-      "minThroughputOpsPerSec": 10000000,
-      "maxP99PauseUs": 2000,
-      "maxPauseUs": 5000,
-      "maxPeakRssKiB": 131072,
+      "minThroughputOpsPerSec": 15000000,
+      "maxP99PauseUs": 1000,
+      "maxPauseUs": 2000,
+      "maxPeakRssKiB": 65536,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 20
     },
     {
       "labelPrefix": "still-anti-storm",
-      "minThroughputOpsPerSec": 2500000,
-      "maxP99PauseUs": 20000,
-      "maxPauseUs": 25000,
-      "maxPeakRssKiB": 262144,
+      "minThroughputOpsPerSec": 4500000,
+      "maxP99PauseUs": 5000,
+      "maxPauseUs": 8000,
+      "maxPeakRssKiB": 131072,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 20
     }

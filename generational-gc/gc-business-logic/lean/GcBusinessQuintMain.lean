@@ -113,11 +113,11 @@ where
       let posBackend := if cap.rustEvaluatorAvailable then BridgeSimBackend.rust else .ts
       let mutBackend := BridgeSimBackend.ts
       IO.println s!"[ZERO-CLI-GC-BRIDGE] runtime={cap.runtime} rust={cap.rustEvaluatorAvailable} rustVer={cap.rustEvaluatorVersion}"
-      let _ ← runZeroCliSuite sess posBackend mutBackend gcBusinessLogicPositiveSpec gcBusinessAllMutants maxSamples maxSteps
-      let _ ← runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
-      let _ ← runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
-      let _ ← runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
-      let _ ← runZeroCliSuite sess posBackend mutBackend gcStillChallengePositiveSpec gcStillChallengeAllMutants maxSamples maxSteps
+      let r1 ← runZeroCliSuite sess posBackend mutBackend gcBusinessLogicPositiveSpec gcBusinessAllMutants maxSamples maxSteps
+      let r2 ← runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
+      let r3 ← runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
+      let r4 ← runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
+      let r5 ← runZeroCliSuite sess posBackend mutBackend gcStillChallengePositiveSpec gcStillChallengeAllMutants maxSamples maxSteps
       let (_, concIntRec) ← match ← verifyInterferenceMatrixQuintIO sess gambitSmpInterferenceMatrix maxSamples maxSteps posBackend mutBackend with
         | .error e => throw (IO.userError s!"[ZERO-CLI-CONC-INTERF-FAIL] {e}")
         | .ok p => pure p
@@ -130,9 +130,13 @@ where
       if concOwnRec.status != "ok" || concOwnRec.mutantsKilled != concOwnRec.mutantsTotal then
         throw (IO.userError s!"[ZERO-CLI-CONC-OWN-VIOLATION] status={concOwnRec.status} killed={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}")
       IO.println s!"[ZERO-CLI-CONC-OWN-OK] module={concOwnRec.moduleName} backend={concOwnRec.backend} samples={concOwnRec.samplesExecuted} mutants={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}"
+      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec]
+      let totKilled := allRecs.foldl (fun acc r => acc + r.mutantsKilled) 0
+      let totMutants := allRecs.foldl (fun acc r => acc + r.mutantsTotal) 0
+      pure (totKilled, totMutants)
     match res with
-    | .ok () =>
-        IO.println "[ZERO-CLI-GC-PASS] 7 positive specs + 36/36 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+    | .ok (totKilled, totMutants) =>
+        IO.println s!"[ZERO-CLI-GC-PASS] 7 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
@@ -266,8 +270,8 @@ where
             , ("mop-interference-matrix-zero-gaps",
                 gambitSmpInterferenceMatrix.missingSyncConflicts == []) ]
           backwardProbes :=
-            [ { name := "mop-ownership-rejects-all-4-violation-classes"
-                search := fun _ _ => .exhausted 4 } ]
+            [ { name := "mop-ownership-rejects-all-violation-classes"
+                search := fun _ _ => .exhausted gambitOwnershipRedTeamSiteSets.length } ]
           mutants :=
             [ { name := "mut-interference-unhardened-matrix"
                 killed := !unhardenedSmpInterferenceMatrix.missingSyncConflicts.isEmpty }

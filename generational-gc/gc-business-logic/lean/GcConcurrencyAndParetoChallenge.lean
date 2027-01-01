@@ -34,6 +34,10 @@ import LeanPoo.Quint.Bridge
   - **Universal Multi-Objective Pareto SLA Dominance Law**: certifies that weak
     Pareto dominance preserves arbitrary throughput / pause / RSS / anti-storm
     budgets.
+  - **Unsigned Still-Backoff Monotonicity, Card-Chunk & Minor-Bloom Soundness,
+    Effective-Occupancy Pacing, and MemBalancer `O(sqrt(M))` Amortization**:
+    universal `∀` theorems certifying the runtime anti-storm and ultra-scale
+    Card-Scan / Bloom / Nursery-Budget invariants without hardcoded data.
 
   Zero `sorryAx`, zero `native_decide`, zero `Lean.ofReduceBool`.
 -/
@@ -66,7 +70,9 @@ def gambitSmpOwnershipDiscipline : OwnershipDiscipline :=
       , ("pstate.wb_fast_base_", .ownerThreadOnly)
       , ("pstate.wb_hot_still_obj_", .atomicRmwOnly)
       , ("gcht.FLAGS_CURSOR", .atomicRmwOnly)
-      , ("obj.HEADER_SUBTYPE", .atomicRmwOnly) ] }
+      , ("obj.HEADER_SUBTYPE", .atomicRmwOnly)
+      , ("msection.card_dirty_chunks", .atomicRmwOnly)
+      , ("vm.vm_local_alloc_since_gc_bytes_", .atomicRmwOnly) ] }
 
 /-- Scheme-MOP / CLOS generic-function method table derived from
 `gambitSmpOwnershipDiscipline` (`SimplePolicy.all` + `:around` exclusive STW
@@ -174,7 +180,13 @@ def gambitArchitecturalAccessSites : List ResourceAccessSite :=
       context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := true }
   , { siteName := "subtypeset_header_release"
       resource := "obj.HEADER_SUBTYPE"
-      context := .concurrent, op := .write, isOwnerThread := true, usesAtomic := true } ]
+      context := .concurrent, op := .write, isOwnerThread := true, usesAtomic := true }
+  , { siteName := "wb_card_dirty_chunks_or_release"
+      resource := "msection.card_dirty_chunks"
+      context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := true }
+  , { siteName := "local_nursery_flip_alloc_add_relaxed"
+      resource := "vm.vm_local_alloc_since_gc_bytes_"
+      context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := true } ]
 
 theorem gambitArchitecturalAccessSites_all_admitted :
     gambitSmpOwnershipDiscipline.violations gambitArchitecturalAccessSites = [] := by
@@ -202,6 +214,11 @@ def gambitOwnershipRedTeamSiteSets : List (String × List ResourceAccessSite) :=
       { siteName := "non_atomic_hot_still_read"
         resource := "pstate.wb_hot_still_obj_"
         context := .concurrent, op := .read, isOwnerThread := true, usesAtomic := false } ::
+        gambitArchitecturalAccessSites)
+  , ("mut_ownership_non_atomic_card_dirty_chunks",
+      { siteName := "non_atomic_card_dirty_chunks_rmw"
+        resource := "msection.card_dirty_chunks"
+        context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := false } ::
         gambitArchitecturalAccessSites) ]
 
 /-! ## 2. Scheme-MOP `MOP.stackProto` Cross-Subsystem Interference Matrix -/
@@ -498,6 +515,320 @@ theorem paretoDominance_preserves_sla
     better.withinBudget budget = true :=
   ParetoPoint.dominates_preserves_budget hDom hOk hOrd.1 hOrd.2.1 hOrd.2.2 hMajor
 
+/-! ## 6. Unsigned Still-Backoff Monotonicity & Signed-Shift Wrap Refutation -/
+
+/-- Bounded unsigned exponential churn threshold mirroring
+`gc_policy_still_alloc_needs_full`:
+`churn_thresh = min(cap, 2 * matStillWords * 2^(min(backoff, 4)))`. -/
+def boundedUnsignedStillChurnThresh (matStillWords backoff cap : Nat) : Nat :=
+  min cap ((2 * matStillWords) * 2 ^ (min backoff 4))
+
+/-- Universal positivity law: for any positive mature-still footprint and
+unsigned word capacity, exponential still backoff NEVER collapses to zero or
+wraps negative. -/
+theorem boundedUnsignedStillChurnThresh_pos
+    (matStillWords backoff cap : Nat)
+    (hMat : 0 < matStillWords)
+    (hCap : 0 < cap) :
+    0 < boundedUnsignedStillChurnThresh matStillWords backoff cap := by
+  have hPow : 0 < 2 ^ (min backoff 4) := Nat.pow_pos (by decide)
+  have hProd : 0 < (2 * matStillWords) * 2 ^ (min backoff 4) :=
+    Nat.mul_pos (by omega) hPow
+  unfold boundedUnsignedStillChurnThresh
+  exact Nat.lt_min.mpr ⟨hCap, hProd⟩
+
+/-- Universal monotonicity law: increasing `major_idle_backoff` never shrinks
+the churn threshold required to escalate a still allocation to `FULL_IMMIX`. -/
+theorem boundedUnsignedStillChurnThresh_mono_backoff
+    (matStillWords bk1 bk2 cap : Nat)
+    (hLe : bk1 ≤ bk2) :
+    boundedUnsignedStillChurnThresh matStillWords bk1 cap ≤
+      boundedUnsignedStillChurnThresh matStillWords bk2 cap := by
+  have hMin : min bk1 4 ≤ min bk2 4 := by omega
+  have hPow : 2 ^ (min bk1 4) ≤ 2 ^ (min bk2 4) :=
+    Nat.pow_le_pow_right (by decide) hMin
+  have hMul : (2 * matStillWords) * 2 ^ (min bk1 4) ≤
+      (2 * matStillWords) * 2 ^ (min bk2 4) :=
+    Nat.mul_le_mul_left (2 * matStillWords) hPow
+  unfold boundedUnsignedStillChurnThresh
+  omega
+
+/-- Universal anti-storm separation law: whenever unsigned capacity accommodates
+`2 * matStillWords`, any post-Major allocation churn strictly below
+`2 * matStillWords` is guaranteed NOT to escalate to `FULL_IMMIX` for ANY
+backoff counter `bk`. -/
+theorem boundedUnsignedStillChurnThresh_anti_storm_separation
+    (matStillWords bk cap minorYoungWords requestedWords : Nat)
+    (hCap : 2 * matStillWords ≤ cap)
+    (hBelow : minorYoungWords + requestedWords < 2 * matStillWords) :
+    ¬ (boundedUnsignedStillChurnThresh matStillWords bk cap ≤
+        minorYoungWords + requestedWords) := by
+  have hPow : 1 ≤ 2 ^ (min bk 4) := Nat.one_le_pow _ _ (by decide)
+  have hGe : 2 * matStillWords ≤ (2 * matStillWords) * 2 ^ (min bk 4) := by
+    simpa using Nat.mul_le_mul_left (2 * matStillWords) hPow
+  unfold boundedUnsignedStillChurnThresh
+  omega
+
+/-- Exact two's-complement semantics of signed `(~(___SIZE_TS)0) >> 1`:
+arithmetic right shift of `-1` yields `-1`, which is `≤` EVERY non-negative
+post-Major churn counter and unconditionally traps steady-state still
+allocations in an infinite `FULL_IMMIX` storm. -/
+def signedShiftHalfMax : Int := -1
+
+theorem signedShiftHalfMax_always_triggers_storm (minorYoungWords : Nat) :
+    signedShiftHalfMax ≤ Int.ofNat minorYoungWords := by
+  unfold signedShiftHalfMax
+  exact Int.le_trans (by decide : (-1 : Int) ≤ 0) (Int.natCast_nonneg minorYoungWords)
+
+/-! ## 7. 32-Card Chunk Summary & L1 Minor-Young Bloom Soundness Laws -/
+
+/-- Chunk index covering 32 contiguous 64-word cards (`cidx >> 5`). -/
+def cardChunkIdx (cardIdx : Nat) : Nat := cardIdx / 32
+
+/-- Soundness invariant linking `card_bytes[0 .. numCards)` to the 64-bit
+summary bitmap `card_dirty_chunks`: every dirty card sets its chunk bit. -/
+def ChunkSummarySound
+    (dirtyCard : Nat → Bool) (chunkMask : Nat → Bool) (numCards : Nat) : Prop :=
+  ∀ c < numCards, dirtyCard c = true → chunkMask (cardChunkIdx c) = true
+
+/-- Functional mirror of `___gc_dirty_card_fast`: marks card `c0` dirty and
+sets its 32-card summary bit `c0 >> 5`. -/
+def dirtyCardFast
+    (dirtyCard chunkMask : Nat → Bool) (c0 : Nat) :
+    (Nat → Bool) × (Nat → Bool) :=
+  ( fun c => if c == c0 then true else dirtyCard c
+  , fun k => if k == cardChunkIdx c0 then true else chunkMask k )
+
+/-- Universal preservation law: `___gc_dirty_card_fast` preserves
+`ChunkSummarySound` for every card index `c0` and card-table width `numCards`. -/
+theorem dirtyCardFast_preserves_chunkSummarySound
+    (dirtyCard chunkMask : Nat → Bool) (numCards c0 : Nat)
+    (hSound : ChunkSummarySound dirtyCard chunkMask numCards) :
+    let res := dirtyCardFast dirtyCard chunkMask c0
+    ChunkSummarySound res.1 res.2 numCards := by
+  intro res c hLt hDirty
+  dsimp [res, dirtyCardFast] at hDirty ⊢
+  by_cases hEq : c = c0
+  · subst hEq
+    simp
+  · have hBeq : (c == c0) = false := beq_false_of_ne hEq
+    rw [hBeq] at hDirty
+    have hOld := hSound c hLt hDirty
+    by_cases hk : cardChunkIdx c = cardChunkIdx c0
+    · simp [hk]
+    · have hkBeq : (cardChunkIdx c == cardChunkIdx c0) = false := beq_false_of_ne hk
+      simp [hkBeq, hOld]
+
+/-- Universal zero-false-negative skipping law: whenever chunk bit `k` is clear
+in `minor_scan_chunks`, every card `c ∈ [32*k, 32*k + 32)` is provably clean,
+certifying `ctz64` sparse-chunk skipping in `generational-card-scan.inc.c`. -/
+theorem chunkSummary_skip_zero_false_negatives
+    (dirtyCard chunkMask : Nat → Bool) (numCards k c : Nat)
+    (hSound : ChunkSummarySound dirtyCard chunkMask numCards)
+    (hRange : 32 * k ≤ c ∧ c < 32 * k + 32)
+    (hLt : c < numCards)
+    (hZero : chunkMask k = false) :
+    dirtyCard c = false := by
+  have hIdx : cardChunkIdx c = k := by
+    unfold cardChunkIdx
+    omega
+  cases hVal : dirtyCard c with
+  | false => rfl
+  | true =>
+      have hT := hSound c hLt hVal
+      rw [hIdx, hZero] at hT
+      cases hT
+
+/-- Generic 2-hash Bloom filter insertion (parameterized over arbitrary hash
+functions `h1, h2` for `minor_young_bloom_`). -/
+def bloomInsert (bits : Nat → Bool) (h1 h2 : Nat → Nat) (x : Nat) : Nat → Bool :=
+  fun i => if i == h1 x || i == h2 x then true else bits i
+
+/-- Generic 2-hash Bloom membership query (`mayContain`). -/
+def bloomMayContain (bits : Nat → Bool) (h1 h2 : Nat → Nat) (x : Nat) : Bool :=
+  bits (h1 x) && bits (h2 x)
+
+/-- Build a Minor-Young Bloom filter over an arbitrary set of Young, Survivor,
+Stack, and YoungStill base addresses. -/
+def bloomInsertAll (h1 h2 : Nat → Nat) : List Nat → (Nat → Bool)
+  | [] => fun _ => false
+  | x :: xs => bloomInsert (bloomInsertAll h1 h2 xs) h1 h2 x
+
+theorem bloomInsert_self_mayContain
+    (bits : Nat → Bool) (h1 h2 : Nat → Nat) (x : Nat) :
+    bloomMayContain (bloomInsert bits h1 h2 x) h1 h2 x = true := by
+  simp [bloomInsert, bloomMayContain]
+
+theorem bloomInsert_mono
+    (bits : Nat → Bool) (h1 h2 : Nat → Nat) (x y : Nat)
+    (h : bloomMayContain bits h1 h2 y = true) :
+    bloomMayContain (bloomInsert bits h1 h2 x) h1 h2 y = true := by
+  simp only [bloomMayContain, Bool.and_eq_true] at h ⊢
+  rcases h with ⟨hA, hB⟩
+  constructor
+  · simp [bloomInsert, hA]
+  · simp [bloomInsert, hB]
+
+/-- Universal zero-false-negative law for `minor_young_bloom_`: for ANY pair of
+hash functions `(h1, h2)` and ANY finite collection `xs` of Young / Survivor /
+Stack / YoungStill addresses, every `x ∈ xs` passes `bloomMayContain`, so the
+fast filter skips strictly mature / permanent / mature-still pointers. -/
+theorem bloomInsertAll_zero_false_negatives
+    (h1 h2 : Nat → Nat) (xs : List Nat) (x : Nat)
+    (hx : x ∈ xs) :
+    bloomMayContain (bloomInsertAll h1 h2 xs) h1 h2 x = true := by
+  induction xs with
+  | nil => cases hx
+  | cons a as ih =>
+      simp only [List.mem_cons] at hx
+      rcases hx with rfl | hMem
+      · exact bloomInsert_self_mayContain (bloomInsertAll h1 h2 as) h1 h2 x
+      · exact bloomInsert_mono (bloomInsertAll h1 h2 as) h1 h2 a x (ih hMem)
+
+/-! ## 8. Effective-Occupancy Mature Pacing & MemBalancer `O(sqrt(M))` Laws -/
+
+/-- Effective-occupancy mature pacing gate mirroring
+`gc_policy_has_mature_pacing_work`: ignores raw count of mostly-empty per-core
+promotion sections and checks effective occupied sections, total mature words,
+and mature still words. -/
+def hasMaturePacingWork
+    (effMat matWords stillWords l2Secs secWords : Nat) : Bool :=
+  decide (l2Secs ≤ effMat) ||
+  decide (l2Secs * secWords ≤ matWords) ||
+  decide (secWords / 2 ≤ stillWords)
+
+/-- Universal `p8` anti-hole-reset theorem: for ANY raw mature section count
+(such as 8 partially filled per-core promotion sections), when effective
+occupancy, live mature words, and mature still words are all below threshold,
+SATB mature pacing stays suppressed — preventing hole-reset positive-feedback
+storms. -/
+theorem emptyParallelPromoBuffers_suppress_satb_storm
+    (effMat matWords stillWords l2Secs secWords : Nat)
+    (hEff : effMat < l2Secs)
+    (hMat : matWords < l2Secs * secWords)
+    (hStill : stillWords < secWords / 2) :
+    hasMaturePacingWork effMat matWords stillWords l2Secs secWords = false := by
+  unfold hasMaturePacingWork
+  have h1 : decide (l2Secs ≤ effMat) = false := decide_eq_false (by omega)
+  have h2 : decide (l2Secs * secWords ≤ matWords) = false := decide_eq_false (by omega)
+  have h3 : decide (secWords / 2 ≤ stillWords) = false := decide_eq_false (by omega)
+  simp [h1, h2, h3]
+
+/-- Liveness dual: genuine mature occupancy, live mature words, or mature still
+footprint immediately enables mature pacing. -/
+theorem genuineMatureWork_enables_pacing
+    (effMat matWords stillWords l2Secs secWords : Nat)
+    (hWork : l2Secs ≤ effMat ∨ l2Secs * secWords ≤ matWords ∨ secWords / 2 ≤ stillWords) :
+    hasMaturePacingWork effMat matWords stillWords l2Secs secWords = true := by
+  unfold hasMaturePacingWork
+  rcases hWork with h1 | h2 | h3
+  · simp [decide_eq_true h1]
+  · simp [decide_eq_true h2]
+  · simp [decide_eq_true h3]
+
+/-- Exact discrete integer square-root specification `r = ⌊√n⌋`. -/
+def IsIntegerSqrt (n r : Nat) : Prop :=
+  r * r ≤ n ∧ n < (r + 1) * (r + 1)
+
+/-- Fuel-bounded exact mirror of Gambit's C `isqrt` loop in
+`gc_policy_multi_mutator_young_budget_secs`. -/
+def gcIsqrtAux (n r : Nat) : Nat → Nat
+  | 0 => r
+  | fuel + 1 =>
+      if (r + 1) * (r + 1) ≤ n then gcIsqrtAux n (r + 1) fuel else r
+
+def gcIsqrt (n : Nat) : Nat := gcIsqrtAux n 0 n
+
+private theorem gcIsqrtAux_spec (n : Nat) :
+    ∀ fuel r, r * r ≤ n → n < (r + fuel + 1) * (r + fuel + 1) →
+      IsIntegerSqrt n (gcIsqrtAux n r fuel)
+  | 0, r, hLo, hHi => ⟨hLo, hHi⟩
+  | fuel + 1, r, hLo, hHi => by
+      unfold gcIsqrtAux
+      split
+      · rename_i hStep
+        apply gcIsqrtAux_spec n fuel (r + 1) hStep
+        have hEq : r + 1 + fuel + 1 = r + (fuel + 1) + 1 := by omega
+        rw [hEq]
+        exact hHi
+      · rename_i hStop
+        exact ⟨hLo, Nat.lt_of_not_le hStop⟩
+
+theorem gcIsqrt_spec (n : Nat) : IsIntegerSqrt n (gcIsqrt n) := by
+  apply gcIsqrtAux_spec n n 0 (Nat.zero_le n)
+  simp only [Nat.zero_add]
+  have h1 : n < n + 1 := Nat.lt_succ_self n
+  have h2 : (n + 1) * 1 ≤ (n + 1) * (n + 1) := Nat.mul_le_mul_left (n + 1) (by omega)
+  omega
+
+theorem gcIsqrt_mono {m1 m2 : Nat} (hLe : m1 ≤ m2) : gcIsqrt m1 ≤ gcIsqrt m2 := by
+  have ⟨h1Lo, _⟩ := gcIsqrt_spec m1
+  have ⟨_, h2Hi⟩ := gcIsqrt_spec m2
+  by_cases h : gcIsqrt m1 ≤ gcIsqrt m2
+  · exact h
+  · have hGe : gcIsqrt m2 + 1 ≤ gcIsqrt m1 := by omega
+    have hSq := Nat.mul_le_mul hGe hGe
+    omega
+
+theorem le_gcIsqrt_of_sq_le {k m : Nat} (hSq : k * k ≤ m) : k ≤ gcIsqrt m := by
+  have ⟨_, hHi⟩ := gcIsqrt_spec m
+  by_cases h : k ≤ gcIsqrt m
+  · exact h
+  · have hGe : gcIsqrt m + 1 ≤ k := by omega
+    have hMul := Nat.mul_le_mul hGe hGe
+    omega
+
+/-- Discrete MemBalancer `O(sqrt(M))` multi-mutator nursery budget mirroring
+`gc_policy_multi_mutator_young_budget_secs` plus explicit Pause-SLA cap. -/
+def memBalancerYoungBudgetSecs
+    (activeMuts matureSecs l2Unit softCap pauseSlaCap : Nat) : Nat :=
+  let base := activeMuts * max l2Unit 1
+  let sqrtTarget := 2 * gcIsqrt matureSecs
+  let unbounded := max base sqrtTarget
+  let withSoftCap := if softCap > 0 then min unbounded softCap else unbounded
+  if pauseSlaCap > 0 then min withSoftCap pauseSlaCap else withSoftCap
+
+/-- Universal monotonicity law: growing mature heap `M` never shrinks the
+multi-mutator nursery amortization budget. -/
+theorem memBalancer_monotone_in_matureSecs
+    (activeMuts m1 m2 l2Unit softCap pauseSlaCap : Nat)
+    (hLe : m1 ≤ m2) :
+    memBalancerYoungBudgetSecs activeMuts m1 l2Unit softCap pauseSlaCap ≤
+      memBalancerYoungBudgetSecs activeMuts m2 l2Unit softCap pauseSlaCap := by
+  have hSqrt : gcIsqrt m1 ≤ gcIsqrt m2 := gcIsqrt_mono hLe
+  unfold memBalancerYoungBudgetSecs
+  dsimp only
+  split <;> split <;> omega
+
+/-- Universal Pause-SLA dominance law: whenever an explicit Pause-SLA nursery
+cap (`pauseSlaCap > 0`) is active, MemBalancer never exceeds it. -/
+theorem memBalancer_respects_pause_sla_cap
+    (activeMuts matureSecs l2Unit softCap pauseSlaCap : Nat)
+    (hSla : 0 < pauseSlaCap) :
+    memBalancerYoungBudgetSecs activeMuts matureSecs l2Unit softCap pauseSlaCap ≤
+      pauseSlaCap := by
+  unfold memBalancerYoungBudgetSecs
+  dsimp only
+  simp [hSla]
+  exact Nat.min_le_right _ _
+
+/-- Universal megascale scaling separation law: for ANY core count and L2 unit,
+above an explicit mature-section threshold `M0`, the MemBalancer nursery budget
+strictly exceeds the fixed constant `activeMuts * max l2Unit 1` cap, amortizing
+`O(dirty)` card scanning on 10M–100M+ node heaps. -/
+theorem memBalancer_superlinear_vs_constant_cap
+    (activeMuts l2Unit : Nat) :
+    ∃ m0 : Nat, ∀ matureSecs : Nat, m0 ≤ matureSecs →
+      activeMuts * max l2Unit 1 <
+        memBalancerYoungBudgetSecs activeMuts matureSecs l2Unit 0 0 := by
+  let b := activeMuts * max l2Unit 1
+  refine ⟨(b + 1) * (b + 1), fun matureSecs hGe => ?_⟩
+  have hSqrt : b + 1 ≤ gcIsqrt matureSecs := le_gcIsqrt_of_sq_le hGe
+  unfold memBalancerYoungBudgetSecs
+  dsimp only [b] at hSqrt ⊢
+  simp only [gt_iff_lt, Nat.lt_irrefl, ↓reduceIte]
+  omega
+
 -- Compile-time executable sanity checks (zero `native_decide`, zero hardcoded C/bench data).
 #guard gambitSmpInterferenceMatrix.syncRules.length == 8
 #guard gambitConcurrencyInterferenceMutants.length == 8
@@ -511,6 +842,11 @@ def gambitConcurrencyAndParetoCodeSubject : CodeSubject :=
     sources: [ "include/_gambit/memory_state.h.in" @@ "source-bound"
              , "include/_gambit/gc_write_barrier_inline.h.in" @@ "source-bound"
              , "include/_gambit/gvm_operations_fixnum.h.in" @@ "source-bound"
+             , "include/_gambit/runtime_mem_setup_exports.h.in" @@ "source-bound"
+             , "lib/_mem/gc-policy-controller.inc.c" @@ "source-bound"
+             , "lib/_mem/continuation-and-resize.inc.c" @@ "source-bound"
+             , "lib/_mem/generational-card-scan.inc.c" @@ "source-bound"
+             , "lib/_mem/generational-minor.inc.c" @@ "source-bound"
              , "lib/_mem/major-immix-mark.inc.c" @@ "source-bound"
              , "lib/_mem/major-immix-sweep.inc.c" @@ "source-bound"
              , "lib/_mem/immix-line-sweep.inc.c" @@ "source-bound"
@@ -523,7 +859,9 @@ def gambitConcurrencyAndParetoCodeSubject : CodeSubject :=
              , "lib/_mem/concurrent-immix-sweep.inc.c" @@ "source-bound"
              , "tests/unit-tests/15-misc/gc_smp_throughput_pareto.scm" @@ "runtime-verified"
              , "tests/unit-tests/15-misc/smp_gc_concurrency_hazard_chaos.scm" @@ "runtime-verified"
-             , "bench/gc-smp-pareto.scm" @@ "benchmark-verified" ]
+             , "tests/unit-tests/15-misc/smp_gc_poo_megascale_anti_storm.scm" @@ "runtime-verified"
+             , "bench/gc-smp-pareto.scm" @@ "benchmark-verified"
+             , "bench/gc-smp-poo-megascale.scm" @@ "benchmark-verified" ]
     spec:    ("generational-gc/gc-business-logic/quint/gc_concurrency_interference_contracts.qnt" @@ "generated-from-lean")
     oracle:  ("generational-gc/gc-business-logic/lean/GcConcurrencyAndParetoChallenge.lean" @@ "kernel-verified")
 

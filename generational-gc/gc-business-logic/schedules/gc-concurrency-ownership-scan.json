@@ -52,6 +52,30 @@
       "functionAnchor": "___CAST(___VOLATILE ___WORD*, &base[___STILL_MARK])",
       "windowLines": 10,
       "forbiddenLineTokens": ["base[___STILL_MARK]", "&="]
+    },
+    {
+      "label": "still-backoff-no-signed-size-ts-inversion",
+      "filePath": "lib/_mem/gc-policy-controller.inc.c",
+      "sourceText": { "$file": "lib/_mem/gc-policy-controller.inc.c" },
+      "functionAnchor": "gc_policy_still_alloc_needs_full",
+      "windowLines": 90,
+      "forbiddenLineTokens": ["~___CAST(___SIZE_TS"]
+    },
+    {
+      "label": "pause-sla-no-signed-size-ts-inversion",
+      "filePath": "lib/_mem/gc-policy-controller.inc.c",
+      "sourceText": { "$file": "lib/_mem/gc-policy-controller.inc.c" },
+      "functionAnchor": "gc_policy_pause_sla_nursery_cap_secs",
+      "windowLines": 50,
+      "forbiddenLineTokens": ["~___CAST(___SIZE_TS"]
+    },
+    {
+      "label": "resize-heap-no-still-4x-movable-bloat",
+      "filePath": "lib/_mem/continuation-and-resize.inc.c",
+      "sourceText": { "$file": "lib/_mem/continuation-and-resize.inc.c" },
+      "functionAnchor": "major_idle_backoff_ > 0",
+      "windowLines": 16,
+      "forbiddenLineTokens": ["+ ___vms->mem.major_confirmed_still_words_"]
     }
   ],
   "partitionSamples": [
@@ -136,6 +160,22 @@
       "calleeTokens": ["&pk->mem.wb_hot_still_obj_"],
       "guardTokens": ["___WORD_STORE_RELEASE(___CAST(___VOLATILE ___WORD*, &pk->mem.wb_hot_still_obj_), ___FAL)"],
       "windowLines": 4
+    },
+    {
+      "label": "card-dirty-fast-updates-chunk-summary",
+      "filePath": "include/_gambit/runtime_mem_setup_exports.h.in",
+      "sourceText": { "$file": "include/_gambit/runtime_mem_setup_exports.h.in" },
+      "calleeTokens": ["___gc_dirty_card_fast"],
+      "guardTokens": ["___gc_atomic_u64_fetch_or_release (&sec->card_dirty_chunks, bit)"],
+      "windowLines": 20
+    },
+    {
+      "label": "dirty-sec-hint-uses-dynamic-capacity",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "calleeTokens": ["gc_mark_section_dirty_vmstate"],
+      "guardTokens": ["dirty_sec_hint_cap_"],
+      "windowLines": 30
     }
   ]
 }
