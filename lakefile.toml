@@ -21,7 +21,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "21c1ff0bb759e6bf954b604aa2c6b4531e1b3e80"
+rev = "256f9576bf53d06bdf1fa72a3f28df467d9018f0"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -765,7 +765,7 @@ roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilS
 [[lean_lib]]
 name = "GerbilCasFormal"
 srcDir = "gerbil/multi-agent-cas/lean"
-roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness", "CasScopedRecoverySoundness", "CasBusinessLogicAudit"]
+roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness", "CasScopedRecoverySoundness", "CasBusinessLogicAudit", "CasPhaseQuotaContextAudit"]
 
 # Gerbil v0.19.1 Packed Lock-Free RWLock, Sharded ObjectCache & Bounded Vyukov Channel
 [[lean_lib]]

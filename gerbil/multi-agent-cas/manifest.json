@@ -6,6 +6,8 @@
     "gerbil/multi-agent-cas/lean/GvmShardAndEarlyCutoffSoundness.lean",
     "gerbil/multi-agent-cas/lean/CasScopedRecoverySoundness.lean",
     "gerbil/multi-agent-cas/lean/CasBusinessLogicAudit.lean",
+    "gerbil/multi-agent-cas/lean/CasPhaseQuotaContextAudit.lean",
+    "gerbil/multi-agent-cas/lean/VerifyCasQuintZeroCli.lean",
     "gerbil/multi-agent-cas/quint/multi_agent_worktree_cas.qnt",
     "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
     "gerbil/multi-agent-cas/quint/cas_process_lease_and_recovery.qnt",
@@ -15,6 +17,7 @@
     "gerbil/multi-agent-cas/quint/time_chaos_multiagent_cas.qnt",
     "gerbil/multi-agent-cas/quint/cas_session_lease_dedup_closure.qnt",
     "gerbil/multi-agent-cas/quint/cas_business_logic_audit.qnt",
+    "gerbil/multi-agent-cas/quint/cas_phase_quota_context_audit.qnt",
     "gerbil/multi-agent-cas/cbmc/cas_atomic_publish_and_lease_gc_pso.c",
     "gerbil/multi-agent-cas/cbmc/multi_agent_projection_epoch_pso.c",
     "gerbil/multi-agent-cas/cbmc/gvm_sharded_pch_depfile_race_pso.c",
@@ -22,7 +25,8 @@
     "gerbil/multi-agent-cas/cbmc/self_healing_atomicity_pso.c",
     "gerbil/multi-agent-cas/cbmc/time_chaos_multiagent_pso.c",
     "gerbil/multi-agent-cas/cbmc/cas_session_lease_dedup_pso.c",
-    "gerbil/multi-agent-cas/cbmc/cas_business_logic_pso.c"
+    "gerbil/multi-agent-cas/cbmc/cas_business_logic_pso.c",
+    "gerbil/multi-agent-cas/cbmc/cas_phase_quota_context_pso.c"
   ],
   "scan_files": [
     "src/std/make/cas/toolchain.ss",

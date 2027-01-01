@@ -14,6 +14,9 @@ verify: verify-lean verify-quint verify-cbmc verify-cbmc-mutants
 verify-lean:
     "{{LAKE}}" --dir ../.. build GerbilCasFormal
 
+verify-quint-zerocli:
+    "{{LAKE}}" --dir ../.. env lean --run lean/VerifyCasQuintZeroCli.lean "{{QUINT_SAMPLES}}" "{{QUINT_STEPS}}"
+
 verify-quint:
     @echo "=== [QUINT-RUST] High-Volume Deep Multi-Agent Trace Exploration ({{QUINT_SAMPLES}} samples x {{QUINT_STEPS}} steps = 9.0M transitions/spec, 36.0M total) ==="
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt
@@ -25,6 +28,7 @@ verify-quint:
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/time_chaos_multiagent_cas.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_session_lease_dedup_closure.qnt
     "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_business_logic_audit.qnt
+    "{{QUINT}}" run --backend=rust --verbosity=1 --max-steps="{{QUINT_STEPS}}" --max-samples="{{QUINT_SAMPLES}}" --invariant=inv_AllSafe quint/cas_phase_quota_context_audit.qnt
     @echo "=== [QUINT-Z3] Exhaustive Apalache Symbolic Bounded Model Checking ==="
     "{{QUINT}}" verify --verbosity=1 --main=multi_agent_worktree_cas_z3 --max-steps="{{QUINT_SYMBOLIC_WORKTREE_STEPS}}" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --max-steps="{{QUINT_SYMBOLIC_SHARD_STEPS}}" --invariant=inv_AllShardAndCutoffSafe quint/gvm_shard_and_early_cutoff_cas.qnt
@@ -35,6 +39,7 @@ verify-quint:
     "{{QUINT}}" verify --verbosity=1 --main=time_chaos_multiagent_cas_z3 --max-steps=5 --invariant=inv_AllSafe quint/time_chaos_multiagent_cas.qnt
     "{{QUINT}}" verify --verbosity=1 --main=cas_session_lease_dedup_closure_z3 --max-steps=5 --invariant=inv_AllSafe quint/cas_session_lease_dedup_closure.qnt
     "{{QUINT}}" verify --verbosity=1 --main=cas_business_logic_audit_z3 --max-steps=5 --invariant=inv_AllSafe quint/cas_business_logic_audit.qnt
+    "{{QUINT}}" verify --verbosity=1 --main=cas_phase_quota_context_audit_z3 --max-steps=5 --invariant=inv_AllSafe quint/cas_phase_quota_context_audit.qnt
     @echo "=== [QUINT-RED-TEAM] Fail-Closed Negative Mutant Refutation ==="
     @for st in stepNegTornPostHash stepNegPartialWipesSiblings stepNegInPlaceOverwrite; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=16 --max-samples=10000 --step="$st" --invariant=inv_AllSafe quint/multi_agent_worktree_cas.qnt 2>&1 || true)"; \
@@ -102,6 +107,14 @@ verify-quint:
     done
     @for st in stepNegNadirClockPoison stepNegUnversionedL2ClobbersActive stepNegTornPublishUnchecked stepNegUnverifiedFfiDepsRead stepNegDeadShardTmpLeaked; do \
       OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=5000 --step="$st" --invariant=inv_AllSafe quint/cas_business_logic_audit.qnt 2>&1 || true)"; \
+      if echo "$OUT" | grep -q "\[violation\]"; then \
+        echo "[MUTANT-CAUGHT] $st"; \
+      else \
+        echo "FAIL: Quint mutant $st was NOT caught with [violation]!"; echo "$OUT"; exit 1; \
+      fi; \
+    done
+    @for st in stepNegForSyntaxIgnoresRuntimeO1 stepNegTenuredInlineUnboundedLeak stepNegLayer2ExpandTornOrNhPublish stepNegModDepsContextConfusion stepNegSymlinkExtraInputSkipped stepNegShardIgnoresEpochBump; do \
+      OUT="$("{{QUINT}}" run --backend=rust --verbosity=1 --max-steps=20 --max-samples=5000 --step="$st" --invariant=inv_AllSafe quint/cas_phase_quota_context_audit.qnt 2>&1 || true)"; \
       if echo "$OUT" | grep -q "\[violation\]"; then \
         echo "[MUTANT-CAUGHT] $st"; \
       else \
