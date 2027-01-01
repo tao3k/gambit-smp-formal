@@ -1,21 +1,16 @@
-{
- "version": "1.2.0",
+{"version": "1.2.0",
  "packagesDir": ".lake/packages",
- "packages": [
-  {
-   "url": "https://github.com/tao3k/lean-poo.git",
+ "packages":
+ [{"url": "https://github.com/tao3k/lean-poo.git",
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "d66f9675c0810723a0e1579829b7e2592157d24e",
+   "rev": "945ca5ce502d1e523752bd4e1cfbb9f91c2c7a6b",
    "name": "LeanPoo",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "d66f9675c0810723a0e1579829b7e2592157d24e",
+   "inputRev": "945ca5ce502d1e523752bd4e1cfbb9f91c2c7a6b",
    "inherited": false,
-   "configFile": "lakefile.toml"
-  }
- ],
+   "configFile": "lakefile.toml"}],
  "name": "GambitSmpFormal",
  "lakeDir": ".lake",
- "fixedToolchain": false
-}
+ "fixedToolchain": false}

@@ -2,7 +2,7 @@ import GcBusinessQuintSpecs
 import InlinerSubtypesetNurseryChallenge
 import GcStillSizingAndEscalationChallenge
 import LeanPoo.Quint.Bridge
-import LeanPoo.Challenge.Audit
+import LeanPoo.Challenge.JsonSchedule
 
 /-!
   CLI Driver for GC Business-Logic Single-Source Quint Emission, Live Quint IR
@@ -47,6 +47,11 @@ def main (args : List String) : IO UInt32 := do
       let maxSamples := (rest.head?.bind String.toNat?).getD 20000
       let maxSteps := ((rest.drop 1).head?.bind String.toNat?).getD 30
       runZeroCli maxSamples maxSteps
+  | ["--capabilities"] => do
+      IO.println (capabilitiesJson defaultPipeline gambitChallengeRegistry builtinHydrators).pretty
+      return 0
+  | ["--schedule-json", gambitRoot, overlayPath] =>
+      runScheduleJson ⟨gambitRoot⟩ ⟨overlayPath⟩
   | "--challenge-audit" :: gambitRoot :: rest =>
       let maxSamples := (rest.head?.bind String.toNat?).getD 20000
       let maxSteps := ((rest.drop 1).head?.bind String.toNat?).getD 30
@@ -157,27 +162,73 @@ where
       return 1
     IO.println s!"[CHALLENGE-UNHARDENED-REFUTED] overallPassed={unhardenedRep.overallPassed} stages={unhardenedRep.results.length}"
 
-    -- 5. Compose and run the live 8-stage `LeanPoo.Challenge` pipeline with
-    --    `requireLiveQuintReceipt = true` and `minQuintSamples = maxSamples`.
-    let livePipe ← match applyJsonConfig defaultPipeline (gambitLiveAuditConfigJson maxSamples) gambitChallengeRegistry with
+    -- 1B. Load live disk `SurfaceCoverageProbe`s closing omitted-sibling blindspots.
+    let mut loadedSurface : List SurfaceCoverageProbe := []
+    for (lbl, relPath, mustContain, excl, modeled, extPfx, keepPfx) in gambitSurfaceProbeSpecs do
+      match ← SurfaceCoverageProbe.ofFileIO lbl (gambitRoot / relPath) mustContain modeled excl extPfx "(),;[]{}:=\"' " keepPfx with
       | .error e =>
-          IO.eprintln s!"[CHALLENGE-CONFIG-ERR] {e}"
+          IO.eprintln s!"[CHALLENGE-SURFACE-LOAD-ERR] {e}"
           return 1
-      | .ok p => pure p
+      | .ok sp =>
+          loadedSurface := loadedSurface ++ [sp]
 
+    -- 1C. Load live disk `CrossTableProbe` comparing prim-table-ext.scm vs jump-inliners.scm.
+    let loadedCrossTable ← match ← CrossTableProbe.ofFilesIO
+        "prim-table-vs-jump-inliners-side-effects"
+        (gambitRoot / "gsc/_prims/prim-table-ext.scm")
+        (gambitRoot / "gsc/_t-c-2/jump-inliners.scm")
+        inlinerCrossTableKeys
+        inlinerCrossTableLeftClassifiers
+        inlinerCrossTableRightClassifiers
+        inlinerCrossTableAllowedPairs
+        0 0 true with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-CROSSTABLE-LOAD-ERR] {e}"
+          return 1
+      | .ok ct => pure [ct]
+
+    -- 5. Compose and run the live 10-stage `LeanPoo.Challenge` pipeline via open
+    --    multi-layer JSON prototype scheduling (`runJsonPrototypeChain`) with
+    --    `requireLiveQuintReceipt = true` and `minQuintSamples = maxSamples`.
     let liveTarget :=
       buildLiveGambitChallengeTarget
         inlinerSubtypesetNurseryPositiveSpec
         (some liveReceipt)
         loadedGuards
-    let liveRep := livePipe.run liveTarget
+        loadedSurface
+        loadedCrossTable
+    let liveRep ← match runJsonPrototypeChain defaultPipeline liveTarget
+        [gambitLiveAuditConfigJson maxSamples]
+        gambitChallengeRegistry builtinHydrators with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-CONFIG-ERR] {e}"
+          return 1
+      | .ok rep => pure rep
     for r in liveRep.results do
       IO.println s!"[CHALLENGE-STAGE] name={r.name} category={r.category} sealed={r.sealed} passed={r.verdict.isPassed} verdict={(Lean.toJson r.verdict).compress}"
     if !liveRep.overallPassed then
       IO.eprintln "[CHALLENGE-AUDIT-FAIL] live LeanPoo.Challenge pipeline rejected target!"
       return 1
-    IO.println s!"[CHALLENGE-AUDIT-PASS] pipeline={liveRep.pipelineName} stages={liveRep.results.length} overallPassed={liveRep.overallPassed} liveQuintSamples={liveReceipt.samplesExecuted} liveQuintMutants={liveReceipt.mutantsKilled}/{liveReceipt.mutantsTotal} hostGuards={loadedGuards.length}"
+    IO.println s!"[CHALLENGE-AUDIT-PASS] pipeline={liveRep.pipelineName} stages={liveRep.results.length} overallPassed={liveRep.overallPassed} liveQuintSamples={liveReceipt.samplesExecuted} liveQuintMutants={liveReceipt.mutantsKilled}/{liveReceipt.mutantsTotal} hostGuards={loadedGuards.length} surfaceProbes={loadedSurface.length} crossTableProbes={loadedCrossTable.length} matrixProbes={liveTarget.matrixProbes.length}"
     return 0
+
+  runScheduleJson (gambitRoot overlayPath : System.FilePath) : IO UInt32 := do
+    let text ← IO.FS.readFile overlayPath
+    let ovJson ← match Json.parse text with
+      | .error err =>
+          IO.eprintln s!"[SCHEDULE-JSON-PARSE-ERR] {err}"
+          return 1
+      | .ok j => pure j
+    let baseTarget :=
+      buildLiveGambitChallengeTarget inlinerSubtypesetNurseryPositiveSpec none []
+    match ← runJsonPrototypeChainIO defaultPipeline baseTarget [ovJson]
+        (some gambitRoot) gambitChallengeRegistry builtinHydrators with
+    | .error err =>
+        IO.eprintln s!"[SCHEDULE-JSON-REJECTED] {err}"
+        return 1
+    | .ok rep =>
+        IO.println (Lean.toJson rep).pretty
+        return (if rep.overallPassed then 0 else 2)
 
   runAudit (qntFile modName : String) : IO UInt32 := do
     match ← loadQuintIrIO ⟨qntFile⟩ with

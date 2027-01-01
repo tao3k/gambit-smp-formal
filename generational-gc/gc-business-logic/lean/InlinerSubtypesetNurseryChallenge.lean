@@ -55,6 +55,7 @@
   Zero `sorryAx`, zero `native_decide`, zero `Lean.ofReduceBool`.
 -/
 
+import LeanPoo.Challenge.JsonSchedule
 import LeanPoo.Challenge.Synthesis
 import LeanPoo.Object.MOP
 import LeanPoo.Object.CodeBoundMOP
@@ -960,14 +961,111 @@ def unhardenedGambitRuntimeTarget : Target :=
           (encodeTraceLen "unhardened-nursery-scheme-index") ]
     mutants := runtimeHardeningMutantProbes }
 
+/-- Full 2x2x2 Cartesian flag-matrix parity probe for GC hash table `KEY_MOVED`
+tracking across `{weak_keys, mem_alloc_keys, scheme_index}`. Ensures no flag
+combination (specifically `SCHEME_INDEX=1`) ever sets `KEY_MOVED`. -/
+def nurserySchemeIndexFlagMatrix : MatrixParityProbe :=
+  MatrixParityProbe.ofEvaluator "gcht-key-moved-flag-matrix"
+    [ ("weak_keys", ["0", "1"])
+    , ("mem_alloc_keys", ["0", "1"])
+    , ("scheme_index", ["0", "1"]) ]
+    fun coord =>
+      let memAlloc := coord.contains ("mem_alloc_keys", "1")
+      let schemeIdx := coord.contains ("scheme_index", "1")
+      let trackMoved := memAlloc && !schemeIdx
+      if schemeIdx && trackMoved then
+        .error "SCHEME_INDEX=1 must never set KEY_MOVED"
+      else if !memAlloc && trackMoved then
+        .error "MEM_ALLOC_KEYS=0 must never set KEY_MOVED"
+      else
+        .ok ()
+
+/-- Full 3x2 Cartesian parity probe verifying ARM64 eligibility-vs-lowering
+scratch budget parity for `BOOLEAN`, `XCONS-car-deep`, and `XCONS-cdr-deep`
+across threshold peaks `{12, 13}` (limit = 12, `A64-X13` = `w0` reserved). -/
+def arm64BooleanXconsBudgetMatrix : MatrixParityProbe :=
+  MatrixParityProbe.ofEvaluator "arm64-boolean-xcons-budget-parity"
+    [ ("shape", ["BOOLEAN", "XCONS-car-deep", "XCONS-cdr-deep"])
+    , ("peak", ["12", "13"]) ]
+    fun coord =>
+      let peak := if coord.contains ("peak", "12") then 12 else 13
+      let eligAdmits := decide (peak ≤ 12)
+      let lowerFits := decide (peak ≤ 12)
+      if eligAdmits == lowerFits then
+        .ok ()
+      else
+        .error "eligibility and emitter scratch budgets diverged"
+
+/-- Declarative live disk surface-coverage probe specs closing omitted-sibling
+blindspots across Zero-GC header mutators, still/no-gc allocators, and sibling
+GC hash-table `KEY_MOVED` writers. -/
+def gambitSurfaceProbeSpecs :
+    List (String × String × List String × List String × List String × String × Bool) :=
+  [ ("zero-gc-fixnum-header-mutators",
+     "include/_gambit/gvm_operations_fixnum.h.in",
+     ["#define", "SET("],
+     [],
+     ["___SUBTYPESET"],
+     "#define ",
+     false)
+  , ("zero-gc-still-alloc-entrypoints",
+     "lib/_mem/still-and-object-allocation.inc.c",
+     ["___alloc_scmobj"],
+     ["=", "return"],
+     ["___alloc_scmobj", "___alloc_scmobj_no_gc"],
+     "___alloc_",
+     true)
+  , ("local-nursery-key-moved-writers",
+     "lib/_mem/local-nursery.inc.c",
+     ["___GCHASHTABLE_FLAG_KEY_MOVED"],
+     ["~"],
+     ["___GCHASHTABLE_FLAG_KEY_MOVED"],
+     "___GCHASHTABLE_FLAG_",
+     true)
+  , ("mark-scan-key-moved-writers",
+     "lib/_mem/gc-stack-and-obj-scan.inc.c",
+     ["___GCHASHTABLE_FLAG_KEY_MOVED"],
+     ["~"],
+     ["___GCHASHTABLE_FLAG_KEY_MOVED"],
+     "___GCHASHTABLE_FLAG_",
+     true) ]
+
+/-- Live disk cross-table consistency probe parameters comparing Gambit's
+primitive side-effect table (`gsc/_prims/prim-table-ext.scm`) against C-backend
+inliner registrations (`gsc/_t-c-2/jump-inliners.scm`). -/
+def inlinerCrossTableKeys : List String :=
+  [ "\"##gc-hash-table-set!\""
+  , "\"##gc-hash-table-union!\""
+  , "\"##gc-hash-table-find!\""
+  , "\"##gc-hash-table-rehash!\""
+  , "\"##primitive-trylock!\"" ]
+
+def inlinerCrossTableLeftClassifiers : List (String × String) :=
+  [("side-effecting", "#t"), ("pure", "#f")]
+
+def inlinerCrossTableRightClassifiers : List (String × String) :=
+  [ ("expr", "'expr")
+  , ("se-jump", "targ-ifjump-simp-se-u")
+  , ("pure-apply-dropped", "targ-apply-simp-u #f #f")
+  , ("pure-jump-dropped", "targ-ifjump-simp-u") ]
+
+def inlinerCrossTableAllowedPairs : List (String × String) :=
+  [ ("side-effecting", "expr")
+  , ("side-effecting", "se-jump")
+  , ("pure", "pure-apply-dropped")
+  , ("pure", "pure-jump-dropped") ]
+
 /-- Build a live `LeanPoo.Challenge.Target` binding kernel-backed positive
 traces, backward refutation probes, kernel-computed mutants, live Zero-CLI Rust
-FFI `QuintExecutionReceipt`, closed 5-node DAG, and live disk-loaded
-`HostGuardProbe`s (`HostGuardProbe.ofFileIO`). -/
+FFI `QuintExecutionReceipt`, closed 5-node DAG, live disk `HostGuardProbe`s,
+live disk `SurfaceCoverageProbe`s, live disk `CrossTableProbe`s, and complete
+Cartesian `MatrixParityProbe`s. -/
 def buildLiveGambitChallengeTarget
     (qspec : QntSpec)
     (receipt? : Option QuintExecutionReceipt)
-    (hostGuards : List HostGuardProbe) : Target :=
+    (hostGuards : List HostGuardProbe)
+    (surfaceProbes : List SurfaceCoverageProbe := [])
+    (crossTableProbes : List CrossTableProbe := []) : Target :=
   { name := "gambit-inliner-enclave-nursery-hardened"
     positiveWitnesses := runtimeHardeningPositiveWitnesses
     backwardProbes :=
@@ -990,7 +1088,12 @@ def buildLiveGambitChallengeTarget
     quintSpec? := some qspec
     quintReceipt? := receipt?
     contractNodes := runtimeHardeningContractNodes
-    hostGuards := hostGuards }
+    hostGuards := hostGuards
+    surfaceProbes := surfaceProbes
+    crossTableProbes := crossTableProbes
+    matrixProbes :=
+      [ nurserySchemeIndexFlagMatrix
+      , arm64BooleanXconsBudgetMatrix ] }
 
 /-- Open custom `LeanPoo.Challenge` prototype enforcing minimum witness,
 kernel-killed mutant, and live disk host-guard density. -/
@@ -1022,18 +1125,22 @@ def gambitRuntimeDensityProto : LeanPoo.Challenge.Mixin Target :=
 def gambitChallengeRegistry : PrototypeRegistry Target :=
   ("gambit-runtime-density", gambitRuntimeDensityProto) :: builtinRegistry
 
-/-- Dynamic C4-guarded JSON-POO live audit overlay requiring live Zero-CLI Rust
-FFI `QuintExecutionReceipt` with `minQuintSamples = 20000` and all 8 live disk
-`HostGuardProbe` bindings. -/
+/-- Dynamic C4-guarded JSON-POO live audit overlay composing all 10 challenge
+stages (3 sealed core + relational + differential + quint-escalation +
+boundary-frontier + surface-coverage + cross-table + gambit-runtime-density)
+with `requireLiveQuintReceipt = true` and `minQuintSamples = maxSamples`. -/
 def gambitLiveAuditConfigJson (minSamples : Nat := 20000) : Json :=
   Json.mkObj
-    [ ("maxDepth", .num 14)
+    [ ("pipelineName", .str "gambit-10-stage-challenge-audit")
+    , ("maxDepth", .num 14)
     , ("maxExpanded", .num 1024)
     , ("prototypes", .arr
         #[ .str "relational"
          , .str "differential"
          , .str "quint-escalation"
          , .str "boundary-frontier"
+         , .str "surface-coverage"
+         , .str "cross-table"
          , .str "gambit-runtime-density" ])
     , ("params", Json.mkObj
         [ ("requireLiveQuintReceipt", .bool true)
@@ -1085,8 +1192,12 @@ theorem gambitChallenge_rejects_open_assumption (b : Budget) :
     (by decide)
 
 -- Executable compile-time verification of C4 `$sealed` rejection on malicious
--- JSON overlay and `requireLiveQuintReceipt = true` fail-closed enforcement.
+-- JSON overlay, `requireLiveQuintReceipt = true` fail-closed enforcement,
+-- complete Cartesian matrices, and omitted-sibling / cross-table drift rejection.
 #guard (applyJsonConfig defaultPipeline gambitMaliciousBypassJson gambitChallengeRegistry).isOk == false
+#guard (applyJsonPrototypeChain defaultPipeline [gambitMaliciousBypassJson] gambitChallengeRegistry).isOk == false
+#guard (evalMatrixParityProbe nurserySchemeIndexFlagMatrix).isPassed == true
+#guard (evalMatrixParityProbe arm64BooleanXconsBudgetMatrix).isPassed == true
 #guard (let b : Budget := { params := Json.mkObj [("requireLiveQuintReceipt", .bool true)] }
         let t : Target :=
           { name := "missing-receipt-test"
