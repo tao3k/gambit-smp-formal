@@ -174,7 +174,7 @@ module gc_policy_continuity_safe {
   ).*
 }
 
-module gc_policy_mutant_binary_max_heap_evac {
+module neg_gc_policy_binary_max_heap_evac {
   import gc_policy_continuity_and_card_respec_smp(
     BUG_BINARY_MAX_HEAP_EVAC = true,
     BUG_COARSE_STILL_PINNING = false,
@@ -183,7 +183,7 @@ module gc_policy_mutant_binary_max_heap_evac {
   ).*
 }
 
-module gc_policy_mutant_coarse_still_pinning {
+module neg_gc_policy_coarse_still_pinning {
   import gc_policy_continuity_and_card_respec_smp(
     BUG_BINARY_MAX_HEAP_EVAC = false,
     BUG_COARSE_STILL_PINNING = true,
@@ -192,7 +192,7 @@ module gc_policy_mutant_coarse_still_pinning {
   ).*
 }
 
-module gc_policy_mutant_no_eden_spill {
+module neg_gc_policy_no_eden_spill {
   import gc_policy_continuity_and_card_respec_smp(
     BUG_BINARY_MAX_HEAP_EVAC = false,
     BUG_COARSE_STILL_PINNING = false,
@@ -201,7 +201,7 @@ module gc_policy_mutant_no_eden_spill {
   ).*
 }
 
-module gc_policy_mutant_yield_spin_under_evac_pending {
+module neg_gc_policy_yield_spin_under_evac_pending {
   import gc_policy_continuity_and_card_respec_smp(
     BUG_BINARY_MAX_HEAP_EVAC = false,
     BUG_COARSE_STILL_PINNING = false,
