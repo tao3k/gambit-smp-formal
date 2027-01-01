@@ -1,0 +1,15 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+QUINT := env("QUINT", "quint")
+LAKE := env("LAKE", "lake")
+
+verify: verify-lean verify-quint
+    @echo "[GC-BUSINESS-LOGIC-PASS] Scheme-MOP/CLOS, LeanPoo.Business, and LeanPoo.Quint verification succeeded."
+
+verify-lean:
+    "{{LAKE}}" --dir ../.. build GcBusinessLogic
+
+verify-quint:
+    "{{QUINT}}" typecheck quint/gc_business_logic_contracts.qnt
+    "{{QUINT}}" test --main=gc_business_logic_contracts quint/gc_business_logic_contracts.qnt
+    "{{QUINT}}" run --main=gc_business_logic_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/gc_business_logic_contracts.qnt

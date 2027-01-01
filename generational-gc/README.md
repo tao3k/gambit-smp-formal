@@ -10,6 +10,7 @@ Self-contained formal verification track bound to the `generational-gc` branch:
 - [`delayed-ledger-and-accounting/`](delayed-ledger-and-accounting/README.org)
 - [`escrow-critical-tail-and-copy-custody/`](escrow-critical-tail-and-copy-custody/README.org)
 - [`ffi-roots-and-oldgen-reclaim/`](ffi-roots-and-oldgen-reclaim/README.org)
+- [`gc-business-logic/`](gc-business-logic/README.org)
 - [`gc-pacing-and-refc/`](gc-pacing-and-refc/README.org)
 - [`generational-nursery/`](generational-nursery/README.org)
 - [`lazy-split-and-node-pool/`](lazy-split-and-node-pool/README.org)

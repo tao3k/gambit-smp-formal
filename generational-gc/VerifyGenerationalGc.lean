@@ -42,7 +42,10 @@ import LazySplitNodePoolLaws
 import SfunAdmissionLeasesLaws
 import DedicatedCopyLeasesLaws
 import CollectorTicketCleanupIngressLaws
+import GcBudgetAndPolicyBusinessLogic
+import GcBarrierAndImmixBusinessLogic
+import GcBusinessQuintSpecs
 
 /-!
-  Per-PR Formal Verification Entrypoint for `generational-gc` (16 domains).
+  Per-PR Formal Verification Entrypoint for `generational-gc` (17 domains).
 -/

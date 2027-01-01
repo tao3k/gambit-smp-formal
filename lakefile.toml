@@ -21,7 +21,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "197b4afc12ef566281983e48fa35243311a5c4d1"
+rev = "34d5ea91c4bc84eef9550ca27a6829891efaf2ff"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -396,6 +396,20 @@ roots = [
 name = "GcPacingAndRefc"
 srcDir = "generational-gc/gc-pacing-and-refc/lean"
 roots = ["GcPacingRefcAndPackedLocks"]
+
+[[lean_lib]]
+name = "GcBusinessLogic"
+srcDir = "generational-gc/gc-business-logic/lean"
+roots = [
+  "GcBudgetAndPolicyBusinessLogic",
+  "GcBarrierAndImmixBusinessLogic",
+  "GcBusinessQuintSpecs",
+]
+
+[[lean_exe]]
+name = "gambit-gc-business-quint"
+srcDir = "generational-gc/gc-business-logic/lean"
+root = "GcBusinessQuintMain"
 
 [[lean_lib]]
 name = "EffectHandlers"

@@ -12,6 +12,7 @@ mod dedicated-copy-and-default-leases
 mod delayed-ledger-and-accounting
 mod escrow-critical-tail-and-copy-custody
 mod ffi-roots-and-oldgen-reclaim
+mod gc-business-logic
 mod gc-pacing-and-refc
 mod generational-nursery
 mod lazy-split-and-node-pool

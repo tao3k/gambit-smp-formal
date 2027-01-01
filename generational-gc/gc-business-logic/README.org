@@ -1,0 +1,57 @@
+#+TITLE: GC Business Logic — Scheme-MOP/CLOS, LeanPoo.Business & LeanPoo.Quint Verification
+#+OPTIONS: toc:nil num:nil
+
+* Scope & Runtime Binding
+
+- *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
+- *Domain ID*: =modern_gc_business_logic= · *Manifest*: [[file:manifest.json][manifest.json]]
+- *Verified Footprint*: Lean 4 (3 library modules + 1 Quint IR CLI) · Single-source emitted Quint (1 positive module + 5 oracle-preserving real-bug mutants)
+- *Production Sources*: =lib/_mem/gc-bounded-budget.inc.c=, =lib/_mem/gc-policy-controller.inc.c=, =lib/_mem/write-barrier.inc.c=, =lib/_mem/hint-tables.inc.c=, =lib/_mem/immix-holes.inc.c=, =include/_gambit/gvm_operations_objects.h.in=, =gsc/_t-native/lower-gc.scm=, =gsc/_t-native/lower-x64-gc.scm=
+- *Tracked Entry Symbols*: =gc_policy_mutator_section_cap=, =gc_policy_allow_full_span_eden=, =gc_policy_record_major_confirmed_live=, =gc_policy_should_prefer_inplace_immix_major=, =gc_policy_pause_sla_nursery_cap_secs=, =gc_reset_wb_caches=, =nlow-emit-set-glo!=, =x64-emit-set-glo!=
+
+** Mapped Runtime Entry Points
+
+| Production File | Function / Scope | Architectural Role | Discharging Formal Symbols |
+|---|---|---|---|
+| =lib/_mem/gc-bounded-budget.inc.c= | =gc_policy_mutator_section_cap= | =gc_business_logic_budget_conservation= | =GcBudgetAndPolicyBusinessLogic=, =neg_mutator_cap_reserve_overcommit= |
+| =lib/_mem/gc-policy-controller.inc.c= | =gc_policy_record_major_confirmed_live= | =gc_business_logic_backoff_and_policy= | =GcBudgetAndPolicyBusinessLogic=, =neg_slow_drift_backoff_arbitrage= |
+| =lib/_mem/write-barrier.inc.c= | =gc_reset_wb_caches= | =gc_business_logic_still_hint_recovery= | =GcBarrierAndImmixBusinessLogic=, =neg_sticky_still_hints_overflow= |
+| =gsc/_t-native/lower-gc.scm= | =nlow-emit-set-glo!= | =gc_business_logic_zero_gc_enclave_barrier= | =GcBarrierAndImmixBusinessLogic=, =neg_native_set_glo_zero_gc_escape= |
+
+* Mathematical Model
+
+** State Space & Scheme-MOP / CLOS Structures
+
+- *=GcPolicyDecision=* (=GcBudgetAndPolicyBusinessLogic.lean=): C4-dispatched (=C4Dispatch=) GC policy snapshot evaluated conjunctively via =SimplePolicy.all= (=contract-and=) in =gcPolicyAdmitMop= and diagnostically via =SimplePolicy.append= (=policy-append=) in =gcPolicyDiagnosticsMop=.
+- *=BoundedHeapState=* (=GcBudgetAndPolicyBusinessLogic.lean=): =(epoch, capSecs, matSecs, survSecs, edenSecs, fullDest, epochAllocated, cumulativeAllocated, epochBudget)= governed by =ConservationLaw= and =WindowBudgetLaw=.
+- *=BarrierCall=* / *=BarrierOutcome=* (=GcBarrierAndImmixBusinessLogic.lean=): CLOS standard method combination (=MOP.standard1= with =:around= on ="zero-gc-enclave"=, =:before= on ="satb-active"=, =:primary= on ="generational-mutator"=, =:after= on ="still-hint-tracker"=).
+- *=StillHintState=* / *=ImmixHoleState=* / *=SharedGcHeapState=* (=GcBarrierAndImmixBusinessLogic.lean=): unbounded =FairStepProgress=, =CapabilityLifecycleLaw=, =QuarantineLaw=, and shared-state =RelyGuaranteeContract= composition.
+- *Single-Source Quint State* (=gc_business_logic_contracts.qnt=, emitted from =GcBusinessQuintSpecs.lean=): =(cap_secs, mat_secs, surv_secs, eden_secs, confirmed_live, anchor_live, idle_backoff, zero_gc_active, satb_active, global_escaped_arena, enclave_trapped, still_overflow, still_retained_overflow, immix_cap_lines, immix_live_lines, immix_avail_lines, immix_consumed_lines, immix_double_claimed)= with =invAll= lowered via =projectThreatInvariants=.
+
+** Transition Relations, Constructive Bug Refutations & Positive Laws
+
+- *=GcBudgetAndPolicyBusinessLogic.lean=*: =gcPolicyAdmitMop_cacheSound=, =gcPolicyDiagnosticsMop_cacheSound=, =gcPolicyMop_rejects_real_buggy_c=, =gcPolicyMop_collects_all_five_c_defects=, =gcPolicyMop_accepts_fixed_formulas=, =mutatorCap_buggy_disproves_reserve_conservation=, =fullSpanEden_buggy_disproves_evac_headroom=, =slowDrift_buggy_disproves_safety=, =slowDrift_split_arbitrage_disproves_consistency=, =inplaceImmixFloor_buggy_disproves_spec=, =pauseSla_buggy_disproves_zero_headroom=, =safeBoundedHeapSpec_trace_sound=, =boundedHeap_windowBudgetLaw=, =boundedHeapMonitor_enforceTrace_preserves_inv=.
+- *=GcBarrierAndImmixBusinessLogic.lean=*: =closWriteBarrierMop_cacheSound=, =nativeSetGlo_buggy_escapes_hot_arena=, =closMopBarrier_traps_zeroGc_escape=, =nativeSetGlo_buggy_disproves_enclave_isolation=, =safeZeroGcEnclave_quarantineLaw=, =stillHintsBuggy_sticky_forever=, =stillHints_buggy_disproves_recovery=, =stillHintRecovery_fairStepProgress=, =safeImmixHole_capabilityLifecycleLaw=, =composedSmpGcSystem_trace_sound=, =composedSmpGcMonitor_enforceTrace_sound=, =gcBusinessClosure_zero_open_assumptions=, =gcBusinessClosure_passes=.
+- *=GcBusinessQuintSpecs.lean=*: =gcBusinessMutants_preserve_oracle=, =irAudit_catches_buggy_native_set_glo=, =irAudit_passes_guarded_clos_set_glo=, =gcBusinessStrategy_routes_full_audit=.
+
+* Formal Verification Inventory
+
+** Lean 4 Modules (Scheme-MOP/CLOS, LeanPoo.Business & LeanPoo.Quint)
+
+| Module | Key Constructs | Certified Results |
+|---|---|---|
+| [[file:lean/GcBudgetAndPolicyBusinessLogic.lean][=GcBudgetAndPolicyBusinessLogic.lean=]] | =GcPolicyDecision=, =BoundedHeapState=, =MajorBackoffState= | C4 CLOS =contract-and= / =policy-append=, =WindowBudgetLaw=, 5 real C bug disproofs |
+| [[file:lean/GcBarrierAndImmixBusinessLogic.lean][=GcBarrierAndImmixBusinessLogic.lean=]] | =BarrierCall=, =StillHintState=, =ImmixHoleState=, =SharedGcHeapState= | CLOS =:around= enclave fix, =QuarantineLaw=, =FairStepProgress=, =CapabilityLifecycleLaw=, =composeRelyGuarantee=, zero open assumptions |
+| [[file:lean/GcBusinessQuintSpecs.lean][=GcBusinessQuintSpecs.lean=]] | =gcBusinessLogicPositiveSpec=, =gcBusinessQntArtifact=, =gcBusinessIrAuditPolicy= | Single-source Quint emission, 5 =OraclePreserving= mutants, static =LeanPoo.Quint.Ir= effect audit |
+
+** Single-Source Quint Specification (Emitted from Lean)
+
+| Specification | Positive Module | Red-Team Mutants | Invariants & Runs |
+|---|---|---|---|
+| [[file:quint/gc_business_logic_contracts.qnt][=gc_business_logic_contracts.qnt=]] | =gc_business_logic_contracts= | =neg_mutator_cap_reserve_overcommit=, =neg_slow_drift_backoff_arbitrage=, =neg_native_set_glo_zero_gc_escape=, =neg_sticky_still_hints_overflow=, =neg_immix_double_claim_hole= | =invAll= · =run:safeGcBusinessLifecycleTest= |
+
+* Verification Commands
+
+#+begin_src bash
+just pr-tracks gc-business-logic verify
+#+end_src

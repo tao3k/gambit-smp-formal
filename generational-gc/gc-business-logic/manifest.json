@@ -1,0 +1,74 @@
+{
+  "domain": "modern_gc_business_logic",
+  "formal_artifacts": [
+    "generational-gc/gc-business-logic/lean/GcBudgetAndPolicyBusinessLogic.lean",
+    "generational-gc/gc-business-logic/lean/GcBarrierAndImmixBusinessLogic.lean",
+    "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
+    "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt"
+  ],
+  "scan_files": [
+    "lib/_mem/gc-bounded-budget.inc.c",
+    "lib/_mem/gc-policy-controller.inc.c",
+    "lib/_mem/write-barrier.inc.c",
+    "lib/_mem/hint-tables.inc.c",
+    "lib/_mem/immix-holes.inc.c",
+    "include/_gambit/gvm_operations_objects.h.in",
+    "gsc/_t-native/lower-gc.scm",
+    "gsc/_t-native/lower-x64-gc.scm"
+  ],
+  "symbol_patterns": [
+    "gc_policy_mutator_section_cap",
+    "gc_policy_allow_full_span_eden",
+    "gc_policy_record_major_confirmed_live",
+    "gc_policy_should_prefer_inplace_immix_major",
+    "gc_policy_pause_sla_nursery_cap_secs",
+    "gc_reset_wb_caches",
+    "nlow-emit-set-glo!",
+    "x64-emit-set-glo!"
+  ],
+  "expected_sites": [
+    {
+      "file": "lib/_mem/gc-bounded-budget.inc.c",
+      "scope": "gc_policy_mutator_section_cap",
+      "role": "gc_business_logic_budget_conservation",
+      "modeled_in": [
+        "GcBudgetAndPolicyBusinessLogic",
+        "neg_mutator_cap_reserve_overcommit"
+      ]
+    },
+    {
+      "file": "lib/_mem/gc-policy-controller.inc.c",
+      "scope": "gc_policy_record_major_confirmed_live",
+      "role": "gc_business_logic_backoff_and_policy",
+      "modeled_in": [
+        "GcBudgetAndPolicyBusinessLogic",
+        "neg_slow_drift_backoff_arbitrage"
+      ]
+    },
+    {
+      "file": "lib/_mem/write-barrier.inc.c",
+      "scope": "gc_reset_wb_caches",
+      "role": "gc_business_logic_still_hint_recovery",
+      "modeled_in": [
+        "GcBarrierAndImmixBusinessLogic",
+        "neg_sticky_still_hints_overflow"
+      ]
+    },
+    {
+      "file": "gsc/_t-native/lower-gc.scm",
+      "scope": "nlow-emit-set-glo!",
+      "role": "gc_business_logic_zero_gc_enclave_barrier",
+      "modeled_in": [
+        "GcBarrierAndImmixBusinessLogic",
+        "neg_native_set_glo_zero_gc_escape"
+      ]
+    }
+  ],
+  "dimensions": {
+    "multi_hop_or_scale": "Unbounded Lean 4 Scheme-MOP/CLOS and LeanPoo.Business conservation, WindowBudgetLaw, CapabilityLifecycleLaw, QuarantineLaw, FairStepProgress, and shared-state Rely-Guarantee proofs.",
+    "non_local_or_error_flow": "Zero-GC enclave fail-closed CLOS :around trap and backward-search UAF refutation bound to gsc/_t-native/lower-{,x64-}gc.scm and lib/_zero_gc/region.inc.",
+    "external_observers": "Cross-subsystem mutator write-barrier and GC round shared-state Rely-Guarantee composition plus zero-open-assumption Assume-Guarantee DAG closure.",
+    "liveness_or_bounded_progress": "Constructive 1-step FairStepProgress convergence for gc_still_hints_.overflow recovery vs unbounded permanent sticky-latch disproof on the buggy C routine.",
+    "platform_macro_or_startup": "Single-source LeanPoo.Quint AST emission with static Quint IR effect auditing (LeanPoo.Quint.Ir) and live Quint 0.33 mutant refutation."
+  }
+}
