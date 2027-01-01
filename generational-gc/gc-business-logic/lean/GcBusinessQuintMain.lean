@@ -1,6 +1,7 @@
 import GcBusinessQuintSpecs
 import InlinerSubtypesetNurseryChallenge
 import GcStillSizingAndEscalationChallenge
+import GcConcurrencyAndParetoChallenge
 import LeanPoo.Quint.Bridge
 import LeanPoo.Challenge.JsonSchedule
 
@@ -36,6 +37,7 @@ open LeanPoo.Challenge
 open Gambit.GenerationalGc.GcBusinessQuintSpecs
 open Gambit.GenerationalGc.InlinerSubtypesetNurseryChallenge
 open Gambit.GenerationalGc.GcStillSizingAndEscalationChallenge
+open Gambit.GenerationalGc.GcConcurrencyAndParetoChallenge
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -50,8 +52,12 @@ def main (args : List String) : IO UInt32 := do
   | ["--capabilities"] => do
       IO.println (capabilitiesJson defaultPipeline gambitChallengeRegistry builtinHydrators).pretty
       return 0
-  | ["--schedule-json", gambitRoot, overlayPath] =>
-      runScheduleJson ⟨gambitRoot⟩ ⟨overlayPath⟩
+  | "--schedule-json" :: gambitRoot :: overlayPaths =>
+      if overlayPaths.isEmpty then do
+        IO.eprintln "[SCHEDULE-JSON-ERR] expected at least one overlay JSON file"
+        return 1
+      else
+        runScheduleJson ⟨gambitRoot⟩ (overlayPaths.map System.FilePath.mk)
   | "--challenge-audit" :: gambitRoot :: rest =>
       let maxSamples := (rest.head?.bind String.toNat?).getD 20000
       let maxSteps := ((rest.drop 1).head?.bind String.toNat?).getD 30
@@ -62,7 +68,8 @@ def main (args : List String) : IO UInt32 := do
         , nativeBackendQntArtifact
         , gchtChallengeQntArtifact
         , inlinerSubtypesetNurseryQntArtifact
-        , gcStillChallengeQntArtifact ]
+        , gcStillChallengeQntArtifact
+        , gcConcurrencyInterferenceQntArtifact ]
         args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
@@ -111,9 +118,21 @@ where
       let _ ← runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend gcStillChallengePositiveSpec gcStillChallengeAllMutants maxSamples maxSteps
+      let (_, concIntRec) ← match ← verifyInterferenceMatrixQuintIO sess gambitSmpInterferenceMatrix maxSamples maxSteps posBackend mutBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-CONC-INTERF-FAIL] {e}")
+        | .ok p => pure p
+      if concIntRec.status != "ok" || concIntRec.mutantsKilled != concIntRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-CONC-INTERF-VIOLATION] status={concIntRec.status} killed={concIntRec.mutantsKilled}/{concIntRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-CONC-INTERF-OK] module={concIntRec.moduleName} backend={concIntRec.backend} samples={concIntRec.samplesExecuted} mutants={concIntRec.mutantsKilled}/{concIntRec.mutantsTotal}"
+      let (_, concOwnRec) ← match ← verifyOwnershipDisciplineQuintIO sess gambitSmpOwnershipDiscipline gambitArchitecturalAccessSites gambitOwnershipRedTeamSiteSets (min maxSamples 4000) (min maxSteps 16) posBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-CONC-OWN-FAIL] {e}")
+        | .ok p => pure p
+      if concOwnRec.status != "ok" || concOwnRec.mutantsKilled != concOwnRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-CONC-OWN-VIOLATION] status={concOwnRec.status} killed={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-CONC-OWN-OK] module={concOwnRec.moduleName} backend={concOwnRec.backend} samples={concOwnRec.samplesExecuted} mutants={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}"
     match res with
     | .ok () =>
-        IO.println "[ZERO-CLI-GC-PASS] 5 positive specs + 24/24 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println "[ZERO-CLI-GC-PASS] 7 positive specs + 36/36 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
@@ -132,7 +151,7 @@ where
           loadedGuards := loadedGuards ++ [probe]
     IO.println s!"[CHALLENGE-HOST-GUARDS] loaded={loadedGuards.length} root={gambitRoot}"
 
-    -- 2. Execute live Zero-CLI Rust FFI Quint suite to obtain a real `QuintExecutionReceipt`.
+    -- 2. Execute live Zero-CLI Rust FFI Quint suite to obtain real `QuintExecutionReceipt`s.
     let receiptRes ← QuintBridgeSession.withSession {} fun sess => do
       let cap ← match ← sess.probeCapabilities with
         | .ok c => pure c
@@ -143,9 +162,20 @@ where
       let _ ← runZeroCliSuite sess posBackend mutBackend gcBusinessLogicPositiveSpec gcBusinessAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
-      runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
-    let liveReceipt ← match receiptRes with
-      | .ok rec => pure rec
+      let _ ← runZeroCliSuite sess posBackend mutBackend gcStillChallengePositiveSpec gcStillChallengeAllMutants maxSamples maxSteps
+      let mainRec ← runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
+      let (_, concIntRec) ← match ← verifyInterferenceMatrixQuintIO sess gambitSmpInterferenceMatrix maxSamples maxSteps posBackend mutBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-CONC-INTERF-QUINT-ERR] {e}")
+        | .ok p => pure p
+      let (_, concOwnRec) ← match ← verifyOwnershipDisciplineQuintIO sess gambitSmpOwnershipDiscipline gambitArchitecturalAccessSites gambitOwnershipRedTeamSiteSets (min maxSamples 4000) (min maxSteps 16) posBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-CONC-OWN-QUINT-ERR] {e}")
+        | .ok p => pure p
+      if concOwnRec.status != "ok" || concOwnRec.mutantsKilled != concOwnRec.mutantsTotal then
+        throw (IO.userError s!"[CHALLENGE-CONC-OWN-QUINT-FAIL] status={concOwnRec.status} mutants={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}")
+      IO.println s!"[CHALLENGE-CONC-QUINT-OK] interf={concIntRec.samplesExecuted} ({concIntRec.mutantsKilled}/{concIntRec.mutantsTotal} mutants) own={concOwnRec.samplesExecuted} ({concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal} mutants)"
+      pure (mainRec, concIntRec)
+    let (liveReceipt, concIntReceipt) ← match receiptRes with
+      | .ok pair => pure pair
       | .error e =>
           IO.eprintln s!"[CHALLENGE-QUINT-ERR] {e}"
           return 1
@@ -210,18 +240,69 @@ where
       IO.eprintln "[CHALLENGE-AUDIT-FAIL] live LeanPoo.Challenge pipeline rejected target!"
       return 1
     IO.println s!"[CHALLENGE-AUDIT-PASS] pipeline={liveRep.pipelineName} stages={liveRep.results.length} overallPassed={liveRep.overallPassed} liveQuintSamples={liveReceipt.samplesExecuted} liveQuintMutants={liveReceipt.mutantsKilled}/{liveReceipt.mutantsTotal} hostGuards={loadedGuards.length} surfaceProbes={loadedSurface.length} crossTableProbes={loadedCrossTable.length} matrixProbes={liveTarget.matrixProbes.length}"
-    return 0
 
-  runScheduleJson (gambitRoot overlayPath : System.FilePath) : IO UInt32 := do
-    let text ← IO.FS.readFile overlayPath
-    let ovJson ← match Json.parse text with
+    -- 6. Execute the open, zero-hardcoding JSON concurrency schedule from disk
+    --    (`schedules/gc-concurrency-ownership-scan.json`) combined with the live
+    --    Zero-CLI Rust FFI Quint receipt (`concIntReceipt`).
+    let schedPath : System.FilePath :=
+      "generational-gc/gc-business-logic/schedules/gc-concurrency-ownership-scan.json"
+    let schedText ← IO.FS.readFile schedPath
+    let schedJson ← match Json.parse schedText with
       | .error err =>
-          IO.eprintln s!"[SCHEDULE-JSON-PARSE-ERR] {err}"
+          IO.eprintln s!"[CHALLENGE-CONC-JSON-PARSE-ERR] {err}"
           return 1
       | .ok j => pure j
+    let concReceiptOverlay : Json := Json.mkObj
+      [ ("prototypes+", .arr #[.str "quint-escalation"])
+      , ("params", Json.mkObj
+          [ ("requireLiveQuintReceipt", .bool true)
+          , ("minQuintSamples", Lean.toJson maxSamples) ]) ]
+    let concBaseTarget : Target :=
+      attachConcurrencyQuint gambitConcurrencyInterferenceQntSpec concIntReceipt
+        { name := "gambit-smp-gc-open-concurrency-target"
+          positiveWitnesses :=
+            [ ("mop-ownership-admits-architectural-sites",
+                gambitSmpOwnershipDiscipline.violations gambitArchitecturalAccessSites == [])
+            , ("mop-interference-matrix-zero-gaps",
+                gambitSmpInterferenceMatrix.missingSyncConflicts == []) ]
+          backwardProbes :=
+            [ { name := "mop-ownership-rejects-all-4-violation-classes"
+                search := fun _ _ => .exhausted 4 } ]
+          mutants :=
+            [ { name := "mut-interference-unhardened-matrix"
+                killed := !unhardenedSmpInterferenceMatrix.missingSyncConflicts.isEmpty }
+            , { name := "mut-interference-every-sync-rule-essential"
+                killed := gambitSmpInterferenceMatrix.syncRules.all (fun rule =>
+                  !(InterferenceMatrix.stack [InterferenceMatrix.dropSyncRule rule]
+                      gambitSmpInterferenceMatrix).missingSyncConflicts.isEmpty) } ] }
+    let concRep ← match ← runJsonPrototypeChainIO defaultPipeline concBaseTarget
+        [schedJson, concReceiptOverlay] (some gambitRoot)
+        gambitChallengeRegistry builtinHydrators with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-CONC-SCHEDULE-ERR] {e}"
+          return 1
+      | .ok rep => pure rep
+    for r in concRep.results do
+      IO.println s!"[CHALLENGE-CONC-STAGE] name={r.name} category={r.category} sealed={r.sealed} passed={r.verdict.isPassed} verdict={(Lean.toJson r.verdict).compress}"
+    if !concRep.overallPassed then
+      IO.eprintln "[CHALLENGE-CONC-AUDIT-FAIL] open JSON Concurrency Challenge schedule rejected target!"
+      return 1
+    IO.println s!"[CHALLENGE-CONC-AUDIT-PASS] pipeline={concRep.pipelineName} stages={concRep.results.length} overallPassed={concRep.overallPassed} concQuintSamples={concIntReceipt.samplesExecuted} concQuintMutants={concIntReceipt.mutantsKilled}/{concIntReceipt.mutantsTotal}"
+    return 0
+
+  runScheduleJson (gambitRoot : System.FilePath) (overlayPaths : List System.FilePath) : IO UInt32 := do
+    let mut overlays : List Json := []
+    for overlayPath in overlayPaths do
+      let text ← IO.FS.readFile overlayPath
+      match Json.parse text with
+      | .error err =>
+          IO.eprintln s!"[SCHEDULE-JSON-PARSE-ERR] {overlayPath}: {err}"
+          return 1
+      | .ok j =>
+          overlays := overlays ++ [j]
     let baseTarget :=
       buildLiveGambitChallengeTarget inlinerSubtypesetNurseryPositiveSpec none []
-    match ← runJsonPrototypeChainIO defaultPipeline baseTarget [ovJson]
+    match ← runJsonPrototypeChainIO defaultPipeline baseTarget overlays
         (some gambitRoot) gambitChallengeRegistry builtinHydrators with
     | .error err =>
         IO.eprintln s!"[SCHEDULE-JSON-REJECTED] {err}"

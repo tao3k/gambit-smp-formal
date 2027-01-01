@@ -881,7 +881,7 @@ def gambitRuntimeHostGuardSpecs : List (String × String × CallsiteGuardSpec) :
     , "include/_gambit/gvm_operations_fixnum.h.in"
     , { calleeTokens := ["#define ___SUBTYPESET("]
         guardTokens := ["zero_gc_region_active_"]
-        windowLines := 6 } )
+        windowLines := 14 } )
   , ( "enclave-alloc-scmobj-no-gc-guard"
     , "lib/_mem/still-and-object-allocation.inc.c"
     , { calleeTokens := ["___SCMOBJ ___alloc_scmobj_no_gc"]
@@ -1123,7 +1123,7 @@ def gambitRuntimeDensityProto : LeanPoo.Challenge.Mixin Target :=
               , ("hostGuards", Lean.toJson hostH) ]) }
 
 def gambitChallengeRegistry : PrototypeRegistry Target :=
-  ("gambit-runtime-density", gambitRuntimeDensityProto) :: builtinRegistry
+  ("gambit-runtime-density", gambitRuntimeDensityProto) :: defaultScheduleRegistry
 
 /-- Dynamic C4-guarded JSON-POO live audit overlay composing all 10 challenge
 stages (3 sealed core + relational + differential + quint-escalation +

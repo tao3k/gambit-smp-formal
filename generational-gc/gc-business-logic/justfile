@@ -30,3 +30,5 @@ verify-quint:
     "{{QUINT}}" typecheck quint/inliner_subtypeset_nursery_challenge_contracts.qnt
     "{{QUINT}}" test --main=inliner_subtypeset_nursery_challenge_contracts quint/inliner_subtypeset_nursery_challenge_contracts.qnt
     "{{QUINT}}" run --main=inliner_subtypeset_nursery_challenge_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/inliner_subtypeset_nursery_challenge_contracts.qnt
+    "{{QUINT}}" typecheck quint/gc_concurrency_interference_contracts.qnt
+    "{{QUINT}}" run --main=gc_concurrency_interference_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/gc_concurrency_interference_contracts.qnt

@@ -1,3 +1,4 @@
+import LeanPoo.Object.MOP
 import LeanPoo.Quint.Emit
 import LeanPoo.Quint.Ir
 import LeanPoo.Business.Projection

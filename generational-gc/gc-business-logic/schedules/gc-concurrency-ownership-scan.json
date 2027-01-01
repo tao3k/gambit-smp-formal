@@ -1,0 +1,141 @@
+{
+  "pipelineName": "gambit-open-concurrency-ownership-and-partition-schedule",
+  "prototypes+": [
+    "ownership-audit",
+    "partition-coverage",
+    "interference-matrix"
+  ],
+  "ownershipProbes": [
+    {
+      "label": "whole-file-no-address-of-subtyped-header-in-fixnum-ops",
+      "filePath": "include/_gambit/gvm_operations_fixnum.h.in",
+      "sourceText": { "$file": "include/_gambit/gvm_operations_fixnum.h.in" },
+      "functionAnchor": "",
+      "forbiddenLineTokens": ["&___SUBTYPED_HEADER"]
+    },
+    {
+      "label": "subtypeset-macro-no-unaligned-subtyped-header",
+      "filePath": "include/_gambit/gvm_operations_fixnum.h.in",
+      "sourceText": { "$file": "include/_gambit/gvm_operations_fixnum.h.in" },
+      "functionAnchor": "#define ___SUBTYPESET(",
+      "windowLines": 24,
+      "forbiddenLineTokens": ["___SUBTYPED_HEADER"]
+    },
+    {
+      "label": "subtypeset-macro-no-unbarriered-header-set",
+      "filePath": "include/_gambit/gvm_operations_fixnum.h.in",
+      "sourceText": { "$file": "include/_gambit/gvm_operations_fixnum.h.in" },
+      "functionAnchor": "#define ___SUBTYPESET(",
+      "windowLines": 24,
+      "forbiddenLineTokens": ["___HEADER_SET"]
+    },
+    {
+      "label": "async-handshake-no-stw-evac-arm",
+      "filePath": "lib/_mem/concurrent-satb-handshake.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-handshake.inc.c" },
+      "functionAnchor": "major_async_",
+      "windowLines": 160,
+      "forbiddenLineTokens": ["gc_arm_evac_tracked_cohort_vmstate ("]
+    },
+    {
+      "label": "async-sweep-no-stw-evac-reset",
+      "filePath": "lib/_mem/concurrent-immix-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-immix-sweep.inc.c" },
+      "functionAnchor": "major_async_",
+      "windowLines": 120,
+      "forbiddenLineTokens": ["gc_reset_evac_tracked_vmstate ("]
+    },
+    {
+      "label": "smp-still-mark-cas-window-no-non-atomic-and-eq",
+      "filePath": "lib/_mem/concurrent-satb-handshake.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-handshake.inc.c" },
+      "functionAnchor": "___CAST(___VOLATILE ___WORD*, &base[___STILL_MARK])",
+      "windowLines": 10,
+      "forbiddenLineTokens": ["base[___STILL_MARK]", "&="]
+    }
+  ],
+  "partitionSamples": [
+    {
+      "label": "concurrent-mark-surviving-prefix-plus-shrink-satb-tail",
+      "totalLen": 100,
+      "actorAEnd": 50,
+      "actorBStart": 50
+    },
+    {
+      "label": "handshake-root-scan-surviving-prefix-plus-shrink-satb-tail",
+      "totalLen": 64,
+      "actorAEnd": 1,
+      "actorBStart": 1
+    }
+  ],
+  "interferenceMatrix": {
+    "name": "gambit_smp_gc_open_json_interference_matrix",
+    "phases": ["IM_SYNC1", "IM_SYNC2", "CONCURRENT_MARK", "CONCURRENT_SWEEP"],
+    "resources": [
+      "sec_immix_layout",
+      "gcht_slots_and_tags",
+      "still_mark_word",
+      "ps_wb_card_cache",
+      "obj_header_and_weak_flags",
+      "ps_wb_hot_still_obj"
+    ],
+    "ops": [
+      { "name": "mature_shrink", "phases": ["CONCURRENT_SWEEP"], "reads": ["sec_immix_layout"], "writes": ["sec_immix_layout"] },
+      { "name": "immix_nonmoving_sweep", "phases": ["CONCURRENT_SWEEP"], "reads": ["sec_immix_layout"], "writes": ["sec_immix_layout"] },
+      { "name": "concurrent_marker", "phases": ["CONCURRENT_MARK"], "reads": ["gcht_slots_and_tags", "obj_header_and_weak_flags"], "writes": [] },
+      { "name": "concurrent_handshake_roots", "phases": ["IM_SYNC2"], "reads": ["gcht_slots_and_tags"], "writes": [] },
+      { "name": "gcht_in_situ_rehash", "phases": ["IM_SYNC2", "CONCURRENT_MARK"], "reads": ["gcht_slots_and_tags"], "writes": ["gcht_slots_and_tags"] },
+      { "name": "async_major_init", "phases": ["IM_SYNC1"], "reads": ["still_mark_word"], "writes": ["still_mark_word"] },
+      { "name": "still_write_barrier", "phases": ["IM_SYNC1"], "reads": ["still_mark_word"], "writes": ["still_mark_word"] },
+      { "name": "async_evac_cohort_ctrl", "phases": ["IM_SYNC1", "CONCURRENT_SWEEP"], "reads": [], "writes": ["ps_wb_card_cache"] },
+      { "name": "mutator_wb_cache", "phases": ["IM_SYNC1", "CONCURRENT_SWEEP"], "reads": ["ps_wb_card_cache"], "writes": ["ps_wb_card_cache"] },
+      { "name": "header_subtype_mut", "phases": ["CONCURRENT_MARK"], "reads": ["obj_header_and_weak_flags"], "writes": ["obj_header_and_weak_flags"] },
+      { "name": "still_sweep", "phases": ["CONCURRENT_SWEEP"], "reads": ["ps_wb_hot_still_obj"], "writes": ["ps_wb_hot_still_obj"] },
+      { "name": "mutator_store_slot", "phases": ["CONCURRENT_SWEEP"], "reads": ["ps_wb_hot_still_obj"], "writes": [] }
+    ],
+    "syncRules": [
+      { "opA": "mature_shrink", "opB": "immix_nonmoving_sweep", "resource": "sec_immix_layout", "phase": "CONCURRENT_SWEEP", "protocol": "immix_sweep_shrink_gate" },
+      { "opA": "concurrent_marker", "opB": "gcht_in_situ_rehash", "resource": "gcht_slots_and_tags", "phase": "CONCURRENT_MARK", "protocol": "gcht_cursor_unit_pin" },
+      { "opA": "concurrent_handshake_roots", "opB": "gcht_in_situ_rehash", "resource": "gcht_slots_and_tags", "phase": "IM_SYNC2", "protocol": "gcht_cursor_unit_pin" },
+      { "opA": "async_major_init", "opB": "still_write_barrier", "resource": "still_mark_word", "phase": "IM_SYNC1", "protocol": "still_mark_cas_loop" },
+      { "opA": "async_evac_cohort_ctrl", "opB": "mutator_wb_cache", "resource": "ps_wb_card_cache", "phase": "IM_SYNC1", "protocol": "owner_thread_handshake_sync_im1" },
+      { "opA": "async_evac_cohort_ctrl", "opB": "mutator_wb_cache", "resource": "ps_wb_card_cache", "phase": "CONCURRENT_SWEEP", "protocol": "owner_thread_handshake_sync_idle" },
+      { "opA": "header_subtype_mut", "opB": "concurrent_marker", "resource": "obj_header_and_weak_flags", "phase": "CONCURRENT_MARK", "protocol": "subtypeset_satb_and_meta_sync" },
+      { "opA": "still_sweep", "opB": "mutator_store_slot", "resource": "ps_wb_hot_still_obj", "phase": "CONCURRENT_SWEEP", "protocol": "still_aba_cross_ps_invalidate" }
+    ]
+  },
+  "hostGuards": [
+    {
+      "label": "immix-sweep-shrink-gate-acquire-release",
+      "filePath": "lib/_mem/immix-line-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/immix-line-sweep.inc.c" },
+      "calleeTokens": ["___WORD_CAS_ACQUIRE(&sec->immix_sweep_shrink_gate, 0, 1)"],
+      "guardTokens": ["___WORD_STORE_RELEASE(&sec->immix_sweep_shrink_gate, 0)"],
+      "windowLines": 55
+    },
+    {
+      "label": "immix-shrink-gate-pin-release",
+      "filePath": "lib/_mem/write-barrier.inc.c",
+      "sourceText": { "$file": "lib/_mem/write-barrier.inc.c" },
+      "calleeTokens": ["___WORD_CAS_ACQUIRE(&sec->immix_sweep_shrink_gate, g, g + 2)"],
+      "guardTokens": ["___WORD_FETCH_ADD_RELEASE(&sec->immix_sweep_shrink_gate, -2)"],
+      "windowLines": 30
+    },
+    {
+      "label": "gcht-rehash-weak-aware-satb",
+      "filePath": "lib/_mem/hash-table-ops.inc.c",
+      "sourceText": { "$file": "lib/_mem/hash-table-ops.inc.c" },
+      "calleeTokens": ["gc_hash_table_rehash_barriered_ps"],
+      "guardTokens": ["___GCHASHTABLE_FLAG_WEAK_KEYS", "___GCHASHTABLE_FLAG_WEAK_VALS"],
+      "windowLines": 35
+    },
+    {
+      "label": "still-aba-cross-processor-invalidate",
+      "filePath": "lib/_mem/concurrent-immix-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-immix-sweep.inc.c" },
+      "calleeTokens": ["&pk->mem.wb_hot_still_obj_"],
+      "guardTokens": ["___WORD_STORE_RELEASE(___CAST(___VOLATILE ___WORD*, &pk->mem.wb_hot_still_obj_), ___FAL)"],
+      "windowLines": 4
+    }
+  ]
+}

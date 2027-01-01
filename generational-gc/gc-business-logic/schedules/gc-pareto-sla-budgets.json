@@ -1,0 +1,44 @@
+{
+  "pipelineName": "gambit-smp-pareto-sla-envelope",
+  "prototypes+": [
+    "pareto-envelope"
+  ],
+  "paretoBudgets": [
+    {
+      "labelPrefix": "poo-graph-100k",
+      "minThroughputOpsPerSec": 2000000,
+      "maxP99PauseUs": 15000,
+      "maxPauseUs": 25000,
+      "maxPeakRssKiB": 131072,
+      "maxGcStormCount": 0,
+      "maxMajorGcCount": 20
+    },
+    {
+      "labelPrefix": "young-churn-survivor",
+      "minThroughputOpsPerSec": 80000000,
+      "maxP99PauseUs": 2000,
+      "maxPauseUs": 5000,
+      "maxPeakRssKiB": 131072,
+      "maxGcStormCount": 0,
+      "maxMajorGcCount": 20
+    },
+    {
+      "labelPrefix": "gcht-rehash-weak",
+      "minThroughputOpsPerSec": 10000000,
+      "maxP99PauseUs": 2000,
+      "maxPauseUs": 5000,
+      "maxPeakRssKiB": 131072,
+      "maxGcStormCount": 0,
+      "maxMajorGcCount": 20
+    },
+    {
+      "labelPrefix": "still-anti-storm",
+      "minThroughputOpsPerSec": 2500000,
+      "maxP99PauseUs": 20000,
+      "maxPauseUs": 25000,
+      "maxPeakRssKiB": 262144,
+      "maxGcStormCount": 0,
+      "maxMajorGcCount": 20
+    }
+  ]
+}
