@@ -7,6 +7,7 @@
     "gerbil/multi-agent-cas/lean/CasScopedRecoverySoundness.lean",
     "gerbil/multi-agent-cas/lean/CasBusinessLogicAudit.lean",
     "gerbil/multi-agent-cas/lean/CasPhaseQuotaContextAudit.lean",
+    "gerbil/multi-agent-cas/lean/CasCoherenceLockPrecedenceAudit.lean",
     "gerbil/multi-agent-cas/lean/VerifyCasQuintZeroCli.lean",
     "gerbil/multi-agent-cas/quint/multi_agent_worktree_cas.qnt",
     "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
@@ -26,7 +27,8 @@
     "gerbil/multi-agent-cas/cbmc/time_chaos_multiagent_pso.c",
     "gerbil/multi-agent-cas/cbmc/cas_session_lease_dedup_pso.c",
     "gerbil/multi-agent-cas/cbmc/cas_business_logic_pso.c",
-    "gerbil/multi-agent-cas/cbmc/cas_phase_quota_context_pso.c"
+    "gerbil/multi-agent-cas/cbmc/cas_phase_quota_context_pso.c",
+    "gerbil/multi-agent-cas/cbmc/cas_coherence_lock_precedence_pso.c"
   ],
   "scan_files": [
     "src/std/make/cas/toolchain.ss",
