@@ -2,6 +2,7 @@ import LeanPoo.Quint.Bridge
 import LeanPoo.Quint.Loader
 import CasCoherenceLockPrecedenceAudit
 import CasGovernanceSkewSagaAudit
+import CasIntegrityPhaseLeaseAudit
 
 /-!
   Zero-CLI In-Process FFI Quint Runner for Gerbil Multi-Agent CAS Audit Suites.
@@ -25,6 +26,7 @@ open LeanPoo.Quint.Ir
 open LeanPoo.Quint.Bridge
 open GerbilCasFormal.CasCoherenceLockPrecedenceAudit
 open GerbilCasFormal.CasGovernanceSkewSagaAudit
+open GerbilCasFormal.CasIntegrityPhaseLeaseAudit
 
 private def runPositiveSpec (sess : QuintBridgeSession) (backend : BridgeSimBackend)
     (spec : QntSpec) (maxSamples maxSteps : Nat) : IO Unit := do
@@ -103,6 +105,9 @@ def main (args : List String) : IO Unit := do
     runPositiveSpec sess posBackend casGovernanceQntSpec maxSamples maxSteps
     for mSpec in casGovernanceQntMutants do
       runMutantSpec sess mutBackend mSpec
+    runPositiveSpec sess posBackend casIntegrityPhaseQntSpec maxSamples maxSteps
+    for mSpec in casIntegrityPhaseQntMutants do
+      runMutantSpec sess mutBackend mSpec
     -- 2. Legacy `.qnt` specs loaded via `LeanPoo.Quint.Loader` + Zero-CLI FFI bridge (0 CLI spawns!)
     runPositiveFile sess posBackend r12Path "cas_business_logic_audit" "inv_AllSafe" maxSamples maxSteps
     runPositiveFile sess posBackend r13Path "cas_phase_quota_context_audit" "inv_AllSafe" maxSamples maxSteps
@@ -123,8 +128,8 @@ def main (args : List String) : IO Unit := do
         "stepNegShardIgnoresEpochBump" ]
     for m in r13Mutants do
       runMutantFile sess mutBackend r13Path "cas_phase_quota_context_audit" m "inv_AllSafe"
-    let totalMutants := casCoherenceQntMutants.length + casGovernanceQntMutants.length + r12Mutants.length + r13Mutants.length
-    IO.println s!"[ZERO-CLI-DONE] in_memory_specs=2 legacy_files=2 total_mutants_caught={totalMutants}"
+    let totalMutants := casCoherenceQntMutants.length + casGovernanceQntMutants.length + casIntegrityPhaseQntMutants.length + r12Mutants.length + r13Mutants.length
+    IO.println s!"[ZERO-CLI-DONE] in_memory_specs=3 legacy_files=2 total_mutants_caught={totalMutants}"
   match res with
   | .ok () => pure ()
   | .error e => throw (IO.userError s!"QuintBridgeSession failed: {e}")

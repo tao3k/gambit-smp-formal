@@ -780,7 +780,7 @@ roots = ["ConcurrencySubstrateLaws", "ConcSubstrateBackwardRefutation", "GerbilS
 [[lean_lib]]
 name = "GerbilCasFormal"
 srcDir = "gerbil/multi-agent-cas/lean"
-roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness", "CasScopedRecoverySoundness", "CasBusinessLogicAudit", "CasPhaseQuotaContextAudit", "CasCoherenceLockPrecedenceAudit"]
+roots = ["MultiAgentWorktreeCasSoundness", "GvmShardAndEarlyCutoffSoundness", "CasScopedRecoverySoundness", "CasBusinessLogicAudit", "CasPhaseQuotaContextAudit", "CasCoherenceLockPrecedenceAudit", "CasGovernanceSkewSagaAudit", "CasIntegrityPhaseLeaseAudit"]
 
 # Gerbil v0.19.1 Packed Lock-Free RWLock, Sharded ObjectCache & Bounded Vyukov Channel
 [[lean_lib]]
