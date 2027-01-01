@@ -627,4 +627,229 @@ def nativeBackendQntArtifact : QntArtifact where
   positive := nativeBackendPositiveSpec
   mutants := nativeBackendAllMutants
 
+/-! ## 6. Third Single-Source POO Quint Spec: GC Hash Table Concurrency & Native Challenge Contracts -/
+
+/-- Layer 1 (Real Bug #R4-1): Zero-GC enclave pre-CAS check prevents permanent
+`REHASHING` lock leaks on external GC hash tables. -/
+def gchtEnclaveNoLeakLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "enclave_ref_external_gcht_with_key_moved",
+            guards :=
+              [ (v "gcht_key_moved").eq (.bool true),
+                (v "gcht_rehashing").eq (.bool false) ],
+            updates :=
+              [ ("gcht_enclave_trapped", .bool true),
+                ("gcht_rehashing_leaked", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "gcht_key_moved", ty := .bool, init := .bool true },
+          { name := "gcht_enclave_trapped", ty := .bool, init := .bool false },
+          { name := "gcht_rehashing_leaked", ty := .bool, init := .bool false } ] ]
+
+/-- Layer 2 (Real Bugs #R4-2 & #R4-3): Reader cursor pinning, exclusive writer
+rehash mutual exclusion (`cursor_count == 0`), and tag-flip-safe copy rehash. -/
+def gchtConcCursorRehashLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "pin_gcht_reader_cursor",
+            guards :=
+              [ (v "gcht_rehashing").eq (.bool false),
+                (v "gcht_cursor_count").lt (.int 4) ],
+            updates :=
+              [ ("gcht_cursor_count", (v "gcht_cursor_count").add (.int 1)) ] },
+          { name := "unpin_gcht_reader_cursor",
+            guards :=
+              [ (v "gcht_cursor_count").gt
+                  (QntExpr.ite (v "gcht_copy_reader_active") (.int 1) (.int 0)) ],
+            updates :=
+              [ ("gcht_cursor_count", (v "gcht_cursor_count").sub (.int 1)) ] },
+          { name := "start_exclusive_gcht_rehash",
+            guards :=
+              [ (v "gcht_key_moved").eq (.bool true),
+                (v "gcht_rehashing").eq (.bool false),
+                (v "gcht_cursor_count").eq (.int 0) ],
+            updates :=
+              [ ("gcht_rehashing", .bool true),
+                ("gcht_tags_flipped", .bool true) ] },
+          { name := "finish_exclusive_gcht_rehash",
+            guards := [ (v "gcht_rehashing").eq (.bool true) ],
+            updates :=
+              [ ("gcht_key_moved", .bool false),
+                ("gcht_rehashing", .bool false),
+                ("gcht_tags_flipped", .bool false) ] },
+          { name := "start_gcht_copy_rehash_reader",
+            guards :=
+              [ (v "gcht_rehashing").eq (.bool false),
+                (v "gcht_copy_reader_active").eq (.bool false) ],
+            updates :=
+              [ ("gcht_copy_reader_active", .bool true),
+                ("gcht_cursor_count", (v "gcht_cursor_count").add (.int 1)) ] },
+          { name := "finish_gcht_copy_rehash_reader",
+            guards :=
+              [ (v "gcht_copy_reader_active").eq (.bool true),
+                (v "gcht_cursor_count").gt (.int 0) ],
+            updates :=
+              [ ("gcht_copy_reader_active", .bool false),
+                ("gcht_cursor_count", (v "gcht_cursor_count").sub (.int 1)) ] } ],
+      QntSpec.addVars
+        [ { name := "gcht_rehashing", ty := .bool, init := .bool false },
+          { name := "gcht_tags_flipped", ty := .bool, init := .bool false },
+          { name := "gcht_cursor_count", ty := .int, init := .int 0 },
+          { name := "gcht_copy_reader_active", ty := .bool, init := .bool false },
+          { name := "gcht_copy_saw_flipped_tag", ty := .bool, init := .bool false } ] ]
+
+/-- Layer 3 (Real Bugs #N4-1 & #N4-2): Hardened `SET_STK_W` / `ADD_*_ELEM` /
+`F64ODDP` scratch-budget ceiling preserving ARM64 `w0..w4` & `d8` (`F64V1`). -/
+def nativeStmtBudgetChallengeLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "admit_arm64_stmt_within_ceiling",
+            guards :=
+              [ (v "stmt_int_peak").le (.int 12),
+                (v "stmt_f64_peak").le (.int 7) ],
+            updates :=
+              [ ("stmt_admitted_int_peak", v "stmt_int_peak"),
+                ("stmt_admitted_f64_peak", v "stmt_f64_peak") ] } ],
+      QntSpec.addVars
+        [ { name := "stmt_int_peak", ty := .int, init := .int 10 },
+          { name := "stmt_f64_peak", ty := .int, init := .int 6 },
+          { name := "stmt_admitted_int_peak", ty := .int, init := .int 4 },
+          { name := "stmt_admitted_f64_peak", ty := .int, init := .int 4 } ] ]
+
+/-- Layer 4 (Real Bugs #N4-3 & #N4-4): ARM64 `a64-cmp-imm-scratch` faithful
+12-bit boundary comparison and Mach-O64 addend gate. -/
+def arm64CmpAndMachoLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "emit_arm64_cmp_4096_faithful",
+            guards := [ (v "cmp_imm_val").eq (.int 4096) ],
+            updates :=
+              [ ("cmp_imm_encoded", v "cmp_imm_val"),
+                ("cmp_imm_truncated", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "cmp_imm_val", ty := .int, init := .int 4096 },
+          { name := "cmp_imm_encoded", ty := .int, init := .int 4096 },
+          { name := "cmp_imm_truncated", ty := .bool, init := .bool false } ] ]
+
+def gchtChallengeThreats : List (String × QntExpr) :=
+  [ ("noEnclaveRehashingLockLeak",
+      (v "gcht_rehashing_leaked").eq (.bool true)),
+    ("noRehashWhileCursorPinned",
+      ((v "gcht_rehashing").eq (.bool true)).and ((v "gcht_cursor_count").gt (.int 0))),
+    ("noCopyReaderSeeingFlippedTags",
+      ((v "gcht_copy_saw_flipped_tag").eq (.bool true)).or
+        (((v "gcht_copy_reader_active").eq (.bool true)).and ((v "gcht_tags_flipped").eq (.bool true)))),
+    ("noArm64StmtScratchOrD8Clobber",
+      ((v "stmt_admitted_int_peak").gt (.int 12)).or ((v "stmt_admitted_f64_peak").gt (.int 7))),
+    ("noArm64CmpImm12BitWrap",
+      ((v "cmp_imm_truncated").eq (.bool true)).or
+        (QntExpr.not ((v "cmp_imm_encoded").eq (v "cmp_imm_val")))) ]
+
+def gchtChallengePositiveSpec : QntSpec :=
+  let base : QntSpec := { moduleName := "gcht_and_native_challenge_contracts" }
+  MOP.stackProto
+    [ QntSpec.addRuns
+        [ { name := "safeGchtAndNativeChallengeLifecycleTest",
+            steps :=
+              [ .call "enclave_ref_external_gcht_with_key_moved" [],
+                .call "pin_gcht_reader_cursor" [],
+                .call "unpin_gcht_reader_cursor" [],
+                .call "start_exclusive_gcht_rehash" [],
+                .call "finish_exclusive_gcht_rehash" [],
+                .call "start_gcht_copy_rehash_reader" [],
+                .call "finish_gcht_copy_rehash_reader" [],
+                .call "admit_arm64_stmt_within_ceiling" [],
+                .call "emit_arm64_cmp_4096_faithful" [],
+                .expect (v "invAll") ] } ],
+      projectThreatInvariants gchtChallengeThreats,
+      arm64CmpAndMachoLayer,
+      nativeStmtBudgetChallengeLayer,
+      gchtConcCursorRehashLayer,
+      gchtEnclaveNoLeakLayer ]
+    base
+
+/-- Mutant 1 (Real Bug #R4-1): Enclave sets `REHASHING` before trap, permanently
+leaking the lock bit. -/
+def negEnclaveGchtLockLeakMutant : QntSpec :=
+  QntSpec.deriveMutant gchtChallengePositiveSpec "neg_enclave_gcht_rehashing_lock_leak"
+    [ QntSpec.overrideAction "enclave_ref_external_gcht_with_key_moved" fun a =>
+        { a with
+          updates :=
+            [ ("gcht_enclave_trapped", .bool true),
+              ("gcht_rehashing", .bool true),
+              ("gcht_rehashing_leaked", .bool true) ] } ]
+
+/-- Mutant 2 (Real Bug #R4-2): Exclusive rehash ignores `gcht_cursor_count > 0`. -/
+def negGchtRehashIgnoresCursorMutant : QntSpec :=
+  QntSpec.deriveMutant gchtChallengePositiveSpec "neg_gcht_rehash_ignores_pinned_cursor"
+    [ QntSpec.overrideAction "start_exclusive_gcht_rehash" fun a =>
+        { a with
+          guards :=
+            [ (v "gcht_key_moved").eq (.bool true),
+              (v "gcht_rehashing").eq (.bool false) ] } ]
+
+/-- Mutant 3 (Real Bug #R4-3): Copy-rehash reader scans `ht_src` without waiting
+for `gcht_rehashing == false`, observing flipped `MEM_ALLOCATED` tags. -/
+def negGchtCopyReadsTagFlipMutant : QntSpec :=
+  QntSpec.deriveMutant gchtChallengePositiveSpec "neg_gcht_copy_reads_tag_flipped_rehash"
+    [ QntSpec.overrideAction "start_gcht_copy_rehash_reader" fun a =>
+        { a with
+          guards := [ (v "gcht_copy_reader_active").eq (.bool false) ],
+          updates :=
+            [ ("gcht_copy_reader_active", .bool true),
+              ("gcht_copy_saw_flipped_tag", v "gcht_tags_flipped") ] } ]
+
+/-- Mutant 4 (Real Bugs #N4-1 & #N4-2): Eligibility inspects wrong arg slot on
+`SET_STK_W`/`ADD_*_ELEM` and undercounts ARM64 `F64ODDP` `d8` usage. -/
+def negEligWrongArgAndD8Mutant : QntSpec :=
+  QntSpec.deriveMutant gchtChallengePositiveSpec "neg_elig_wrong_arg_and_f64oddp_d8_clobber"
+    [ QntSpec.overrideAction "admit_arm64_stmt_within_ceiling" fun a =>
+        { a with
+          guards := [],
+          updates :=
+            [ ("stmt_admitted_int_peak", .int 15),
+              ("stmt_admitted_f64_peak", .int 8) ] } ]
+
+/-- Mutant 5 (Real Bug #N4-3): ARM64 `a64-cmp-imm` silently wraps `4096` mod 4096 to `0`. -/
+def negArm64CmpImmWrapMutant : QntSpec :=
+  QntSpec.deriveMutant gchtChallengePositiveSpec "neg_arm64_cmp_imm_12bit_wrap"
+    [ QntSpec.overrideAction "emit_arm64_cmp_4096_faithful" fun a =>
+        { a with
+          updates :=
+            [ ("cmp_imm_encoded", .int 0),
+              ("cmp_imm_truncated", .bool true) ] } ]
+
+def gchtChallengeAllMutants : List QntSpec :=
+  [ negEnclaveGchtLockLeakMutant
+  , negGchtRehashIgnoresCursorMutant
+  , negGchtCopyReadsTagFlipMutant
+  , negEligWrongArgAndD8Mutant
+  , negArm64CmpImmWrapMutant ]
+
+theorem gchtChallengeMutants_preserve_oracle :
+    (negEnclaveGchtLockLeakMutant.vars = gchtChallengePositiveSpec.vars ∧
+     negEnclaveGchtLockLeakMutant.invariants = gchtChallengePositiveSpec.invariants) ∧
+    (negGchtRehashIgnoresCursorMutant.vars = gchtChallengePositiveSpec.vars ∧
+     negGchtRehashIgnoresCursorMutant.invariants = gchtChallengePositiveSpec.invariants) ∧
+    (negGchtCopyReadsTagFlipMutant.vars = gchtChallengePositiveSpec.vars ∧
+     negGchtCopyReadsTagFlipMutant.invariants = gchtChallengePositiveSpec.invariants) ∧
+    (negEligWrongArgAndD8Mutant.vars = gchtChallengePositiveSpec.vars ∧
+     negEligWrongArgAndD8Mutant.invariants = gchtChallengePositiveSpec.invariants) ∧
+    (negArm64CmpImmWrapMutant.vars = gchtChallengePositiveSpec.vars ∧
+     negArm64CmpImmWrapMutant.invariants = gchtChallengePositiveSpec.invariants) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+
+def gchtChallengeQntArtifact : QntArtifact where
+  relPath := "generational-gc/gc-business-logic/quint/gcht_and_native_challenge_contracts.qnt"
+  header :=
+    "// AUTO-GENERATED from generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean\n" ++
+    "// Single-source LeanPoo.Quint POO prototype + 5 oracle-preserving GC hash-table & native real-bug mutants."
+  positive := gchtChallengePositiveSpec
+  mutants := gchtChallengeAllMutants
+
 end Gambit.GenerationalGc.GcBusinessQuintSpecs

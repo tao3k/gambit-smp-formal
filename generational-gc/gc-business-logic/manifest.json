@@ -4,14 +4,17 @@
     "generational-gc/gc-business-logic/lean/GcBudgetAndPolicyBusinessLogic.lean",
     "generational-gc/gc-business-logic/lean/GcBarrierAndImmixBusinessLogic.lean",
     "generational-gc/gc-business-logic/lean/NativeBackendAndEnclaveBusinessLogic.lean",
+    "generational-gc/gc-business-logic/lean/GcHashTableAndNativeChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
     "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt",
-    "generational-gc/gc-business-logic/quint/native_backend_and_enclave_contracts.qnt"
+    "generational-gc/gc-business-logic/quint/native_backend_and_enclave_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/gcht_and_native_challenge_contracts.qnt"
   ],
   "scan_files": [
     "lib/_mem/gc-bounded-budget.inc.c",
     "lib/_mem/gc-policy-controller.inc.c",
     "lib/_mem/write-barrier.inc.c",
+    "lib/_mem/hash-table-ops.inc.c",
     "lib/_mem/hint-tables.inc.c",
     "lib/_mem/immix-holes.inc.c",
     "include/_gambit/gc_write_barrier_inline.h.in",
@@ -28,7 +31,9 @@
     "gsc/_t-native/lower-stmt.scm",
     "gsc/_t-native/lower-gc.scm",
     "gsc/_t-native/lower-x64-gc.scm",
-    "gsc/_t-native/lower-x64-proc.scm"
+    "gsc/_t-native/lower-proc.scm",
+    "gsc/_t-native/lower-x64-proc.scm",
+    "gsc/_t-native/macho64.scm"
   ],
   "symbol_patterns": [
     "gc_policy_mutator_section_cap",
@@ -43,7 +48,11 @@
     "nlow-emit-set-glo!",
     "x64-emit-set-glo!",
     "native-proc-scratch-budget-ok?",
-    "a64-add-sp-reg"
+    "a64-add-sp-reg",
+    "a64-cmp-imm-scratch",
+    "gc_hash_table_zero_gc_check_mut",
+    "gc_hash_table_rehash_exclusive_ps",
+    "gc_hash_table_rehash_ps"
   ],
   "expected_sites": [
     {

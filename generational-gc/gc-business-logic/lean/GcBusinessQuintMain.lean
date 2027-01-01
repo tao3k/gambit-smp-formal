@@ -35,7 +35,7 @@ def main (args : List String) : IO UInt32 := do
       let maxSteps := ((rest.drop 1).head?.bind String.toNat?).getD 30
       runZeroCli maxSamples maxSteps
   | _ =>
-      LeanPoo.Quint.runCli [gcBusinessQntArtifact, nativeBackendQntArtifact] args
+      LeanPoo.Quint.runCli [gcBusinessQntArtifact, nativeBackendQntArtifact, gchtChallengeQntArtifact] args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
       (posSpec : QntSpec) (mutants : List QntSpec) (maxSamples maxSteps : Nat) : IO Unit := do
@@ -71,9 +71,10 @@ where
       IO.println s!"[ZERO-CLI-GC-BRIDGE] runtime={cap.runtime} rust={cap.rustEvaluatorAvailable} rustVer={cap.rustEvaluatorVersion}"
       runZeroCliSuite sess posBackend mutBackend gcBusinessLogicPositiveSpec gcBusinessAllMutants maxSamples maxSteps
       runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
+      runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
     match res with
     | .ok () =>
-        IO.println "[ZERO-CLI-GC-PASS] 2 positive specs + 10/10 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println "[ZERO-CLI-GC-PASS] 3 positive specs + 15/15 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
