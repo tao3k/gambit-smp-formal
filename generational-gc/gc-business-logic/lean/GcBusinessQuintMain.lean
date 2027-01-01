@@ -1,8 +1,9 @@
 import GcBusinessQuintSpecs
+import LeanPoo.Quint.Bridge
 
 /-!
-  CLI Driver for GC Business-Logic Single-Source Quint Emission & Live Quint IR
-  Static Effect Auditing (`gambit-gc-business-quint`).
+  CLI Driver for GC Business-Logic Single-Source Quint Emission, Live Quint IR
+  Static Effect Auditing & Zero-CLI FFI Simulation (`gambit-gc-business-quint`).
 
   Commands:
   - `--emit [rootDir]`: emit byte-deterministic `gc_business_logic_contracts.qnt`
@@ -11,10 +12,15 @@ import GcBusinessQuintSpecs
   - `--audit-ir <qntFile> [moduleName]`: invoke live `quint typecheck --out`
     via `LeanPoo.Quint.Ir.loadQuintIrIO`, run `extractIrFeatures` +
     `recommendProfileForIr` + `auditIrModule`, and print JSON summary.
+  - `--verify-zero-cli [maxSamples] [maxSteps]`: run positive `QntSpec` and all
+    5 oracle-preserving real-bug mutants directly in-memory through
+    `LeanPoo.Quint.Bridge` (persistent `bun` + native Rust `quint_evaluator`
+    FFI session, ZERO `quint` CLI spawns).
 -/
 
 open LeanPoo.Quint
 open LeanPoo.Quint.Ir
+open LeanPoo.Quint.Bridge
 open LeanPoo.Business
 open Gambit.GenerationalGc.GcBusinessQuintSpecs
 
@@ -24,9 +30,55 @@ def main (args : List String) : IO UInt32 := do
       runAudit qntFile "gc_business_logic_contracts"
   | ["--audit-ir", qntFile, modName] =>
       runAudit qntFile modName
+  | "--verify-zero-cli" :: rest =>
+      let maxSamples := (rest.head?.bind String.toNat?).getD 20000
+      let maxSteps := ((rest.drop 1).head?.bind String.toNat?).getD 30
+      runZeroCli maxSamples maxSteps
   | _ =>
-      LeanPoo.Quint.runCli [gcBusinessQntArtifact] args
+      LeanPoo.Quint.runCli [gcBusinessQntArtifact, nativeBackendQntArtifact] args
 where
+  runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
+      (posSpec : QntSpec) (mutants : List QntSpec) (maxSamples maxSteps : Nat) : IO Unit := do
+    match ← sess.auditAndSimulateSpec posSpec
+        (policy := {}) (invariant := "invAll")
+        (maxSamples := maxSamples) (maxSteps := maxSteps)
+        (backend := posBackend) with
+    | .error e =>
+        throw (IO.userError s!"[ZERO-CLI-GC-FAIL] {posSpec.moduleName}: {e}")
+    | .ok rep =>
+        if rep.simStatus != "ok" then
+          throw (IO.userError s!"[ZERO-CLI-GC-VIOLATION] {posSpec.moduleName}: status={rep.simStatus}")
+        IO.println s!"[ZERO-CLI-GC-OK] {posSpec.moduleName} backend={posBackend.asString} samples={rep.samples} steps={maxSteps} vars={rep.features.varCount} actions={rep.features.actionCount} elapsedMs={rep.elapsedMs}"
+    for mSpec in mutants do
+      match ← sess.auditAndSimulateSpec mSpec
+          (policy := {}) (invariant := "invAll")
+          (maxSamples := 2000) (maxSteps := 20)
+          (backend := mutBackend) with
+      | .error e =>
+          throw (IO.userError s!"[ZERO-CLI-GC-MUTANT-ERR] {mSpec.moduleName}: {e}")
+      | .ok rep =>
+          if rep.simStatus != "violation" then
+            throw (IO.userError s!"[ZERO-CLI-GC-MUTANT-ESCAPED] {mSpec.moduleName}: status={rep.simStatus}")
+          IO.println s!"[ZERO-CLI-GC-MUTANT-CAUGHT] {mSpec.moduleName} samples={rep.samples} diffs={rep.stepDiffs.length} elapsedMs={rep.elapsedMs}"
+
+  runZeroCli (maxSamples maxSteps : Nat) : IO UInt32 := do
+    let res ← QuintBridgeSession.withSession {} fun sess => do
+      let cap ← match ← sess.probeCapabilities with
+        | .ok c => pure c
+        | .error e => throw (IO.userError s!"probeCapabilities failed: {e}")
+      let posBackend := if cap.rustEvaluatorAvailable then BridgeSimBackend.rust else .ts
+      let mutBackend := BridgeSimBackend.ts
+      IO.println s!"[ZERO-CLI-GC-BRIDGE] runtime={cap.runtime} rust={cap.rustEvaluatorAvailable} rustVer={cap.rustEvaluatorVersion}"
+      runZeroCliSuite sess posBackend mutBackend gcBusinessLogicPositiveSpec gcBusinessAllMutants maxSamples maxSteps
+      runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
+    match res with
+    | .ok () =>
+        IO.println "[ZERO-CLI-GC-PASS] 2 positive specs + 10/10 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        return 0
+    | .error e =>
+        IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
+        return 1
+
   runAudit (qntFile modName : String) : IO UInt32 := do
     match ← loadQuintIrIO ⟨qntFile⟩ with
     | .error err =>

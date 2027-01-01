@@ -7,9 +7,16 @@ verify: verify-lean verify-quint
     @echo "[GC-BUSINESS-LOGIC-PASS] Scheme-MOP/CLOS, LeanPoo.Business, and LeanPoo.Quint verification succeeded."
 
 verify-lean:
-    "{{LAKE}}" --dir ../.. build GcBusinessLogic
+    "{{LAKE}}" --dir ../.. build GcBusinessLogic gambit-gc-business-quint
+
+verify-quint-zero-cli: verify-lean
+    ../../.lake/build/bin/gambit-gc-business-quint --check ../..
+    ../../.lake/build/bin/gambit-gc-business-quint --verify-zero-cli 20000 30
 
 verify-quint:
     "{{QUINT}}" typecheck quint/gc_business_logic_contracts.qnt
     "{{QUINT}}" test --main=gc_business_logic_contracts quint/gc_business_logic_contracts.qnt
     "{{QUINT}}" run --main=gc_business_logic_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/gc_business_logic_contracts.qnt
+    "{{QUINT}}" typecheck quint/native_backend_and_enclave_contracts.qnt
+    "{{QUINT}}" test --main=native_backend_and_enclave_contracts quint/native_backend_and_enclave_contracts.qnt
+    "{{QUINT}}" run --main=native_backend_and_enclave_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/native_backend_and_enclave_contracts.qnt

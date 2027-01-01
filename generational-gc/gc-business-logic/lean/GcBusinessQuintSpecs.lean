@@ -408,4 +408,223 @@ def gcBudgetBackoffIrFeatures : QntIrFeatures where
 theorem gcBusinessStrategy_routes_full_audit :
     recommendProfileForIr gcBudgetBackoffIrFeatures = "business-full-audit" := rfl
 
+/-! ## 4. Second Single-Source POO Quint Spec: Native Backend & Enclave Contracts
+    (`native_backend_and_enclave_contracts.qnt` + 5 Oracle-Preserving Real-Bug Mutants) -/
+
+/-- Layer A: Zero-GC enclave shrink quarantine (Real Bug #R1). -/
+def enclaveShrinkLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "enclave_shrink_external_leaf",
+            guards := [ (v "shrink_enclave_active") ],
+            updates :=
+              [ ("shrink_trapped", .bool true),
+                ("shrink_enclave_active", .bool false) ] },
+          { name := "enclave_shrink_hot_arena",
+            guards := [ (v "shrink_enclave_active") ],
+            updates :=
+              [ ("hot_arena_shrunk", .bool true) ] },
+          { name := "enter_shrink_enclave",
+            guards := [ (v "shrink_enclave_active").not ],
+            updates :=
+              [ ("shrink_enclave_active", .bool true),
+                ("shrink_trapped", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "shrink_enclave_active", ty := .bool, init := .bool false },
+          { name := "ext_header_mutated_in_enclave", ty := .bool, init := .bool false },
+          { name := "hot_arena_touched_vmstate", ty := .bool, init := .bool false },
+          { name := "hot_arena_shrunk", ty := .bool, init := .bool false },
+          { name := "shrink_trapped", ty := .bool, init := .bool false } ] ]
+
+/-- Layer B: Async `IM_SYNC` (`satb_mode == 2`) dual barrier in `___GC_MOVE_SLOTS` (Real Bug #R2). -/
+def imSyncMoveSlotsLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "arm_im_sync_handshake",
+            guards := [ (v "satb_mode").eq (.int 0) ],
+            updates := [ ("satb_mode", .int 2) ] },
+          { name := "gc_move_slots_white_src_to_black_dst",
+            guards := [ (v "satb_mode").eq (.int 2) ],
+            updates :=
+              [ ("src_white_shaded", .bool true),
+                ("move_slots_uaf", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "satb_mode", ty := .int, init := .int 0 },
+          { name := "src_white_shaded", ty := .bool, init := .bool false },
+          { name := "move_slots_uaf", ty := .bool, init := .bool false } ] ]
+
+/-- Layer C: Cross-domain Int<->F64 FP watermark & ARM64 `F64VECTORSET` (Real Bugs #N1 & #N2). -/
+def nativeF64WatermarkLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "lower_f64_outer_push",
+            guards := [ (v "fp_outer_live").lt (.int 4) ],
+            updates :=
+              [ ("fp_outer_live", (v "fp_outer_live").add (.int 1)),
+                ("fp_inner_reg", .int 0) ] },
+          { name := "lower_f64_inner_from_int",
+            guards := [ (v "fp_outer_live").gt (.int 0),
+                        ((v "fp_outer_live").add (.int 2)).le (v "fp_pool_cap") ],
+            updates := [ ("fp_inner_reg", v "fp_outer_live") ] } ],
+      QntSpec.addVars
+        [ { name := "fp_pool_cap", ty := .int, init := .int 8 },
+          { name := "fp_outer_live", ty := .int, init := .int 0 },
+          { name := "fp_inner_reg", ty := .int, init := .int 0 },
+          { name := "fp_live_clobbered", ty := .bool, init := .bool false } ] ]
+
+/-- Layer D: ARM64 large-frame SP spill addressing (Real Bug #N3). -/
+def arm64SpOffLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "arm64_sp_spill_large_off",
+            guards := [ (v "sp_off_computed").eq (.int 0) ],
+            updates :=
+              [ ("sp_off_computed", (v "sp_base").add (v "sp_large_off")),
+                ("sp_addr_corrupted", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "sp_base", ty := .int, init := .int 1000000 },
+          { name := "sp_large_off", ty := .int, init := .int 32776 },
+          { name := "sp_off_computed", ty := .int, init := .int 0 },
+          { name := "sp_addr_corrupted", ty := .bool, init := .bool false } ] ]
+
+/-- Layer E: Scratch-register budget gate & x86-64 3-arg store depth (Real Bugs #N4 & #N5). -/
+def nativeEligibilityGateLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "admit_native_proc_within_budget",
+            guards := [ (v "int_peak").lt (v "int_limit") ],
+            updates :=
+              [ ("int_peak", (v "int_peak").add (.int 1)),
+                ("x64_scanned_depth", (v "x64_store3_depth")) ] } ],
+      QntSpec.addVars
+        [ { name := "int_limit", ty := .int, init := .int 12 },
+          { name := "int_peak", ty := .int, init := .int 0 },
+          { name := "x64_store3_depth", ty := .int, init := .int 3 },
+          { name := "x64_scanned_depth", ty := .int, init := .int 3 } ] ]
+
+def nativeAndEnclaveThreatExprs : List (String × QntExpr) :=
+  [ ("enclave_external_shrink_bypass",
+      (v "ext_header_mutated_in_enclave").or (v "hot_arena_touched_vmstate")),
+    ("move_slots_im_sync_uaf",
+      v "move_slots_uaf"),
+    ("fp_cross_domain_live_clobber",
+      (v "fp_live_clobbered").or
+        ((((v "fp_outer_live").gt (.int 0)).and ((v "fp_inner_reg").lt (v "fp_outer_live"))).and
+         ((v "fp_inner_reg").gt (.int 0)))),
+    ("arm64_sp_off_self_clobber",
+      (v "sp_addr_corrupted").or
+        (((v "sp_off_computed").gt (.int 0)).and
+         ((v "sp_off_computed").ne ((v "sp_base").add (v "sp_large_off"))))),
+    ("native_scratch_or_depth_overflow",
+      ((v "int_peak").gt (v "int_limit")).or
+        ((v "x64_scanned_depth").lt (v "x64_store3_depth"))) ]
+
+def nativeBackendPositiveSpec : QntSpec :=
+  let base : QntSpec := { moduleName := "native_backend_and_enclave_contracts" }
+  MOP.stackProto
+    [ QntSpec.addRuns
+        [ { name := "safeNativeAndEnclaveLifecycleTest",
+            steps :=
+              [ .call "enter_shrink_enclave" [],
+                .call "enclave_shrink_hot_arena" [],
+                .call "enclave_shrink_external_leaf" [],
+                .call "arm_im_sync_handshake" [],
+                .call "gc_move_slots_white_src_to_black_dst" [],
+                .call "lower_f64_outer_push" [],
+                .call "lower_f64_inner_from_int" [],
+                .call "arm64_sp_spill_large_off" [],
+                .call "admit_native_proc_within_budget" [],
+                .expect (v "invAll") ] } ],
+      projectThreatInvariants nativeAndEnclaveThreatExprs,
+      nativeEligibilityGateLayer,
+      arm64SpOffLayer,
+      nativeF64WatermarkLayer,
+      imSyncMoveSlotsLayer,
+      enclaveShrinkLayer ]
+    base
+
+/-- Mutant 1 (Real Bug #R1): External leaf shrink inside Zero-GC enclave skips
+enclave trap and mutates managed header. -/
+def negEnclaveShrinkBypassMutant : QntSpec :=
+  QntSpec.deriveMutant nativeBackendPositiveSpec "neg_enclave_shrink_bypass"
+    [ QntSpec.overrideAction "enclave_shrink_external_leaf" fun a =>
+        { a with
+          updates :=
+            [ ("ext_header_mutated_in_enclave", .bool true),
+              ("shrink_trapped", .bool false) ] } ]
+
+/-- Mutant 2 (Real Bug #R2): `___GC_MOVE_SLOTS` during `IM_SYNC` (`satb_mode == 2`)
+omits Steele insertion barrier on `src_ptr`, causing white-to-black UAF. -/
+def negMoveSlotsImSyncMutant : QntSpec :=
+  QntSpec.deriveMutant nativeBackendPositiveSpec "neg_move_slots_skip_im_sync_insert"
+    [ QntSpec.overrideAction "gc_move_slots_white_src_to_black_dst" fun a =>
+        { a with
+          updates :=
+            [ ("src_white_shaded", .bool false),
+              ("move_slots_uaf", .bool true) ] } ]
+
+/-- Mutant 3 (Real Bugs #N1 & #N2): Hardcoded `d0`/`xmm0` inside `F64TOFIX`/`F64BOX`
+clobbers live outer FP operand when `fp_outer_live > 0`. -/
+def negF64CrossDomainClobberMutant : QntSpec :=
+  QntSpec.deriveMutant nativeBackendPositiveSpec "neg_f64_cross_domain_clobber"
+    [ QntSpec.overrideAction "lower_f64_inner_from_int" fun a =>
+        { a with
+          updates :=
+            [ ("fp_inner_reg", .int 0),
+              ("fp_live_clobbered", .bool true) ] } ]
+
+/-- Mutant 4 (Real Bug #N3): ARM64 `a64-ldr-sp-off` aliases `rn == scratch`,
+computing `2 * sp_large_off` instead of `sp_base + sp_large_off`. -/
+def negArm64SpSelfClobberMutant : QntSpec :=
+  QntSpec.deriveMutant nativeBackendPositiveSpec "neg_arm64_sp_off_self_clobber"
+    [ QntSpec.overrideAction "arm64_sp_spill_large_off" fun a =>
+        { a with
+          updates :=
+            [ ("sp_off_computed", (v "sp_large_off").add (v "sp_large_off")),
+              ("sp_addr_corrupted", .bool true) ] } ]
+
+/-- Mutant 5 (Real Bugs #N4 & #N5): Eligibility skips scratch-register ceiling
+and x86-64 scanner undercounts 3-arg store depth by 1. -/
+def negScratchPoolOverflowMutant : QntSpec :=
+  QntSpec.deriveMutant nativeBackendPositiveSpec "neg_scratch_pool_overflow"
+    [ QntSpec.overrideAction "admit_native_proc_within_budget" fun a =>
+        { a with
+          guards := [],
+          updates :=
+            [ ("int_peak", (v "int_limit").add (.int 2)),
+              ("x64_scanned_depth", (v "x64_store3_depth").sub (.int 1)) ] } ]
+
+def nativeBackendAllMutants : List QntSpec :=
+  [ negEnclaveShrinkBypassMutant
+  , negMoveSlotsImSyncMutant
+  , negF64CrossDomainClobberMutant
+  , negArm64SpSelfClobberMutant
+  , negScratchPoolOverflowMutant ]
+
+theorem nativeBackendMutants_preserve_oracle :
+    (negEnclaveShrinkBypassMutant.vars = nativeBackendPositiveSpec.vars ∧
+     negEnclaveShrinkBypassMutant.invariants = nativeBackendPositiveSpec.invariants) ∧
+    (negMoveSlotsImSyncMutant.vars = nativeBackendPositiveSpec.vars ∧
+     negMoveSlotsImSyncMutant.invariants = nativeBackendPositiveSpec.invariants) ∧
+    (negF64CrossDomainClobberMutant.vars = nativeBackendPositiveSpec.vars ∧
+     negF64CrossDomainClobberMutant.invariants = nativeBackendPositiveSpec.invariants) ∧
+    (negArm64SpSelfClobberMutant.vars = nativeBackendPositiveSpec.vars ∧
+     negArm64SpSelfClobberMutant.invariants = nativeBackendPositiveSpec.invariants) ∧
+    (negScratchPoolOverflowMutant.vars = nativeBackendPositiveSpec.vars ∧
+     negScratchPoolOverflowMutant.invariants = nativeBackendPositiveSpec.invariants) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+
+def nativeBackendQntArtifact : QntArtifact where
+  relPath := "generational-gc/gc-business-logic/quint/native_backend_and_enclave_contracts.qnt"
+  header :=
+    "// AUTO-GENERATED from generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean\n" ++
+    "// Single-source LeanPoo.Quint POO prototype + 5 oracle-preserving native/enclave real-bug mutants."
+  positive := nativeBackendPositiveSpec
+  mutants := nativeBackendAllMutants
+
 end Gambit.GenerationalGc.GcBusinessQuintSpecs

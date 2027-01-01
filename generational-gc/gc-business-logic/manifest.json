@@ -3,8 +3,10 @@
   "formal_artifacts": [
     "generational-gc/gc-business-logic/lean/GcBudgetAndPolicyBusinessLogic.lean",
     "generational-gc/gc-business-logic/lean/GcBarrierAndImmixBusinessLogic.lean",
+    "generational-gc/gc-business-logic/lean/NativeBackendAndEnclaveBusinessLogic.lean",
     "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
-    "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt"
+    "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/native_backend_and_enclave_contracts.qnt"
   ],
   "scan_files": [
     "lib/_mem/gc-bounded-budget.inc.c",
@@ -12,9 +14,21 @@
     "lib/_mem/write-barrier.inc.c",
     "lib/_mem/hint-tables.inc.c",
     "lib/_mem/immix-holes.inc.c",
+    "include/_gambit/gc_write_barrier_inline.h.in",
     "include/_gambit/gvm_operations_objects.h.in",
+    "gsc/_t-native/driver.scm",
+    "gsc/_t-native/eligibility.scm",
+    "gsc/_t-native/arm64.scm",
+    "gsc/_t-native/arm64-mem.scm",
+    "gsc/_t-native/arm64-fp.scm",
+    "gsc/_t-native/lower-f64.scm",
+    "gsc/_t-native/lower-x64-f64.scm",
+    "gsc/_t-native/lower-cond.scm",
+    "gsc/_t-native/lower-x64-cond.scm",
+    "gsc/_t-native/lower-stmt.scm",
     "gsc/_t-native/lower-gc.scm",
-    "gsc/_t-native/lower-x64-gc.scm"
+    "gsc/_t-native/lower-x64-gc.scm",
+    "gsc/_t-native/lower-x64-proc.scm"
   ],
   "symbol_patterns": [
     "gc_policy_mutator_section_cap",
@@ -23,8 +37,13 @@
     "gc_policy_should_prefer_inplace_immix_major",
     "gc_policy_pause_sla_nursery_cap_secs",
     "gc_reset_wb_caches",
+    "gc_shrink_object_slow",
+    "GC_SHRINK_HEADER",
+    "GC_MOVE_SLOTS",
     "nlow-emit-set-glo!",
-    "x64-emit-set-glo!"
+    "x64-emit-set-glo!",
+    "native-proc-scratch-budget-ok?",
+    "a64-add-sp-reg"
   ],
   "expected_sites": [
     {

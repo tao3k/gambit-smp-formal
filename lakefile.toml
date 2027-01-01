@@ -403,6 +403,7 @@ srcDir = "generational-gc/gc-business-logic/lean"
 roots = [
   "GcBudgetAndPolicyBusinessLogic",
   "GcBarrierAndImmixBusinessLogic",
+  "NativeBackendAndEnclaveBusinessLogic",
   "GcBusinessQuintSpecs",
 ]
 

@@ -5,9 +5,9 @@
 
 - *Component Architecture*: [[file:../../docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org][docs/20-memory-and-gc/20.03-concurrent-satb-immix-and-sizing.org]] (system overview: [[file:../../docs/00-index/00.02-unified-runtime-architecture.org][00.02]])
 - *Domain ID*: =modern_gc_business_logic= · *Manifest*: [[file:manifest.json][manifest.json]]
-- *Verified Footprint*: Lean 4 (3 library modules + 1 Quint IR CLI) · Single-source emitted Quint (1 positive module + 5 oracle-preserving real-bug mutants)
-- *Production Sources*: =lib/_mem/gc-bounded-budget.inc.c=, =lib/_mem/gc-policy-controller.inc.c=, =lib/_mem/write-barrier.inc.c=, =lib/_mem/hint-tables.inc.c=, =lib/_mem/immix-holes.inc.c=, =include/_gambit/gvm_operations_objects.h.in=, =gsc/_t-native/lower-gc.scm=, =gsc/_t-native/lower-x64-gc.scm=
-- *Tracked Entry Symbols*: =gc_policy_mutator_section_cap=, =gc_policy_allow_full_span_eden=, =gc_policy_record_major_confirmed_live=, =gc_policy_should_prefer_inplace_immix_major=, =gc_policy_pause_sla_nursery_cap_secs=, =gc_reset_wb_caches=, =nlow-emit-set-glo!=, =x64-emit-set-glo!=
+- *Verified Footprint*: Lean 4 (4 library modules + 1 Zero-CLI Quint FFI CLI) · Single-source emitted Quint (2 positive modules + 10 oracle-preserving real-bug mutants)
+- *Production Sources*: =lib/_mem/gc-bounded-budget.inc.c=, =lib/_mem/gc-policy-controller.inc.c=, =lib/_mem/write-barrier.inc.c=, =lib/_mem/hint-tables.inc.c=, =lib/_mem/immix-holes.inc.c=, =include/_gambit/gc_write_barrier_inline.h.in=, =include/_gambit/gvm_operations_objects.h.in=, =gsc/_t-native/{driver,eligibility,arm64,arm64-mem,arm64-fp,lower-f64,lower-x64-f64,lower-cond,lower-x64-cond,lower-stmt,lower-gc,lower-x64-gc,lower-x64-proc}.scm=
+- *Tracked Entry Symbols*: =gc_policy_mutator_section_cap=, =gc_policy_allow_full_span_eden=, =gc_policy_record_major_confirmed_live=, =gc_policy_should_prefer_inplace_immix_major=, =gc_policy_pause_sla_nursery_cap_secs=, =gc_reset_wb_caches=, =gc_shrink_object_slow=, =GC_SHRINK_HEADER=, =GC_MOVE_SLOTS=, =nlow-emit-set-glo!=, =x64-emit-set-glo!=, =native-proc-scratch-budget-ok?=, =a64-add-sp-reg=
 
 ** Mapped Runtime Entry Points
 
@@ -42,13 +42,15 @@
 |---|---|---|
 | [[file:lean/GcBudgetAndPolicyBusinessLogic.lean][=GcBudgetAndPolicyBusinessLogic.lean=]] | =GcPolicyDecision=, =BoundedHeapState=, =MajorBackoffState= | C4 CLOS =contract-and= / =policy-append=, =WindowBudgetLaw=, 5 real C bug disproofs |
 | [[file:lean/GcBarrierAndImmixBusinessLogic.lean][=GcBarrierAndImmixBusinessLogic.lean=]] | =BarrierCall=, =StillHintState=, =ImmixHoleState=, =SharedGcHeapState= | CLOS =:around= enclave fix, =QuarantineLaw=, =FairStepProgress=, =CapabilityLifecycleLaw=, =composeRelyGuarantee=, zero open assumptions |
-| [[file:lean/GcBusinessQuintSpecs.lean][=GcBusinessQuintSpecs.lean=]] | =gcBusinessLogicPositiveSpec=, =gcBusinessQntArtifact=, =gcBusinessIrAuditPolicy= | Single-source Quint emission, 5 =OraclePreserving= mutants, static =LeanPoo.Quint.Ir= effect audit |
+| [[file:lean/NativeBackendAndEnclaveBusinessLogic.lean][=NativeBackendAndEnclaveBusinessLogic.lean=]] | =ShrinkCall=, =MoveSlotsCall=, =NativeLowerPlan=, =nativeAndEnclaveContractNodes= | CLOS =:around= shrink quarantine, async =IM_SYNC= dual SATB move barrier, Int<->F64 FP watermark disjointness, ARM64 large-frame SP exactness, scratch-pool/frame C4 eligibility gate |
+| [[file:lean/GcBusinessQuintSpecs.lean][=GcBusinessQuintSpecs.lean=]] | =gcBusinessLogicPositiveSpec=, =nativeBackendPositiveSpec=, =gcBusinessQntArtifact=, =nativeBackendQntArtifact= | Single-source Quint emission, 10 =OraclePreserving= mutants, static =LeanPoo.Quint.Ir= effect audit, Zero-CLI Rust FFI evaluator |
 
-** Single-Source Quint Specification (Emitted from Lean)
+** Single-Source Quint Specifications (Emitted from Lean)
 
 | Specification | Positive Module | Red-Team Mutants | Invariants & Runs |
 |---|---|---|---|
 | [[file:quint/gc_business_logic_contracts.qnt][=gc_business_logic_contracts.qnt=]] | =gc_business_logic_contracts= | =neg_mutator_cap_reserve_overcommit=, =neg_slow_drift_backoff_arbitrage=, =neg_native_set_glo_zero_gc_escape=, =neg_sticky_still_hints_overflow=, =neg_immix_double_claim_hole= | =invAll= · =run:safeGcBusinessLifecycleTest= |
+| [[file:quint/native_backend_and_enclave_contracts.qnt][=native_backend_and_enclave_contracts.qnt=]] | =native_backend_and_enclave_contracts= | =neg_enclave_shrink_bypass=, =neg_move_slots_skip_im_sync_insert=, =neg_f64_cross_domain_clobber=, =neg_arm64_sp_off_self_clobber=, =neg_scratch_pool_overflow= | =invAll= · =run:safeNativeAndEnclaveLifecycleTest= |
 
 * Verification Commands
 
