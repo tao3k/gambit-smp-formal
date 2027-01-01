@@ -1,5 +1,7 @@
 import MultiAgentWorktreeCasSoundness
 import GvmShardAndEarlyCutoffSoundness
+import CasScopedRecoverySoundness
+import CasBusinessLogicAudit
 import PackedRwLockRefutation
 import ShardedObjectCacheSoundness
 import VyukovChannelRefutation
@@ -9,6 +11,16 @@ import CompletionRefutation
   Top-Level Formal Verification & Axiom Audit Entrypoint for `gerbil/` (`GerbilCasFormal`, `GerbilSyncFormal`).
   `just gerbil verify-lean` fails closed if any theorem depends on `sorryAx` or `Lean.ofReduceBool`.
 -/
+
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.hardenedCas_refines_base
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.hardenedCas_trace_sound
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.hardenedCas_tenantA_nonInterference
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.refute_nadir_clock_jump_poison
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.refute_unversioned_l2_quarantine_splitbrain
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.refute_torn_commit_bypass
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.refute_buggy_key_omits_cc_stamp
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.cas_service_assume_guarantee_closed
+#print axioms GerbilCasFormal.CasBusinessLogicAudit.cas_service_missing_epoch_dir_caught
 
 #print axioms GerbilCasFormal.MultiAgentWorktreeCas.reachable_preserves_all_invariants
 #print axioms GerbilCasFormal.MultiAgentWorktreeCas.deleted_source_converges_after_reconcile
