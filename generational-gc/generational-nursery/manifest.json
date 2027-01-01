@@ -28,7 +28,10 @@
         "generational-gc/generational-nursery/cbmc/plab_tail_and_zero_stw_unlock_pso.c",
         "generational-gc/generational-nursery/lean/LocalNurseryCapturedContAndSatbRemarkRefutation.lean",
         "generational-gc/generational-nursery/quint/local_nursery_captured_cont_and_satb_remark_smp.qnt",
-        "generational-gc/generational-nursery/cbmc/local_nursery_captured_cont_and_satb_remark_pso.c"
+        "generational-gc/generational-nursery/cbmc/local_nursery_captured_cont_and_satb_remark_pso.c",
+        "generational-gc/generational-nursery/lean/GcPolicyContinuityAndCardRespecBusinessAudit.lean",
+        "generational-gc/generational-nursery/quint/gc_policy_continuity_and_card_respec_smp.qnt",
+        "generational-gc/generational-nursery/cbmc/gc_policy_continuity_and_card_respec_pso.c"
       ],
       "scan_files": [
         "lib/_mem/local-nursery.inc.c",

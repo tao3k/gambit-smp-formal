@@ -191,6 +191,7 @@ roots = [
   "DirtyGloRemsetAndLockfreeDrainRefutation",
   "PlabTailAndZeroStwUnlockRefutation",
   "LocalNurseryCapturedContAndSatbRemarkRefutation",
+  "GcPolicyContinuityAndCardRespecBusinessAudit",
 ]
 
 [[lean_lib]]
