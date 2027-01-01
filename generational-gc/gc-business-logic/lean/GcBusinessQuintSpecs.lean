@@ -852,4 +852,205 @@ def gchtChallengeQntArtifact : QntArtifact where
   positive := gchtChallengePositiveSpec
   mutants := gchtChallengeAllMutants
 
+/-! ## 5. Single-Source Quint Prototype for Inliner Side-Effects, Enclave Subtype/No-GC-Alloc, Nursery SCHEME_INDEX & ARM64/x86-64 Encoder Safety -/
+
+/-- Layer 1: Compiler inliner side-effect preservation (`gsc/_t-c-2/jump-inliners.scm`):
+effect-position `##gc-hash-table-set!` / `##serial-number-raw-delete!` and
+`##primitive-trylock!` must always emit and update runtime state. -/
+def inlinerSideEffectLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "serial_raw_delete_effect_pos",
+            guards := [ (v "serial_entry_present").eq (.bool true) ],
+            updates :=
+              [ ("serial_entry_present", .bool false),
+                ("serial_delete_stale", .bool false) ] },
+          { name := "trylock_effect_pos",
+            guards := [ (v "trylock_next_ticket").eq (.int 0) ],
+            updates :=
+              [ ("trylock_next_ticket", .int 1),
+                ("trylock_effect_erased", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "serial_entry_present", ty := .bool, init := .bool true },
+          { name := "serial_delete_stale", ty := .bool, init := .bool false },
+          { name := "trylock_next_ticket", ty := .int, init := .int 0 },
+          { name := "trylock_effect_erased", ty := .bool, init := .bool false } ] ]
+
+/-- Layer 2: Zero-GC enclave `___SUBTYPESET` & `___alloc_scmobj_no_gc` confinement:
+external pinned `___STILL` leaf objects and no-GC still allocations trap fail-closed. -/
+def enclaveSubtypeAndAllocNoGcLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "enclave_subtypeset_external_leaf",
+            guards := [ (v "enclave_active").eq (.bool true) ],
+            updates :=
+              [ ("enclave_trapped", .bool true),
+                ("still_leaf_pointerized", .bool false) ] },
+          { name := "enclave_alloc_scmobj_no_gc",
+            guards := [ (v "enclave_active").eq (.bool true) ],
+            updates :=
+              [ ("enclave_trapped", .bool true),
+                ("alloc_no_gc_escaped", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "enclave_active", ty := .bool, init := .bool true },
+          { name := "enclave_trapped", ty := .bool, init := .bool false },
+          { name := "still_leaf_pointerized", ty := .bool, init := .bool false },
+          { name := "alloc_no_gc_escaped", ty := .bool, init := .bool false } ] ]
+
+/-- Layer 3: Local nursery Zero-STW GC `SCHEME_INDEX` `KEY_MOVED` preservation:
+evacuating young keys of a `SCHEME_INDEX` (`128`) GC hash table preserves
+`KEY_MOVED == false`. -/
+def nurserySchemeIndexLayer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "local_nursery_evac_scheme_index_key",
+            guards := [ (v "ht_scheme_index").eq (.bool true) ],
+            updates :=
+              [ ("ht_young_key_relocated", .bool true),
+                ("ht_key_moved_set", .bool false) ] } ],
+      QntSpec.addVars
+        [ { name := "ht_scheme_index", ty := .bool, init := .bool true },
+          { name := "ht_young_key_relocated", ty := .bool, init := .bool false },
+          { name := "ht_key_moved_set", ty := .bool, init := .bool false } ] ]
+
+/-- Layer 4: ARM64 `BOOLEAN`/`XCONS` scratch ceiling (`<= 12`, preserving `w0`)
+and x86-64 ModR/M `disp32` / `X64-SCR` (`r11`) fail-closed guards. -/
+def nativeBooleanXconsX64Layer : QntSpec.Mixin :=
+  composeQntMixins
+    [ QntSpec.addActions
+        [ { name := "admit_arm64_boolean_and_xcons",
+            guards :=
+              [ (v "bool_peak_int").le (.int 12),
+                (v "xcons_peak_int").le (.int 12) ],
+            updates :=
+              [ ("admitted_bool_peak", v "bool_peak_int"),
+                ("admitted_xcons_peak", v "xcons_peak_int") ] } ],
+      QntSpec.addVars
+        [ { name := "bool_peak_int", ty := .int, init := .int 12 },
+          { name := "xcons_peak_int", ty := .int, init := .int 12 },
+          { name := "admitted_bool_peak", ty := .int, init := .int 11 },
+          { name := "admitted_xcons_peak", ty := .int, init := .int 11 } ] ]
+
+def inlinerSubtypesetNurseryThreats : List (String × QntExpr) :=
+  [ ("noInlinerDceStaleDeleteOrTrylock",
+      (((v "serial_delete_stale").eq (.bool true)).or
+        (((v "serial_entry_present").eq (.bool true)).and ((v "serial_delete_stale").eq (.bool true)))).or
+        (((v "trylock_effect_erased").eq (.bool true)).or
+          (((v "trylock_next_ticket").lt (.int 0)).or ((v "trylock_next_ticket").gt (.int 1))))),
+    ("noEnclaveExternalStillLeafPointerized",
+      ((v "still_leaf_pointerized").eq (.bool true)).or
+        (((v "enclave_trapped").eq (.bool true)).and ((v "still_leaf_pointerized").eq (.bool true)))),
+    ("noEnclaveAllocNoGcEscape",
+      ((v "alloc_no_gc_escaped").eq (.bool true)).or
+        (((v "enclave_trapped").eq (.bool true)).and ((v "alloc_no_gc_escaped").eq (.bool true)))),
+    ("noNurseryKeyMovedOnSchemeIndex",
+      (((v "ht_scheme_index").eq (.bool true)).and ((v "ht_key_moved_set").eq (.bool true))).or
+        (((v "ht_young_key_relocated").eq (.bool true)).and ((v "ht_key_moved_set").eq (.bool true)))),
+    ("noArm64BooleanOrXconsW0Clobber",
+      ((v "admitted_bool_peak").gt (.int 12)).or ((v "admitted_xcons_peak").gt (.int 12))) ]
+
+def inlinerSubtypesetNurseryPositiveSpec : QntSpec :=
+  let base : QntSpec := { moduleName := "inliner_subtypeset_nursery_challenge_contracts" }
+  MOP.stackProto
+    [ QntSpec.addRuns
+        [ { name := "safeInlinerSubtypesetNurseryLifecycleTest",
+            steps :=
+              [ .call "serial_raw_delete_effect_pos" [],
+                .call "trylock_effect_pos" [],
+                .call "enclave_subtypeset_external_leaf" [],
+                .call "enclave_alloc_scmobj_no_gc" [],
+                .call "local_nursery_evac_scheme_index_key" [],
+                .call "admit_arm64_boolean_and_xcons" [],
+                .expect (v "invAll") ] } ],
+      projectThreatInvariants inlinerSubtypesetNurseryThreats,
+      nativeBooleanXconsX64Layer,
+      nurserySchemeIndexLayer,
+      enclaveSubtypeAndAllocNoGcLayer,
+      inlinerSideEffectLayer ]
+    base
+
+/-- Mutant 1: Compiler inliner DCE erases effect-position `##gc-hash-table-set!`
+and `##primitive-trylock!`. -/
+def negInlinerElidesMutatorsMutant : QntSpec :=
+  QntSpec.deriveMutant inlinerSubtypesetNurseryPositiveSpec "neg_inliner_elides_gcht_set_and_trylock"
+    [ QntSpec.overrideAction "serial_raw_delete_effect_pos" fun a =>
+        { a with
+          updates :=
+            [ ("serial_entry_present", .bool true),
+              ("serial_delete_stale", .bool true) ] } ]
+
+/-- Mutant 2: Zero-GC enclave `___SUBTYPESET` mutates external `___STILL` leaf
+object header into pointer-scanned subtype. -/
+def negEnclaveSubtypesetLeafMutant : QntSpec :=
+  QntSpec.deriveMutant inlinerSubtypesetNurseryPositiveSpec "neg_enclave_subtypeset_mutates_still_leaf"
+    [ QntSpec.overrideAction "enclave_subtypeset_external_leaf" fun a =>
+        { a with
+          updates :=
+            [ ("enclave_trapped", .bool false),
+              ("still_leaf_pointerized", .bool true) ] } ]
+
+/-- Mutant 3: `___alloc_scmobj_no_gc` bypasses Zero-GC enclave trap and allocates
+an external `___STILL` object. -/
+def negEnclaveAllocNoGcEscapeMutant : QntSpec :=
+  QntSpec.deriveMutant inlinerSubtypesetNurseryPositiveSpec "neg_enclave_alloc_no_gc_escapes"
+    [ QntSpec.overrideAction "enclave_alloc_scmobj_no_gc" fun a =>
+        { a with
+          updates :=
+            [ ("enclave_trapped", .bool false),
+              ("alloc_no_gc_escaped", .bool true) ] } ]
+
+/-- Mutant 4: Local nursery unconditionally sets `KEY_MOVED` on a `SCHEME_INDEX`
+GC hash table when evacuating young keys. -/
+def negNurserySchemeIndexKeyMovedMutant : QntSpec :=
+  QntSpec.deriveMutant inlinerSubtypesetNurseryPositiveSpec "neg_nursery_sets_key_moved_on_scheme_index"
+    [ QntSpec.overrideAction "local_nursery_evac_scheme_index_key" fun a =>
+        { a with
+          updates :=
+            [ ("ht_young_key_relocated", .bool true),
+              ("ht_key_moved_set", .bool true) ] } ]
+
+/-- Mutant 5: ARM64 `BOOLEAN` / `XCONS` under-counted scratch budget admits peak
+`13`, clobbering `A64-X13` (`w0`). -/
+def negArm64BooleanXconsClobberMutant : QntSpec :=
+  QntSpec.deriveMutant inlinerSubtypesetNurseryPositiveSpec "neg_arm64_boolean_xcons_clobbers_w0"
+    [ QntSpec.overrideAction "admit_arm64_boolean_and_xcons" fun a =>
+        { a with
+          guards := [],
+          updates :=
+            [ ("admitted_bool_peak", .int 13),
+              ("admitted_xcons_peak", .int 13) ] } ]
+
+def inlinerSubtypesetNurseryAllMutants : List QntSpec :=
+  [ negInlinerElidesMutatorsMutant
+  , negEnclaveSubtypesetLeafMutant
+  , negEnclaveAllocNoGcEscapeMutant
+  , negNurserySchemeIndexKeyMovedMutant
+  , negArm64BooleanXconsClobberMutant ]
+
+theorem inlinerSubtypesetNurseryMutants_preserve_oracle :
+    (negInlinerElidesMutatorsMutant.vars = inlinerSubtypesetNurseryPositiveSpec.vars ∧
+     negInlinerElidesMutatorsMutant.invariants = inlinerSubtypesetNurseryPositiveSpec.invariants) ∧
+    (negEnclaveSubtypesetLeafMutant.vars = inlinerSubtypesetNurseryPositiveSpec.vars ∧
+     negEnclaveSubtypesetLeafMutant.invariants = inlinerSubtypesetNurseryPositiveSpec.invariants) ∧
+    (negEnclaveAllocNoGcEscapeMutant.vars = inlinerSubtypesetNurseryPositiveSpec.vars ∧
+     negEnclaveAllocNoGcEscapeMutant.invariants = inlinerSubtypesetNurseryPositiveSpec.invariants) ∧
+    (negNurserySchemeIndexKeyMovedMutant.vars = inlinerSubtypesetNurseryPositiveSpec.vars ∧
+     negNurserySchemeIndexKeyMovedMutant.invariants = inlinerSubtypesetNurseryPositiveSpec.invariants) ∧
+    (negArm64BooleanXconsClobberMutant.vars = inlinerSubtypesetNurseryPositiveSpec.vars ∧
+     negArm64BooleanXconsClobberMutant.invariants = inlinerSubtypesetNurseryPositiveSpec.invariants) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+  · exact QntSpec.deriveMutant_preserves_oracle _ _ _ (fun _ hm => by simp at hm; subst hm; exact QntSpec.overrideAction_oraclePreserving _ _)
+
+def inlinerSubtypesetNurseryQntArtifact : QntArtifact where
+  relPath := "generational-gc/gc-business-logic/quint/inliner_subtypeset_nursery_challenge_contracts.qnt"
+  header :=
+    "// AUTO-GENERATED from generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean\n" ++
+    "// Single-source LeanPoo.Quint POO prototype + 5 oracle-preserving inliner, enclave, nursery & native real-bug mutants."
+  positive := inlinerSubtypesetNurseryPositiveSpec
+  mutants := inlinerSubtypesetNurseryAllMutants
+
 end Gambit.GenerationalGc.GcBusinessQuintSpecs

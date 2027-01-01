@@ -21,7 +21,7 @@ defaultTargets = [
 [[require]]
 name = "LeanPoo"
 git = "https://github.com/tao3k/lean-poo.git"
-rev = "27440fe6fe157a39676462c2fa7e62b755abf814"
+rev = "f121cf0c141eb50510d477cfb0b5cbd7ffe31cca"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -405,6 +405,7 @@ roots = [
   "GcBarrierAndImmixBusinessLogic",
   "NativeBackendAndEnclaveBusinessLogic",
   "GcHashTableAndNativeChallenge",
+  "InlinerSubtypesetNurseryChallenge",
   "GcBusinessQuintSpecs",
 ]
 
