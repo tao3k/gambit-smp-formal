@@ -1,5 +1,6 @@
 import GcBusinessQuintSpecs
 import InlinerSubtypesetNurseryChallenge
+import GcStillSizingAndEscalationChallenge
 import LeanPoo.Quint.Bridge
 import LeanPoo.Challenge.Audit
 
@@ -34,6 +35,7 @@ open LeanPoo.Business
 open LeanPoo.Challenge
 open Gambit.GenerationalGc.GcBusinessQuintSpecs
 open Gambit.GenerationalGc.InlinerSubtypesetNurseryChallenge
+open Gambit.GenerationalGc.GcStillSizingAndEscalationChallenge
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -54,7 +56,8 @@ def main (args : List String) : IO UInt32 := do
         [ gcBusinessQntArtifact
         , nativeBackendQntArtifact
         , gchtChallengeQntArtifact
-        , inlinerSubtypesetNurseryQntArtifact ]
+        , inlinerSubtypesetNurseryQntArtifact
+        , gcStillChallengeQntArtifact ]
         args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
@@ -102,9 +105,10 @@ where
       let _ ← runZeroCliSuite sess posBackend mutBackend nativeBackendPositiveSpec nativeBackendAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend gchtChallengePositiveSpec gchtChallengeAllMutants maxSamples maxSteps
       let _ ← runZeroCliSuite sess posBackend mutBackend inlinerSubtypesetNurseryPositiveSpec inlinerSubtypesetNurseryAllMutants maxSamples maxSteps
+      let _ ← runZeroCliSuite sess posBackend mutBackend gcStillChallengePositiveSpec gcStillChallengeAllMutants maxSamples maxSteps
     match res with
     | .ok () =>
-        IO.println "[ZERO-CLI-GC-PASS] 4 positive specs + 20/20 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println "[ZERO-CLI-GC-PASS] 5 positive specs + 24/24 real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"

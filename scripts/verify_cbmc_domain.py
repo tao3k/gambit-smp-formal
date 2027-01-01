@@ -93,6 +93,9 @@ FILE_FLAGS: Dict[str, List[str]] = {
     "gc_policy_continuity_and_card_respec_pso.c": [
         "--mm", "pso", "--unwind", "10", "--unwinding-assertions",
     ],
+    "gc_still_sizing_and_escalation_pso.c": [
+        "--mm", "pso", "--unwind", "4", "--unwinding-assertions",
+    ],
     "immix_evac_and_slab_cbmc.c": [
         "--mm", "pso", "-DUSE_SLAB_LOCK=1", "--bounds-check", "--signed-overflow-check",
     ],
