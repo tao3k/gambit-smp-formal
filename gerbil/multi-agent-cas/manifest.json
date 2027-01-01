@@ -12,6 +12,7 @@
     "gerbil/multi-agent-cas/lean/CasIntegrityPhaseLeaseAudit.lean",
     "gerbil/multi-agent-cas/lean/CasChallengeMetaLinkerForceAudit.lean",
     "gerbil/multi-agent-cas/lean/CasChallengePchShadowPhaseAudit.lean",
+    "gerbil/multi-agent-cas/lean/CasChallengeProjectionLinkerFfiGcAudit.lean",
     "gerbil/multi-agent-cas/lean/VerifyCasQuintZeroCli.lean",
     "gerbil/multi-agent-cas/quint/multi_agent_worktree_cas.qnt",
     "gerbil/multi-agent-cas/quint/gvm_shard_and_early_cutoff_cas.qnt",
@@ -36,7 +37,8 @@
     "gerbil/multi-agent-cas/cbmc/cas_governance_skew_saga_pso.c",
     "gerbil/multi-agent-cas/cbmc/cas_integrity_phase_lease_pso.c",
     "gerbil/multi-agent-cas/cbmc/cas_meta_linker_force_pso.c",
-    "gerbil/multi-agent-cas/cbmc/cas_pch_shadow_phase_pso.c"
+    "gerbil/multi-agent-cas/cbmc/cas_pch_shadow_phase_pso.c",
+    "gerbil/multi-agent-cas/cbmc/cas_projection_linker_ffi_gc_pso.c"
   ],
   "scan_files": [
     "src/std/make/cas/toolchain.ss",
