@@ -1,0 +1,40 @@
+{
+  "pipelineName": "gerbil-cas-noninterference-and-core-isolation-audit",
+  "prototypes+": [
+    "non-interference",
+    "phase-order-audit"
+  ],
+  "nonInterferenceProbes": [
+    {
+      "label": "gerbil-projection-for-syntax-rt-prefers-scm-before-async-o1",
+      "filePath": "src/std/make/cas/projection.ss",
+      "sourceText": { "$file": "src/std/make/cas/projection.ss" },
+      "functionAnchor": "(when (fx> lvl 0)",
+      "windowLines": 18,
+      "preferredToken": "(file-exists? scm-p)",
+      "deferredToken": "(cas-file-sha256-memo o1-p store)",
+      "stripCommentPrefixes": [";"]
+    },
+    {
+      "label": "gerbil-build-sh-core-compile-clears-native-obj-before-exec",
+      "filePath": "src/build.sh",
+      "sourceText": { "$file": "src/build.sh" },
+      "functionAnchor": "core_compile () (",
+      "windowLines": 24,
+      "preferredToken": "export GAMBIT_NATIVE_OBJ=0",
+      "deferredToken": "\"$@\"",
+      "stripCommentPrefixes": ["#"]
+    }
+  ],
+  "phaseOrderProbes": [
+    {
+      "label": "gerbil-sharding-short-circuits-pch-when-native-obj-active",
+      "filePath": "src/std/make/cas/sharding.ss",
+      "sourceText": { "$file": "src/std/make/cas/sharding.ss" },
+      "functionAnchor": "(gambit-dyn-pch?",
+      "windowLines": 12,
+      "firstToken": "(not native-obj-dyn?)",
+      "secondToken": "cas-toolchain-prebuilt-pch-valid?"
+    }
+  ]
+}

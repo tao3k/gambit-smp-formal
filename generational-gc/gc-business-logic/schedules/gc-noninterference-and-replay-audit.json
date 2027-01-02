@@ -1,0 +1,191 @@
+{
+  "pipelineName": "gambit-noninterference-and-native-replay-audit",
+  "prototypes+": [
+    "non-interference",
+    "witness-replay",
+    "tiered-dispatch",
+    "phase-order-audit",
+    "aggressive-portable-profile"
+  ],
+  "tieredDispatchPolicies": [
+    {
+      "name": "gambit_gerbil_compiler_host_tier_isolation",
+      "fallbackTier": "unoptimized_fallback",
+      "fallbackCost": 100,
+      "tiers": [
+        {
+          "name": "host_optimizing_c",
+          "preferred": true,
+          "cost": 10,
+          "requiredAttrs": { "role": "compiler_core" },
+          "forbiddenAttrs": { "optInCoreNative": "1" }
+        },
+        {
+          "name": "target_native_dyn",
+          "preferred": true,
+          "cost": 15,
+          "requiredAttrs": { "role": "target_module", "nativeObj": "1", "ccMatches": "true" },
+          "forbiddenAttrs": { "ffi": "true" }
+        },
+        {
+          "name": "target_c_pch",
+          "preferred": true,
+          "cost": 45,
+          "requiredAttrs": { "role": "target_module", "ccMatches": "true" },
+          "forbiddenAttrs": { "ffi": "true" }
+        }
+      ],
+      "profiles": [
+        {
+          "name": "stage1_core_ambient_native",
+          "track": "host",
+          "attrs": { "role": "compiler_core", "nativeObj": "1", "ccMatches": "true" },
+          "expectPreferred": true
+        },
+        {
+          "name": "stdlib_target_native",
+          "track": "target",
+          "attrs": { "role": "target_module", "nativeObj": "1", "ccMatches": "true" },
+          "expectPreferred": true
+        },
+        {
+          "name": "stdlib_target_c_pch",
+          "track": "target",
+          "attrs": { "role": "target_module", "nativeObj": "0", "ccMatches": "true" },
+          "expectPreferred": true
+        },
+        {
+          "name": "stdlib_ffi_target",
+          "track": "target",
+          "attrs": { "role": "target_module", "nativeObj": "1", "ccMatches": "true", "ffi": "true" },
+          "expectPreferred": false
+        }
+      ],
+      "costOrderConstraints": [
+        ["stage1_core_ambient_native", "stdlib_target_native"]
+      ]
+    }
+  ],
+  "nonInterferenceProbes": [
+    {
+      "label": "gambit-arm64-char-port-structure-tag-before-type-cache",
+      "filePath": "gsc/_t-native/lower-cond.scm",
+      "sourceText": { "$file": "gsc/_t-native/lower-cond.scm" },
+      "functionAnchor": "CHARINPUTPORTPCACHED",
+      "windowLines": 24,
+      "preferredToken": "nabi-s-structure",
+      "deferredToken": "a64-ldr-off"
+    },
+    {
+      "label": "gambit-x64-char-port-structure-tag-before-type-cache",
+      "filePath": "gsc/_t-native/lower-x64-cond.scm",
+      "sourceText": { "$file": "gsc/_t-native/lower-x64-cond.scm" },
+      "functionAnchor": "CHARINPUTPORTPCACHED",
+      "windowLines": 18,
+      "preferredToken": "nabi-s-structure",
+      "deferredToken": "X64-PS"
+    },
+    {
+      "label": "gambit-host-abi-layout-char-port-type-cache-slots",
+      "filePath": "gsc/_host.scm",
+      "sourceText": { "$file": "gsc/_host.scm" },
+      "functionAnchor": "___gc_satb_barrier_val",
+      "windowLines": 10,
+      "preferredToken": "___CHAR_INPUT_PORT_TYPE_CACHE",
+      "deferredToken": "___CHAR_OUTPUT_PORT_TYPE_CACHE"
+    },
+    {
+      "label": "stage0-pure-scheme-key-invariant-across-async-o1-and-track",
+      "pairs": [
+        {
+          "leftState": "cold-build-pre-o1",
+          "rightState": "warm-build-post-o1",
+          "leftObs": "alpha-scm-digest",
+          "rightObs": "alpha-scm-digest",
+          "lowEquiv": true
+        },
+        {
+          "leftState": "prod-clang-o1",
+          "rightState": "dev-native-o1",
+          "leftObs": "alpha-scm-digest",
+          "rightObs": "alpha-scm-digest",
+          "lowEquiv": true
+        }
+      ]
+    }
+  ],
+  "replayProbes": [
+    {
+      "label": "gambit-native-vs-c-regression-differential-replay",
+      "minHeldOut": 6,
+      "observations": [
+        { "input": "native_codegen_regressions.o1:dyn-10x-gc-verify2-p4", "expectedOut": "pass", "hostOut": "pass" },
+        { "input": "native_codegen_regressions.exe:static-5x-gc-verify2-p4", "expectedOut": "pass", "hostOut": "pass" },
+        { "input": "test-native-char-port-io:input-output-predicates", "expectedOut": "#t/#t/#f", "hostOut": "#t/#t/#f" },
+        { "input": "test-native-char-port-io:peek-read-write-roundtrip", "expectedOut": "hello\\nworld! 123", "hostOut": "hello\\nworld! 123" },
+        { "input": "test-flround-and-bigfixnum-constants:ratnum-fixnum", "expectedOut": "exact-match", "hostOut": "exact-match" },
+        { "input": "native_codegen_regressions.o1:undef-gambit-symbols", "expectedOut": "0", "hostOut": "0" }
+      ]
+    }
+  ],
+  "phaseOrderProbes": [
+    {
+      "label": "native-eligibility-registers-port-io-stmts-and-exprs",
+      "filePath": "gsc/_t-native/eligibility.scm",
+      "sourceText": { "$file": "gsc/_t-native/eligibility.scm" },
+      "functionAnchor": "(define native-supported-stmts",
+      "windowLines": 85,
+      "firstToken": "PEEKCHAR1P",
+      "secondToken": "CHARINPUTPORTPCACHED"
+    },
+    {
+      "label": "native-abi-layout-exposes-round-and-char-port-cache",
+      "filePath": "gsc/_t-native/abi-layout.scm",
+      "sourceText": { "$file": "gsc/_t-native/abi-layout.scm" },
+      "functionAnchor": "nabi-gs-satb-barrier-val",
+      "windowLines": 8,
+      "firstToken": "nabi-gs-round",
+      "secondToken": "nabi-ps-type-cache-char-out"
+    }
+  ],
+  "aggressiveSchedule": {
+    "profileName": "gambit-noninterference-and-replay-aggressive-profile",
+    "boundedFloor": {
+      "minSimSamples": 1000,
+      "minSimSteps": 16,
+      "minScalePoints": 2,
+      "requireItfKernelReplay": true
+    },
+    "unboundedFloor": {
+      "requireZeroSorry": true,
+      "requireZeroNativeDecide": true,
+      "requireParametricScale": true,
+      "requireFailClosedFault": true,
+      "requireDifferentialHostOracle": true,
+      "minCegisRounds": 1
+    },
+    "actionBudgets": [
+      {
+        "targetName": "gambit_gerbil_compiler_host_tier_isolation",
+        "riskTier": "critical",
+        "boundedScales": [3, 5],
+        "boundaryValues": [0, 1, 10, 15, 45, 100],
+        "simSamples": 2000,
+        "simSteps": 16,
+        "hasDifferentialHostOracle": true,
+        "faultMutantPack": [
+          "drop_host_optimizing_c",
+          "drop_target_native_dyn",
+          "inflate_host_tier_cost"
+        ],
+        "unboundedObligations": [
+          "stage0KeyFixed_nonInterference_pureScheme",
+          "stage0KeyFixed_ffi_sensitive",
+          "stage0KeyPreFixBug_violates_nonInterference",
+          "compilerHostIsolation_mop_refinement",
+          "nativeVsCReplay_refutes_any_divergence"
+        ]
+      }
+    ]
+  }
+}

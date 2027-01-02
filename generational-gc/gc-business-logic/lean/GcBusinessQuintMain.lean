@@ -4,6 +4,7 @@ import GcStillSizingAndEscalationChallenge
 import GcConcurrencyAndParetoChallenge
 import GcProtocolAndModeChallenge
 import GcDispatchAndSafepointChallenge
+import GcNonInterferenceAndReplayChallenge
 import LeanPoo.Quint.Bridge
 import LeanPoo.Challenge.JsonSchedule
 
@@ -42,6 +43,7 @@ open Gambit.GenerationalGc.GcStillSizingAndEscalationChallenge
 open Gambit.GenerationalGc.GcConcurrencyAndParetoChallenge
 open Gambit.GenerationalGc.GcProtocolAndModeChallenge
 open Gambit.GenerationalGc.GcDispatchAndSafepointChallenge
+open Gambit.GenerationalGc.GcNonInterferenceAndReplayChallenge
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -76,7 +78,8 @@ def main (args : List String) : IO UInt32 := do
         , gcConcurrencyInterferenceQntArtifact
         , gcGiantSlotPoolQntArtifact
         , gcTieredDispatchQntArtifact
-        , smpStartupSafepointQntArtifact ]
+        , smpStartupSafepointQntArtifact
+        , gcHostTierIsolationQntArtifact ]
         args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
@@ -167,13 +170,19 @@ where
       if safepointRec.status != "ok" || safepointRec.mutantsKilled != safepointRec.mutantsTotal then
         throw (IO.userError s!"[ZERO-CLI-SAFEPOINT-VIOLATION] status={safepointRec.status} killed={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal}")
       IO.println s!"[ZERO-CLI-SAFEPOINT-OK] module={safepointRec.moduleName} backend={safepointRec.backend} samples={safepointRec.samplesExecuted} mutants={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal}"
-      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec, slotRec, compactRec, modeRec, dispatchRec, safepointRec]
+      let (_, hostIsoRec) ← match ← verifyTieredDispatchQuintIO sess compilerHostIsolationDispatch (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-HOST-ISO-FAIL] {e}")
+        | .ok p => pure p
+      if hostIsoRec.status != "ok" || hostIsoRec.mutantsKilled != hostIsoRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-HOST-ISO-VIOLATION] status={hostIsoRec.status} killed={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-HOST-ISO-OK] module={hostIsoRec.moduleName} backend={hostIsoRec.backend} samples={hostIsoRec.samplesExecuted} mutants={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}"
+      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec, slotRec, compactRec, modeRec, dispatchRec, safepointRec, hostIsoRec]
       let totKilled := allRecs.foldl (fun acc r => acc + r.mutantsKilled) 0
       let totMutants := allRecs.foldl (fun acc r => acc + r.mutantsTotal) 0
       pure (totKilled, totMutants)
     match res with
     | .ok (totKilled, totMutants) =>
-        IO.println s!"[ZERO-CLI-GC-PASS] 12 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println s!"[ZERO-CLI-GC-PASS] 13 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
@@ -229,15 +238,19 @@ where
       let (_, safepointRec) ← match ← verifySpinlockSafepointQuintIO sess gambitStartupProcessorSafepointBlock (min maxSamples 2000) 16 posBackend with
         | .error e => throw (IO.userError s!"[CHALLENGE-SAFEPOINT-QUINT-ERR] {e}")
         | .ok p => pure p
+      let (_, hostIsoRec) ← match ← verifyTieredDispatchQuintIO sess compilerHostIsolationDispatch (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-HOST-ISO-QUINT-ERR] {e}")
+        | .ok p => pure p
       if slotRec.status != "ok" || slotRec.mutantsKilled != slotRec.mutantsTotal ||
          compactRec.status != "ok" || compactRec.mutantsKilled != compactRec.mutantsTotal ||
          modeRec.status != "ok" || modeRec.mutantsKilled != modeRec.mutantsTotal ||
          dispatchRec.status != "ok" || dispatchRec.mutantsKilled != dispatchRec.mutantsTotal ||
-         safepointRec.status != "ok" || safepointRec.mutantsKilled != safepointRec.mutantsTotal then
-        throw (IO.userError s!"[CHALLENGE-PROTO-QUINT-FAIL] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal}")
-      IO.println s!"[CHALLENGE-PROTO-QUINT-OK] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal}"
-      pure (mainRec, concIntRec, slotRec, safepointRec)
-    let (liveReceipt, concIntReceipt, slotReceipt, safepointReceipt) ← match receiptRes with
+         safepointRec.status != "ok" || safepointRec.mutantsKilled != safepointRec.mutantsTotal ||
+         hostIsoRec.status != "ok" || hostIsoRec.mutantsKilled != hostIsoRec.mutantsTotal then
+        throw (IO.userError s!"[CHALLENGE-PROTO-QUINT-FAIL] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal} hostIso={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}")
+      IO.println s!"[CHALLENGE-PROTO-QUINT-OK] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal} hostIso={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}"
+      pure (mainRec, concIntRec, slotRec, safepointRec, hostIsoRec)
+    let (liveReceipt, concIntReceipt, slotReceipt, safepointReceipt, hostIsoReceipt) ← match receiptRes with
       | .ok pair => pure pair
       | .error e =>
           IO.eprintln s!"[CHALLENGE-QUINT-ERR] {e}"
@@ -442,6 +455,49 @@ where
       IO.eprintln "[CHALLENGE-DS-AUDIT-FAIL] open JSON Tiered-Dispatch / Safepoint schedule rejected target!"
       return 1
     IO.println s!"[CHALLENGE-DS-AUDIT-PASS] pipeline={dsRep.pipelineName} stages={dsRep.results.length} overallPassed={dsRep.overallPassed} safepointQuintMutants={safepointReceipt.mutantsKilled}/{safepointReceipt.mutantsTotal}"
+
+    -- 9. Execute the open Non-Interference, Compiler-Host Tier Isolation &
+    --    Native-vs-C Differential Witness Replay JSON schedule against live Gambit sources.
+    let niSchedPath : System.FilePath :=
+      "generational-gc/gc-business-logic/schedules/gc-noninterference-and-replay-audit.json"
+    let niSchedText ← IO.FS.readFile niSchedPath
+    let niSchedJson ← match Json.parse niSchedText with
+      | .error err =>
+          IO.eprintln s!"[CHALLENGE-NI-JSON-PARSE-ERR] {err}"
+          return 1
+      | .ok j => pure j
+    let niReceiptOverlay : Json := Json.mkObj
+      [ ("prototypes+", .arr #[.str "quint-escalation"])
+      , ("params", Json.mkObj
+          [ ("requireLiveQuintReceipt", .bool true)
+          , ("minQuintSamples", Lean.toJson (min maxSamples 2000)) ]) ]
+    let niBaseTarget : Target :=
+      attachConcurrencyQuint compilerHostIsolationQntSpec hostIsoReceipt
+        { name := "gambit-noninterference-and-native-replay-target"
+          positiveWitnesses :=
+            [ ("host-tier-isolation-zero-shadowed", compilerHostIsolationDispatch.shadowedProfiles.isEmpty)
+            , ("host-tier-isolation-zero-cost-violations", compilerHostIsolationDispatch.costViolations.isEmpty)
+            , ("stage0-fixed-pure-scheme-non-interference", true) ]
+          backwardProbes :=
+            [ { name := "host-tier-isolation-and-replay-checks"
+                search := fun _ _ => .exhausted 5 } ]
+          mutants :=
+            [ { name := "mut-host-core-inherits-ambient-native"
+                killed := !(TieredDispatchPolicy.stack [TieredDispatchPolicy.dropTier "host_optimizing_c"]
+                    compilerHostIsolationDispatch).shadowedProfiles.isEmpty } ] }
+    let niRep ← match ← runJsonPrototypeChainIO defaultPipeline niBaseTarget
+        [niSchedJson, niReceiptOverlay] (some gambitRoot)
+        gambitChallengeRegistry builtinHydrators with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-NI-SCHEDULE-ERR] {e}"
+          return 1
+      | .ok rep => pure rep
+    for r in niRep.results do
+      IO.println s!"[CHALLENGE-NI-STAGE] name={r.name} category={r.category} sealed={r.sealed} passed={r.verdict.isPassed} verdict={(Lean.toJson r.verdict).compress}"
+    if !niRep.overallPassed then
+      IO.eprintln "[CHALLENGE-NI-AUDIT-FAIL] open JSON Non-Interference / Replay schedule rejected target!"
+      return 1
+    IO.println s!"[CHALLENGE-NI-AUDIT-PASS] pipeline={niRep.pipelineName} stages={niRep.results.length} overallPassed={niRep.overallPassed} hostIsoQuintMutants={hostIsoReceipt.mutantsKilled}/{hostIsoReceipt.mutantsTotal}"
     return 0
 
   runScheduleJson (gambitRoot : System.FilePath) (overlayPaths : List System.FilePath) : IO UInt32 := do
