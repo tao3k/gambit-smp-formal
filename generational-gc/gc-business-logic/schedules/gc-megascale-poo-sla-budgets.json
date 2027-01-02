@@ -6,36 +6,36 @@
   "paretoBudgets": [
     {
       "labelPrefix": "poo-megascale-1000000-",
-      "minThroughputOpsPerSec": 10000000,
+      "minThroughputOpsPerSec": 12000000,
       "maxP99PauseUs": 10000,
-      "maxPauseUs": 40000,
+      "maxPauseUs": 35000,
       "maxPeakRssKiB": 262144,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 12
     },
     {
       "labelPrefix": "poo-megascale-10000000-",
-      "minThroughputOpsPerSec": 8000000,
-      "maxP99PauseUs": 15000,
-      "maxPauseUs": 120000,
+      "minThroughputOpsPerSec": 12000000,
+      "maxP99PauseUs": 6000,
+      "maxPauseUs": 40000,
       "maxPeakRssKiB": 1572864,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 8
     },
     {
       "labelPrefix": "poo-megascale-25000000-",
-      "minThroughputOpsPerSec": 10000000,
-      "maxP99PauseUs": 15000,
-      "maxPauseUs": 120000,
+      "minThroughputOpsPerSec": 15000000,
+      "maxP99PauseUs": 5000,
+      "maxPauseUs": 60000,
       "maxPeakRssKiB": 3145728,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 8
     },
     {
       "labelPrefix": "poo-megascale-50000000-",
-      "minThroughputOpsPerSec": 400000,
-      "maxP99PauseUs": 15000,
-      "maxPauseUs": 4000000,
+      "minThroughputOpsPerSec": 1000000,
+      "maxP99PauseUs": 5000,
+      "maxPauseUs": 1000000,
       "maxPeakRssKiB": 5242880,
       "maxGcStormCount": 0,
       "maxMajorGcCount": 8

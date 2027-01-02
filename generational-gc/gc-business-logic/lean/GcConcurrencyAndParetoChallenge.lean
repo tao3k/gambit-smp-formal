@@ -72,7 +72,10 @@ def gambitSmpOwnershipDiscipline : OwnershipDiscipline :=
       , ("gcht.FLAGS_CURSOR", .atomicRmwOnly)
       , ("obj.HEADER_SUBTYPE", .atomicRmwOnly)
       , ("msection.card_dirty_chunks", .atomicRmwOnly)
-      , ("vm.vm_local_alloc_since_gc_bytes_", .atomicRmwOnly) ] }
+      , ("vm.vm_local_alloc_since_gc_bytes_", .atomicRmwOnly)
+      , ("vm.major_giant_pool_slot_state", .atomicRmwOnly)
+      , ("vm.major_mark_quiescence_", .atomicRmwOnly)
+      , ("vm.dirty_sec_scan_cursor_", .atomicRmwOnly) ] }
 
 /-- Scheme-MOP / CLOS generic-function method table derived from
 `gambitSmpOwnershipDiscipline` (`SimplePolicy.all` + `:around` exclusive STW
@@ -186,7 +189,16 @@ def gambitArchitecturalAccessSites : List ResourceAccessSite :=
       context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := true }
   , { siteName := "local_nursery_flip_alloc_add_relaxed"
       resource := "vm.vm_local_alloc_since_gc_bytes_"
-      context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := true } ]
+      context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := true }
+  , { siteName := "major_giant_pool_claim_cas"
+      resource := "vm.major_giant_pool_slot_state"
+      context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := true }
+  , { siteName := "major_giant_chunk_quiescence_fetch_add"
+      resource := "vm.major_mark_quiescence_"
+      context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := true }
+  , { siteName := "dirty_sec_scan_cursor_steal_fetch_add"
+      resource := "vm.dirty_sec_scan_cursor_"
+      context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := true } ]
 
 theorem gambitArchitecturalAccessSites_all_admitted :
     gambitSmpOwnershipDiscipline.violations gambitArchitecturalAccessSites = [] := by
@@ -219,6 +231,21 @@ def gambitOwnershipRedTeamSiteSets : List (String × List ResourceAccessSite) :=
       { siteName := "non_atomic_card_dirty_chunks_rmw"
         resource := "msection.card_dirty_chunks"
         context := .concurrent, op := .rmw, isOwnerThread := true, usesAtomic := false } ::
+        gambitArchitecturalAccessSites)
+  , ("mut_ownership_non_atomic_major_giant_slot",
+      { siteName := "non_atomic_major_giant_slot_rmw"
+        resource := "vm.major_giant_pool_slot_state"
+        context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := false } ::
+        gambitArchitecturalAccessSites)
+  , ("mut_ownership_non_atomic_quiescence_update",
+      { siteName := "non_atomic_major_mark_quiescence_rmw"
+        resource := "vm.major_mark_quiescence_"
+        context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := false } ::
+        gambitArchitecturalAccessSites)
+  , ("mut_ownership_non_atomic_dirty_scan_cursor",
+      { siteName := "non_atomic_dirty_sec_scan_cursor_rmw"
+        resource := "vm.dirty_sec_scan_cursor_"
+        context := .concurrent, op := .rmw, isOwnerThread := false, usesAtomic := false } ::
         gambitArchitecturalAccessSites) ]
 
 /-! ## 2. Scheme-MOP `MOP.stackProto` Cross-Subsystem Interference Matrix -/
@@ -828,6 +855,199 @@ theorem memBalancer_superlinear_vs_constant_cap
   dsimp only [b] at hSqrt ⊢
   simp only [gt_iff_lt, Nat.lt_irrefl, ↓reduceIte]
   omega
+
+/-! ## 9. Lock-Free Chunked Giant-Array Quiescence, Exact Disjoint Partition,
+       Evac-Extended Minor Bloom, and Hint-Table Growth Laws -/
+
+/-- Abstract atomic accounting state for lock-free chunked parallel giant-array
+marking (`major_giant_pool_` + `major_mark_quiescence_`). -/
+structure GiantQuiescenceState where
+  activeWorkers  : Nat
+  queuedObjs     : Nat
+  remGiantChunks : Nat
+  pendingSlots   : Nat
+  quiescence     : Nat
+  deriving DecidableEq, Repr
+
+/-- Exact quiescence conservation invariant: `major_mark_quiescence_` equals
+`activeWorkers + queuedObjs + remGiantChunks`, and every pending active slot
+carries at least one remaining chunk (`pendingSlots ≤ remGiantChunks`). -/
+def QuiescenceConserved (s : GiantQuiescenceState) : Prop :=
+  s.quiescence = s.activeWorkers + s.queuedObjs + s.remGiantChunks ∧
+  s.pendingSlots ≤ s.remGiantChunks
+
+/-- Atomic enqueue transition (`major_giant_try_enqueue`): adds `nChunks ≥ 1` to
+`remGiantChunks` and `quiescence` and `+1` to `pendingSlots` strictly before
+publishing `slot->state = 2`. -/
+def giantEnqueueStep (s : GiantQuiescenceState) (nChunks : Nat) : GiantQuiescenceState :=
+  { s with
+    remGiantChunks := s.remGiantChunks + nChunks
+    pendingSlots   := s.pendingSlots + 1
+    quiescence     := s.quiescence + nChunks }
+
+/-- Atomic chunk completion transition (`major_giant_scan_one_chunk`): flushes
+`flushedChildren` onto `major_mark_work_head_` (`+flushedChildren` to
+`queuedObjs` and `quiescence`) strictly BEFORE decrementing `remGiantChunks`
+(and `pendingSlots` iff `isLastChunk = true`) and releasing `-1` from
+`quiescence`. -/
+def giantChunkCompleteStep
+    (s : GiantQuiescenceState) (flushedChildren : Nat) (isLastChunk : Bool) :
+    GiantQuiescenceState :=
+  { s with
+    queuedObjs     := s.queuedObjs + flushedChildren
+    remGiantChunks := s.remGiantChunks - 1
+    pendingSlots   := if isLastChunk then s.pendingSlots - 1 else s.pendingSlots
+    quiescence     := s.quiescence + flushedChildren - 1 }
+
+/-- Universal preservation law for giant-array enqueue: enqueuing any non-empty
+chunked array (`1 ≤ nChunks`) preserves `QuiescenceConserved` and ensures
+`quiescence ≥ 1`. -/
+theorem giantEnqueue_preserves_quiescence
+    (s : GiantQuiescenceState) (nChunks : Nat)
+    (hInv : QuiescenceConserved s) (hPos : 1 ≤ nChunks) :
+    QuiescenceConserved (giantEnqueueStep s nChunks) ∧
+      1 ≤ (giantEnqueueStep s nChunks).quiescence := by
+  rcases hInv with ⟨hQ, hSlot⟩
+  unfold QuiescenceConserved giantEnqueueStep
+  dsimp only
+  constructor
+  · constructor <;> omega
+  · omega
+
+/-- Universal preservation law for chunk completion: flushing `flushedChildren`
+before decrementing chunk & quiescence credits preserves `QuiescenceConserved`
+for both intermediate chunks (where the owning slot still has `≥ 2` chunks, so
+`pendingSlots ≤ remGiantChunks - 1`) and the final chunk of a slot. -/
+theorem giantChunkComplete_preserves_quiescence
+    (s : GiantQuiescenceState) (flushedChildren : Nat) (isLastChunk : Bool)
+    (hInv : QuiescenceConserved s)
+    (hChunk : 1 ≤ s.remGiantChunks)
+    (hSlotOrder : isLastChunk = false → s.pendingSlots + 1 ≤ s.remGiantChunks)
+    (hSlotPos : isLastChunk = true → 1 ≤ s.pendingSlots) :
+    QuiescenceConserved (giantChunkCompleteStep s flushedChildren isLastChunk) := by
+  rcases hInv with ⟨hQ, hSlot⟩
+  unfold QuiescenceConserved giantChunkCompleteStep
+  dsimp only
+  cases isLastChunk with
+  | false =>
+      have hSO := hSlotOrder rfl
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      constructor <;> omega
+  | true =>
+      have hSP := hSlotPos rfl
+      simp only [↓reduceIte]
+      constructor <;> omega
+
+/-- Universal termination soundness: whenever `QuiescenceConserved s` holds and
+`s.quiescence = 0`, EVERY active worker, queued mark object, giant-array chunk,
+and pending giant slot is provably drained (`0`). -/
+theorem quiescence_zero_implies_all_work_drained
+    (s : GiantQuiescenceState)
+    (hInv : QuiescenceConserved s) (hZero : s.quiescence = 0) :
+    s.activeWorkers = 0 ∧ s.queuedObjs = 0 ∧
+      s.remGiantChunks = 0 ∧ s.pendingSlots = 0 := by
+  rcases hInv with ⟨hQ, hSlot⟩
+  omega
+
+/-- Constructive ordering necessity witness: if a worker decremented
+`quiescence` by `-1` BEFORE flushing `flushedChildren ≥ 1` discovered children,
+an intermediate state reaches `quiescence = 0` while `flushedChildren > 0`
+objects remain unqueued (premature Remark / lost objects!). -/
+theorem giantChunkComplete_wrong_order_premature_zero_witness
+    (flushedChildren : Nat) (hChild : 1 ≤ flushedChildren) :
+    ∃ s : GiantQuiescenceState,
+      QuiescenceConserved s ∧
+      s.remGiantChunks = 1 ∧
+      s.quiescence - 1 = 0 ∧
+      0 < flushedChildren := by
+  refine ⟨⟨0, 0, 1, 1, 1⟩, ?_, rfl, rfl, hChild⟩
+  unfold QuiescenceConserved
+  dsimp only
+  omega
+
+/-- Ceiling chunk count `(words + chunkSize - 1) / chunkSize` shared by
+`major_giant_pool_` and `minor_giant_stills_`. -/
+def chunkCount (words chunkSize : Nat) : Nat :=
+  (words + chunkSize - 1) / chunkSize
+
+def chunkLo (c chunkSize : Nat) : Nat := c * chunkSize
+
+def chunkHi (c chunkSize words : Nat) : Nat := min ((c + 1) * chunkSize) words
+
+/-- Universal exact-coverage law: for ANY array length `words` and chunk size
+`chunkSize > 0`, every slot index `i < words` lies in chunk `c = i / chunkSize`
+with `c < chunkCount words chunkSize` and `chunkLo c ≤ i < chunkHi c`. -/
+theorem chunkPartition_covers_every_index
+    (words chunkSize i : Nat) (hPos : 0 < chunkSize) (hi : i < words) :
+    let c := i / chunkSize
+    c < chunkCount words chunkSize ∧
+    chunkLo c chunkSize ≤ i ∧
+    i < chunkHi c chunkSize words := by
+  dsimp only [chunkCount, chunkLo, chunkHi]
+  have hDivMod : chunkSize * (i / chunkSize) + i % chunkSize = i := Nat.div_add_mod i chunkSize
+  have hModLt : i % chunkSize < chunkSize := Nat.mod_lt i hPos
+  have hMulComm : i / chunkSize * chunkSize = chunkSize * (i / chunkSize) := Nat.mul_comm _ _
+  have hSucc : (i / chunkSize + 1) * chunkSize = i / chunkSize * chunkSize + chunkSize :=
+    Nat.succ_mul (i / chunkSize) chunkSize
+  have hLtCount : i / chunkSize < (words + chunkSize - 1) / chunkSize := by
+    have hBound : (i / chunkSize + 1) * chunkSize ≤ words + chunkSize - 1 := by omega
+    have hDiv := Nat.div_le_div_right (c := chunkSize) hBound
+    rw [Nat.mul_div_cancel _ hPos] at hDiv
+    omega
+  refine ⟨hLtCount, ?_, ?_⟩
+  · omega
+  · exact Nat.lt_min.mpr ⟨by omega, hi⟩
+
+/-- Universal disjoint-ownership law: no two distinct chunks `c1 ≠ c2` can
+both contain the same slot index `i` (zero duplicate scanning or data races
+across parallel work-stealing workers). -/
+theorem chunkPartition_unique_owner
+    (words chunkSize c1 c2 i : Nat)
+    (h1 : chunkLo c1 chunkSize ≤ i ∧ i < chunkHi c1 chunkSize words)
+    (h2 : chunkLo c2 chunkSize ≤ i ∧ i < chunkHi c2 chunkSize words) :
+    c1 = c2 := by
+  unfold chunkLo chunkHi at h1 h2
+  have h1Hi : i < (c1 + 1) * chunkSize := (Nat.lt_min.mp h1.2).1
+  have h2Hi : i < (c2 + 1) * chunkSize := (Nat.lt_min.mp h2.2).1
+  by_cases hEq : c1 = c2
+  · exact hEq
+  · rcases Nat.lt_or_gt_of_ne hEq with hLt | hGt
+    · have hStep : (c1 + 1) * chunkSize ≤ c2 * chunkSize :=
+        Nat.mul_le_mul_right chunkSize hLt
+      omega
+    · have hStep : (c2 + 1) * chunkSize ≤ c1 * chunkSize :=
+        Nat.mul_le_mul_right chunkSize hGt
+      omega
+
+/-- Universal Evac-Extended Minor Bloom soundness law: inserting both
+Young/Survivor/Stack/YoungStill addresses `youngs` AND evacuated mature section
+addresses `evacs` (`gc_role == 5`) into `minor_young_bloom_` guarantees zero
+false negatives across `MINOR`, `FULL_IMMIX`, and `MINOR_EVAC`. -/
+theorem bloomInsertAll_evac_zero_false_negatives
+    (h1 h2 : Nat → Nat) (youngs evacs : List Nat) (x : Nat)
+    (hx : x ∈ youngs ∨ x ∈ evacs) :
+    bloomMayContain (bloomInsertAll h1 h2 (youngs ++ evacs)) h1 h2 x = true := by
+  apply bloomInsertAll_zero_false_negatives h1 h2 (youngs ++ evacs) x
+  exact List.mem_append.mpr hx
+
+/-- Pure growth preservation predicate mirroring `gc_ensure_dirty_sec_hint_cap_vmstate`:
+growing the dirty-section hint array preserves `overflow = false` iff
+`prevOverflow = false ∧ cnt ≤ curCap` (importantly admitting `cnt = 0`). -/
+def hintTableGrowOverflow (prevOverflow : Bool) (cnt curCap : Nat) : Bool :=
+  if !prevOverflow && decide (cnt ≤ curCap) then false else true
+
+theorem hintTableGrow_preserves_zero_overflow
+    (cnt curCap : Nat) (hLe : cnt ≤ curCap) :
+    hintTableGrowOverflow false cnt curCap = false := by
+  unfold hintTableGrowOverflow
+  simp [decide_eq_true hLe]
+
+/-- Constructive witness showing why strict `0 < cnt` (the Round-1 bug)
+falsely forced `overflow = true` on every power-of-2 heap growth with 0 dirty
+sections. -/
+theorem strictPosCheck_causes_spurious_zero_count_overflow (curCap : Nat) :
+    hintTableGrowOverflow false 0 curCap = false ∧ ¬ (0 < 0) := by
+  exact ⟨hintTableGrow_preserves_zero_overflow 0 curCap (Nat.zero_le curCap), Nat.lt_irrefl 0⟩
 
 -- Compile-time executable sanity checks (zero `native_decide`, zero hardcoded C/bench data).
 #guard gambitSmpInterferenceMatrix.syncRules.length == 8

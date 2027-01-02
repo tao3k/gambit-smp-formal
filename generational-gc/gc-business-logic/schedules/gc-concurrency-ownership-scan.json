@@ -76,6 +76,29 @@
       "functionAnchor": "major_idle_backoff_ > 0",
       "windowLines": 16,
       "forbiddenLineTokens": ["+ ___vms->mem.major_confirmed_still_words_"]
+    },
+    {
+      "label": "hint-table-grow-no-zero-count-overflow",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_ensure_dirty_sec_hint_cap_vmstate",
+      "windowLines": 45,
+      "forbiddenLineTokens": ["cnt > 0 && cnt <= cur_cap"]
+    },
+    {
+      "label": "resize-heap-no-spurious-shrink-hint-overflow",
+      "filePath": "lib/_mem/continuation-and-resize.inc.c",
+      "sourceText": { "$file": "lib/_mem/continuation-and-resize.inc.c" },
+      "functionAnchor": "the_msections->nb_sections != prev_nb_sections",
+      "windowLines": 14,
+      "forbiddenLineTokens": ["dirty_sec_hint_overflow_, 1"]
+    },
+    {
+      "label": "srfi226-state-cells-no-swapped-vector-cas-index",
+      "filePath": "lib/srfi/226/state-cells.scm",
+      "sourceText": { "$file": "lib/srfi/226/state-cells.scm" },
+      "functionAnchor": "",
+      "forbiddenLineTokens": ["##vector-cas! ext %ABSENT"]
     }
   ],
   "partitionSamples": [
@@ -176,6 +199,22 @@
       "calleeTokens": ["gc_mark_section_dirty_vmstate"],
       "guardTokens": ["dirty_sec_hint_cap_"],
       "windowLines": 30
+    },
+    {
+      "label": "major-giant-chunk-flushes-before-quiescence-dec",
+      "filePath": "lib/_mem/concurrent-satb-mark.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-mark.inc.c" },
+      "calleeTokens": ["major_giant_scan_one_chunk"],
+      "guardTokens": ["major_flush_local_mark_buf", "major_mark_quiescence_"],
+      "windowLines": 145
+    },
+    {
+      "label": "minor-evac-inserts-evac-sections-into-bloom",
+      "filePath": "lib/_mem/generational-minor.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-minor.inc.c" },
+      "calleeTokens": ["___GC_MODE_MINOR_EVAC"],
+      "guardTokens": ["evac_active_batch_", "gc_minor_bloom_insert"],
+      "windowLines": 35
     }
   ]
 }
