@@ -9,6 +9,7 @@
     "generational-gc/gc-business-logic/lean/GcStillSizingAndEscalationChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcPacingBloomAndQuiescenceLaws.lean",
     "generational-gc/gc-business-logic/lean/GcProtocolAndModeChallenge.lean",
+    "generational-gc/gc-business-logic/lean/GcDispatchAndSafepointChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcConcurrencyAndParetoChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
     "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt",
@@ -18,6 +19,8 @@
     "generational-gc/gc-business-logic/quint/gc_still_sizing_and_escalation_contracts.qnt",
     "generational-gc/gc-business-logic/quint/gc_concurrency_interference_contracts.qnt",
     "generational-gc/gc-business-logic/quint/gc_giant_slot_pool_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/gc_tiered_dispatch_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/smp_startup_safepoint_contracts.qnt",
     "generational-gc/gc-business-logic/cbmc/gc_still_sizing_and_escalation_pso.c"
   ],
   "scan_files": [

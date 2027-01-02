@@ -1,0 +1,197 @@
+{
+  "pipelineName": "gambit-tiered-dispatch-and-startup-safepoint-audit",
+  "prototypes+": [
+    "tiered-dispatch",
+    "spinlock-safepoint",
+    "phase-order-audit",
+    "aggressive-portable-profile"
+  ],
+  "tieredDispatchPolicies": [
+    {
+      "name": "gambit_gerbil_native_and_pch_dispatch",
+      "fallbackTier": "direct_c_compile",
+      "fallbackCost": 100,
+      "tiers": [
+        {
+          "name": "direct_native_dyn",
+          "preferred": true,
+          "cost": 15,
+          "requiredAttrs": { "mode": "dyn", "nativeObj": "1", "ccMatches": "true" },
+          "forbiddenAttrs": { "ffi": "true", "pkgConfig": "true" }
+        },
+        {
+          "name": "direct_native_obj",
+          "preferred": true,
+          "cost": 12,
+          "requiredAttrs": { "mode": "obj", "nativeObj": "1", "ccMatches": "true" },
+          "forbiddenAttrs": { "ffi": "true", "pkgConfig": "true" }
+        },
+        {
+          "name": "pch_cached_dyn",
+          "preferred": true,
+          "cost": 45,
+          "requiredAttrs": { "mode": "dyn", "ccMatches": "true", "track": "prod" },
+          "forbiddenAttrs": { "ffi": "true", "pkgConfig": "true" }
+        }
+      ],
+      "profiles": [
+        {
+          "name": "dyn_native_prod",
+          "track": "prod",
+          "attrs": { "mode": "dyn", "nativeObj": "1", "ccMatches": "true", "track": "prod" },
+          "expectPreferred": true
+        },
+        {
+          "name": "dyn_native_dev",
+          "track": "dev",
+          "attrs": { "mode": "dyn", "nativeObj": "1", "ccMatches": "true", "track": "dev" },
+          "expectPreferred": true
+        },
+        {
+          "name": "obj_native_prod",
+          "track": "prod",
+          "attrs": { "mode": "obj", "nativeObj": "1", "ccMatches": "true", "track": "prod" },
+          "expectPreferred": true
+        },
+        {
+          "name": "dyn_ci_same_cc_prod",
+          "track": "prod",
+          "attrs": { "mode": "dyn", "nativeObj": "0", "ccMatches": "true", "track": "prod" },
+          "expectPreferred": true
+        },
+        {
+          "name": "dyn_custom_cc_override",
+          "track": "prod",
+          "attrs": { "mode": "dyn", "nativeObj": "1", "ccMatches": "false", "track": "prod" },
+          "expectPreferred": false
+        }
+      ],
+      "costOrderConstraints": [
+        ["dyn_native_dev", "dyn_native_prod"]
+      ]
+    }
+  ],
+  "spinlockSafepointBlocks": [
+    {
+      "name": "gambit_startup_processor_deferred_safepoint",
+      "entryLockDepth": 1,
+      "ops": [
+        "nonAllocWork",
+        "releaseSpinlock",
+        "heapAlloc",
+        "callBoundary",
+        "acquireSpinlock",
+        "nonAllocWork",
+        "tailJump"
+      ],
+      "peerSpinsNonPreemptable": true
+    }
+  ],
+  "safepointSourceProbes": [
+    {
+      "label": "gambit-startup-processor-unlock-alloc-callboundary-relock",
+      "filePath": "lib/_thread/smp-thread-execution.scm",
+      "sourceText": { "$file": "lib/_thread/smp-thread-execution.scm" },
+      "functionAnchor": "(define (##startup-processor!)",
+      "windowLines": 32,
+      "entryLockDepth": 1,
+      "releaseToken": "(macro-unlock-processor!",
+      "allocToken": "(macro-make-floats)",
+      "callBoundaryToken": "(##enable-interrupts!)",
+      "acquireToken": "(macro-lock-processor!",
+      "tailJumpToken": "(##thread-schedule-with-acquired-processor!)"
+    }
+  ],
+  "phaseOrderProbes": [
+    {
+      "label": "startup-processor-unlock-before-make-floats",
+      "filePath": "lib/_thread/smp-thread-execution.scm",
+      "sourceText": { "$file": "lib/_thread/smp-thread-execution.scm" },
+      "functionAnchor": "(let ((p (##current-processor)))",
+      "windowLines": 14,
+      "firstToken": "(macro-unlock-processor!",
+      "secondToken": "(macro-make-floats)"
+    },
+    {
+      "label": "startup-processor-call-boundary-before-relock",
+      "filePath": "lib/_thread/smp-thread-execution.scm",
+      "sourceText": { "$file": "lib/_thread/smp-thread-execution.scm" },
+      "functionAnchor": "(let ((p (##current-processor)))",
+      "windowLines": 14,
+      "firstToken": "(##enable-interrupts!)",
+      "secondToken": "(macro-lock-processor!"
+    },
+    {
+      "label": "gsclib-native-dyn-gate-present-before-c-fallback",
+      "filePath": "gsc/_gsclib.scm",
+      "sourceText": { "$file": "gsc/_gsclib.scm" },
+      "functionAnchor": "(try-native-dyn?",
+      "windowLines": 130,
+      "firstToken": "c#targ-native-obj-dynamic?-set!",
+      "secondToken": "(set! native-dyn-emitted?"
+    },
+    {
+      "label": "native-module-meta-dynamic-glotbl-before-setup",
+      "filePath": "gsc/_t-native/module-meta.scm",
+      "sourceText": { "$file": "gsc/_t-native/module-meta.scm" },
+      "functionAnchor": "(define (nmeta-emit-static-module!",
+      "windowLines": 70,
+      "firstToken": "___glotbl",
+      "secondToken": "___glo_names"
+    }
+  ],
+  "aggressiveSchedule": {
+    "profileName": "gambit-tiered-dispatch-and-safepoint-aggressive-profile",
+    "boundedFloor": {
+      "minSimSamples": 1000,
+      "minSimSteps": 16,
+      "minScalePoints": 2,
+      "requireItfKernelReplay": true
+    },
+    "unboundedFloor": {
+      "requireZeroSorry": true,
+      "requireZeroNativeDecide": true,
+      "requireParametricScale": true,
+      "requireFailClosedFault": true,
+      "minCegisRounds": 1
+    },
+    "actionBudgets": [
+      {
+        "targetName": "gambit_tiered_compilation_dispatch",
+        "riskTier": "high",
+        "boundedScales": [3, 6],
+        "boundaryValues": [0, 1, 15, 45, 100],
+        "simSamples": 2000,
+        "simSteps": 16,
+        "faultMutantPack": [
+          "drop_direct_native_dyn",
+          "drop_pch_cached_dyn",
+          "inflate_dev_tier_cost"
+        ],
+        "unboundedObligations": [
+          "TieredDispatchPolicy.evalMop_eq_find?",
+          "TieredDispatchPolicy.shadowedProfiles_nil_iff",
+          "TieredDispatchPolicy.costViolations_nil_iff"
+        ]
+      },
+      {
+        "targetName": "gambit_startup_processor_deferred_safepoint",
+        "riskTier": "critical",
+        "boundedScales": [1, 2],
+        "boundaryValues": [0, 1, 7],
+        "simSamples": 2000,
+        "simSteps": 16,
+        "faultMutantPack": [
+          "defer_past_relock",
+          "missing_unlock"
+        ],
+        "unboundedObligations": [
+          "stepBarrier_deadlocked_irreversible",
+          "safepoint_under_lock_reaches_irreversible_deadlock",
+          "zero_lock_depth_never_deadlocked",
+          "immixLineRoundingLaw_no_split_exploit"
+        ]
+      }
+    ]
+  }
+}
