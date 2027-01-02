@@ -2,6 +2,7 @@ import GcBusinessQuintSpecs
 import InlinerSubtypesetNurseryChallenge
 import GcStillSizingAndEscalationChallenge
 import GcConcurrencyAndParetoChallenge
+import GcProtocolAndModeChallenge
 import LeanPoo.Quint.Bridge
 import LeanPoo.Challenge.JsonSchedule
 
@@ -38,6 +39,7 @@ open Gambit.GenerationalGc.GcBusinessQuintSpecs
 open Gambit.GenerationalGc.InlinerSubtypesetNurseryChallenge
 open Gambit.GenerationalGc.GcStillSizingAndEscalationChallenge
 open Gambit.GenerationalGc.GcConcurrencyAndParetoChallenge
+open Gambit.GenerationalGc.GcProtocolAndModeChallenge
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -69,7 +71,8 @@ def main (args : List String) : IO UInt32 := do
         , gchtChallengeQntArtifact
         , inlinerSubtypesetNurseryQntArtifact
         , gcStillChallengeQntArtifact
-        , gcConcurrencyInterferenceQntArtifact ]
+        , gcConcurrencyInterferenceQntArtifact
+        , gcGiantSlotPoolQntArtifact ]
         args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
@@ -130,13 +133,31 @@ where
       if concOwnRec.status != "ok" || concOwnRec.mutantsKilled != concOwnRec.mutantsTotal then
         throw (IO.userError s!"[ZERO-CLI-CONC-OWN-VIOLATION] status={concOwnRec.status} killed={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}")
       IO.println s!"[ZERO-CLI-CONC-OWN-OK] module={concOwnRec.moduleName} backend={concOwnRec.backend} samples={concOwnRec.samplesExecuted} mutants={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}"
-      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec]
+      let (_, slotRec) ← match ← verifyLockFreeSlotProtocolQuintIO sess gambitGiantPoolSlotConfig (min maxSamples 4000) 24 posBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-SLOT-POOL-FAIL] {e}")
+        | .ok p => pure p
+      if slotRec.status != "ok" || slotRec.mutantsKilled != slotRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-SLOT-POOL-VIOLATION] status={slotRec.status} killed={slotRec.mutantsKilled}/{slotRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-SLOT-POOL-OK] module={slotRec.moduleName} backend={slotRec.backend} samples={slotRec.samplesExecuted} mutants={slotRec.mutantsKilled}/{slotRec.mutantsTotal}"
+      let (_, compactRec) ← match ← verifyInPlaceCompactionQuintIO sess gambitStillHintCompactionProto (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-COMPACT-FAIL] {e}")
+        | .ok p => pure p
+      if compactRec.status != "ok" || compactRec.mutantsKilled != compactRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-COMPACT-VIOLATION] status={compactRec.status} killed={compactRec.mutantsKilled}/{compactRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-COMPACT-OK] module={compactRec.moduleName} backend={compactRec.backend} samples={compactRec.samplesExecuted} mutants={compactRec.mutantsKilled}/{compactRec.mutantsTotal}"
+      let (_, modeRec) ← match ← verifyModeCapabilityMatrixQuintIO sess gambitGcModeCapabilityMatrix (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[ZERO-CLI-MODE-CAP-FAIL] {e}")
+        | .ok p => pure p
+      if modeRec.status != "ok" || modeRec.mutantsKilled != modeRec.mutantsTotal then
+        throw (IO.userError s!"[ZERO-CLI-MODE-CAP-VIOLATION] status={modeRec.status} killed={modeRec.mutantsKilled}/{modeRec.mutantsTotal}")
+      IO.println s!"[ZERO-CLI-MODE-CAP-OK] module={modeRec.moduleName} backend={modeRec.backend} samples={modeRec.samplesExecuted} mutants={modeRec.mutantsKilled}/{modeRec.mutantsTotal}"
+      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec, slotRec, compactRec, modeRec]
       let totKilled := allRecs.foldl (fun acc r => acc + r.mutantsKilled) 0
       let totMutants := allRecs.foldl (fun acc r => acc + r.mutantsTotal) 0
       pure (totKilled, totMutants)
     match res with
     | .ok (totKilled, totMutants) =>
-        IO.println s!"[ZERO-CLI-GC-PASS] 7 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println s!"[ZERO-CLI-GC-PASS] 10 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
@@ -177,8 +198,22 @@ where
       if concOwnRec.status != "ok" || concOwnRec.mutantsKilled != concOwnRec.mutantsTotal then
         throw (IO.userError s!"[CHALLENGE-CONC-OWN-QUINT-FAIL] status={concOwnRec.status} mutants={concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal}")
       IO.println s!"[CHALLENGE-CONC-QUINT-OK] interf={concIntRec.samplesExecuted} ({concIntRec.mutantsKilled}/{concIntRec.mutantsTotal} mutants) own={concOwnRec.samplesExecuted} ({concOwnRec.mutantsKilled}/{concOwnRec.mutantsTotal} mutants)"
-      pure (mainRec, concIntRec)
-    let (liveReceipt, concIntReceipt) ← match receiptRes with
+      let (_, slotRec) ← match ← verifyLockFreeSlotProtocolQuintIO sess gambitGiantPoolSlotConfig (min maxSamples 4000) 24 posBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-SLOT-QUINT-ERR] {e}")
+        | .ok p => pure p
+      let (_, compactRec) ← match ← verifyInPlaceCompactionQuintIO sess gambitStillHintCompactionProto (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-COMPACT-QUINT-ERR] {e}")
+        | .ok p => pure p
+      let (_, modeRec) ← match ← verifyModeCapabilityMatrixQuintIO sess gambitGcModeCapabilityMatrix (min maxSamples 2000) 16 posBackend with
+        | .error e => throw (IO.userError s!"[CHALLENGE-MODE-QUINT-ERR] {e}")
+        | .ok p => pure p
+      if slotRec.status != "ok" || slotRec.mutantsKilled != slotRec.mutantsTotal ||
+         compactRec.status != "ok" || compactRec.mutantsKilled != compactRec.mutantsTotal ||
+         modeRec.status != "ok" || modeRec.mutantsKilled != modeRec.mutantsTotal then
+        throw (IO.userError s!"[CHALLENGE-PROTO-QUINT-FAIL] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal}")
+      IO.println s!"[CHALLENGE-PROTO-QUINT-OK] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal}"
+      pure (mainRec, concIntRec, slotRec)
+    let (liveReceipt, concIntReceipt, slotReceipt) ← match receiptRes with
       | .ok pair => pure pair
       | .error e =>
           IO.eprintln s!"[CHALLENGE-QUINT-ERR] {e}"
@@ -292,6 +327,51 @@ where
       IO.eprintln "[CHALLENGE-CONC-AUDIT-FAIL] open JSON Concurrency Challenge schedule rejected target!"
       return 1
     IO.println s!"[CHALLENGE-CONC-AUDIT-PASS] pipeline={concRep.pipelineName} stages={concRep.results.length} overallPassed={concRep.overallPassed} concQuintSamples={concIntReceipt.samplesExecuted} concQuintMutants={concIntReceipt.mutantsKilled}/{concIntReceipt.mutantsTotal}"
+
+    -- 7. Execute the open Protocol-Concurrency, GC Mode-Inheritance & SRFI-226
+    --    Callsite-Arg-Order JSON schedule against live Gambit host sources.
+    let protoSchedPath : System.FilePath :=
+      "generational-gc/gc-business-logic/schedules/gc-protocol-and-srfi226-audit.json"
+    let protoSchedText ← IO.FS.readFile protoSchedPath
+    let protoSchedJson ← match Json.parse protoSchedText with
+      | .error err =>
+          IO.eprintln s!"[CHALLENGE-PROTO-JSON-PARSE-ERR] {err}"
+          return 1
+      | .ok j => pure j
+    let protoReceiptOverlay : Json := Json.mkObj
+      [ ("prototypes+", .arr #[.str "quint-escalation"])
+      , ("params", Json.mkObj
+          [ ("requireLiveQuintReceipt", .bool true)
+          , ("minQuintSamples", Lean.toJson (min maxSamples 4000)) ]) ]
+    let protoBaseTarget : Target :=
+      attachConcurrencyQuint gambitGiantSlotPoolQntSpec slotReceipt
+        { name := "gambit-protocol-mode-and-srfi226-target"
+          positiveWitnesses :=
+            [ ("still-hint-compaction-order-valid", gambitStillHintCompactionProto.orderValid)
+            , ("gc-mode-capability-complete", gambitGcModeCapabilityMatrix.missingInherited == [])
+            , ("behavioral-contract-pass", (evalBehavioralContract gambitRuntimeBehavioralBundle).isPassed) ]
+          backwardProbes :=
+            [ { name := "protocol-compaction-and-mode-checks"
+                search := fun _ _ => .exhausted 6 } ]
+          mutants :=
+            [ { name := "mut-reversed-compaction-phases"
+                killed := !({ gambitStillHintCompactionProto with phases := gambitStillHintCompactionProto.phases.reverse }).orderValid }
+            , { name := "mut-drop-full-immix-still-vector-cards"
+                killed := !(ModeCapabilityMatrix.stack [ModeCapabilityMatrix.dropSupport "FULL_IMMIX" "still_vector_cards"]
+                    gambitGcModeCapabilityMatrix).missingInherited.isEmpty } ] }
+    let protoRep ← match ← runJsonPrototypeChainIO defaultPipeline protoBaseTarget
+        [protoSchedJson, protoReceiptOverlay] (some gambitRoot)
+        gambitChallengeRegistry builtinHydrators with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-PROTO-SCHEDULE-ERR] {e}"
+          return 1
+      | .ok rep => pure rep
+    for r in protoRep.results do
+      IO.println s!"[CHALLENGE-PROTO-STAGE] name={r.name} category={r.category} sealed={r.sealed} passed={r.verdict.isPassed} verdict={(Lean.toJson r.verdict).compress}"
+    if !protoRep.overallPassed then
+      IO.eprintln "[CHALLENGE-PROTO-AUDIT-FAIL] open JSON Protocol/Mode/SRFI-226 schedule rejected target!"
+      return 1
+    IO.println s!"[CHALLENGE-PROTO-AUDIT-PASS] pipeline={protoRep.pipelineName} stages={protoRep.results.length} overallPassed={protoRep.overallPassed} slotQuintMutants={slotReceipt.mutantsKilled}/{slotReceipt.mutantsTotal}"
     return 0
 
   runScheduleJson (gambitRoot : System.FilePath) (overlayPaths : List System.FilePath) : IO UInt32 := do

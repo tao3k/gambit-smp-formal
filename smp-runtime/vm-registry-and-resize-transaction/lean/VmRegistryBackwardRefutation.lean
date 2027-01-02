@@ -1,4 +1,5 @@
 import LeanPoo.Verification.BackwardSearch
+import LeanPoo.Verification.AdversarialSearch
 
 /-!
   Kernel-Verified Backward Refutation & Adversarial Corner Synthesis for the

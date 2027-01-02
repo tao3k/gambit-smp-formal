@@ -7,6 +7,8 @@
     "generational-gc/gc-business-logic/lean/GcHashTableAndNativeChallenge.lean",
     "generational-gc/gc-business-logic/lean/InlinerSubtypesetNurseryChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcStillSizingAndEscalationChallenge.lean",
+    "generational-gc/gc-business-logic/lean/GcPacingBloomAndQuiescenceLaws.lean",
+    "generational-gc/gc-business-logic/lean/GcProtocolAndModeChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcConcurrencyAndParetoChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
     "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt",
@@ -15,6 +17,7 @@
     "generational-gc/gc-business-logic/quint/inliner_subtypeset_nursery_challenge_contracts.qnt",
     "generational-gc/gc-business-logic/quint/gc_still_sizing_and_escalation_contracts.qnt",
     "generational-gc/gc-business-logic/quint/gc_concurrency_interference_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/gc_giant_slot_pool_contracts.qnt",
     "generational-gc/gc-business-logic/cbmc/gc_still_sizing_and_escalation_pso.c"
   ],
   "scan_files": [

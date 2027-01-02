@@ -1,0 +1,303 @@
+{
+  "pipelineName": "gambit-protocol-concurrency-mode-and-srfi226-audit",
+  "prototypes+": [
+    "phase-order-audit",
+    "mode-capability-matrix",
+    "callsite-arg-order",
+    "ownership-audit",
+    "boundary-frontier",
+    "aggressive-portable-profile"
+  ],
+  "phaseOrderProbes": [
+    {
+      "label": "still-hint-in-place-scan-before-hoisted-giant-append",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "functionAnchor": "",
+      "firstToken": "scan_dirty_mature_stills_from (___PSP ___ps)",
+      "secondToken": "scan_hoisted_minor_giant_stills (___PSPNC)"
+    },
+    {
+      "label": "major-giant-pin-cas-before-next-chunk-claim",
+      "filePath": "lib/_mem/concurrent-satb-mark.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-mark.inc.c" },
+      "functionAnchor": "___HIDDEN ___BOOL major_giant_scan_one_chunk",
+      "windowLines": 60,
+      "firstToken": "st + 4",
+      "secondToken": "slot->next_chunk"
+    },
+    {
+      "label": "major-giant-flush-children-before-quiescence-release",
+      "filePath": "lib/_mem/concurrent-satb-mark.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-mark.inc.c" },
+      "functionAnchor": "___HIDDEN ___BOOL major_giant_scan_one_chunk",
+      "windowLines": 190,
+      "firstToken": "major_flush_local_mark_buf",
+      "secondToken": "major_mark_quiescence_"
+    }
+  ],
+  "modeCapabilityMatrix": {
+    "name": "gambit_gc_mode_capability_inheritance",
+    "modes": ["MINOR", "FULL_IMMIX", "MINOR_EVAC"],
+    "capabilities": [
+      "minor_bloom",
+      "dirty_sec_hints",
+      "still_vector_cards",
+      "still_gcht_cards",
+      "hoisted_still_cards",
+      "glo_hints"
+    ],
+    "inheritance": [
+      { "parentMode": "MINOR", "childMode": "FULL_IMMIX" },
+      { "parentMode": "MINOR", "childMode": "MINOR_EVAC" }
+    ],
+    "supported": [
+      ["MINOR", "minor_bloom"],
+      ["MINOR", "dirty_sec_hints"],
+      ["MINOR", "still_vector_cards"],
+      ["MINOR", "still_gcht_cards"],
+      ["MINOR", "hoisted_still_cards"],
+      ["MINOR", "glo_hints"],
+      ["FULL_IMMIX", "minor_bloom"],
+      ["FULL_IMMIX", "dirty_sec_hints"],
+      ["FULL_IMMIX", "still_vector_cards"],
+      ["FULL_IMMIX", "still_gcht_cards"],
+      ["FULL_IMMIX", "hoisted_still_cards"],
+      ["FULL_IMMIX", "glo_hints"],
+      ["MINOR_EVAC", "minor_bloom"]
+    ],
+    "exemptions": [
+      {
+        "childMode": "MINOR_EVAC",
+        "capability": "dirty_sec_hints",
+        "reason": "evacuation uses bounded EVAC_TRACKED inbound RemSet unioned with dirty hints"
+      },
+      {
+        "childMode": "MINOR_EVAC",
+        "capability": "still_vector_cards",
+        "reason": "evacuation rewrites mature still pointers into evacuated sections via whole-object repair"
+      },
+      {
+        "childMode": "MINOR_EVAC",
+        "capability": "still_gcht_cards",
+        "reason": "evacuation rewrites mature still hash-table slots targeting evacuated sections"
+      },
+      {
+        "childMode": "MINOR_EVAC",
+        "capability": "hoisted_still_cards",
+        "reason": "evacuation uses parallel whole-vector chunk repair mode=0"
+      },
+      {
+        "childMode": "MINOR_EVAC",
+        "capability": "glo_hints",
+        "reason": "evacuation scans all global roots to forward evacuated pointers"
+      }
+    ]
+  },
+  "callsiteArgOrderProbes": [
+    {
+      "label": "srfi226-state-cells-vector-cas-index-arg1",
+      "filePath": "lib/srfi/226/state-cells.scm",
+      "sourceText": { "$file": "lib/srfi/226/state-cells.scm" },
+      "syntaxKind": "sexpr",
+      "callee": "##vector-cas!",
+      "minArity": 4,
+      "argIndex": 1,
+      "allowedArgExact": ["0", "1", "2", "3", "4"],
+      "forbiddenArgSubstrings": ["%ABSENT", "'()", "#f", "val", "oldval"]
+    },
+    {
+      "label": "kernel-startup-vector-cas-index-arg1",
+      "filePath": "lib/_kernel/startup-and-modules.scm",
+      "sourceText": { "$file": "lib/_kernel/startup-and-modules.scm" },
+      "syntaxKind": "sexpr",
+      "callee": "##vector-cas!",
+      "minArity": 4,
+      "argIndex": 1,
+      "allowedArgExact": ["0", "1"]
+    },
+    {
+      "label": "kernel-gc-vm-vector-cas-index-arg1",
+      "filePath": "lib/_kernel/gc-and-vm-c.scm",
+      "sourceText": { "$file": "lib/_kernel/gc-and-vm-c.scm" },
+      "syntaxKind": "sexpr",
+      "callee": "##vector-cas!",
+      "minArity": 4,
+      "argIndex": 1,
+      "allowedArgExact": ["0", "1"]
+    },
+    {
+      "label": "kernel-interrupts-vector-cas-index-arg1",
+      "filePath": "lib/_kernel/interrupts-and-dynamic-env.scm",
+      "sourceText": { "$file": "lib/_kernel/interrupts-and-dynamic-env.scm" },
+      "syntaxKind": "sexpr",
+      "callee": "##vector-cas!",
+      "minArity": 4,
+      "argIndex": 1,
+      "allowedArgExact": ["0", "1"]
+    },
+    {
+      "label": "srfi226-state-types-no-raw-store-on-shadow-window-slots",
+      "filePath": "lib/srfi/226/state-types.scm",
+      "sourceText": { "$file": "lib/srfi/226/state-types.scm" },
+      "syntaxKind": "cCall",
+      "callee": "___WORD_STORE_RELAXED",
+      "minArity": 2,
+      "argIndex": 0,
+      "forbiddenArgSubstrings": ["&___sb[", "&___msb["]
+    },
+    {
+      "label": "srfi226-state-window-no-raw-store-on-shadow-window-slots",
+      "filePath": "lib/srfi/226/state-window.scm",
+      "sourceText": { "$file": "lib/srfi/226/state-window.scm" },
+      "syntaxKind": "cCall",
+      "callee": "___WORD_STORE_RELAXED",
+      "minArity": 2,
+      "argIndex": 0,
+      "forbiddenArgSubstrings": ["&___sb[", "&___msb["]
+    }
+  ],
+  "ownershipProbes": [
+    {
+      "label": "hint-tables-weak-hinted-no-nonatomic-check-then-store",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_mark_section_has_weak_vmstate",
+      "windowLines": 20,
+      "forbiddenLineTokens": ["___U8_STORE_RELEASE(&sec->weak_hinted, 1)"]
+    },
+    {
+      "label": "hint-tables-hole-hinted-no-nonatomic-check-then-store",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_record_hole_sec_vmstate",
+      "windowLines": 20,
+      "forbiddenLineTokens": ["___U8_STORE_RELEASE(&sec->hole_hinted, 1)"]
+    },
+    {
+      "label": "hint-tables-evac-hinted-no-nonatomic-check-then-store",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_record_evac_cand_vmstate",
+      "windowLines": 20,
+      "forbiddenLineTokens": ["___U8_STORE_RELEASE(&sec->evac_hinted, 1)"]
+    }
+  ],
+  "hostGuards": [
+    {
+      "label": "full-immix-inherits-still-vector-card-scan",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "calleeTokens": ["gc_scan_still_vector_cards (___PSP base)"],
+      "guardTokens": ["___GC_MODE_FULL_IMMIX"],
+      "windowLines": 10
+    },
+    {
+      "label": "full-immix-inherits-still-gcht-card-scan",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "calleeTokens": ["gc_scan_still_gcht_cards (___PSP base"],
+      "guardTokens": ["___GC_MODE_FULL_IMMIX"],
+      "windowLines": 12
+    },
+    {
+      "label": "full-immix-inherits-hoisted-giant-still-card-mode",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "calleeTokens": ["static void gc_try_hoist_one_minor_giant_still"],
+      "guardTokens": ["___GC_MODE_FULL_IMMIX"],
+      "windowLines": 60
+    },
+    {
+      "label": "full-immix-inherits-weak-still-gcht-dirty-cards",
+      "filePath": "lib/_mem/weak-table-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/weak-table-sweep.inc.c" },
+      "calleeTokens": ["body[___GCHASHTABLE_NEXT] = ___FIX(0);"],
+      "guardTokens": ["___GC_MODE_FULL_IMMIX", "process_still_gcht_dirty_cards"],
+      "windowLines": 15
+    },
+    {
+      "label": "full-immix-inherits-dirty-global-hints",
+      "filePath": "lib/_mem/gc-roots-and-marking.inc.c",
+      "sourceText": { "$file": "lib/_mem/gc-roots-and-marking.inc.c" },
+      "calleeTokens": ["___BOOL use_hints ="],
+      "guardTokens": ["___GC_MODE_FULL_IMMIX"],
+      "windowLines": 6
+    },
+    {
+      "label": "major-giant-slot-atomic-reader-pin-cas",
+      "filePath": "lib/_mem/concurrent-satb-mark.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-satb-mark.inc.c" },
+      "calleeTokens": ["___HIDDEN ___BOOL major_giant_scan_one_chunk"],
+      "guardTokens": ["___COMPARE_AND_SWAP_WORD(&slot->state", "st + 4", "(st & 3) == 2"],
+      "windowLines": 55
+    }
+  ],
+  "aggressiveSchedule": {
+    "profileName": "gambit-gc-smp-protocol-aggressive-profile",
+    "boundedFloor": {
+      "minSimSamples": 1000,
+      "minSimSteps": 16,
+      "minScalePoints": 2,
+      "requireItfKernelReplay": true
+    },
+    "unboundedFloor": {
+      "requireZeroSorry": true,
+      "requireZeroNativeDecide": true,
+      "requireParametricScale": true,
+      "requireFailClosedFault": true,
+      "minCegisRounds": 1
+    },
+    "actionBudgets": [
+      {
+        "targetName": "major_giant_pool_reader_pin_and_quiescence",
+        "riskTier": "critical",
+        "boundedScales": [1, 2, 3],
+        "boundaryValues": [0, 1, 2, 3],
+        "simSamples": 2000,
+        "simSteps": 24,
+        "faultMutantPack": [
+          "drop_reader_pin",
+          "drop_atomic_init_claim",
+          "decrement_before_flush"
+        ],
+        "unboundedObligations": [
+          "LockFreeSlotState.pinReader_preserves_safeInv",
+          "LockFreeSlotState.unpinReader_preserves_safeInv",
+          "LockFreeSlotState.completeChunk_preserves_safeInv",
+          "LockFreeSlotState.quiescence_zero_implies_drained"
+        ]
+      },
+      {
+        "targetName": "still_hint_in_place_compaction_order",
+        "riskTier": "critical",
+        "boundedScales": [1, 4],
+        "boundaryValues": [0, 1, 4],
+        "simSamples": 1000,
+        "simSteps": 16,
+        "faultMutantPack": ["reversed_phases"],
+        "unboundedObligations": [
+          "InPlaceCompactionState.stepScanOne_preserves_safeInv",
+          "InPlaceCompactionState.stepExternalAppend_after_read_complete_safe"
+        ]
+      },
+      {
+        "targetName": "gc_mode_capability_inheritance_and_membalancer_scale",
+        "riskTier": "high",
+        "boundedScales": [16, 1024],
+        "boundaryValues": [0, 1, 16, 1024],
+        "simSamples": 1000,
+        "simSteps": 16,
+        "faultMutantPack": [
+          "drop_FULL_IMMIX_still_vector_cards",
+          "drop_FULL_IMMIX_glo_hints"
+        ],
+        "unboundedObligations": [
+          "ModeCapabilityMatrix.missingInherited_nil_iff",
+          "gambitHintGrowthStatefulLaw",
+          "gambitMemBalancerScaleLaw"
+        ]
+      }
+    ]
+  }
+}

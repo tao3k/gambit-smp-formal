@@ -32,3 +32,5 @@ verify-quint:
     "{{QUINT}}" run --main=inliner_subtypeset_nursery_challenge_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/inliner_subtypeset_nursery_challenge_contracts.qnt
     "{{QUINT}}" typecheck quint/gc_concurrency_interference_contracts.qnt
     "{{QUINT}}" run --main=gc_concurrency_interference_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/gc_concurrency_interference_contracts.qnt
+    "{{QUINT}}" typecheck quint/gc_giant_slot_pool_contracts.qnt
+    "{{QUINT}}" run --main=gc_giant_slot_pool_contracts --invariant=invAll --max-samples=200 --max-steps=20 quint/gc_giant_slot_pool_contracts.qnt
