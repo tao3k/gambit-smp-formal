@@ -5,6 +5,7 @@ import GcConcurrencyAndParetoChallenge
 import GcProtocolAndModeChallenge
 import GcDispatchAndSafepointChallenge
 import GcNonInterferenceAndReplayChallenge
+import GcSharedBitfieldAndEvolutionChallenge
 import LeanPoo.Quint.Bridge
 import LeanPoo.Challenge.JsonSchedule
 
@@ -44,6 +45,7 @@ open Gambit.GenerationalGc.GcConcurrencyAndParetoChallenge
 open Gambit.GenerationalGc.GcProtocolAndModeChallenge
 open Gambit.GenerationalGc.GcDispatchAndSafepointChallenge
 open Gambit.GenerationalGc.GcNonInterferenceAndReplayChallenge
+open Gambit.GenerationalGc.GcSharedBitfieldAndEvolutionChallenge
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -79,7 +81,8 @@ def main (args : List String) : IO UInt32 := do
         , gcGiantSlotPoolQntArtifact
         , gcTieredDispatchQntArtifact
         , smpStartupSafepointQntArtifact
-        , gcHostTierIsolationQntArtifact ]
+        , gcHostTierIsolationQntArtifact
+        , gcSharedBitfieldQntArtifact ]
         args
 where
   runZeroCliSuite (sess : QuintBridgeSession) (posBackend mutBackend : BridgeSimBackend)
@@ -176,13 +179,14 @@ where
       if hostIsoRec.status != "ok" || hostIsoRec.mutantsKilled != hostIsoRec.mutantsTotal then
         throw (IO.userError s!"[ZERO-CLI-HOST-ISO-VIOLATION] status={hostIsoRec.status} killed={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}")
       IO.println s!"[ZERO-CLI-HOST-ISO-OK] module={hostIsoRec.moduleName} backend={hostIsoRec.backend} samples={hostIsoRec.samplesExecuted} mutants={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}"
-      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec, slotRec, compactRec, modeRec, dispatchRec, safepointRec, hostIsoRec]
+      let rShared ← runZeroCliSuite sess posBackend mutBackend gcSharedBitfieldPositiveSpec gcSharedBitfieldAllMutants maxSamples maxSteps
+      let allRecs := [r1, r2, r3, r4, r5, concIntRec, concOwnRec, slotRec, compactRec, modeRec, dispatchRec, safepointRec, hostIsoRec, rShared]
       let totKilled := allRecs.foldl (fun acc r => acc + r.mutantsKilled) 0
       let totMutants := allRecs.foldl (fun acc r => acc + r.mutantsTotal) 0
       pure (totKilled, totMutants)
     match res with
     | .ok (totKilled, totMutants) =>
-        IO.println s!"[ZERO-CLI-GC-PASS] 13 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
+        IO.println s!"[ZERO-CLI-GC-PASS] 14 positive specs + {totKilled}/{totMutants} real-bug mutants verified in-process via LeanPoo.Quint.Bridge."
         return 0
     | .error e =>
         IO.eprintln s!"[ZERO-CLI-GC-ERR] {e}"
@@ -249,8 +253,9 @@ where
          hostIsoRec.status != "ok" || hostIsoRec.mutantsKilled != hostIsoRec.mutantsTotal then
         throw (IO.userError s!"[CHALLENGE-PROTO-QUINT-FAIL] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal} hostIso={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}")
       IO.println s!"[CHALLENGE-PROTO-QUINT-OK] slot={slotRec.mutantsKilled}/{slotRec.mutantsTotal} compact={compactRec.mutantsKilled}/{compactRec.mutantsTotal} mode={modeRec.mutantsKilled}/{modeRec.mutantsTotal} dispatch={dispatchRec.mutantsKilled}/{dispatchRec.mutantsTotal} safepoint={safepointRec.mutantsKilled}/{safepointRec.mutantsTotal} hostIso={hostIsoRec.mutantsKilled}/{hostIsoRec.mutantsTotal}"
-      pure (mainRec, concIntRec, slotRec, safepointRec, hostIsoRec)
-    let (liveReceipt, concIntReceipt, slotReceipt, safepointReceipt, hostIsoReceipt) ← match receiptRes with
+      let sharedRec ← runZeroCliSuite sess posBackend mutBackend gcSharedBitfieldPositiveSpec gcSharedBitfieldAllMutants maxSamples maxSteps
+      pure (mainRec, concIntRec, slotRec, safepointRec, hostIsoRec, sharedRec)
+    let (liveReceipt, concIntReceipt, slotReceipt, safepointReceipt, hostIsoReceipt, sharedReceipt) ← match receiptRes with
       | .ok pair => pure pair
       | .error e =>
           IO.eprintln s!"[CHALLENGE-QUINT-ERR] {e}"
@@ -498,6 +503,54 @@ where
       IO.eprintln "[CHALLENGE-NI-AUDIT-FAIL] open JSON Non-Interference / Replay schedule rejected target!"
       return 1
     IO.println s!"[CHALLENGE-NI-AUDIT-PASS] pipeline={niRep.pipelineName} stages={niRep.results.length} overallPassed={niRep.overallPassed} hostIsoQuintMutants={hostIsoReceipt.mutantsKilled}/{hostIsoReceipt.mutantsTotal}"
+
+    -- 10. Execute the open Shared Concurrent Bitfield, Raw-Word Untagging, Host ABI &
+    --     DeterministicEngineering Evolution JSON schedule + live KONT Capability Gate.
+    let sbSchedPath : System.FilePath :=
+      "generational-gc/gc-business-logic/schedules/gc-shared-bitfield-and-evolution-audit.json"
+    let sbSchedText ← IO.FS.readFile sbSchedPath
+    let sbSchedJson ← match Json.parse sbSchedText with
+      | .error err =>
+          IO.eprintln s!"[CHALLENGE-SHARED-JSON-PARSE-ERR] {err}"
+          return 1
+      | .ok j => pure j
+    let sbReceiptOverlay : Json := Json.mkObj
+      [ ("prototypes+", .arr #[.str "quint-escalation"])
+      , ("params", Json.mkObj
+          [ ("requireLiveQuintReceipt", .bool true)
+          , ("minQuintSamples", Lean.toJson maxSamples) ]) ]
+    let sbBaseTarget : Target :=
+      attachConcurrencyQuint gcSharedBitfieldPositiveSpec sharedReceipt
+        { name := "gambit-shared-bitfield-and-evolution-target"
+          positiveWitnesses :=
+            [ ("guarded-untag-rejects-raw-tag-words",
+                guardedUntagAddr 1#64 3#64 16 == none && guardedUntagAddr 3#64 3#64 16 == none)
+            , ("evolution-branch-graph-all-certified",
+                gcSharedBitfieldBranchGraph.allEdgesCertified) ]
+          backwardProbes :=
+            [ { name := "shared-bitfield-and-untag-checks"
+                search := fun _ _ => .exhausted 6 } ]
+          mutants :=
+            [ { name := "mut-non-atomic-gcht-rmw-clobber"
+                killed := ((plainRmwClear 0#64 1#64) &&& 512#64) == 0#64 } ] }
+    let sbRep ← match ← runJsonPrototypeChainIO defaultPipeline sbBaseTarget
+        [sbSchedJson, sbReceiptOverlay] (some gambitRoot)
+        gambitChallengeRegistry builtinHydrators with
+      | .error e =>
+          IO.eprintln s!"[CHALLENGE-SHARED-SCHEDULE-ERR] {e}"
+          return 1
+      | .ok rep => pure rep
+    for r in sbRep.results do
+      IO.println s!"[CHALLENGE-SHARED-STAGE] name={r.name} category={r.category} sealed={r.sealed} passed={r.verdict.isPassed} verdict={(Lean.toJson r.verdict).compress}"
+    if !sbRep.overallPassed then
+      IO.eprintln "[CHALLENGE-SHARED-AUDIT-FAIL] open JSON Shared-Bitfield / Evolution schedule rejected target!"
+      return 1
+    let (kontOk, kontRep) ← runGambitKontCapabilityGateIO
+    IO.println s!"[CHALLENGE-KONT-GATE] passed={kontOk} report={kontRep.compress}"
+    if !kontOk then
+      IO.eprintln "[CHALLENGE-KONT-GATE-FAIL] live KONT Capability Gate rejected Gambit profile!"
+      return 1
+    IO.println s!"[CHALLENGE-SHARED-AUDIT-PASS] pipeline={sbRep.pipelineName} stages={sbRep.results.length} overallPassed={sbRep.overallPassed} sharedQuintMutants={sharedReceipt.mutantsKilled}/{sharedReceipt.mutantsTotal}"
     return 0
 
   runScheduleJson (gambitRoot : System.FilePath) (overlayPaths : List System.FilePath) : IO UInt32 := do

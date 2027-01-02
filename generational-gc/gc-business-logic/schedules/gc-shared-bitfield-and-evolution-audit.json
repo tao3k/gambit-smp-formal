@@ -1,0 +1,191 @@
+{
+  "pipelineName": "gambit-shared-bitfield-and-evolution-audit",
+  "prototypes+": [
+    "ownership-audit",
+    "boundary-frontier",
+    "non-interference",
+    "monotonic-evolution"
+  ],
+  "ownershipProbes": [
+    {
+      "label": "hint-tables-no-raw-gc-flags-mutation",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_mark_section_has_weak_vmstate",
+      "windowLines": 24,
+      "forbiddenLineTokens": ["sec->gc_flags"]
+    },
+    {
+      "label": "hint-tables-no-raw-weak-hinted-access",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "functionAnchor": "gc_mark_section_has_weak_vmstate",
+      "windowLines": 24,
+      "forbiddenLineTokens": ["sec->weak_hinted =="]
+    },
+    {
+      "label": "card-scan-no-raw-gc-flags-read",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "functionAnchor": "if (bloom_ready",
+      "windowLines": 4,
+      "forbiddenLineTokens": ["sec->gc_flags"]
+    },
+    {
+      "label": "card-scan-no-unchecked-body0-minus-one",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "functionAnchor": "for (pf = card_lo;",
+      "windowLines": 18,
+      "forbiddenLineTokens": ["___BODY0(pw) - 1"]
+    },
+    {
+      "label": "concurrent-immix-sweep-no-raw-major-sweep-state-read",
+      "filePath": "lib/_mem/concurrent-immix-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-immix-sweep.inc.c" },
+      "functionAnchor": "sec = ___vms->mem.major_sweep_secs_[idx];",
+      "windowLines": 6,
+      "forbiddenLineTokens": ["sec->major_sweep_state =="]
+    },
+    {
+      "label": "concurrent-immix-sweep-remark-no-raw-major-sweep-state-read",
+      "filePath": "lib/_mem/concurrent-immix-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/concurrent-immix-sweep.inc.c" },
+      "functionAnchor": "if (sec->major_mark_epoch != ___vms->mem.major_epoch_)",
+      "windowLines": 6,
+      "forbiddenLineTokens": ["sec->major_sweep_state =="]
+    },
+    {
+      "label": "immix-line-sweep-no-raw-weak-hinted-or-evac-tracked-read",
+      "filePath": "lib/_mem/immix-line-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/immix-line-sweep.inc.c" },
+      "functionAnchor": "cap_lines < ___GC_IMMIX_MIN_HOLE_LINES",
+      "windowLines": 8,
+      "forbiddenLineTokens": ["sec->weak_hinted !="]
+    },
+    {
+      "label": "immix-line-sweep-no-raw-evac-tracked-read",
+      "filePath": "lib/_mem/immix-line-sweep.inc.c",
+      "sourceText": { "$file": "lib/_mem/immix-line-sweep.inc.c" },
+      "functionAnchor": "cap_lines < ___GC_IMMIX_MIN_HOLE_LINES",
+      "windowLines": 8,
+      "forbiddenLineTokens": ["sec->evac_tracked !="]
+    },
+    {
+      "label": "system-table-access-no-non-atomic-gcht-flags-set",
+      "filePath": "lib/_system.scm",
+      "sourceText": { "$file": "lib/_system.scm" },
+      "functionAnchor": "(define-prim (##table-access",
+      "windowLines": 120,
+      "forbiddenLineTokens": ["(macro-gc-hash-table-flags-set!"]
+    }
+  ],
+  "hostGuards": [
+    {
+      "label": "atomic-shims-define-gc-sec-flags-cas-update",
+      "filePath": "include/_gambit/memory_atomic_shims.h.in",
+      "sourceText": { "$file": "include/_gambit/memory_atomic_shims.h.in" },
+      "calleeTokens": ["___GC_SEC_FLAGS_UPDATE("],
+      "guardTokens": ["___gc_u8_update_bits_release"],
+      "windowLines": 6
+    },
+    {
+      "label": "hint-tables-use-atomic-sec-flags-and-weak-hinted",
+      "filePath": "lib/_mem/hint-tables.inc.c",
+      "sourceText": { "$file": "lib/_mem/hint-tables.inc.c" },
+      "calleeTokens": ["___GC_SEC_FLAGS_SET(sec, ___GC_SEC_HAS_WEAK)"],
+      "guardTokens": ["___U8_LOAD_ACQUIRE(&sec->weak_hinted)"],
+      "windowLines": 4
+    },
+    {
+      "label": "system-gcht-flags-clear-bits-uses-cas-loop",
+      "filePath": "lib/_system.scm",
+      "sourceText": { "$file": "lib/_system.scm" },
+      "calleeTokens": ["(##define-macro (macro-gc-hash-table-flags-clear-bits!"],
+      "guardTokens": ["macro-gc-hash-table-flags-acquire", "##unchecked-structure-cas!"],
+      "windowLines": 14
+    },
+    {
+      "label": "system-table-access-uses-acquire-and-cas-clear",
+      "filePath": "lib/_system.scm",
+      "sourceText": { "$file": "lib/_system.scm" },
+      "calleeTokens": ["(define-prim (##table-access"],
+      "guardTokens": ["macro-gc-hash-table-flags-acquire", "macro-gc-hash-table-flags-clear-bits!"],
+      "windowLines": 110
+    }
+  ],
+  "nonInterferenceProbes": [
+    {
+      "label": "card-scan-min-addr-guard-precedes-prefetch",
+      "filePath": "lib/_mem/generational-card-scan.inc.c",
+      "sourceText": { "$file": "lib/_mem/generational-card-scan.inc.c" },
+      "functionAnchor": "for (pf = card_lo;",
+      "windowLines": 18,
+      "preferredToken": "2 * ___WS",
+      "deferredToken": "__builtin_prefetch",
+      "stripCommentPrefixes": ["//"]
+    },
+    {
+      "label": "host-abi-gen-gc-ifdef-precedes-store-barrier-trap-slot",
+      "filePath": "gsc/_host.scm",
+      "sourceText": { "$file": "gsc/_host.scm" },
+      "functionAnchor": "___FIX(172), ___FIX(___TYPE_FIELDS)",
+      "windowLines": 8,
+      "preferredToken": "#if ___GENERATIONAL_GC",
+      "deferredToken": "___gc_store_barrier_trap",
+      "stripCommentPrefixes": ["//"]
+    },
+    {
+      "label": "native-arm64-jumpinthost-epilogue-precedes-direct-branch",
+      "filePath": "gsc/_t-native/lower-stmt.scm",
+      "sourceText": { "$file": "gsc/_t-native/lower-stmt.scm" },
+      "functionAnchor": "(table-ref (nctx-entry-tbl c)",
+      "windowLines": 10,
+      "preferredToken": "nlow-emit-epilogue!",
+      "deferredToken": "a64-b-sym",
+      "stripCommentPrefixes": [";"]
+    },
+    {
+      "label": "native-x64-jumpinthost-epilogue-precedes-direct-branch",
+      "filePath": "gsc/_t-native/lower-x64-stmt.scm",
+      "sourceText": { "$file": "gsc/_t-native/lower-x64-stmt.scm" },
+      "functionAnchor": "(table-ref (nctx-entry-tbl c)",
+      "windowLines": 10,
+      "preferredToken": "x64-emit-epilogue!",
+      "deferredToken": "x64-jmp-sym",
+      "stripCommentPrefixes": [";"]
+    }
+  ],
+  "evolutionProbes": [
+    {
+      "label": "gambit-smp-shared-bitfield-and-abi-c4-ratchet",
+      "kernelDigest": "gambit-gc-shared-bitfield-kernel-zero-smt-v1",
+      "generation": 1,
+      "baseConfig": {
+        "$sealed": ["soundnessKernel"],
+        "$appendOnly": ["prototypes"],
+        "$min": { "maxDepth": 12, "maxExpanded": 512 },
+        "soundnessKernel": "gambit-gc-shared-bitfield-kernel-zero-smt-v1",
+        "maxDepth": 12,
+        "maxExpanded": 512,
+        "minHeldOut": 2,
+        "prototypes": ["witness-replay"]
+      },
+      "overlayPatch": {
+        "maxDepth": 20,
+        "maxExpanded": 2048,
+        "minHeldOut": 4,
+        "prototypes+": ["non-interference", "monotonic-evolution"]
+      },
+      "priorArchive": [],
+      "newlyDiscovered": [
+        { "defectId": "gambit-msection-gc-flags-tsan-race", "kernelCertified": true, "eliminatedAfter": true },
+        { "defectId": "gambit-card-bloom-null-offset-ub", "kernelCertified": true, "eliminatedAfter": true },
+        { "defectId": "gambit-gcht-flags-cursor-clobber", "kernelCertified": true, "eliminatedAfter": true },
+        { "defectId": "gambit-host-gen-gc-abi-slot-guard", "kernelCertified": true, "eliminatedAfter": true },
+        { "defectId": "gambit-msection-sweep-hint-atomics", "kernelCertified": true, "eliminatedAfter": true }
+      ],
+      "newlyRepairedCount": 5
+    }
+  ]
+}

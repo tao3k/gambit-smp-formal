@@ -1,0 +1,69 @@
+{
+  "requiredSlots+": [
+    "kont",
+    "quint"
+  ],
+  "mandatoryTriggers+": [
+    "smp-shared-bitfield-mutation",
+    "concurrent-mark-sweep-interleaving"
+  ],
+  "slotSpecs": {
+    "kont": {
+      "whenToUse": "Enable KONT reasoning-evolution interface whenever Gambit GC/SMP verification uses adaptive C4 prototypes, multi-generation defect lineage, parallel branch reconciliation, or adversarial refutation escalation across shared concurrent bitfields and native ABI lowering.",
+      "mandatoryTriggers": [
+        "adaptive-overlay",
+        "multi-generation-lineage",
+        "cross-branch-reconciliation",
+        "adversarial-refutation-escalation",
+        "smp-shared-bitfield-mutation",
+        "gc-policy-evolution"
+      ],
+      "requiredObligations": [
+        "kernelDigest",
+        "baseC4Prototype",
+        "evolutionGraphLineage",
+        "releaseGatePolicy"
+      ],
+      "entrypoints": [
+        "DeterministicEngineering.Evolution",
+        "DeterministicEngineering.Discipline.SourceAudit.EvolutionAudit.verifySubdomainEvolution",
+        "DeterministicEngineering.Discipline.KontCapabilityGate.runLiveKontCapabilityGateAudit",
+        "Gambit.GenerationalGc.GcSharedBitfieldAndEvolutionChallenge"
+      ],
+      "minimalTemplate": "{\"mode\":\"enabled\",\"rationale\":\"<why KONT reasoning evolution is needed for this Gambit GC/SMP target>\",\"targetHazards\":[\"<hazard>\"],\"providedObligations\":[\"kernelDigest\",\"baseC4Prototype\",\"evolutionGraphLineage\",\"releaseGatePolicy\"]}",
+      "hardChecksEnforced": [
+        "no-omitted-slot",
+        "no-bare-boolean-escape",
+        "no-unjustified-trigger-bypass",
+        "c4-sealed-non-weakening",
+        "release-gate-policy-attested"
+      ]
+    },
+    "quint": {
+      "whenToUse": "Enable Quint bounded state-space exploration and Zero-CLI Rust FFI mutant refutation whenever a Gambit GC/SMP or native-codegen target has mutable shared bitfields, concurrent mark/sweep interleavings, or raw-word untagging boundaries.",
+      "mandatoryTriggers": [
+        "mutable-protocol-state",
+        "concurrent-interleaving",
+        "concurrent-mark-sweep-interleaving",
+        "crash-recovery"
+      ],
+      "requiredObligations": [
+        "quintSpecPath",
+        "stateInvariant",
+        "itfKernelReplay"
+      ],
+      "entrypoints": [
+        "LeanPoo.Quint.Bridge",
+        "Gambit.GenerationalGc.GcSharedBitfieldAndEvolutionChallenge.gcSharedBitfieldQntArtifact",
+        "gambit-gc-business-quint"
+      ],
+      "minimalTemplate": "{\"mode\":\"enabled\",\"rationale\":\"<why Quint bounded exploration is needed>\",\"targetHazards\":[\"<hazard>\"],\"providedObligations\":[\"quintSpecPath\",\"stateInvariant\",\"itfKernelReplay\"]}",
+      "hardChecksEnforced": [
+        "no-omitted-slot",
+        "no-bare-boolean-escape",
+        "no-unjustified-trigger-bypass",
+        "zero-cli-rust-ffi-mutant-kill"
+      ]
+    }
+  }
+}

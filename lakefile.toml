@@ -19,9 +19,10 @@ defaultTargets = [
 ]
 
 [[require]]
-name = "LeanPoo"
-git = "https://github.com/tao3k/lean-poo.git"
-rev = "9e382042f8d823610c26649b764eacefe3680c53"
+name = "DeterministicEngineeringLean"
+git = "https://github.com/tao3k/deterministic-engineering.git"
+subDir = "languages-engineering/lean"
+rev = "6c991035e4a92f85f245fcfec0fd74d9d0b179b5"
 
 # GC-agnostic shared SMP protocol & LeanPoo proof-reuse core layer
 [[lean_lib]]
@@ -411,6 +412,7 @@ roots = [
   "GcProtocolAndModeChallenge",
   "GcDispatchAndSafepointChallenge",
   "GcNonInterferenceAndReplayChallenge",
+  "GcSharedBitfieldAndEvolutionChallenge",
   "GcConcurrencyAndParetoChallenge",
   "GcBusinessQuintSpecs",
 ]

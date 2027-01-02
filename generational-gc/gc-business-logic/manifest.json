@@ -11,6 +11,7 @@
     "generational-gc/gc-business-logic/lean/GcProtocolAndModeChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcDispatchAndSafepointChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcNonInterferenceAndReplayChallenge.lean",
+    "generational-gc/gc-business-logic/lean/GcSharedBitfieldAndEvolutionChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcConcurrencyAndParetoChallenge.lean",
     "generational-gc/gc-business-logic/lean/GcBusinessQuintSpecs.lean",
     "generational-gc/gc-business-logic/quint/gc_business_logic_contracts.qnt",
@@ -23,6 +24,7 @@
     "generational-gc/gc-business-logic/quint/gc_tiered_dispatch_contracts.qnt",
     "generational-gc/gc-business-logic/quint/smp_startup_safepoint_contracts.qnt",
     "generational-gc/gc-business-logic/quint/gc_host_tier_isolation_contracts.qnt",
+    "generational-gc/gc-business-logic/quint/gc_shared_bitfield_contracts.qnt",
     "generational-gc/gc-business-logic/cbmc/gc_still_sizing_and_escalation_pso.c"
   ],
   "scan_files": [
@@ -42,6 +44,9 @@
     "lib/_mem/concurrent-satb-roots.inc.c",
     "lib/_mem/concurrent-satb-handshake.inc.c",
     "lib/_mem/concurrent-immix-sweep.inc.c",
+    "lib/_mem/generational-card-scan.inc.c",
+    "lib/_system.scm",
+    "include/_gambit/memory_atomic_shims.h.in",
     "include/_gambit/memory_state.h.in",
     "include/_gambit/gc_write_barrier_inline.h.in",
     "include/_gambit/gvm_operations_fixnum.h.in",

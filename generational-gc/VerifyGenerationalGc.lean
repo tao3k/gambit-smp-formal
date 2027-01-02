@@ -49,6 +49,7 @@ import GcPacingBloomAndQuiescenceLaws
 import GcProtocolAndModeChallenge
 import GcDispatchAndSafepointChallenge
 import GcNonInterferenceAndReplayChallenge
+import GcSharedBitfieldAndEvolutionChallenge
 import GcConcurrencyAndParetoChallenge
 import GcBusinessQuintSpecs
 
